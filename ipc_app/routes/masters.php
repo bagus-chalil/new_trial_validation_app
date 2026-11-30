@@ -14,9 +14,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'can:manage-master'])->prefix('masters')->group(function () {
     Route::get('lines', [MasterLineController::class, 'index'])->name('master-lines.index');
-    Route::get('lines/template', [MasterLineController::class, 'template'])->name('master-lines.template');
-    Route::post('lines', [MasterLineController::class, 'store'])->name('master-lines.store');
-    Route::delete('lines/{masterLine}', [MasterLineController::class, 'destroy'])->name('master-lines.destroy');
+    // Lines are maintained in the Machine Master (new_trial_validation_app); IPC only syncs + links.
+    Route::post('lines/sync', [MasterLineController::class, 'sync'])->middleware('throttle:6,1')->name('master-lines.sync');
+    Route::patch('lines/{masterLine}/link', [MasterLineController::class, 'link'])->name('master-lines.link');
 
     Route::get('products', [MasterProductController::class, 'index'])->name('master-products.index');
     Route::get('products/template', [MasterProductController::class, 'template'])->name('master-products.template');
@@ -36,7 +36,7 @@ Route::middleware(['auth', 'can:manage-master'])->prefix('masters')->group(funct
     Route::put('report-documents/{ipcReportDocument}', [IpcReportDocumentController::class, 'update'])->name('report-documents.update');
 
     // Spreadsheet imports (JSON, polled by the import dialog). See MasterImportController.
-    Route::post('imports/{type}', [MasterImportController::class, 'store'])->whereIn('type', MasterImport::TYPES)->name('master-imports.store');
+    Route::post('imports/{type}', [MasterImportController::class, 'store'])->whereIn('type', MasterImport::UPLOADABLE_TYPES)->name('master-imports.store');
     Route::get('imports/latest/{type}', [MasterImportController::class, 'latest'])->whereIn('type', MasterImport::TYPES)->name('master-imports.latest');
     Route::get('imports/{masterImport}', [MasterImportController::class, 'show'])->name('master-imports.show');
     Route::post('imports/{masterImport}/commit', [MasterImportController::class, 'commit'])->name('master-imports.commit');

@@ -38,6 +38,9 @@ class MachineLineController extends Controller
             })
             ->when($request->filled('category'), fn ($query) => $query->where('category', $request->query('category')))
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->query('status')))
+            ->when($request->filled('ipc'), fn ($query) => $request->query('ipc') === 'none'
+                ? $query->whereNull('ipc_category')
+                : $query->where('ipc_category', $request->query('ipc')))
             ->when($request->filled('plant_id'), fn ($query) => $query->where('plant_id', (int) $request->query('plant_id')))
             ->orderBy('category')->orderBy('line_code')
             ->paginate(20)->withQueryString();
@@ -46,7 +49,7 @@ class MachineLineController extends Controller
             'lines' => $lines,
             'plants' => Plant::query()->orderBy('code')->get(['id', 'code', 'name', 'address', 'is_active']),
             'options' => $this->options(),
-            'filters' => $request->only('q', 'category', 'status', 'plant_id'),
+            'filters' => $request->only('q', 'category', 'status', 'plant_id', 'ipc'),
         ]);
     }
 
@@ -136,6 +139,7 @@ class MachineLineController extends Controller
     {
         return [
             'categories' => MachineLine::CATEGORIES,
+            'ipcCategories' => MachineLine::IPC_CATEGORIES,
             'statuses' => MachineLine::STATUSES,
             'automation' => MachineLine::AUTOMATION,
             'capacityUnits' => MachineLine::CAPACITY_UNITS,

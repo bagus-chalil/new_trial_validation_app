@@ -23,6 +23,7 @@ class StoreMachineLineRequest extends FormRequest
             // Blank on create = generated; kept as-is on update.
             'line_code' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9-]+$/', Rule::unique('mc_lines', 'line_code')->ignore($id)],
             'category' => ['required', Rule::in(MachineLine::CATEGORIES)],
+            'ipc_category' => ['nullable', Rule::in(MachineLine::IPC_CATEGORIES)],
             'line_type' => ['nullable', 'string', 'max:60'],
             'name' => ['required', 'string', 'max:200'],
             'plant_id' => ['nullable', 'integer', Rule::exists('mc_plants', 'id')->whereNull('deleted_at')],

@@ -50,6 +50,7 @@ export type Line = {
     id: number;
     line_code: string;
     category: string;
+    ipc_category: string | null;
     line_type: string | null;
     name: string;
     plant_id: number | null;
@@ -73,6 +74,7 @@ export type Line = {
 
 export type MachineOptions = {
     categories: string[];
+    ipcCategories: string[];
     statuses: string[];
     automation: string[];
     capacityUnits: string[];
@@ -90,6 +92,7 @@ type PageProps = {
         category?: string;
         status?: string;
         plant_id?: string;
+        ipc?: string;
     };
 };
 
@@ -182,6 +185,15 @@ export function LineFormDialog({
                                     defaultValue={line?.name}
                                     required
                                     error={errors.name}
+                                />
+                                <SelectField
+                                    name="ipc_category"
+                                    label={t('machines.ipc_category')}
+                                    hint={t('machines.ipc_category_hint')}
+                                    options={options.ipcCategories}
+                                    emptyLabel={t('machines.ipc_none')}
+                                    defaultValue={line?.ipc_category}
+                                    error={errors.ipc_category}
                                 />
                                 <TextField
                                     name="line_type"
@@ -452,6 +464,7 @@ export default function MachineLinesIndex({
         category: filters.category ?? '',
         status: filters.status ?? '',
         plant_id: filters.plant_id ?? '',
+        ipc: filters.ipc ?? '',
     });
 
     function submit(e?: FormEvent) {
@@ -460,7 +473,13 @@ export default function MachineLinesIndex({
     }
 
     function reset() {
-        const empty = { q: '', category: '', status: '', plant_id: '' };
+        const empty = {
+            q: '',
+            category: '',
+            status: '',
+            plant_id: '',
+            ipc: '',
+        };
         setForm(empty);
         router.get(machinesIndex().url, {}, { preserveState: true });
     }
@@ -526,6 +545,16 @@ export default function MachineLinesIndex({
                             value: String(p.id),
                             label: `${p.code} - ${p.name}`,
                         }))}
+                        placeholder={t('machines.all')}
+                    />
+                    <FilterSelect
+                        label={t('machines.ipc_category')}
+                        value={form.ipc}
+                        onChange={(ipc) => setForm((s) => ({ ...s, ipc }))}
+                        options={[
+                            ...options.ipcCategories,
+                            { value: 'none', label: t('machines.ipc_none') },
+                        ]}
                         placeholder={t('machines.all')}
                     />
                 </FilterBar>
@@ -597,7 +626,14 @@ export default function MachineLinesIndex({
                                                 </span>
                                             )}
                                         </TableCell>
-                                        <TableCell>{line.category}</TableCell>
+                                        <TableCell>
+                                            {line.category}
+                                            {line.ipc_category && (
+                                                <span className="block text-xs text-muted-foreground">
+                                                    IPC: {line.ipc_category}
+                                                </span>
+                                            )}
+                                        </TableCell>
                                         <TableCell className="text-sm">
                                             {[
                                                 line.plant?.code,

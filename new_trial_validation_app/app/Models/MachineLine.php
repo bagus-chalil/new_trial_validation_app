@@ -27,6 +27,12 @@ class MachineLine extends Model
 
     public const CAPACITY_UNITS = ['pcs/hour', 'pcs/min', 'kg/hour', 'L/hour', 'kg/batch', 'L/batch'];
 
+    /**
+     * How IPC (ipc_app) uses the line; null = not an IPC line. ipc_app syncs
+     * its master_lines from the lines that have one (lines:sync-machine-master).
+     */
+    public const IPC_CATEGORIES = ['Filling', 'Fillpack', 'Packing'];
+
     protected $table = 'mc_lines';
 
     protected $guarded = [];

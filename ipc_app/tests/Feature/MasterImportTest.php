@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Imports\ImportPlan;
 use App\Imports\MasterProductsImportProcessor;
 use App\Models\MasterImport;
-use App\Models\MasterLine;
 use App\Models\MasterProduct;
 use App\Models\MasterProductBulkCode;
 use App\Models\User;
@@ -396,27 +395,12 @@ class MasterImportTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_lines_import_creates_updates_and_skips_a_repeated_code(): void
+    public function test_lines_can_no_longer_be_imported(): void
     {
-        $existing = MasterLine::create(['category' => 'Packing', 'area' => 'Make Up', 'code' => 'MU 01', 'name' => 'Old', 'is_active' => true]);
-        $admin = User::factory()->admin()->create();
-
-        $state = $this->upload($admin, $this->excel(['Kategori', 'Area', 'Kode Line', 'Nama Line', 'Status Line'], [
-            ['Packing', 'Make Up', 'MU 01', 'Updated', 'Aktif'],
-            ['Filling', 'Filling Room', 'FL 01', 'Filling 01', 'Nonaktif'],
-            ['Filling', 'Filling Room', 'FL 01', 'Different', 'Aktif'],
-            ['Filling', '', 'FL 02', 'Missing Area', 'Aktif'],
-        ]), MasterImport::TYPE_LINES);
-
-        $this->assertSame(2, $state['valid_rows']);
-        $this->assertSame(1, $state['error_rows']);
-        $this->assertSame(1, $state['warning_rows']);
-
-        $this->actingAs($admin)->postJson("/masters/imports/{$state['id']}/commit")->assertOk()->assertJsonPath('status', 'completed');
-
-        $this->assertDatabaseHas('master_lines', ['id' => $existing->id, 'name' => 'Updated']);
-        $this->assertDatabaseHas('master_lines', ['code' => 'FL 01', 'name' => 'Filling 01', 'is_active' => false]);
-        $this->assertDatabaseMissing('master_lines', ['code' => 'FL 02']);
+        // Lines are maintained in the Machine Master since v2.0 Tahap 7a.
+        $this->actingAs(User::factory()->admin()->create())
+            ->postJson('/masters/imports/master_lines', ['file' => UploadedFile::fake()->create('lines.csv', 1, 'text/csv')])
+            ->assertClientError();
     }
 
     public function test_products_template_includes_the_shelf_life_column(): void

@@ -346,6 +346,22 @@ Live (Playwright headless pada server uji port 8130 + `trial_validation_system_v
 
 - Perbaikan yang disepakati ditunda: impor massal IM lama (bila ada daftar), pembeda FG vs Bulk/WIP per baris berat, grid angka per varian ukuran/nozzle, PDF tiga bahasa.
 
+### Hasil Tahap 7a (2026-11-30) — Master Line IPC dikelola di Machine Master
+
+Keputusan user (2026-11-30): Tahap 7 dikerjakan bertahap (7a Master Line, 7b IPC membaca IM efektif + FG batch + Run ID, 7c snapshot per run + rule outcome + disposisi QA). Master Line IPC dimaintain di Trial Validation (Machine Master) dan kedua app harus terhubung ke satu master data; IPC membaca lewat koneksi DB read-only (bukan API); FG Batch Number nanti dari impor Excel/CSV iERP; `master_lines` IPC tetap ada sebagai salinan tersinkron (batch lama dan QR aman); **nama line IPC tetap milik IPC** (nama mesin di master berbeda, mis. "Jar Auto", dan 6 line bernama sama "Manual/Piston").
+
+**8.29 Yang dibangun**
+- Trial Validation: kolom `mc_lines.ipc_category` (Filling / Fillpack / Packing, null = bukan line IPC; migrasi additive `2026_12_04_000001`, hasColumn guard), field "Dipakai di IPC sebagai" di form line + filter + label di daftar Master Mesin (id/en/ko). `php artisan machines:adopt-ipc-lines [--apply]` (`App\Services\Machines\IpcLineAdoption`) membaca `master_lines` IPC read-only lewat koneksi `ipc_system`: mengisi `ipc_category` pada line master yang cocok (link IPC, atau kode dinormalkan SC 01 -> SC-01, LC 1 -> LC-01, HP/LP/Eyeliner), tidak pernah menimpa nilai berbeda (conflict), mengadopsi line yang belum ada di master sebagai line baru "To be verified" (12 line Packing MU 01-12 -> MU-01..12), dan meninggalkan yang ambigu (mascara MC auto/manual) untuk dipilih manual. Kode MU hanya dicocokkan ke line master yang sudah line IPC dengan kategori sama.
+- ipc_app: `php artisan lines:sync-machine-master [--apply]` (`SyncMasterLines`, dijadwalkan tiap jam) membuat, menautkan, memperbarui kategori/area/aktif, dan menonaktifkan (tidak pernah menghapus, tidak mengubah kode IPC maupun nama) `master_lines` dari Machine Master; master tidak terbaca atau belum punya kolom `ipc_category` = tidak ada perubahan. Halaman Master Line jadi read-only: tidak ada tambah/ubah/hapus/impor Excel line lagi; ada tombol "Sinkronkan sekarang", tautan "Buka Master Mesin" (`TRIAL_APP_PUBLIC_URL`), dan dialog "Hubungkan ke Master Mesin" untuk line yang belum terhubung.
+
+**8.30 Uji.** Trial Validation `MachineIpcAdoptionTest` (8; `ipc_system` dipalsukan sqlite memory dan dibuktikan tidak berubah), suite penuh 852 lulus (gagal hanya `ExportLocaleTest`, ZipArchive lama). ipc_app `MachineMasterLinkTest` (13) + tes Master Line/impor disesuaikan, di `ipc_system_testing`. Live di salinan baru `trial_validation_system_v2t7` (dari `v2t6`, 66 line dari workbook diisi lewat skrip karena PHP lokal tanpa ext-zip) dan `ipc_system_v2t7` (dari `ipc_system`): adopsi 33 peran + 12 line baru + 2 manual; sync 45 terhubung, 2 belum; sync kedua tanpa perubahan; halaman Master Line 200 dengan data salinan. `ipc_system` dan DB `.env` tidak disentuh.
+
+**8.31 Urutan deploy dan yang masih terbuka**
+- Deploy: (1) Trial Validation dulu (migrasi `ipc_category` lewat pipeline), (2) di server Trial Validation `machines:adopt-ipc-lines` dry run, cek, lalu `--apply` (butuh `IPC_DB_*` yang bisa membaca `ipc_system`), (3) ipc_app (migrasi `machine_line_code`), (4) di ipc_app `lines:sync-machine-master` dry run, cek, lalu `--apply`, (5) pasang cron `schedule:run` untuk ipc_app (belum ada scheduler di sana sebelumnya), isi `TRIAL_APP_PUBLIC_URL` dan `MACHINE_MASTER_DB_*`.
+- 2 line mascara (MC auto / MC manual) perlu dipilih manual (MS-01 vs SC-20) lewat dialog Hubungkan. Line Packing MU-01..12 di master berstatus "To be verified" dan perlu dilengkapi tim mesin.
+- `machines:import-excel` di master tidak tahu `ipc_category`; impor ulang tidak menghapusnya (kolom tidak disentuh), tetapi line baru dari Excel tidak otomatis jadi line IPC.
+- Berikutnya: Tahap 7b (IPC membaca IM efektif + FG batch import + Run ID internal).
+
 ## 9. Prompt siap pakai
 
 ### Prompt lanjutan IM dan QCO (Tahap 3 + penyempurnaan Tahap 6), tempel di chat baru

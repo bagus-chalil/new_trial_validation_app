@@ -74,6 +74,7 @@ export function SelectField({
     name,
     label,
     error,
+    hint,
     className,
     defaultValue,
     options,
@@ -109,6 +110,7 @@ export function SelectField({
                     );
                 })}
             </select>
+            {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
             <InputError message={error} />
         </div>
     );

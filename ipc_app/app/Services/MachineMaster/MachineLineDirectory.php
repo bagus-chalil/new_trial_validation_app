@@ -64,18 +64,58 @@ class MachineLineDirectory
      */
     public static function suggest(string $ipcCode, array $knownCodes): ?string
     {
+        $candidate = self::normalise($ipcCode);
+        if ($candidate === null || str_starts_with($candidate, 'MU-') || ! in_array($candidate, $knownCodes, true)) {
+            return null;
+        }
+
+        return $candidate;
+    }
+
+    /**
+     * IPC code -> Machine Master code ("SC 01" -> SC-01, "LC 1" -> LC-01,
+     * HP/LP/Eyeliner), or null when there is no safe normalisation. Same rule
+     * as new_trial_validation_app's IpcLineAdoption::normalise().
+     */
+    public static function normalise(string $ipcCode): ?string
+    {
         $fixed = ['HP' => 'HP-01', 'LP' => 'LP-01', 'EYELINER' => 'EL-01'];
         $key = strtoupper(trim($ipcCode));
-        if (isset($fixed[$key]) && in_array($fixed[$key], $knownCodes, true)) {
+        if (isset($fixed[$key])) {
             return $fixed[$key];
         }
         if (preg_match('/^([A-Z]{2})[\s-]*0*(\d{1,2})$/', $key, $m)) {
-            $candidate = $m[1].'-'.str_pad($m[2], 2, '0', STR_PAD_LEFT);
-            if ($m[1] !== 'MU' && in_array($candidate, $knownCodes, true)) {
-                return $candidate;
-            }
+            return $m[1].'-'.str_pad($m[2], 2, '0', STR_PAD_LEFT);
         }
 
         return null;
+    }
+
+    /**
+     * Every master line (deleted and inactive ones too) with its IPC role, for
+     * lines:sync-machine-master. Null when the master can't be read or has no
+     * `ipc_category` column yet: the sync must then change nothing, so an
+     * unreachable master never deactivates IPC lines.
+     *
+     * @return array<string, array{code: string, name: string, category: string, ipc_category: string|null, active: bool}>|null
+     */
+    public static function allLinesForSync(): ?array
+    {
+        try {
+            $connection = DB::connection(self::connectionName());
+            if (! $connection->getSchemaBuilder()->hasColumn('mc_lines', 'ipc_category')) {
+                return null;
+            }
+
+            return $connection->table('mc_lines')
+                ->get(['line_code', 'name', 'category', 'ipc_category', 'is_active', 'deleted_at'])
+                ->mapWithKeys(fn ($r) => [$r->line_code => [
+                    'code' => $r->line_code, 'name' => $r->name, 'category' => $r->category,
+                    'ipc_category' => $r->ipc_category ?: null,
+                    'active' => (bool) $r->is_active && $r->deleted_at === null,
+                ]])->all();
+        } catch (Throwable) {
+            return null;
+        }
     }
 }
