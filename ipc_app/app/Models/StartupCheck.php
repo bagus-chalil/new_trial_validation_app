@@ -71,18 +71,19 @@ class StartupCheck extends Model
      * @var array<string, string>
      */
     public const CONFORM_FIELDS = [
-        'scan_bpom_status' => 'Scan Number NA with BPOM Mobile',
-        'sample_30pcs_vacuum_status' => 'Vacuum Test',
         'standard_weight_masterbox_status' => 'Standard Weight Masterbox',
     ];
 
     /**
-     * Conform / Not Conform / N/A fields — 30 PCS appearance and Functional Test
-     * can be N/A (e.g. when not applicable for the product type).
+     * Conform / Not Conform / N/A fields — Scan BPOM, Vacuum Test, 30 PCS appearance and
+     * Functional Test can be N/A (e.g. when not applicable for the product type).
+     * Scan BPOM + Vacuum Test moved here from CONFORM_FIELDS on user request (2026-11-30).
      *
      * @var array<string, string>
      */
     public const CONFORM_NA_FIELDS = [
+        'scan_bpom_status' => 'Scan Number NA with BPOM Mobile',
+        'sample_30pcs_vacuum_status' => 'Vacuum Test',
         'sample_30pcs_appearance_status' => 'Appearance, Coding, Attribute',
         'functional_test_status' => 'Functional Test (5 PCS Sample)',
     ];

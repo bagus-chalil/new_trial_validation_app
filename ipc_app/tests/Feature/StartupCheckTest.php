@@ -249,6 +249,22 @@ class StartupCheckTest extends TestCase
         $this->assertSame(StartupCheck::STATUS_NA, $startupCheck->product_leakage_test_status);
     }
 
+    public function test_scan_bpom_and_vacuum_test_accept_na(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $batch = $this->makeBatch();
+
+        $this->put("/batches/{$batch->id}/startup-check", [
+            ...$this->validPayload(),
+            'scan_bpom_status' => StartupCheck::STATUS_NA,
+            'sample_30pcs_vacuum_status' => StartupCheck::STATUS_NA,
+        ])->assertSessionHasNoErrors();
+
+        $startupCheck = $batch->fresh()->startupCheck;
+        $this->assertSame(StartupCheck::STATUS_NA, $startupCheck->scan_bpom_status);
+        $this->assertSame(StartupCheck::STATUS_NA, $startupCheck->sample_30pcs_vacuum_status);
+    }
+
     public function test_guests_are_redirected_to_the_login_page(): void
     {
         $batch = $this->makeBatch();
