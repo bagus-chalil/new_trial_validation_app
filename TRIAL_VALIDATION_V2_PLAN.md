@@ -364,6 +364,25 @@ Keputusan user (2026-11-30): Tahap 7 dikerjakan bertahap (7a Master Line, 7b IPC
 
 ## 9. Prompt siap pakai
 
+### Prompt Tahap 7b: IPC membaca IM efektif + impor FG Batch + Run ID (tempel di chat baru)
+
+```text
+Kita mengerjakan Trial Validation v2.0, Tahap 7b. Tahap ini menyentuh ipc_app/ (aplikasi terpisah, DB ipc_system, tanpa SSO, migrasinya jalan lewat pipeline), jadi mulai dengan RENCANA tertulis dan minta persetujuan saya sebelum mengubah apa pun di ipc_app/. Baca dulu: TRIAL_VALIDATION_V2_PLAN.md (repo root; bagian 2, 6 "Tahap 7", 8.17-8.19 lookup IPC read-only, 8.26-8.28 IM master QA, 8.29-8.31 hasil Tahap 7a), docs/QAC SuperApp_Integrated_Quality_Visual_Brief_20261126.pdf (halaman 3 dan 4), CLAUDE.md di root, ipc_app/CLAUDE.md (bagian Status paling atas: Master Line 7a, Nomor IM wajib + huruf besar, Startup AI) dan new_trial_validation_app/CLAUDE.md (insiden DB 2026-08-24, aturan prod additive-only).
+
+Keputusan yang sudah diambil (2026-11-30, jangan ditanyakan ulang): Tahap 7 bertahap, 7a Master Line (SELESAI, commit 7aadce9), 7b sekarang, 7c terakhir (snapshot IM per run + rule outcome PASS/FAIL/REVIEW + disposisi QA). IPC membaca data Trial Validation lewat KONEKSI DB READ-ONLY, bukan API: koneksi `machine_master` (env MACHINE_MASTER_DB_*, config database.machine_master_connection) sudah ada di ipc_app sejak 7a untuk `mc_lines`; pakai ulang untuk tabel `vd_im_*` kecuali ada alasan kuat. FG Batch Number berasal dari impor Excel/CSV iERP. Sambungan lintas app hanya lewat kunci bisnis (fg_code + nomor IM), tidak ada FK lintas DB. Kedua app harus memakai satu sumber master data.
+
+Lingkup 7b:
+(1) IPC membaca IM efektif: untuk FG batch, cari `vd_im_masters` per FG Code lalu revisi Effective (`ImRevision::scopeEffective` di Trial Validation; jangan menyalin logikanya secara berbeda), tampilkan nomor + revisi + tanggal rilis + parameter kunci (mis. batas berat A.3) di IPC (Detail Batch / Startup Check), dan cocokkan dengan Nomor IM yang diketik/dibaca OCR di Startup (`startup_checks.im_document_number`, disimpan huruf besar): sama dengan Effective / revisi lama (Superseded) / belum ada di master / master tidak terbaca. Hanya advisory di 7b, tidak memblokir operator. OCR IPC hanya membaca teks foto; 7b yang memberi tahu apakah nomor itu berlaku.
+(2) Impor FG Batch Number dari iERP (Excel/CSV): FG batch boleh sama pada FG berbeda, satu FG batch bisa punya banyak run. Catatan: PHP lokal tidak punya ext-zip, jadi xlsx tidak bisa dites di mesin ini (MasterImportTest sudah 13 gagal karena itu); pertimbangkan CSV dulu atau uji xlsx dengan cara lain.
+(3) Run ID internal di IPC (satu batch IPC = satu run, atau sesuai rencana yang saya setujui), tertaut ke FG batch.
+
+Tanyakan ke saya lebih dulu, jangan menebak: contoh file / kolom ekspor iERP untuk FG batch (minta saya kirim contohnya), format Run ID, apakah batch IPC lama perlu diisi FG batch/Run ID (backfill) atau hanya batch baru, dan apakah ketidakcocokan IM perlu terlihat juga di approval/PDF atau cukup di layar Startup.
+
+Kerja: rencana -> persetujuan -> bangun. Tabel/kolom baru additive (ipc_app tanpa hasTable guard karena DB miliknya sendiri; Trial Validation dengan hasTable/hasColumn guard, tanpa FK, tanpa ALTER tabel bersama lama). Trial Validation tidak boleh ditulis dari ipc_app. Tes: ipc_app `DB_CONNECTION=mysql DB_DATABASE=ipc_system_testing php artisan test` (koneksi machine_master dipalsukan seperti di MachineMasterLinkTest), Trial Validation Pest; gate lengkap kedua app (Pint, Larastan TV, ESLint, Prettier, tsc, npm run build). Verifikasi live di DB SALINAN: `trial_validation_system_v2t7` dan `ipc_system_v2t7` (dibuat di 7a; buat salinan baru bila perlu, cek namanya dulu) lewat DB_DATABASE env override, isi satu IM Effective nyata di salinan untuk dicocokkan. Ritual penutup: update plan bagian 8 (Hasil Tahap 7b) dan 9 (prompt 7c), CLAUDE.md root + ipc_app + new_trial_validation_app, lalu tanya saya sebelum commit (stage file spesifik, pesan English).
+
+Batasan: jangan migrate:fresh/refresh/db:wipe, jangan migrate manual ke DB bersama/dev/prod, jangan --env= tanpa file .env.<nama>, jangan factory di tinker, jangan menulis ke ipc_system atau DB di .env tanpa persetujuan eksplisit, tes ipc_app hanya ke ipc_system_testing, jangan menyentuh Project-Tracking-PIE-Team/. Plan dan CLAUDE.md root berujung baris CRLF; edit lewat skrip Python harus memakai newline=''; heredoc berisi tanda kutip gagal di shell ini, pakai tool Write. Jawab saya dalam Bahasa Indonesia.
+```
+
 ### Prompt lanjutan IM dan QCO (Tahap 3 + penyempurnaan Tahap 6), tempel di chat baru
 
 ```text
@@ -378,7 +397,7 @@ Kerjakan dalam urutan ini, satu per satu, dan tunjukkan hasilnya sebelum lanjut:
 Batasan: jangan migrate:fresh/refresh/db:wipe, jangan migrate manual ke DB bersama/dev/prod, jangan --env= tanpa file .env.<nama>, jangan factory di tinker, jangan menyentuh Project-Tracking-PIE-Team/, jangan UPDATE trials_header, jangan menulis ke ipc_system atau mengubah ipc_app/. Plan dan CLAUDE.md berujung baris CRLF; edit lewat skrip Python harus memakai newline='' dan menjaga CRLF; heredoc berisi tanda kutip gagal di shell ini, pakai tool Write. Server dev Vite milik saya mungkin sedang jalan (public/hot ada), jangan dimatikan; pakai port lain untuk server uji.
 ```
 
-### Prompt Tahap 7 baru: IPC dinamis (tempel di chat baru)
+### Prompt Tahap 7 (arsip, dipakai 2026-11-30 untuk 7a)
 
 ```text
 Kita mengerjakan Trial Validation v2.0. Tahap 7 menyentuh ipc_app/ (aplikasi terpisah, DB ipc_system, tanpa SSO, migrasinya jalan lewat pipeline), jadi mulai dengan RENCANA tertulis dan minta persetujuan saya sebelum mengubah apa pun di ipc_app/. Baca dulu: TRIAL_VALIDATION_V2_PLAN.md (repo root; bagian 2, 6 terutama "Tahap 7", 8.17-8.19 soal lookup IPC read-only, 8.26-8.28 hasil Tahap 6), docs/QAC SuperApp_Integrated_Quality_Visual_Brief_20261126.pdf (halaman 3 dan 4), CLAUDE.md di root, ipc_app/CLAUDE.md dan new_trial_validation_app/CLAUDE.md (insiden DB 2026-08-24, aturan prod additive-only).
