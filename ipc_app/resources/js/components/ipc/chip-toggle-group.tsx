@@ -17,8 +17,10 @@ export function StatusChip({ value }: { value: string | null | undefined }) {
         return <span className="text-muted-foreground/60 text-[13px] font-medium italic">Belum diisi</span>;
     }
 
-    const isNotApplicable = NOT_APPLICABLE_PATTERN.test(value.trim());
-    const isNegative = !isNotApplicable && NEGATIVE_OPTION_PATTERN.test(value);
+    // Reports use one wording for "not applicable": the stored "Not Available" is shown as "N/A".
+    const shown = /^not available$/i.test(value.trim()) ? 'N/A' : value;
+    const isNotApplicable = NOT_APPLICABLE_PATTERN.test(shown.trim());
+    const isNegative = !isNotApplicable && NEGATIVE_OPTION_PATTERN.test(shown);
 
     return (
         <span
