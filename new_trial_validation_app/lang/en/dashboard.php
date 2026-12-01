@@ -43,8 +43,20 @@ return [
         'total_breakdown' => 'Mixing: :mixing · Filling: :filling',
     ],
 
+    'tabs' => [
+        'project' => 'Project Tracker',
+        'fillpack' => 'Fillpack',
+        'mixing' => 'Mixing',
+        'project_source' => 'Data from the Projects module: portfolio, Improvements and Check Tooling.',
+        'fillpack_source' => 'Data from Filling-Packing trials (Fillpack): trials, reviews, approvals and Line Configuration.',
+        'mixing_source' => 'Data from Mixing trials (1st batch).',
+        'project_empty' => 'You do not have access to Project Tracker data yet.',
+    ],
+
     'charts' => [
         'trend_title' => 'Trials Created Over Time',
+        'sku_trend_title' => 'Trials Created Over Time per SKU',
+        'sku_trend_caption' => 'Top 3 SKUs (FG code) per period; the rest is grouped as Other.',
         'trend_series' => 'Trials Created',
         'status_title' => 'Status Distribution',
         'product_type_title' => 'Breakdown by Product Type',

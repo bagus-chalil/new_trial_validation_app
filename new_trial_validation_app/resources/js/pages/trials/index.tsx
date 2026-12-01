@@ -6,6 +6,7 @@ import { FilterBar, FilterField, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import { TrialsTable } from '@/components/trials-table';
 import type { TrialRow } from '@/components/trials-table';
+import { TrialsTabs } from '@/components/trials-tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTranslation } from '@/hooks/use-translation';
@@ -102,6 +103,7 @@ export default function TrialsIndex({
             <Head title={pageTitle} />
 
             <div className="space-y-6 p-4">
+                {group === 'tracking' && <TrialsTabs active="tracking" />}
                 <div className="flex items-start justify-between gap-4">
                     <Heading title={pageTitle} description={pageSubtitle} />
                     {canCreateTrial && (

@@ -411,3 +411,29 @@ test('the dashboard overview splits NPD and Improvement trials per status and co
             ->where('validationOverview.mixing.rejected', 1)
             ->where('validationOverview.risk.high', 0));
 });
+
+test('overview sku trend gives the top 3 SKUs a series each and folds the rest into one other series', function () {
+    $superAdmin = User::factory()->create(['role' => 'Super Admin']);
+    foreach (['FG-A' => 3, 'FG-B' => 2, 'FG-C' => 2, 'FG-D' => 1, 'FG-E' => 1] as $code => $count) {
+        foreach (range(1, $count) as $i) {
+            makeDashboardTrial([
+                'trial_code' => "TRIAL-SKU-{$code}-{$i}",
+                'finish_good_code' => $code,
+                'product_name' => "Product {$code}",
+            ]);
+        }
+    }
+
+    $this->actingAs($superAdmin)->get(route('dashboard'))->assertInertia(
+        fn ($page) => $page->where('overview.skuTrend', function ($sku) {
+            $sku = json_decode(json_encode($sku), true);
+            $keys = array_column($sku['series'], 'key');
+            $last = end($sku['rows']);
+
+            return $keys === ['sku0', 'sku1', 'sku2', '__other']
+                && str_starts_with($sku['series'][0]['label'], 'FG-A')
+                && $last['sku0'] === 3
+                && $last['__other'] === 2;
+        }),
+    );
+});

@@ -20,7 +20,6 @@ import {
     FlaskConical,
     History,
     FileCheck,
-    Hourglass,
     KeyRound,
     LayoutGrid,
     ListTree,
@@ -114,11 +113,6 @@ export function AppSidebar() {
                     icon: BriefcaseBusiness,
                 },
                 {
-                    title: t('common.nav.monitoring'),
-                    href: monitoringIndex(),
-                    icon: Hourglass,
-                },
-                {
                     title: t('common.nav.journey'),
                     href: journeyIndex(),
                     icon: RouteIcon,
@@ -148,9 +142,33 @@ export function AppSidebar() {
                     activePattern: /^\/validation\/improve-next(\/|$)/,
                 },
                 {
-                    title: t('common.nav.tracking'),
-                    href: trialsIndex('tracking'),
+                    title: t('common.nav.approved'),
+                    href: trialsIndex('approved'),
+                    trialStatuses: ['Approved'],
+                    icon: CheckCircle2,
+                },
+                {
+                    title: t('common.nav.rejected'),
+                    href: trialsIndex('rejected'),
+                    trialStatuses: ['Rejected'],
+                    icon: XCircle,
+                },
+                {
+                    title: t('common.nav.reports'),
+                    href: reportsIndex(),
+                    icon: Printer,
+                },
+            ],
+        },
+        {
+            label: t('common.nav.fillpack'),
+            items: [
+                {
+                    // One page, two tabs: All Trial + Process Tracking.
+                    title: t('common.nav.trials_page'),
+                    href: monitoringIndex(),
                     icon: Search,
+                    activePattern: /^\/(monitoring|trials\/tracking)(\/|$)/,
                 },
                 ...(canReviewTrials
                     ? [
@@ -176,6 +194,11 @@ export function AppSidebar() {
                     trialStatuses: ['Need Revision'],
                     icon: AlertTriangle,
                 },
+            ],
+        },
+        {
+            label: t('common.nav.mixing'),
+            items: [
                 {
                     title: t('mixing.nav'),
                     href: '/mixings',
@@ -205,28 +228,6 @@ export function AppSidebar() {
                     icon: FileCheck,
                     activePattern:
                         /^\/validation\/im-(masters|revisions)(\/|$)/,
-                },
-            ],
-        },
-        {
-            label: t('common.nav.results'),
-            items: [
-                {
-                    title: t('common.nav.approved'),
-                    href: trialsIndex('approved'),
-                    trialStatuses: ['Approved'],
-                    icon: CheckCircle2,
-                },
-                {
-                    title: t('common.nav.rejected'),
-                    href: trialsIndex('rejected'),
-                    trialStatuses: ['Rejected'],
-                    icon: XCircle,
-                },
-                {
-                    title: t('common.nav.reports'),
-                    href: reportsIndex(),
-                    icon: Printer,
                 },
             ],
         },

@@ -43,8 +43,20 @@ return [
         'total_breakdown' => 'Mixing: :mixing · Filling: :filling',
     ],
 
+    'tabs' => [
+        'project' => 'Project Tracker',
+        'fillpack' => 'Fillpack',
+        'mixing' => 'Mixing',
+        'project_source' => 'Data dari modul Projects: portofolio, Improvement, dan Check Tooling.',
+        'fillpack_source' => 'Data dari Trial Filling-Packing (Fillpack): trial, review, approval, dan Line Configuration.',
+        'mixing_source' => 'Data dari trial Mixing (1st batch).',
+        'project_empty' => 'Anda belum punya akses ke data Project Tracker.',
+    ],
+
     'charts' => [
         'trend_title' => 'Tren Pembuatan Trial',
+        'sku_trend_title' => 'Trial Dibuat per SKU',
+        'sku_trend_caption' => 'Top 3 SKU (kode FG) per periode; sisanya digabung di Lainnya.',
         'trend_series' => 'Trial Dibuat',
         'status_title' => 'Distribusi Status',
         'product_type_title' => 'Rincian per Product Type',

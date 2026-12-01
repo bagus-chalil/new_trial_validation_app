@@ -43,8 +43,20 @@ return [
         'total_breakdown' => 'Mixing: :mixing · Filling: :filling',
     ],
 
+    'tabs' => [
+        'project' => 'Project Tracker',
+        'fillpack' => 'Fillpack',
+        'mixing' => 'Mixing',
+        'project_source' => 'Projects 모듈 데이터: 포트폴리오, Improvement, Check Tooling.',
+        'fillpack_source' => '충진·포장(Fillpack) Trial 데이터: Trial, 리뷰, 승인, Line Configuration.',
+        'mixing_source' => 'Mixing Trial(1st batch) 데이터.',
+        'project_empty' => 'Project Tracker 데이터에 접근할 권한이 없습니다.',
+    ],
+
     'charts' => [
         'trend_title' => '트라이얼 생성 추이',
+        'sku_trend_title' => 'SKU별 Trial 생성 추이',
+        'sku_trend_caption' => '기간별 상위 3개 SKU(FG 코드), 나머지는 기타로 묶습니다.',
         'trend_series' => '생성된 트라이얼',
         'status_title' => '상태별 분포',
         'product_type_title' => '제품 유형별 현황',

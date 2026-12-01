@@ -76,6 +76,7 @@ class DashboardController extends Controller
         $overview = [
             'headline' => Trial::approvalHealth($user, $summary, $period),
             'trend' => Trial::trendByMonth($user, period: $period),
+            'skuTrend' => Trial::createdBySku($user, 3, $period),
             'statusBreakdown' => [
                 ['status' => 'Draft', 'count' => $summary['draft']],
                 ['status' => 'In Review', 'count' => $summary['in_review']],

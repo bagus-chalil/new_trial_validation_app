@@ -1,5 +1,3 @@
-import { FlaskConical, PackageCheck } from 'lucide-react';
-import { useState } from 'react';
 import { CategoryBarChart } from '@/components/dashboard/category-bar-chart';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslation } from '@/hooks/use-translation';
@@ -28,8 +26,6 @@ export type ValidationOverviewData = {
         | null;
     mixing: StatusBuckets & { machines: { label: string; count: number }[] };
 };
-
-type Tab = 'filling' | 'mixing';
 
 const BUCKETS = [
     { key: 'in_review', tone: 'bg-blue-500' },
@@ -140,42 +136,18 @@ function RiskCard({
     );
 }
 
-export function ValidationOverview({ data }: { data: ValidationOverviewData }) {
+export function ValidationOverview({
+    data,
+    section,
+}: {
+    data: ValidationOverviewData;
+    section: 'fillpack' | 'mixing';
+}) {
     const { t } = useTranslation();
-    const [tab, setTab] = useState<Tab>('filling');
-
-    const tabs: { key: Tab; icon: typeof PackageCheck }[] = [
-        { key: 'filling', icon: PackageCheck },
-        { key: 'mixing', icon: FlaskConical },
-    ];
 
     return (
         <section className="space-y-4">
-            <div
-                role="tablist"
-                className="inline-flex rounded-xl border bg-muted/40 p-1"
-            >
-                {tabs.map(({ key, icon: Icon }) => (
-                    <button
-                        key={key}
-                        type="button"
-                        role="tab"
-                        aria-selected={tab === key}
-                        onClick={() => setTab(key)}
-                        className={cn(
-                            'flex items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium transition-colors',
-                            tab === key
-                                ? 'bg-background text-foreground shadow-sm'
-                                : 'text-muted-foreground hover:text-foreground',
-                        )}
-                    >
-                        <Icon className="size-4" />
-                        {t(`dashboard.overview.tab_${key}`)}
-                    </button>
-                ))}
-            </div>
-
-            {tab === 'filling' ? (
+            {section === 'fillpack' ? (
                 <div className="grid gap-4 lg:grid-cols-3">
                     {data.risk && <RiskCard risk={data.risk} />}
                     {data.npd && (
