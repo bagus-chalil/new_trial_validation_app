@@ -5,6 +5,7 @@ use App\Http\Controllers\ValidationCaseAlignmentController;
 use App\Http\Controllers\ValidationCaseImprovementController;
 use App\Http\Controllers\ValidationCaseNumberController;
 use App\Http\Controllers\ValidationCaseToolingController;
+use App\Http\Controllers\ValidationFase3Controller;
 use App\Http\Controllers\ValidationImController;
 use App\Http\Controllers\ValidationImMasterController;
 use App\Http\Controllers\ValidationImRevisionController;
@@ -30,6 +31,9 @@ Route::middleware(['auth', 'verified'])->prefix('journey')->as('journey.')->grou
     Route::post('{case}/fg/verify', [ValidationCaseAlignmentController::class, 'verifyFg'])->whereNumber('case')->name('fg.verify');
     Route::post('{case}/trials/{trial}/client-approval', [ValidationJourneyController::class, 'clientApproval'])
         ->whereNumber('case')->whereNumber('trial')->name('client-approval');
+    Route::put('{case}/trials/{trial}/reason', [ValidationFase3Controller::class, 'reason'])
+        ->whereNumber('case')->whereNumber('trial')->name('reason.update');
+    Route::put('{case}/status', [ValidationFase3Controller::class, 'status'])->whereNumber('case')->name('status.update');
 });
 
 // Trial Validation v2.0 Tahap 2: Validation Assessment register and weekly Validation Plan.
@@ -38,6 +42,13 @@ Route::middleware(['auth', 'verified'])->prefix('validation')->as('validation.')
     Route::post('assessments', [ValidationAssessmentController::class, 'store'])->name('assessments.store');
     Route::put('assessments/{assessment}', [ValidationAssessmentController::class, 'update'])->whereNumber('assessment')->name('assessments.update');
     Route::delete('assessments/{assessment}', [ValidationAssessmentController::class, 'destroy'])->whereNumber('assessment')->name('assessments.destroy');
+
+    // Tahap 8a: improve-next-batch list and Improvement before/after evaluation.
+    Route::get('fg-search', [ValidationFase3Controller::class, 'fgSearch'])->name('fg.search');
+    Route::get('fg/{fg}', [ValidationFase3Controller::class, 'fgDetail'])->where('fg', '[^/]+')->name('fg.detail');
+    Route::get('improve-next', [ValidationFase3Controller::class, 'improveNext'])->name('improve-next.index');
+    Route::put('improvements/{improvement}/evaluation', [ValidationFase3Controller::class, 'evaluation'])
+        ->whereNumber('improvement')->name('improvements.evaluation');
 
     Route::get('plans', [ValidationPlanController::class, 'index'])->name('plans.index');
     Route::post('plans', [ValidationPlanController::class, 'store'])->name('plans.store');

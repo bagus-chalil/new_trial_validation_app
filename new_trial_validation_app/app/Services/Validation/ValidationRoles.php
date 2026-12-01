@@ -36,6 +36,12 @@ final class ValidationRoles
         return false;
     }
 
+    /** RNI records the client decision on a trial (OK / NOT OK). */
+    public static function isRni(User $user): bool
+    {
+        return $user->isAdmin() || ToolingWorkflow::hasRole($user, 'rni');
+    }
+
     /** PRNI issues QCO numbers. */
     public static function isPrni(User $user): bool
     {

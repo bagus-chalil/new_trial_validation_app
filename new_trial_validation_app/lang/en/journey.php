@@ -17,7 +17,7 @@ return [
     'result' => [
         'pass' => 'Pass',
         'pass_client' => 'Pass with Client Approval',
-        'retrial' => 'Re-trial',
+        'waiting_client' => 'Waiting Client',
         'fail' => 'Fail',
         'pending' => 'Awaiting result',
     ],
@@ -67,7 +67,59 @@ return [
         'Approved' => 'Approved',
     ],
 
+    'report_status' => [
+        'label' => 'Report status',
+        'draft' => 'Draft',
+        'in_review' => 'In Review',
+        'awaiting_approval' => 'Awaiting Approval',
+        'done' => 'Done',
+        'revision_required' => 'Revision Required',
+        'reject' => 'Reject',
+    ],
+
+    'case_status' => [
+        'label' => 'Case status',
+        'auto' => 'Automatic',
+        'note' => 'Note',
+        'new' => 'New',
+        'on_progress_trial' => 'On progress trial',
+        'on_progress_retrial' => 'On progress re-trial',
+        'waiting_client' => 'Waiting client',
+        'all_trial_done' => 'All trials done',
+        'hold' => 'HOLD',
+        'po_cancel' => 'PO CANCEL',
+        'pm_not_ready' => 'PM not ready',
+        'bulk_not_ready' => 'Bulk not ready',
+    ],
+
+    'reason' => [
+        'title' => 'Reason for this trial',
+        'category' => 'Reason category',
+        'detail' => 'Detail',
+        'five_w' => '5W',
+        'required' => 'required because the trial failed',
+        'edit' => 'Enter reason',
+        'categories' => [
+            'pm_improvement' => 'PM improvement',
+            'internal_improvement' => 'Internal improvement',
+            'machine_unsuccessful' => 'Machine unsuccessful',
+            'other' => 'Other',
+        ],
+        'w' => [
+            'what' => 'What',
+            'why' => 'Why',
+            'who' => 'Who',
+            'when' => 'When',
+            'where' => 'Where',
+        ],
+    ],
+
     'client' => [
+        'decision' => 'Client decision',
+        'decision_ok' => 'OK (STD / approval / statement letter attached)',
+        'decision_not_ok' => 'NOT OK',
+        'decision_clear' => 'Clear decision (not answered)',
+        'evidence_required' => 'An OK client decision needs evidence: upload the STD, approval or statement letter to the trial attachments first.',
         'title' => 'Client Approval',
         'approved' => 'Client approved',
         'note' => 'Note / evidence (letter number, name, date)',
@@ -96,6 +148,9 @@ return [
     ],
 
     'toast' => [
+        'reason_saved' => 'Reason saved.',
+        'status_saved' => 'Case status saved.',
+        'evaluation_saved' => 'Improvement evaluation saved.',
         'client_approval_saved' => 'Client approval saved.',
         'classification_saved' => 'Classification saved.',
         'fg_verified' => 'FG mapping verified.',

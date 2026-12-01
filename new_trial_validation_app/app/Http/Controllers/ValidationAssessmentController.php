@@ -6,10 +6,12 @@ use App\Actions\Validation\SaveValidationAssessment;
 use App\Http\Requests\Validation\SaveValidationAssessmentRequest;
 use App\Models\ActivityLog;
 use App\Models\MasterOption;
+use App\Models\MdFinishedGood;
 use App\Models\Product;
 use App\Models\ValidationAssessment;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
+use App\Services\Validation\CaseRiskLock;
 use App\Support\ValidationCaseType;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,11 +46,11 @@ class ValidationAssessmentController extends Controller
 
         $assessments = ValidationAssessment::query()
             ->whereNull('vd_assessments.deleted_at')
-            ->with(['case:id,case_no,case_type', 'product:id,product_name,finish_good_code'])
+            ->with(['case:id,case_no,case_type', 'product:id,product_name,finish_good_code', 'extra', 'items'])
             ->when($f['q'] !== '', fn ($q) => $q->where(function ($q) use ($f, $like) {
                 $q->where('product_name', 'like', $like($f['q']))
                     ->orWhere('client', 'like', $like($f['q']))
-                    ->orWhere('qco_no', 'like', $like($f['q']))
+                    ->orWhereHas('extra', fn ($e) => $e->where('fg_code', 'like', $like($f['q']))->orWhere('sku_name', 'like', $like($f['q'])))
                     ->orWhereHas('case', fn ($c) => $c->where('case_no', 'like', $like($f['q'])))
                     ->orWhereHas('product', fn ($p) => $p->where('product_name', 'like', $like($f['q']))->orWhere('finish_good_code', 'like', $like($f['q'])));
             }))
@@ -73,6 +75,9 @@ class ValidationAssessmentController extends Controller
         $user = $request->user();
         $canCreate = Gate::forUser($user)->allows('create', ValidationAssessment::class);
 
+        $fgCodes = $assessments->getCollection()->map(fn (ValidationAssessment $a) => $a->extra?->fg_code)->filter()->unique()->values()->all();
+        $fgs = $fgCodes === [] ? collect() : MdFinishedGood::query()->whereIn('fg_code', $fgCodes)->get()->keyBy('fg_code');
+
         $rows = $assessments->getCollection()->map(fn (ValidationAssessment $a) => [
             'id' => $a->id,
             'case_id' => $a->case_id,
@@ -88,12 +93,14 @@ class ValidationAssessmentController extends Controller
             'packaging_type' => $a->packaging_type,
             'validation_scope' => $a->validation_scope ?? [],
             'recommended_machine' => $a->recommended_machine,
-            'qco_no' => $a->qco_no,
-            'qco_link' => $a->qco_link,
-            'pm_received_date' => $a->pm_received_date?->toDateString(),
-            'pm_na' => $a->pm_na,
-            'bulk_received_date' => $a->bulk_received_date?->toDateString(),
-            'bulk_na' => $a->bulk_na,
+            // QCO is "Coming soon" (D19); the old values stay in the table, unused.
+            'sku_name' => $a->extra?->sku_name ?: $a->product_name,
+            'fg_code' => $a->extra?->fg_code,
+            'fg_name' => $a->extra?->fg_code ? $fgs->get($a->extra->fg_code)?->name : null,
+            'fg_verified' => $a->extra?->fg_code ? (bool) $fgs->get($a->extra->fg_code)?->is_verified : null,
+            'pm_codes' => $a->items->where('kind', 'pm')->pluck('code')->values()->all(),
+            'bulk_codes' => $a->items->where('kind', 'bulk')->pluck('code')->values()->all(),
+            'risk_locked' => CaseRiskLock::isLocked($a->case_id),
             'risk_level' => $a->risk_level,
             'notes' => $a->notes,
             'trial_count' => (int) ($trialCounts[$a->case_id] ?? 0),

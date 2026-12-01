@@ -101,12 +101,17 @@ test('case type follows the agreed mapping', function (?string $category, ?strin
 test('trial results are derived from status, NOT OK and client approval', function () {
     $product = vdProduct();
 
-    expect(TrialOutcome::result(vdTrial($product), false, false))->toBe('Pass');
-    expect(TrialOutcome::result(vdTrial($product), true, true))->toBe('Pass with Approval Client');
-    expect(TrialOutcome::result(vdTrial($product), true, false))->toBe('Re-trial');
-    expect(TrialOutcome::result(vdTrial($product, ['progress_status' => 'Need Revision']), false, false))->toBe('Re-trial');
-    expect(TrialOutcome::result(vdTrial($product, ['progress_status' => 'Rejected']), false, false))->toBe('Fail');
-    expect(TrialOutcome::result(vdTrial($product, ['progress_status' => 'In Review']), false, false))->toBe('Pending');
+    expect(TrialOutcome::result(vdTrial($product), false, null))->toBe('Pass');
+    expect(TrialOutcome::result(vdTrial($product), true, 'OK'))->toBe('Pass with Client Approval');
+    expect(TrialOutcome::result(vdTrial($product), true, null))->toBe('Waiting Client');
+    expect(TrialOutcome::result(vdTrial($product), true, 'NOT OK'))->toBe('Fail');
+    // Reject stays Reject and Need Revision has no result yet: neither is a Fail.
+    expect(TrialOutcome::result(vdTrial($product, ['progress_status' => 'Need Revision']), true, 'NOT OK'))->toBe('Pending');
+    expect(TrialOutcome::result(vdTrial($product, ['progress_status' => 'Rejected']), true, 'NOT OK'))->toBe('Pending');
+    expect(TrialOutcome::reportStatus(vdTrial($product, ['progress_status' => 'Rejected'])))->toBe('reject');
+    expect(TrialOutcome::reportStatus(vdTrial($product, ['progress_status' => 'Ready for Approval'])))->toBe('awaiting_approval');
+    expect(TrialOutcome::result(vdTrial($product, ['progress_status' => 'In Review']), false, null))->toBe('Pending');
+    expect(TrialOutcome::countsAsPass('Pass with Client Approval'))->toBeTrue();
 
     expect(TrialOutcome::isAttempt(vdTrial($product, ['progress_status' => 'Draft'])))->toBeFalse();
     expect(TrialOutcome::isAttempt(vdTrial($product)))->toBeTrue();
@@ -213,9 +218,9 @@ test('the journey page reads fg from the master and counts attempts per case', f
             ->component('journey/show')
             ->where('case.finish_good_code', 'FG-MASTER')
             ->where('summary.total', 2)
-            ->where('summary.counts.Fail', 1)
-            ->where('summary.counts.Re-trial', 1)
-            ->where('summary.last_result', 'Re-trial')
+            ->where('summary.counts.Pending', 1)
+            ->where('summary.counts.Waiting Client', 1)
+            ->where('summary.last_result', 'Waiting Client')
             ->where('attempts.0.fg_snapshot_stale', true)
             ->where('attempts.1.fg_snapshot_stale', false)
             ->where('attempts.1.lead_time_days', 3)
@@ -235,40 +240,6 @@ test('the journey list filters by type and search', function () {
 
     $this->actingAs($user)->get(route('journey.index', ['q' => 'FG-A']))
         ->assertInertia(fn ($page) => $page->has('cases.data', 1)->where('cases.data.0.product_name', 'Alpha Cream'));
-});
-
-test('recording client approval turns a Re-trial into Pass with Approval Client', function () {
-    $staff = User::factory()->role('Staff')->create();
-    $trial = vdTrial(vdProduct());
-    vdNotOk($trial);
-    $this->artisan('validation:backfill-cases')->assertSuccessful();
-    $case = ValidationCase::firstOrFail();
-
-    $this->actingAs($staff)->post(route('journey.client-approval', [$case, $trial]), ['approved' => 1, 'note' => 'Surat client 12/2026'])
-        ->assertRedirect();
-
-    expect(ValidationTrialMeta::where('trial_id', $trial->id)->value('client_approved'))->toBeTruthy();
-
-    $this->actingAs($staff)->get(route('journey.show', $case))
-        ->assertInertia(fn ($page) => $page->where('attempts.0.result', 'Pass with Approval Client'));
-
-    // A note is required when approving; clearing is allowed.
-    $this->actingAs($staff)->post(route('journey.client-approval', [$case, $trial]), ['approved' => 1])
-        ->assertSessionHasErrors('note');
-    $this->actingAs($staff)->post(route('journey.client-approval', [$case, $trial]), ['approved' => 0])->assertRedirect();
-    expect(ValidationTrialMeta::where('trial_id', $trial->id)->value('client_approved'))->toBeFalsy();
-});
-
-test('a viewer cannot record client approval and a foreign trial is a 404', function () {
-    $staff = User::factory()->role('Staff')->create();
-    $viewer = User::factory()->role('Viewer')->create();
-    $trial = vdTrial(vdProduct());
-    $foreign = vdTrial(vdProduct('Other', 'FG-X'));
-    $this->artisan('validation:backfill-cases')->assertSuccessful();
-    $case = ValidationCase::where('product_id', $trial->product_id)->firstOrFail();
-
-    $this->actingAs($viewer)->post(route('journey.client-approval', [$case, $trial]), ['approved' => 1, 'note' => 'x'])->assertForbidden();
-    $this->actingAs($staff)->post(route('journey.client-approval', [$case, $foreign]), ['approved' => 1, 'note' => 'x'])->assertNotFound();
 });
 
 test('realized lead time KPI averages only real NPD dates', function () {

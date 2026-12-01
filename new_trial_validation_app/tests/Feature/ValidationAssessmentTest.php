@@ -4,6 +4,7 @@ use App\Actions\Improvements\SaveImprovement;
 use App\Actions\Validation\AssignImprovementNumber;
 use App\Models\Improvement;
 use App\Models\MasterOption;
+use App\Models\MdFinishedGood;
 use App\Models\Notification;
 use App\Models\Product;
 use App\Models\Tooling;
@@ -44,6 +45,11 @@ function vaOptions(): void
     }
 }
 
+function vaFg(string $code = 'FG-A1'): MdFinishedGood
+{
+    return MdFinishedGood::query()->firstOrCreate(['fg_code' => $code], ['name' => 'Master '.$code, 'is_active' => true]);
+}
+
 function vaPayload(array $overrides = []): array
 {
     return array_merge([
@@ -56,10 +62,7 @@ function vaPayload(array $overrides = []): array
         'packaging_type' => 'Tube',
         'validation_scope' => ['Retail'],
         'recommended_machine' => 'Line A',
-        'qco_no' => 'QCO-77',
-        'qco_link' => 'https://example.test/qco/77',
-        'pm_received_date' => '2026-11-12',
-        'bulk_received_date' => '2026-11-14',
+        'fg_code' => vaFg()->fg_code,
         'risk_level' => 'High',
     ], $overrides);
 }
@@ -117,8 +120,8 @@ test('validation requires a name when the SKU is not in the master, and rejects 
     vaOptions();
     $pie = vaUser('PIE');
 
-    $this->actingAs($pie)->post(route('validation.assessments.store'), vaPayload(['product_id' => null]))
-        ->assertSessionHasErrors('product_name');
+    $this->actingAs($pie)->post(route('validation.assessments.store'), vaPayload(['product_id' => null, 'fg_code' => null, 'risk_level' => 'Low']))
+        ->assertSessionHasErrors('sku_name');
     $this->actingAs($pie)->post(route('validation.assessments.store'), vaPayload(['packaging_type' => 'Nope']))
         ->assertSessionHasErrors('packaging_type');
     $this->actingAs($pie)->post(route('validation.assessments.store'), vaPayload(['risk_level' => 'Extreme']))
@@ -128,13 +131,13 @@ test('validation requires a name when the SKU is not in the master, and rejects 
     expect(ValidationCase::count())->toBe(0);
 
     // A new NPD SKU not in the master is fine with a typed name.
-    $this->actingAs($pie)->post(route('validation.assessments.store'), vaPayload(['product_id' => null, 'product_name' => 'Brand New Blush']))
+    $this->actingAs($pie)->post(route('validation.assessments.store'), vaPayload(['product_id' => null, 'fg_code' => null, 'risk_level' => 'Low', 'sku_name' => 'Brand New Blush']))
         ->assertSessionHasNoErrors();
     $case = ValidationCase::firstOrFail();
     expect($case->product_id)->toBeNull()->and($case->product_name)->toBe('Brand New Blush');
 });
 
-test('editing keeps the case number; N/A clears the date', function () {
+test('editing keeps the case number', function () {
     $pie = vaUser('PIE');
     $assessment = vaAssessment($pie);
     $caseNo = $assessment->case->case_no;
@@ -142,15 +145,11 @@ test('editing keeps the case number; N/A clears the date', function () {
     $this->actingAs($pie)->put(route('validation.assessments.update', $assessment), vaPayload([
         'case_type' => 'IMP', // ignored: the type is fixed by the number
         'client' => 'Changed Client',
-        'pm_na' => true,
-        'pm_received_date' => '2026-11-20',
         'product_id' => $assessment->product_id,
     ]))->assertRedirect();
 
     $assessment->refresh();
     expect($assessment->client)->toBe('Changed Client')
-        ->and($assessment->pm_na)->toBeTrue()
-        ->and($assessment->pm_received_date)->toBeNull()
         ->and($assessment->case->case_no)->toBe($caseNo)
         ->and($assessment->case->case_type)->toBe('NPD');
 });
@@ -309,7 +308,7 @@ test('creating a trial from a Case pre-fills from the assessment and joins that 
             ->where('prefill.validation_scope', ['Retail'])
             ->where('prefill.machine_used', ['Line A'])
             ->where('prefill.validation_category', 'Trial NPD base on sales forecast')
-            ->where('prefill.pm_ready_date', '2026-11-12'));
+            ->where('prefill.pm_ready_date', null));
 
     // An unknown Case sends the user back with an error toast, not a broken form.
     $this->actingAs($pie)->get(route('trials.create', ['case' => 99999]))->assertRedirect();

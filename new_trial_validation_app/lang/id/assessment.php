@@ -21,6 +21,17 @@ return [
     ],
 
     'form' => [
+        'sku_name' => 'Nama SKU (hasil validation meeting)',
+        'sku_name_hint' => 'Isi nama SKU sesuai validation meeting. Bila produknya sudah ada di master, nama lama dipakai.',
+        'fg' => 'FG (master pusat)',
+        'fg_hint' => 'Wajib untuk risiko Medium / High, boleh kosong untuk Low. FG belum ada? Tambahkan di Master Data.',
+        'fg_search' => 'Cari kode atau nama FG',
+        'fg_change' => 'Ganti',
+        'fg_verified' => 'Terverifikasi',
+        'fg_unverified' => 'Belum terverifikasi',
+        'bulk_codes' => 'Bulk Code (tertaut ke FG)',
+        'pm_codes' => 'PM Code',
+        'risk_locked' => 'Risk terkunci karena trial pertama Case ini sudah disubmit.',
         'case_type' => 'Jenis Case',
         'case_type_hint' => 'Jenis menentukan awalan nomor dan tidak bisa diubah setelah disimpan.',
         'product' => 'SKU (master produk)',
@@ -74,6 +85,14 @@ return [
         'title' => 'Hapus Assessment?',
         'description' => 'Assessment dan Case-nya dihapus (soft delete). Hanya bisa bila belum ada trial atau dokumen yang tertaut.',
         'confirm' => 'Hapus',
+    ],
+
+    'coming_soon' => 'Coming soon',
+
+    'validation' => [
+        'sku_required' => 'Isi nama SKU (hasil validation meeting), pilih produk, atau pilih FG.',
+        'bulk_not_linked' => 'Bulk :code tidak tertaut ke FG ini di Master Data.',
+        'risk_locked' => 'Risk terkunci karena trial pertama Case ini sudah disubmit.',
     ],
 
     'toast' => [

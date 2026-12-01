@@ -14,8 +14,10 @@ use App\Models\TrialLineConfigurationReport;
 use App\Models\TrialResult;
 use App\Models\User;
 use App\Models\ValidationAssessment;
+use App\Models\ValidationAttemptReason;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
+use App\Models\ValidationClientDecision;
 use App\Models\ValidationPlan;
 use App\Models\ValidationTrialMeta;
 use App\Support\CaseCohort;
@@ -284,6 +286,13 @@ class CaseJourney
             ->flip();
 
         $meta = ValidationTrialMeta::query()->whereIn('trial_id', $ids)->get()->keyBy('trial_id');
+        $decisions = ClientDecisions::forTrials(array_map('intval', array_values($ids)));
+        $decisionRows = Schema::hasTable('vd_trial_client_decisions')
+            ? ValidationClientDecision::query()->whereIn('trial_id', $ids)->get()->keyBy('trial_id')
+            : collect();
+        $reasons = Schema::hasTable('vd_attempt_reasons')
+            ? ValidationAttemptReason::query()->whereIn('trial_id', $ids)->get()->keyBy('trial_id')
+            : collect();
 
         $lineConfigs = TrialLineConfigurationReport::query()
             ->whereIn('trial_id', $ids)
@@ -298,7 +307,10 @@ class CaseJourney
             /** @var ValidationTrialMeta|null $m */
             $m = $meta->get($trial->id);
             $hasNotOk = $notOk->has($trial->id);
-            $client = (bool) $m?->client_approved;
+            $clientDecision = $decisions[$trial->id] ?? null;
+            $decisionRow = $decisionRows->get($trial->id);
+            $reason = $reasons->get($trial->id);
+            $result = TrialOutcome::result($trial, $hasNotOk, $clientDecision);
 
             $line = $lineConfigs->get($trial->id);
 
@@ -313,10 +325,19 @@ class CaseJourney
                 'revision_no' => (int) $trial->revision_no,
                 'pending_with' => $trial->pending_with,
                 'creator' => $trial->creator->name ?? $trial->created_by,
-                'result' => TrialOutcome::result($trial, $hasNotOk, $client),
+                'result' => $result,
+                'report_status' => TrialOutcome::reportStatus($trial),
                 'has_not_ok' => $hasNotOk,
-                'client_approved' => $client,
-                'client_approval_note' => $m?->client_approval_note,
+                'client_decision' => $clientDecision,
+                'client_approved' => $clientDecision === TrialOutcome::CLIENT_OK,
+                'client_approval_note' => ($decisionRow === null ? null : $decisionRow->note) ?? $m?->client_approval_note,
+                'client_decided_by' => $decisionRow?->decided_by_name,
+                'needs_five_w' => $result === TrialOutcome::FAIL,
+                'reason' => $reason === null ? null : [
+                    'category' => $reason->category,
+                    'detail' => $reason->detail,
+                    'five_w' => $reason->five_w,
+                ],
                 'pm_ready_date' => $m?->pm_ready_date?->toDateString(),
                 'bulk_ready_date' => $m?->bulk_ready_date?->toDateString(),
                 'dates_defaulted' => (bool) $m?->dates_defaulted,

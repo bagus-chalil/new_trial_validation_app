@@ -17,7 +17,7 @@ return [
     'result' => [
         'pass' => 'Pass',
         'pass_client' => '고객 승인 Pass',
-        'retrial' => 'Re-trial',
+        'waiting_client' => '고객 회신 대기',
         'fail' => 'Fail',
         'pending' => '결과 대기',
     ],
@@ -67,7 +67,59 @@ return [
         'Approved' => '승인됨',
     ],
 
+    'report_status' => [
+        'label' => '리포트 상태',
+        'draft' => '초안',
+        'in_review' => '검토 중',
+        'awaiting_approval' => '승인 대기',
+        'done' => '완료',
+        'revision_required' => '수정 필요',
+        'reject' => '반려',
+    ],
+
+    'case_status' => [
+        'label' => '케이스 상태',
+        'auto' => '자동',
+        'note' => '메모',
+        'new' => '신규',
+        'on_progress_trial' => '트라이얼 진행 중',
+        'on_progress_retrial' => '재트라이얼 진행 중',
+        'waiting_client' => '고객 회신 대기',
+        'all_trial_done' => '모든 트라이얼 완료',
+        'hold' => 'HOLD',
+        'po_cancel' => 'PO CANCEL',
+        'pm_not_ready' => 'PM 미준비',
+        'bulk_not_ready' => '벌크 미준비',
+    ],
+
+    'reason' => [
+        'title' => '이 트라이얼의 사유',
+        'category' => '사유 분류',
+        'detail' => '상세',
+        'five_w' => '5W',
+        'required' => '트라이얼 실패로 필수',
+        'edit' => '사유 입력',
+        'categories' => [
+            'pm_improvement' => 'PM 개선',
+            'internal_improvement' => '내부 개선',
+            'machine_unsuccessful' => '설비 미성공',
+            'other' => '기타',
+        ],
+        'w' => [
+            'what' => '무엇',
+            'why' => '왜',
+            'who' => '누가',
+            'when' => '언제',
+            'where' => '어디서',
+        ],
+    ],
+
     'client' => [
+        'decision' => '고객 결정',
+        'decision_ok' => 'OK (STD / 승인서 / 확인서 첨부)',
+        'decision_not_ok' => 'NOT OK',
+        'decision_clear' => '결정 삭제 (미회신)',
+        'evidence_required' => '고객 OK 결정에는 증빙이 필요합니다. 먼저 STD, 승인서 또는 확인서를 트라이얼 첨부파일에 업로드하세요.',
         'title' => '고객 승인',
         'approved' => '고객 승인함',
         'note' => '메모 / 증빙 (문서 번호, 이름, 날짜)',
@@ -96,6 +148,9 @@ return [
     ],
 
     'toast' => [
+        'reason_saved' => '사유가 저장되었습니다.',
+        'status_saved' => '케이스 상태가 저장되었습니다.',
+        'evaluation_saved' => '개선 평가가 저장되었습니다.',
         'client_approval_saved' => '고객 승인이 저장되었습니다.',
         'classification_saved' => '분류가 저장되었습니다.',
         'fg_verified' => 'FG 매핑이 확인되었습니다.',

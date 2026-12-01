@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests\Validation;
 
+use App\Models\MdFinishedGood;
 use App\Models\ValidationAssessment;
+use App\Services\Validation\CaseRiskLock;
 use App\Support\ValidationCaseType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class SaveValidationAssessmentRequest extends FormRequest
 {
@@ -40,8 +43,21 @@ class SaveValidationAssessmentRequest extends FormRequest
                 Rule::unique('vd_assessments', 'case_id')->whereNull('deleted_at'),
             ],
             'product_id' => ['nullable', 'integer', Rule::exists('products', 'id')->where('is_active', 1)->whereNull('deleted_at')],
-            // A new NPD SKU may not be in the master yet; then the name is required.
-            'product_name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
+            // SKU name as agreed in the validation meeting; an existing product keeps its own name.
+            'sku_name' => ['nullable', 'string', 'max:255'],
+            'product_name' => ['nullable', 'string', 'max:255'],
+            // Central master (Tahap M). Required for Medium / High risk, optional for Low.
+            'fg_code' => [
+                'nullable',
+                'string',
+                'max:60',
+                'required_if:risk_level,Medium,High',
+                Rule::exists('md_finished_goods', 'fg_code')->where('is_active', 1)->whereNull('deleted_at'),
+            ],
+            'pm_codes' => ['nullable', 'array'],
+            'pm_codes.*' => ['string', 'max:60', Rule::exists('md_packaging_materials', 'pm_code')->where('is_active', 1)->whereNull('deleted_at')],
+            'bulk_codes' => ['nullable', 'array'],
+            'bulk_codes.*' => ['string', 'max:60'],
             'receive_date' => ['required', 'date'],
             'client' => ['required', 'string', 'max:150'],
             'sales_month' => ['nullable', 'date_format:Y-m'],
@@ -50,14 +66,45 @@ class SaveValidationAssessmentRequest extends FormRequest
             'validation_scope' => ['required', 'array', 'min:1'],
             'validation_scope.*' => ['string', $masterOption('validation_scope')],
             'recommended_machine' => ['nullable', 'string', 'max:255'],
-            'qco_no' => ['nullable', 'string', 'max:80'],
-            'qco_link' => ['nullable', 'string', 'max:500', 'url'],
-            'pm_na' => ['nullable', 'boolean'],
-            'pm_received_date' => ['nullable', 'date'],
-            'bulk_na' => ['nullable', 'boolean'],
-            'bulk_received_date' => ['nullable', 'date'],
+            // QCO is "Coming soon" (D19) and PM / Bulk received dates live on the trial
+            // form, so none of them is accepted here any more.
             'risk_level' => ['required', Rule::in(['Low', 'Medium', 'High'])],
             'notes' => ['nullable', 'string', 'max:2000'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $v) {
+            if ($v->errors()->isNotEmpty()) {
+                return;
+            }
+
+            if (! $this->filled('product_id') && ! $this->filled('sku_name') && ! $this->filled('product_name') && ! $this->filled('fg_code')) {
+                $v->errors()->add('sku_name', __('assessment.validation.sku_required'));
+            }
+
+            // Bulk codes must be linked to the chosen FG in the central master.
+            $fg = (string) $this->input('fg_code', '');
+            $bulks = array_values(array_filter((array) $this->input('bulk_codes', [])));
+            if ($bulks !== []) {
+                $allowed = $fg === '' ? [] : MdFinishedGood::query()->where('fg_code', $fg)->first()?->bulks()->pluck('md_bulks.bulk_code')->all();
+                foreach ($bulks as $code) {
+                    if (! in_array($code, $allowed ?? [], true)) {
+                        $v->errors()->add('bulk_codes', __('assessment.validation.bulk_not_linked', ['code' => $code]));
+                        break;
+                    }
+                }
+            }
+
+            // Risk is locked once the first trial of the Case was submitted.
+            $id = $this->route('assessment');
+            if ($id !== null) {
+                $assessment = ValidationAssessment::query()->find((int) $id);
+                if ($assessment !== null && $assessment->risk_level !== $this->input('risk_level') && CaseRiskLock::isLocked($assessment->case_id)) {
+                    $v->errors()->add('risk_level', __('assessment.validation.risk_locked'));
+                }
+            }
+        });
     }
 }

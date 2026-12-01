@@ -7,6 +7,7 @@ import {
     Bot,
     BriefcaseBusiness,
     CalendarDays,
+    ListChecks,
     FileText,
     Hash,
     ClipboardList,
@@ -74,6 +75,7 @@ import { index as trialsIndex } from '@/routes/trials';
 import { index as assessmentsIndex } from '@/routes/validation/assessments';
 import { index as imIndex } from '@/routes/validation/im';
 import { index as imMastersIndex } from '@/routes/validation/im-masters';
+import { index as improveNextIndex } from '@/routes/validation/improve-next';
 import { index as plansIndex } from '@/routes/validation/plans';
 import { index as qcoIndex } from '@/routes/validation/qco';
 import type { Auth, NavGroup } from '@/types';
@@ -138,6 +140,12 @@ export function AppSidebar() {
                     href: plansIndex(),
                     icon: CalendarDays,
                     activePattern: /^\/validation\/plans(\/|$)/,
+                },
+                {
+                    title: t('common.nav.improve_next'),
+                    href: improveNextIndex(),
+                    icon: ListChecks,
+                    activePattern: /^\/validation\/improve-next(\/|$)/,
                 },
                 {
                     title: t('common.nav.tracking'),

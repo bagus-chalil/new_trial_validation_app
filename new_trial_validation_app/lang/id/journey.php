@@ -17,7 +17,7 @@ return [
     'result' => [
         'pass' => 'Pass',
         'pass_client' => 'Pass dengan Approval Client',
-        'retrial' => 'Re-trial',
+        'waiting_client' => 'Menunggu Client',
         'fail' => 'Fail',
         'pending' => 'Menunggu hasil',
     ],
@@ -67,7 +67,59 @@ return [
         'Approved' => 'Disetujui',
     ],
 
+    'report_status' => [
+        'label' => 'Status report',
+        'draft' => 'Draft',
+        'in_review' => 'In Review',
+        'awaiting_approval' => 'Menunggu Approval',
+        'done' => 'Done',
+        'revision_required' => 'Perlu Revisi',
+        'reject' => 'Reject',
+    ],
+
+    'case_status' => [
+        'label' => 'Status Case',
+        'auto' => 'Otomatis',
+        'note' => 'Catatan',
+        'new' => 'Baru',
+        'on_progress_trial' => 'On progress trial',
+        'on_progress_retrial' => 'On progress re-trial',
+        'waiting_client' => 'Menunggu client',
+        'all_trial_done' => 'Semua trial selesai',
+        'hold' => 'HOLD',
+        'po_cancel' => 'PO CANCEL',
+        'pm_not_ready' => 'PM belum siap',
+        'bulk_not_ready' => 'Bulk belum siap',
+    ],
+
+    'reason' => [
+        'title' => 'Alasan trial ini',
+        'category' => 'Kategori alasan',
+        'detail' => 'Rincian',
+        'five_w' => '5W',
+        'required' => 'wajib karena trial Fail',
+        'edit' => 'Isi alasan',
+        'categories' => [
+            'pm_improvement' => 'Improvement PM',
+            'internal_improvement' => 'Internal improvement',
+            'machine_unsuccessful' => 'Machine tidak berhasil',
+            'other' => 'Lainnya',
+        ],
+        'w' => [
+            'what' => 'Apa (What)',
+            'why' => 'Mengapa (Why)',
+            'who' => 'Siapa (Who)',
+            'when' => 'Kapan (When)',
+            'where' => 'Di mana (Where)',
+        ],
+    ],
+
     'client' => [
+        'decision' => 'Keputusan client',
+        'decision_ok' => 'OK (ada STD / approval / statement letter)',
+        'decision_not_ok' => 'NOT OK',
+        'decision_clear' => 'Hapus keputusan (belum menjawab)',
+        'evidence_required' => 'Keputusan OK client butuh bukti: unggah STD, approval, atau statement letter di lampiran trial lebih dulu.',
         'title' => 'Approval Client',
         'approved' => 'Client menyetujui',
         'note' => 'Catatan / bukti (nomor surat, nama, tanggal)',
@@ -96,6 +148,9 @@ return [
     ],
 
     'toast' => [
+        'reason_saved' => 'Alasan disimpan.',
+        'status_saved' => 'Status Case disimpan.',
+        'evaluation_saved' => 'Evaluasi Improvement disimpan.',
         'client_approval_saved' => 'Approval client disimpan.',
         'classification_saved' => 'Klasifikasi disimpan.',
         'fg_verified' => 'Mapping FG terverifikasi.',

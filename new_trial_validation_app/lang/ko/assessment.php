@@ -21,6 +21,17 @@ return [
     ],
 
     'form' => [
+        'sku_name' => 'SKU 이름 (검증 회의 기준)',
+        'sku_name_hint' => '검증 회의에서 정한 SKU 이름을 입력하세요. 마스터에 이미 있는 제품이면 기존 이름을 사용합니다.',
+        'fg' => 'FG (중앙 마스터)',
+        'fg_hint' => '리스크 Medium / High 는 필수이며 Low 는 비워도 됩니다. FG가 없으면 마스터 데이터에서 추가하세요.',
+        'fg_search' => 'FG 코드 또는 이름 검색',
+        'fg_change' => '변경',
+        'fg_verified' => '확인됨',
+        'fg_unverified' => '미확인',
+        'bulk_codes' => '벌크 코드 (FG에 연결됨)',
+        'pm_codes' => 'PM 코드',
+        'risk_locked' => '이 케이스의 첫 트라이얼이 이미 제출되어 리스크를 변경할 수 없습니다.',
         'case_type' => 'Case 유형',
         'case_type_hint' => '유형은 번호 접두어를 결정하며 저장 후에는 변경할 수 없습니다.',
         'product' => 'SKU (제품 마스터)',
@@ -74,6 +85,14 @@ return [
         'title' => 'Assessment를 삭제하시겠습니까?',
         'description' => 'Assessment와 해당 Case가 삭제됩니다(소프트 삭제). 연결된 트라이얼이나 문서가 없을 때만 가능합니다.',
         'confirm' => '삭제',
+    ],
+
+    'coming_soon' => 'Coming soon',
+
+    'validation' => [
+        'sku_required' => 'SKU 이름(검증 회의 기준)을 입력하거나 제품 또는 FG를 선택하세요.',
+        'bulk_not_linked' => '벌크 :code 는 마스터 데이터에서 이 FG에 연결되어 있지 않습니다.',
+        'risk_locked' => '이 케이스의 첫 트라이얼이 이미 제출되어 리스크를 변경할 수 없습니다.',
     ],
 
     'toast' => [

@@ -21,6 +21,17 @@ return [
     ],
 
     'form' => [
+        'sku_name' => 'SKU name (from validation meeting)',
+        'sku_name_hint' => 'Enter the SKU name agreed in the validation meeting. If the product already exists in the master, its old name is kept.',
+        'fg' => 'FG (central master)',
+        'fg_hint' => 'Required for Medium / High risk, optional for Low. FG missing? Add it in Master Data.',
+        'fg_search' => 'Search FG code or name',
+        'fg_change' => 'Change',
+        'fg_verified' => 'Verified',
+        'fg_unverified' => 'Not verified',
+        'bulk_codes' => 'Bulk Code (linked to the FG)',
+        'pm_codes' => 'PM Code',
+        'risk_locked' => 'Risk is locked because the first trial of this Case was already submitted.',
         'case_type' => 'Case type',
         'case_type_hint' => 'The type sets the number prefix and cannot be changed after saving.',
         'product' => 'SKU (product master)',
@@ -74,6 +85,14 @@ return [
         'title' => 'Delete Assessment?',
         'description' => 'The Assessment and its Case are removed (soft delete). Only possible while no trial or document is linked.',
         'confirm' => 'Delete',
+    ],
+
+    'coming_soon' => 'Coming soon',
+
+    'validation' => [
+        'sku_required' => 'Enter the SKU name (from the validation meeting), pick a product, or pick an FG.',
+        'bulk_not_linked' => 'Bulk :code is not linked to this FG in Master Data.',
+        'risk_locked' => 'Risk is locked because the first trial of this Case was already submitted.',
     ],
 
     'toast' => [

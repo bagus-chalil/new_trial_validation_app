@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
+import ValidationFase3Controller from '@/actions/App/Http/Controllers/ValidationFase3Controller';
 import ValidationJourneyController from '@/actions/App/Http/Controllers/ValidationJourneyController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -68,6 +69,15 @@ type Attempt = {
     result: string;
     has_not_ok: boolean;
     client_approved: boolean;
+    client_decision: string | null;
+    client_decided_by: string | null;
+    report_status: string;
+    needs_five_w: boolean;
+    reason: {
+        category: string;
+        detail: string;
+        five_w: Record<string, string> | null;
+    } | null;
     client_approval_note: string | null;
     pm_ready_date: string | null;
     bulk_ready_date: string | null;
@@ -126,6 +136,11 @@ type PageProps = {
     cohortCutoff: string;
     fgMapping: FgMapping;
     canVerifyFg: boolean;
+    caseStatus: { status: string; manual: boolean; note: string };
+    caseStatusOptions: string[];
+    canSetStatus: boolean;
+    canRecordReason: boolean;
+    reasonCategories: string[];
 };
 
 function ClientApprovalDialog({
@@ -160,16 +175,30 @@ function ClientApprovalDialog({
                 >
                     {({ errors, processing }) => (
                         <>
-                            <input type="hidden" name="approved" value="0" />
-                            <label className="flex items-center gap-2 text-sm">
-                                <input
-                                    type="checkbox"
-                                    name="approved"
-                                    value="1"
-                                    defaultChecked={attempt.client_approved}
-                                />
-                                {t('journey.client.approved')}
-                            </label>
+                            <div className="grid gap-2">
+                                <Label htmlFor="client-decision">
+                                    {t('journey.client.decision')}
+                                </Label>
+                                <select
+                                    id="client-decision"
+                                    name="decision"
+                                    defaultValue={
+                                        attempt.client_decision ?? 'OK'
+                                    }
+                                    className="h-9 rounded-md border bg-transparent px-3 text-sm"
+                                >
+                                    <option value="OK">
+                                        {t('journey.client.decision_ok')}
+                                    </option>
+                                    <option value="NOT OK">
+                                        {t('journey.client.decision_not_ok')}
+                                    </option>
+                                    <option value="clear">
+                                        {t('journey.client.decision_clear')}
+                                    </option>
+                                </select>
+                                <InputError message={errors.decision} />
+                            </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="client-note">
                                     {t('journey.client.note')}
@@ -197,6 +226,184 @@ function ClientApprovalDialog({
                 </Form>
             </DialogContent>
         </Dialog>
+    );
+}
+
+const FIVE_W = ['what', 'why', 'who', 'when', 'where'] as const;
+
+function ReasonDialog({
+    caseId,
+    attempt,
+    categories,
+    onClose,
+}: {
+    caseId: number;
+    attempt: Attempt;
+    categories: string[];
+    onClose: () => void;
+}) {
+    const { t } = useTranslation();
+
+    return (
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>
+                        {t('journey.reason.title')} · {attempt.trial_code}
+                    </DialogTitle>
+                </DialogHeader>
+                <Form
+                    {...ValidationFase3Controller.reason.form({
+                        case: caseId,
+                        trial: attempt.id,
+                    })}
+                    options={{ preserveScroll: true }}
+                    onSuccess={onClose}
+                    className="space-y-4"
+                >
+                    {({ errors, processing }) => (
+                        <>
+                            <div className="grid gap-2">
+                                <Label htmlFor="reason-category">
+                                    {t('journey.reason.category')}
+                                </Label>
+                                <select
+                                    id="reason-category"
+                                    name="category"
+                                    defaultValue={
+                                        attempt.reason?.category ??
+                                        categories[0]
+                                    }
+                                    className="h-9 rounded-md border bg-transparent px-3 text-sm"
+                                >
+                                    {categories.map((c) => (
+                                        <option key={c} value={c}>
+                                            {t(
+                                                `journey.reason.categories.${c}`,
+                                            )}
+                                        </option>
+                                    ))}
+                                </select>
+                                <InputError message={errors.category} />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="reason-detail">
+                                    {t('journey.reason.detail')}
+                                </Label>
+                                <Textarea
+                                    id="reason-detail"
+                                    name="detail"
+                                    rows={2}
+                                    defaultValue={attempt.reason?.detail ?? ''}
+                                />
+                                <InputError message={errors.detail} />
+                            </div>
+                            <div className="space-y-2">
+                                <p className="text-sm font-medium">
+                                    {t('journey.reason.five_w')}
+                                    {attempt.needs_five_w
+                                        ? ` (${t('journey.reason.required')})`
+                                        : ''}
+                                </p>
+                                {FIVE_W.map((key) => (
+                                    <div key={key} className="grid gap-1">
+                                        <Label htmlFor={`five-w-${key}`}>
+                                            {t(`journey.reason.w.${key}`)}
+                                        </Label>
+                                        <Textarea
+                                            id={`five-w-${key}`}
+                                            name={`five_w[${key}]`}
+                                            rows={1}
+                                            defaultValue={
+                                                attempt.reason?.five_w?.[key] ??
+                                                ''
+                                            }
+                                        />
+                                        <InputError
+                                            message={errors[`five_w.${key}`]}
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                            <DialogFooter>
+                                <Button type="submit" disabled={processing}>
+                                    {t('journey.client.save')}
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    )}
+                </Form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function CaseStatusBar({
+    caseId,
+    status,
+    options,
+    canSet,
+}: {
+    caseId: number;
+    status: PageProps['caseStatus'];
+    options: string[];
+    canSet: boolean;
+}) {
+    const { t } = useTranslation();
+
+    return (
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+            <span className="text-muted-foreground">
+                {t('journey.case_status.label')}
+            </span>
+            <Badge variant="secondary">
+                {t(`journey.case_status.${status.status}`)}
+            </Badge>
+            {status.note && (
+                <span className="text-muted-foreground">{status.note}</span>
+            )}
+            {canSet && (
+                <Form
+                    {...ValidationFase3Controller.status.form({ case: caseId })}
+                    options={{ preserveScroll: true }}
+                    className="flex items-center gap-2"
+                >
+                    {({ processing }) => (
+                        <>
+                            <select
+                                name="status"
+                                defaultValue={
+                                    status.manual ? status.status : ''
+                                }
+                                className="h-8 rounded-md border bg-transparent px-2 text-xs"
+                            >
+                                <option value="">
+                                    {t('journey.case_status.auto')}
+                                </option>
+                                {options.map((o) => (
+                                    <option key={o} value={o}>
+                                        {t(`journey.case_status.${o}`)}
+                                    </option>
+                                ))}
+                            </select>
+                            <input
+                                name="note"
+                                defaultValue={status.note}
+                                placeholder={t('journey.case_status.note')}
+                                className="h-8 rounded-md border bg-transparent px-2 text-xs"
+                            />
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={processing}
+                            >
+                                {t('journey.client.save')}
+                            </Button>
+                        </>
+                    )}
+                </Form>
+            )}
+        </div>
     );
 }
 
@@ -228,9 +435,15 @@ export default function JourneyShow({
     cohortCutoff,
     fgMapping,
     canVerifyFg,
+    caseStatus,
+    caseStatusOptions,
+    canSetStatus,
+    canRecordReason,
+    reasonCategories,
 }: PageProps) {
     const { t, formatDateOnly } = useTranslation();
     const [editing, setEditing] = useState<Attempt | null>(null);
+    const [reasoning, setReasoning] = useState<Attempt | null>(null);
 
     const breakdown = Object.entries(summary.counts)
         .map(([result, count]) => `${count} ${journeyResultLabel(t, result)}`)
@@ -241,6 +454,12 @@ export default function JourneyShow({
             <Head title={caseData.case_no} />
 
             <div className="space-y-6 p-4">
+                <CaseStatusBar
+                    caseId={caseData.id}
+                    status={caseStatus}
+                    options={caseStatusOptions}
+                    canSet={canSetStatus}
+                />
                 <div className="flex items-start justify-between gap-4">
                     <Heading
                         title={`${caseData.case_no} · ${caseData.product_name}`}
@@ -473,13 +692,45 @@ export default function JourneyShow({
                                                 )}
                                             </p>
                                         )}
-                                        {attempt.client_approved && (
+                                        <p>
+                                            {t('journey.report_status.label')}:{' '}
+                                            {t(
+                                                `journey.report_status.${attempt.report_status}`,
+                                            )}
+                                        </p>
+                                        {attempt.client_decision && (
                                             <p>
                                                 {t('journey.client.title')}:{' '}
-                                                {attempt.client_approval_note}
+                                                {attempt.client_decision}
+                                                {attempt.client_approval_note
+                                                    ? ` · ${attempt.client_approval_note}`
+                                                    : ''}
+                                            </p>
+                                        )}
+                                        {attempt.reason && (
+                                            <p>
+                                                {t('journey.reason.title')}:{' '}
+                                                {t(
+                                                    `journey.reason.categories.${attempt.reason.category}`,
+                                                )}
+                                                {attempt.reason.detail
+                                                    ? ` · ${attempt.reason.detail}`
+                                                    : ''}
                                             </p>
                                         )}
                                     </div>
+                                    {canRecordReason && (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="mt-2 mr-2"
+                                            onClick={() =>
+                                                setReasoning(attempt)
+                                            }
+                                        >
+                                            {t('journey.reason.edit')}
+                                        </Button>
+                                    )}
                                     {canRecordClientApproval &&
                                         attempt.has_not_ok && (
                                             <Button
@@ -529,6 +780,16 @@ export default function JourneyShow({
                     </CardContent>
                 </Card>
             </div>
+
+            {reasoning && (
+                <ReasonDialog
+                    key={reasoning.id}
+                    caseId={caseData.id}
+                    attempt={reasoning}
+                    categories={reasonCategories}
+                    onClose={() => setReasoning(null)}
+                />
+            )}
 
             {editing && (
                 <ClientApprovalDialog

@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\Validation\SaveTrialMeta;
+use App\Actions\Validation\SaveAttemptReason;
+use App\Actions\Validation\SaveClientDecision;
 use App\Models\ActivityLog;
 use App\Models\Mixing;
 use App\Models\Trial;
@@ -10,6 +11,7 @@ use App\Models\ValidationAssessment;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
 use App\Services\Validation\CaseJourney;
+use App\Services\Validation\CaseStatus;
 use App\Services\Validation\FgMappingStatus;
 use App\Services\Validation\IpcBatchLookup;
 use App\Services\Validation\ValidationRoles;
@@ -19,6 +21,7 @@ use App\Support\ValidationCaseType;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -117,10 +120,19 @@ class ValidationJourneyController extends Controller
             'cohortCutoff' => CaseCohort::cutoff()->toDateString(),
             'fgMapping' => FgMappingStatus::forProduct($case->product),
             'canVerifyFg' => ValidationRoles::isPie($request->user()) || ValidationRoles::isQa($request->user()),
+            'caseStatus' => CaseStatus::forCase($case),
+            'caseStatusOptions' => CaseStatus::MANUAL,
+            'canSetStatus' => ValidationRoles::isPie($request->user()),
+            'canRecordReason' => ValidationRoles::isPie($request->user()) || ValidationRoles::isRni($request->user()) || $request->user()->isStaff(),
+            'reasonCategories' => SaveAttemptReason::CATEGORIES,
         ]);
     }
 
-    public function clientApproval(Request $request, int $case, int $trial, SaveTrialMeta $meta): RedirectResponse
+    /**
+     * RNI records the client decision (OK / NOT OK / clear) for one trial.
+     * The Tahap 1 form still posts `approved` (true = OK, false = clear).
+     */
+    public function clientApproval(Request $request, int $case, int $trial, SaveClientDecision $action): RedirectResponse
     {
         $case = ValidationCase::query()->whereNull('deleted_at')->findOrFail($case);
         Gate::authorize('recordClientApproval', $case);
@@ -134,12 +146,17 @@ class ValidationJourneyController extends Controller
         $trialModel = Trial::query()->whereNull('deleted_at')->findOrFail($trial);
 
         $data = $request->validate([
-            'approved' => ['required', 'boolean'],
-            'note' => ['nullable', 'string', 'max:1000', 'required_if:approved,true,1'],
+            'decision' => ['nullable', Rule::in(['OK', 'NOT OK', 'clear'])],
+            'approved' => ['nullable', 'boolean'],
+            'note' => ['nullable', 'string', 'max:1000'],
         ]);
 
+        $decision = $data['decision'] ?? (isset($data['approved']) ? ($data['approved'] ? 'OK' : 'clear') : null);
+        abort_if($decision === null, 422);
+        $decision = $decision === 'clear' ? null : $decision;
+
         $user = $request->user();
-        $meta->saveClientApproval($trialModel, (bool) $data['approved'], $data['note'] ?? null, $user);
+        $action($trialModel, $decision, $data['note'] ?? null, $user);
 
         ActivityLog::create([
             'user_id' => $user->id,
@@ -150,7 +167,7 @@ class ValidationJourneyController extends Controller
             'record_id' => (string) $case->id,
             'record_label' => $case->case_no,
             'old_data' => null,
-            'new_data' => json_encode(['trial' => $trialModel->trial_code, 'client_approved' => (bool) $data['approved'], 'note' => $data['note'] ?? null]),
+            'new_data' => json_encode(['trial' => $trialModel->trial_code, 'client_decision' => $decision, 'note' => $data['note'] ?? null]),
         ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('journey.toast.client_approval_saved')]);

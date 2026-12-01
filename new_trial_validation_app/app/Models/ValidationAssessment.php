@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -62,5 +64,17 @@ class ValidationAssessment extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'product_id');
+    }
+
+    /** @return HasOne<ValidationAssessmentExtra, $this> */
+    public function extra(): HasOne
+    {
+        return $this->hasOne(ValidationAssessmentExtra::class, 'assessment_id');
+    }
+
+    /** @return HasMany<ValidationAssessmentItem, $this> */
+    public function items(): HasMany
+    {
+        return $this->hasMany(ValidationAssessmentItem::class, 'assessment_id');
     }
 }

@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\User;
 use App\Models\ValidationCase;
+use App\Services\Validation\ValidationRoles;
 
 /**
  * Product Journey access. Like the "Seluruh Trial" monitor, the journey is
@@ -22,9 +23,9 @@ class ValidationCasePolicy
         return true;
     }
 
-    /** Record or clear the client approval evidence behind "Pass with Approval Client". */
+    /** Record or clear the client decision (OK / NOT OK); only RNI (and Admin), D15. */
     public function recordClientApproval(User $user, ValidationCase $case): bool
     {
-        return $user->isStaff() || $user->canApproveTrials();
+        return ValidationRoles::isRni($user);
     }
 }
