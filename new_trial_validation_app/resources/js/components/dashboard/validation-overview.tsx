@@ -1,7 +1,9 @@
+import { Link } from '@inertiajs/react';
 import { CategoryBarChart } from '@/components/dashboard/category-bar-chart';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslation } from '@/hooks/use-translation';
 import { cn } from '@/lib/utils';
+import { index as lineConfigIndex } from '@/routes/validation/line-configuration';
 
 export type StatusBuckets = {
     total: number;
@@ -40,11 +42,13 @@ function StatusCard({
     caption,
     data,
     skip = [],
+    hrefFor,
 }: {
     title: string;
     caption?: string;
     data: Partial<StatusBuckets>;
     skip?: string[];
+    hrefFor?: (key: string) => string;
 }) {
     const { t } = useTranslation();
     const buckets = BUCKETS.filter((b) => !skip.includes(b.key));
@@ -64,25 +68,41 @@ function StatusCard({
                     </p>
                 )}
                 <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {buckets.map((b) => (
-                        <li
-                            key={b.key}
-                            className="rounded-lg border bg-muted/30 px-3 py-2"
-                        >
-                            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                                <span
-                                    className={cn(
-                                        'size-2 rounded-full',
-                                        b.tone,
-                                    )}
-                                />
-                                {t(`dashboard.overview.${b.key}`)}
-                            </div>
-                            <div className="text-lg font-semibold tabular-nums">
-                                {data[b.key] ?? 0}
-                            </div>
-                        </li>
-                    ))}
+                    {buckets.map((b) => {
+                        const inner = (
+                            <>
+                                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                                    <span
+                                        className={cn(
+                                            'size-2 rounded-full',
+                                            b.tone,
+                                        )}
+                                    />
+                                    {t(`dashboard.overview.${b.key}`)}
+                                </div>
+                                <div className="text-lg font-semibold tabular-nums">
+                                    {data[b.key] ?? 0}
+                                </div>
+                            </>
+                        );
+
+                        return (
+                            <li key={b.key}>
+                                {hrefFor ? (
+                                    <Link
+                                        href={hrefFor(b.key)}
+                                        className="block rounded-lg border bg-muted/30 px-3 py-2 transition-colors hover:bg-muted"
+                                    >
+                                        {inner}
+                                    </Link>
+                                ) : (
+                                    <div className="rounded-lg border bg-muted/30 px-3 py-2">
+                                        {inner}
+                                    </div>
+                                )}
+                            </li>
+                        );
+                    })}
                 </ul>
             </CardContent>
         </Card>
@@ -203,6 +223,10 @@ export function ValidationOverview({
                                 }`}
                                 data={data.lineConfig}
                                 skip={['rejected']}
+                                hrefFor={(key) =>
+                                    lineConfigIndex({ query: { status: key } })
+                                        .url
+                                }
                             />
                         </div>
                     )}

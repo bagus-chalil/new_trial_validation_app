@@ -38,6 +38,12 @@ type PageProps = {
     filters: { q: string };
     defaults: { department: string };
     can: { create: boolean };
+    prefill?: {
+        title: string;
+        issue: string;
+        background: string;
+        case_id: number | null;
+    } | null;
 };
 
 export default function ImprovementBoard({
@@ -46,10 +52,11 @@ export default function ImprovementBoard({
     filters,
     defaults,
     can,
+    prefill = null,
 }: PageProps) {
     const { t } = useTranslation();
     const [q, setQ] = useState(filters.q);
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(prefill !== null && can.create);
     const url = improvementsIndex().url;
 
     function submit(e: FormEvent) {
@@ -171,6 +178,7 @@ export default function ImprovementBoard({
                     onOpenChange={setOpen}
                     item={null}
                     defaultDepartment={defaults.department}
+                    prefill={prefill}
                 />
             )}
         </>

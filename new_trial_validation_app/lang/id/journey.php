@@ -52,7 +52,7 @@ return [
         'revision' => 'Revisi ke-:no',
         'pm_ready' => 'PM ready',
         'bulk_ready' => 'Bulk ready',
-        'dates_defaulted' => 'Tanggal bawaan (H-1), tidak dihitung di lead time',
+        'dates_defaulted' => 'Tanggal bawaan (H-1), dihitung di lead time',
         'lead_time' => 'Lead time :days hari',
         'stale_fg' => 'Kode FG di trial usang; master dipakai',
         'has_not_ok' => 'Ada parameter NOT OK',
@@ -143,8 +143,8 @@ return [
         'title' => 'Realized Trial Lead Time (NPD)',
         'value' => ':days hari',
         'none' => 'Belum ada data',
-        'note' => 'Tanggal trial dikurangi tanggal PM/Bulk ready terakhir, dari :samples trial NPD dengan tanggal asli.',
-        'excluded' => ':count trial memakai tanggal bawaan dan tidak dihitung.',
+        'note' => 'Tanggal trial dikurangi tanggal PM/Bulk ready terakhir, dari :samples trial NPD dengan tanggal ready.',
+        'excluded' => ':count di antaranya memakai tanggal bawaan (H-1 dari dibuat).',
     ],
 
     'toast' => [

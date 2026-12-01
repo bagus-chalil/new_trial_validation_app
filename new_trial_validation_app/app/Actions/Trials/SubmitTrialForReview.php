@@ -106,6 +106,9 @@ class SubmitTrialForReview
             'type' => 'info',
         ]);
 
+        // Tahap 8b: an NPD trial report lands in Line Configuration ("Report on progress") by itself.
+        (new EnsureLineConfigurationDraft)($trial);
+
         $fresh = $trial->fresh() ?? $trial;
 
         // Projects module: a Validation stage linked to this trial follows it.

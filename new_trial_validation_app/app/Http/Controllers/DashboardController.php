@@ -13,6 +13,7 @@ use App\Services\Projects\ProjectDashboard;
 use App\Services\Projects\ToolingWorkflow;
 use App\Services\Validation\CaseJourney;
 use App\Services\Validation\DashboardValidationOverview;
+use App\Services\Validation\TrialDeleteState;
 use App\Support\ToolingOptions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -58,6 +59,7 @@ class DashboardController extends Controller
             $trial->setAttribute('can_delete', Gate::forUser($user)->allows('delete', $trial));
             $trial->setAttribute('can_archive', Gate::forUser($user)->allows('archive', $trial));
         });
+        TrialDeleteState::decorate($trials->getCollection(), $user);
 
         $period = $this->overviewPeriod($request);
 
@@ -96,6 +98,9 @@ class DashboardController extends Controller
 
         return Inertia::render('dashboard', [
             'validationOverview' => DashboardValidationOverview::build($user, $period),
+            // Last dashboard tab: ?tab= first, then the dashboard_tab cookie (set by the page), else Fillpack.
+            'initialTab' => collect([$request->query('tab'), $request->cookie('dashboard_tab')])
+                ->first(fn ($t) => in_array($t, ['project', 'fillpack', 'mixing'], true), 'fillpack'),
             'leadTime' => $leadTime,
             'trials' => $trials,
             'filters' => $filters,

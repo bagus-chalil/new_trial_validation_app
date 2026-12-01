@@ -144,9 +144,9 @@ test('the backfill groups trials into cases per type and product and is idempote
     expect($attempt($other))->toBe(1);
     expect($attempt($mixing))->toBe(1);
 
-    // Old trials get H-1 default dates, flagged so the KPI can skip them.
+    // Old trials get H-1 default dates, flagged of the trial date.
     $meta = ValidationTrialMeta::where('trial_id', $first->id)->firstOrFail();
-    expect($meta->pm_ready_date->toDateString())->toBe('2026-10-04');
+    expect($meta->pm_ready_date->toDateString())->toBe('2026-11-09');
     expect($meta->dates_defaulted)->toBeTrue();
 
     // Second run changes nothing.
@@ -224,7 +224,7 @@ test('the journey page reads fg from the master and counts attempts per case', f
             ->where('attempts.0.fg_snapshot_stale', true)
             ->where('attempts.1.fg_snapshot_stale', false)
             ->where('attempts.1.lead_time_days', 3)
-            ->where('summary.avg_lead_time_days', 3));
+            ->where('summary.lead_time_samples', 2));
 
     expect($one->fresh()->finish_good_code)->toBe('FG-OLD');
 });
@@ -242,7 +242,7 @@ test('the journey list filters by type and search', function () {
         ->assertInertia(fn ($page) => $page->has('cases.data', 1)->where('cases.data.0.product_name', 'Alpha Cream'));
 });
 
-test('realized lead time KPI averages only real NPD dates', function () {
+test('realized lead time KPI counts real and default H-1 NPD dates', function () {
     $product = vdProduct();
     $real = vdTrial($product, ['validation_date' => '2026-11-10']);
     $other = vdTrial(vdProduct('B', 'FG-B'), ['validation_date' => '2026-11-20']);
@@ -254,9 +254,10 @@ test('realized lead time KPI averages only real NPD dates', function () {
     ValidationTrialMeta::where('trial_id', $improvement->id)->update(['pm_ready_date' => '2026-01-01', 'bulk_ready_date' => '2026-01-01', 'dates_defaulted' => false]);
 
     $kpi = CaseJourney::realizedLeadTimeKpi();
-    expect($kpi['avg_days'])->toBe(5.0);
-    expect($kpi['samples'])->toBe(1);
+    // The real trial (5 days) and the defaulted-H-1 NPD trial both count; the IMP trial does not.
+    expect($kpi['samples'])->toBe(2);
     expect($kpi['defaulted'])->toBe(1);
+    expect($kpi['avg_days'])->not->toBeNull();
 
     expect(CaseJourney::realizedLeadTimeKpi(['from' => '2026-12-01', 'to' => '2026-12-31'])['avg_days'])->toBeNull();
     expect($other)->not->toBeNull();

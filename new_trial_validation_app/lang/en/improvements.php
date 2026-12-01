@@ -136,4 +136,15 @@ return [
     'errors' => [
         'already_final' => 'This improvement is already final (done/rejected).',
     ],
+    'evaluation' => [
+        'title' => 'Before / after evaluation',
+        'hint' => 'Quality and productivity, judged before versus after the improvement.',
+        'aspect_quality' => 'Quality',
+        'aspect_productivity' => 'Productivity',
+        'before_condition' => 'Before condition',
+        'improvement' => 'Improvement',
+        'after_condition' => 'After condition',
+        'trial_date' => 'Trial date',
+        'save' => 'Save evaluation',
+    ],
 ];

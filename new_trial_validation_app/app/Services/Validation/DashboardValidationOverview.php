@@ -189,13 +189,34 @@ class DashboardValidationOverview
             ->groupBy('progress_status')
             ->pluck('c', 'progress_status');
 
+        // Mixing v2 (vd_mixings, Tahap 4) counts next to the older Mixing-type trials.
+        $v2 = Schema::hasTable('vd_mixings')
+            ? DB::table('vd_mixings')
+                ->whereNull('deleted_at')
+                ->where(fn ($w) => $w->where('progress_status', '!=', 'Draft')
+                    ->orWhere('created_by', $user->email)
+                    ->when($user->isAdmin(), fn ($x) => $x->orWhereRaw('1 = 1')))
+                ->when($period !== null, fn ($q) => $q->whereBetween('created_at', self::range($period)))
+            : null;
+        $v2Counts = $v2 === null ? collect() : (clone $v2)
+            ->whereIn('progress_status', array_keys(self::STATUS_BUCKETS))
+            ->selectRaw('progress_status, COUNT(*) as c')
+            ->groupBy('progress_status')
+            ->pluck('c', 'progress_status');
+
         $out = ['total' => 0];
         foreach (self::STATUS_BUCKETS as $status => $key) {
-            $out[$key] = (int) ($counts[$status] ?? 0);
+            $out[$key] = (int) ($counts[$status] ?? 0) + (int) ($v2Counts[$status] ?? 0);
             $out['total'] += $out[$key];
         }
 
         $machines = [];
+        if ($v2 !== null) {
+            foreach ((clone $v2)->where('progress_status', '!=', 'Draft')->where('mixing_machine', '!=', '')->pluck('mixing_machine') as $name) {
+                $name = trim((string) $name);
+                $machines[$name] = ($machines[$name] ?? 0) + 1;
+            }
+        }
         foreach ($base()->where('progress_status', '!=', 'Draft')->pluck('machine_used') as $used) {
             foreach ((array) $used as $name) {
                 $name = trim((string) $name);

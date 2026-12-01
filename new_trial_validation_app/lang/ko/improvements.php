@@ -136,4 +136,15 @@ return [
     'errors' => [
         'already_final' => '이미 종료된 개선 제안입니다 (완료/반려).',
     ],
+    'evaluation' => [
+        'title' => '개선 전 / 후 평가',
+        'hint' => '개선 전후의 품질과 생산성을 평가합니다.',
+        'aspect_quality' => '품질',
+        'aspect_productivity' => '생산성',
+        'before_condition' => '개선 전 상태',
+        'improvement' => '개선 내용',
+        'after_condition' => '개선 후 상태',
+        'trial_date' => '트라이얼 날짜',
+        'save' => '평가 저장',
+    ],
 ];

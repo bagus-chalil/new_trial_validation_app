@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Models\ValidationCase;
 use App\Models\ValidationTrialMeta;
 use App\Services\Validation\CaseTrialPrefill;
+use App\Services\Validation\TrialDeleteState;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -221,8 +222,8 @@ class TrialController extends Controller
 
         // Trial Validation v2.0 side-table dates (vd_trial_meta), shown on the form.
         $meta = Schema::hasTable('vd_trial_meta') ? ValidationTrialMeta::query()->where('trial_id', $trial->id)->first() : null;
-        $trial->setAttribute('pm_ready_date', $meta && ! $meta->dates_defaulted ? $meta->pm_ready_date?->toDateString() : null);
-        $trial->setAttribute('bulk_ready_date', $meta && ! $meta->dates_defaulted ? $meta->bulk_ready_date?->toDateString() : null);
+        $trial->setAttribute('pm_ready_date', $meta ? $meta->pm_ready_date?->toDateString() : null);
+        $trial->setAttribute('bulk_ready_date', $meta ? $meta->bulk_ready_date?->toDateString() : null);
 
         return Inertia::render('trials/form', [
             'mode' => 'edit',
@@ -312,6 +313,7 @@ class TrialController extends Controller
             $trial->setAttribute('can_delete', Gate::forUser($user)->allows('delete', $trial));
             $trial->setAttribute('can_archive', Gate::forUser($user)->allows('archive', $trial));
         });
+        TrialDeleteState::decorate($trials->getCollection(), $user);
 
         $option = fn (string $type) => MasterOption::query()
             ->where('type', $type)

@@ -14,6 +14,7 @@ import { useState } from 'react';
 import ImprovementController from '@/actions/App/Http/Controllers/ImprovementController';
 import ImprovementFileController from '@/actions/App/Http/Controllers/ImprovementFileController';
 import ImprovementReportController from '@/actions/App/Http/Controllers/ImprovementReportController';
+import ValidationFase3Controller from '@/actions/App/Http/Controllers/ValidationFase3Controller';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
 import { ImprovementDialog } from '@/components/improvements/improvement-dialog';
@@ -104,6 +105,7 @@ type PageProps = {
     improvement: Improvement;
     project: { id: number; name: string; code: string } | null;
     validationCase?: { id: number; case_no: string } | null;
+    evaluations?: Record<string, EvaluationAspect>;
     files: FileItem[];
     logs: LogItem[];
     options: { statuses: string[]; decisions: string[] };
@@ -265,10 +267,137 @@ function FieldBlock({
     );
 }
 
+type EvaluationAspect = {
+    before_condition: string;
+    improvement: string;
+    after_condition: string;
+    trial_date: string | null;
+};
+
+function EvaluationCard({
+    improvementId,
+    evaluations,
+    canEdit,
+}: {
+    improvementId: number;
+    evaluations: Record<string, EvaluationAspect>;
+    canEdit: boolean;
+}) {
+    const { t } = useTranslation();
+    const aspects = ['quality', 'productivity'] as const;
+    const fields = [
+        'before_condition',
+        'improvement',
+        'after_condition',
+    ] as const;
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-base">
+                    {t('improvements.evaluation.title')}
+                </CardTitle>
+                <p className="text-sm text-muted-foreground">
+                    {t('improvements.evaluation.hint')}
+                </p>
+            </CardHeader>
+            <CardContent>
+                <Form
+                    {...ValidationFase3Controller.evaluation.form(
+                        improvementId,
+                    )}
+                    options={{ preserveScroll: true }}
+                    className="grid gap-6"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <div className="grid gap-6 lg:grid-cols-2">
+                                {aspects.map((aspect) => {
+                                    const v = evaluations[aspect];
+
+                                    return (
+                                        <div
+                                            key={aspect}
+                                            className="grid min-w-0 gap-3 rounded-lg border p-4"
+                                        >
+                                            <h3 className="font-medium">
+                                                {t(
+                                                    `improvements.evaluation.aspect_${aspect}`,
+                                                )}
+                                            </h3>
+                                            {fields.map((f) => (
+                                                <div
+                                                    key={f}
+                                                    className="grid gap-1.5"
+                                                >
+                                                    <Label>
+                                                        {t(
+                                                            `improvements.evaluation.${f}`,
+                                                        )}
+                                                    </Label>
+                                                    <Textarea
+                                                        name={`aspects[${aspect}][${f}]`}
+                                                        rows={3}
+                                                        defaultValue={
+                                                            v?.[f] ?? ''
+                                                        }
+                                                        disabled={!canEdit}
+                                                    />
+                                                    <InputError
+                                                        message={
+                                                            errors[
+                                                                `aspects.${aspect}.${f}`
+                                                            ]
+                                                        }
+                                                    />
+                                                </div>
+                                            ))}
+                                            <div className="grid gap-1.5">
+                                                <Label>
+                                                    {t(
+                                                        'improvements.evaluation.trial_date',
+                                                    )}
+                                                </Label>
+                                                <Input
+                                                    type="date"
+                                                    name={`aspects[${aspect}][trial_date]`}
+                                                    defaultValue={
+                                                        v?.trial_date ?? ''
+                                                    }
+                                                    disabled={!canEdit}
+                                                />
+                                                <InputError
+                                                    message={
+                                                        errors[
+                                                            `aspects.${aspect}.trial_date`
+                                                        ]
+                                                    }
+                                                />
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                            {canEdit && (
+                                <div>
+                                    <Button type="submit" disabled={processing}>
+                                        {t('improvements.evaluation.save')}
+                                    </Button>
+                                </div>
+                            )}
+                        </>
+                    )}
+                </Form>
+            </CardContent>
+        </Card>
+    );
+}
+
 export default function ImprovementShow({
     improvement,
     project,
     validationCase = null,
+    evaluations = {},
     files,
     logs,
     options,
@@ -820,6 +949,14 @@ export default function ImprovementShow({
                         )}
                     </CardContent>
                 </Card>
+
+                {(can.review || Object.keys(evaluations).length > 0) && (
+                    <EvaluationCard
+                        improvementId={improvement.id}
+                        evaluations={evaluations}
+                        canEdit={can.review}
+                    />
+                )}
 
                 {!can.review && (
                     <Card>

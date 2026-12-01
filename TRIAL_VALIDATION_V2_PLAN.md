@@ -466,6 +466,23 @@ Bagian 1 (Trial Validation) selesai dan terverifikasi di salinan DB lokal. **Bag
 - **Urutan deploy:** (1) Trial Validation: migrate (migrasi v2.0 + md), `master:seed-from-ipc` dry-run lalu `--apply`, `validation:import-fg`; (2) ipc_app: deploy, pastikan `TRIAL_API_URL`/`TRIAL_API_TOKEN` dan `MACHINE_MASTER_DB_*` (akses SELECT ke `md_*`) terisi, `products:sync-central-master` dry-run lalu `--apply`, cron `schedule:run` (sudah dibutuhkan Master Line). Token internal dan IP allowlist Trial Validation harus mengizinkan server IPC.
 - **Terbuka:** 149 selisih nama untuk ditinjau user; file PM iERP; "tandai terverifikasi" manual untuk PM; pemilih FG di form Assessment (Tahap 8); Langkah B (IPC membaca pusat langsung, salinan + FK dilepas) tetap di luar Tahap M; dummy `FG-0001/2` di IPC tetap lokal (orphan).
 
+### Hasil Tahap 8a dan 8b (2026-12-01) — masukan Fase 3
+
+Sumber: `docs/Trial Validation fase 3.docx` + `DB Validation.xlsx`, keputusan di 8.32-8.34. Semua diverifikasi di salinan DB lokal `trial_validation_system_v2tm`; **belum ada migrasi/backfill yang dijalankan di server dev/prod**.
+
+**8a (di-commit, HEAD 9629e7b):** dua sumbu hasil trial, keputusan client oleh RNI, alasan re-trial + 5W, status Case manual, kunci Risk, aturan Assessment FG/PM/Bulk, evaluasi Improvement sebelum/sesudah (backend), daftar Improve Next Batch. Tabel `vd_*` baru di migrasi `2026_12_06_000001`.
+
+**8b Putaran 1 (di-commit, 093b361):** Dashboard tiga tab (Project Tracker / Fillpack / Mixing), grafik Trial Dibuat per SKU, sidebar Validasi/Fillpack/Mixing, All Trial + Process Tracking satu halaman dua tab.
+
+**8b Putaran 2 (belum di-commit):**
+- **Tanggal bawaan H-1:** trial lama diisi PM/Bulk Ready Date = H-1 **dari tanggal trial** (bukan tanggal dibuat, yang membuat lead time negatif karena trial lama dicatat belakangan), ditandai `dates_defaulted`. Tanggal itu kini tampil di form dan ikut dihitung di KPI Realized Trial Lead Time (keputusan user 2026-12-01, menggantikan aturan "tidak dihitung" di 8.6). Trial tanpa baris meta dihitung H-1 juga. `validation:backfill-cases --refresh-defaults` menulis ulang tanggal bawaan yang masih default (hanya tabel `vd_*`). Cohort 16 Nov 2026 tetap berlaku (sesuai dokumen), jadi KPI hanya menghitung Case NPD dari tanggal itu. Konsekuensi: rata-rata data bawaan selalu 1 hari; KPI baru bermakna setelah ada tanggal asli.
+- **Line Configuration:** saat trial NPD disubmit untuk review (`SubmitTrialForReview`), dibuat draft Line Configuration kosong (`EnsureLineConfigurationDraft`; sekali saja, tidak menimpa report yang ada, tidak pernah mengganggu alur trial). Kotak status di Dashboard kini bisa diklik ke daftar baru `validation/line-configuration?status=` (draft / in_review / awaiting_approval / done / revision_required; menghitung semua versi report seperti angka dashboard), tiap baris membuka report trial. Kode Check Tooling (`npd_no`, TLG-*) dari Case trial ditampilkan di daftar itu, di info Report Summary dan di halaman Review & Submit (`CaseToolingCodes`).
+- **KPI Sales Forecast-Trial Lead Time:** kartu menampilkan "Coming soon" (id/en/ko).
+- **D5 Pending delete:** tabel baru `vd_trial_delete_requests` (migrasi `2026_12_07_000001`, additive, tanpa FK, `trials_header` tidak disentuh). Trial yang sudah keluar dari Draft tidak bisa dihapus langsung oleh pemilik; pemilik/pemegang izin edit mengajukan dengan alasan, trial menampilkan badge "Pending delete", **Admin** menyetujui (soft delete sama dengan Trash) atau menolak; notifikasi dua arah; satu pengajuan pending per trial. Draft dan Admin tetap hapus langsung. Penyetuju = Admin karena belum ada aturan lain, ubah bila atasan menentukan lain.
+- **Improvement:** halaman detail punya kartu evaluasi Kualitas dan Produktivitas (reviewer mengedit, lainnya baca; field `trial_id` sengaja tidak di UI). Tombol "Buat Improvement" per baris Improve Next Batch membuka dialog buat Improvement berisi judul/masalah/latar dari trial (`?from_trial=`), dan menautkan Improvement ke Case trial itu bila pembuatnya PIE/Admin.
+- **Tab dashboard:** disimpan di cookie `dashboard_tab` (tanpa enkripsi, seperti `locale`) menggantikan `localStorage`, jadi server merender tab yang sama (urutan: `?tab=`, cookie, Fillpack). Tab Mixing kini menjumlahkan trial lama bertipe Mixing dengan Mixing v2 (`vd_mixings`), termasuk mesin `mixing_machine`.
+- **Tes dan gate:** `ValidationRound2Test.php` (6 tes), suite 887 dari 892 lulus (4 skip; satu gagal lama `ExportLocaleTest`, ZipArchive tidak aktif). Pint, tsc, build bersih. Larastan 4 error lama (SaveFinishedGood, TrialMonitorController, migrasi 2026_10_09 dan satu lagi), ESLint 1 error lama di `toolings/show.tsx`, Prettier 1 peringatan lama di `resources/ai/trial_document.schema.json`. Playwright di salinan v2tm: tab tersimpan, link status Line Config, dialog prefill Improvement, 0 error JS. Belum dicek di browser: badge/aksi Pending delete dan tombol per baris Improve Next (salinan tidak punya baris client-OK); keduanya tercakup tes Pest.
+
 ## 9. Prompt siap pakai
 
 ### Prompt Tahap M bagian 2: ipc_app (arsip, sudah dikerjakan 2026-12-01, lihat 8.40)
@@ -509,7 +526,7 @@ Kerja: rencana tertulis -> persetujuan saya -> bangun, Trial Validation dulu, ip
 Batasan: jangan migrate:fresh/refresh/db:wipe, jangan migrate manual ke DB bersama/dev/prod, jangan --env= tanpa file .env.<nama>, jangan factory di tinker, jangan menulis ke trial_validation_system_prod, ipc_system, atau DB di .env tanpa persetujuan eksplisit, jangan menyentuh Project-Tracking-PIE-Team/. Plan dan CLAUDE.md root berujung baris CRLF; edit lewat skrip Python harus memakai newline=''; heredoc berisi tanda kutip gagal di shell ini, pakai tool Write. Jawab saya dalam Bahasa Indonesia.
 ```
 
-### Prompt Tahap 8: Masukan Fase 3 (tempel di chat baru, SETELAH Tahap M)
+### Prompt Tahap 8: Masukan Fase 3 (arsip, dikerjakan 2026-12-01, lihat Hasil Tahap 8a dan 8b)
 
 ```text
 Kita mengerjakan Trial Validation v2.0, Tahap 8 (masukan Fase 3) di new_trial_validation_app/. Baca dulu: TRIAL_VALIDATION_V2_PLAN.md (repo root; bagian 3 definisi hasil trial versi 2026-12-01, 6 "Tahap 8", 7 D9 revisi + D15 + D19, 8 "Masukan Fase 3" 8.32-8.34 dan Hasil Tahap M), docs/Trial Validation fase 3.docx, docs/DB Validation.xlsx (sheet TRIAL VALIDATION APPS, IN, Improvement), CLAUDE.md di root dan new_trial_validation_app/CLAUDE.md. ipc_app/ hanya dibaca.

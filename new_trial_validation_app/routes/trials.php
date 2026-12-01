@@ -3,6 +3,7 @@
 use App\Http\Controllers\TrialAdditionalAttachmentController;
 use App\Http\Controllers\TrialAttachmentController;
 use App\Http\Controllers\TrialController;
+use App\Http\Controllers\TrialDeleteRequestController;
 use App\Http\Controllers\TrialLineConfigurationReportController;
 use App\Http\Controllers\TrialReportController;
 use App\Http\Controllers\TrialReviewController;
@@ -17,6 +18,9 @@ Route::middleware(['auth', 'verified'])->prefix('trials')->as('trials.')->group(
     Route::get('{trial}/edit', [TrialController::class, 'edit'])->whereNumber('trial')->name('edit');
     Route::put('{trial}', [TrialController::class, 'update'])->whereNumber('trial')->name('update');
     Route::delete('{trial}', [TrialController::class, 'destroy'])->whereNumber('trial')->name('destroy');
+    Route::post('{trial}/delete-request', [TrialDeleteRequestController::class, 'store'])->whereNumber('trial')->name('delete-request.store');
+    Route::post('{trial}/delete-request/approve', [TrialDeleteRequestController::class, 'approve'])->whereNumber('trial')->name('delete-request.approve');
+    Route::post('{trial}/delete-request/reject', [TrialDeleteRequestController::class, 'reject'])->whereNumber('trial')->name('delete-request.reject');
 
     Route::get('{trial}/validation', [TrialValidationController::class, 'edit'])->whereNumber('trial')->name('validation.edit');
     Route::put('{trial}/validation', [TrialValidationController::class, 'update'])->whereNumber('trial')->name('validation.update');

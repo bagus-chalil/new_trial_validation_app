@@ -16,4 +16,5 @@ return [
         'result' => 'Hasil',
         'client_note' => 'Catatan client',
     ],
+    'create_from_trial' => 'Buat Improvement',
 ];

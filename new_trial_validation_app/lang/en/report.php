@@ -41,6 +41,7 @@ return [
         'validation_date' => 'Validation Date',
         'risk_level' => 'Risk Level',
         'machine_used' => 'Machine Used',
+        'tooling_codes' => 'Check Tooling Code',
         'created_by' => 'Created By',
         'estimate_qty' => 'Estimated Qty',
         'approval_status' => 'Approval Status',

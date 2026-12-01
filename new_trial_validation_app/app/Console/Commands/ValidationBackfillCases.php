@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Trial Validation v2.0 Tahap 1 backfill: plants a Case under every existing
  * trial (idempotent, safe to re-run), gives old trials default PM/Bulk ready
- * dates (H-1 of creation, flagged `dates_defaulted`), and links Projects to
+ * dates (H-1 of the trial date, flagged `dates_defaulted`), and links Projects to
  * Cases where that is unambiguous. Ambiguous rows are only printed, never
  * guessed. Writes only vd_* tables: never trials_header, never stage status.
  *
@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Schema;
  */
 class ValidationBackfillCases extends Command
 {
-    protected $signature = 'validation:backfill-cases {--dry-run : Run everything, then roll back (writes nothing)}';
+    protected $signature = 'validation:backfill-cases {--dry-run : Run everything, then roll back (writes nothing)} {--refresh-defaults : Re-set still-defaulted ready dates to H-1 of the trial date}';
 
     protected $description = 'Backfill Validation Cases, default ready dates and project links from existing trials';
 
@@ -77,8 +77,13 @@ class ValidationBackfillCases extends Command
                 $noProduct[] = [$trial->id, $trial->trial_code, $trial->product_name];
             }
 
+            $default = ($trial->validation_date ?? $trial->created_at ?? now())->copy()->subDay()->toDateString();
+            if ($this->option('refresh-defaults')) {
+                ValidationTrialMeta::query()->where('trial_id', $trial->id)->where('dates_defaulted', true)
+                    ->update(['pm_ready_date' => $default, 'bulk_ready_date' => $default]);
+            }
+
             if (! ValidationTrialMeta::query()->where('trial_id', $trial->id)->exists()) {
-                $default = ($trial->created_at ?? now())->copy()->subDay()->toDateString();
                 ValidationTrialMeta::create([
                     'trial_id' => $trial->id,
                     'pm_ready_date' => $default,

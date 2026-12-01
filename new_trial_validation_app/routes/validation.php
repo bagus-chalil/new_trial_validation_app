@@ -10,6 +10,7 @@ use App\Http\Controllers\ValidationImController;
 use App\Http\Controllers\ValidationImMasterController;
 use App\Http\Controllers\ValidationImRevisionController;
 use App\Http\Controllers\ValidationJourneyController;
+use App\Http\Controllers\ValidationLineConfigurationController;
 use App\Http\Controllers\ValidationPlanController;
 use App\Http\Controllers\ValidationQcoController;
 use Illuminate\Support\Facades\Route;
@@ -49,6 +50,8 @@ Route::middleware(['auth', 'verified'])->prefix('validation')->as('validation.')
     Route::get('improve-next', [ValidationFase3Controller::class, 'improveNext'])->name('improve-next.index');
     Route::put('improvements/{improvement}/evaluation', [ValidationFase3Controller::class, 'evaluation'])
         ->whereNumber('improvement')->name('improvements.evaluation');
+
+    Route::get('line-configuration', [ValidationLineConfigurationController::class, 'index'])->name('line-configuration.index');
 
     Route::get('plans', [ValidationPlanController::class, 'index'])->name('plans.index');
     Route::post('plans', [ValidationPlanController::class, 'store'])->name('plans.store');

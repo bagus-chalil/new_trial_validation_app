@@ -52,7 +52,7 @@ return [
         'revision' => 'Revision #:no',
         'pm_ready' => 'PM ready',
         'bulk_ready' => 'Bulk ready',
-        'dates_defaulted' => 'Default dates (D-1), excluded from lead time',
+        'dates_defaulted' => 'Default dates (D-1), counted in lead time',
         'lead_time' => 'Lead time :days days',
         'stale_fg' => 'FG code on the trial is outdated; master is used',
         'has_not_ok' => 'Has NOT OK parameters',
@@ -143,8 +143,8 @@ return [
         'title' => 'Realized Trial Lead Time (NPD)',
         'value' => ':days days',
         'none' => 'No data yet',
-        'note' => 'Trial date minus the latest PM/Bulk ready date, from :samples NPD trials with real dates.',
-        'excluded' => ':count trials use default dates and are excluded.',
+        'note' => 'Trial date minus the latest PM/Bulk ready date, from :samples NPD trials with ready dates.',
+        'excluded' => ':count of them use default dates (D-1 of creation).',
     ],
 
     'toast' => [

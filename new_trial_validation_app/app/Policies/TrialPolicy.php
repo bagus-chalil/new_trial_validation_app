@@ -4,10 +4,12 @@ namespace App\Policies;
 
 use App\Models\Trial;
 use App\Models\TrialAdditionalAttachment;
+use App\Models\TrialDeleteRequest;
 use App\Models\TrialReview;
 use App\Models\User;
 use App\Support\SelfApprovalGuard;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Port of the trial-related authorization checks in the legacy app's
@@ -230,6 +232,31 @@ class TrialPolicy
 
         return $trial->progress_status === 'Draft'
             && ($user->isTrialOwner($trial) || $user->hasTrialEditPermission($trial->id));
+    }
+
+    /**
+     * Tahap 8b, D5: a trial that already left Draft cannot be deleted
+     * directly by its owner; they request it and an Admin decides.
+     */
+    public function requestDelete(User $user, Trial $trial): bool
+    {
+        if ($user->isAdmin() || $trial->progress_status === 'Draft') {
+            return false;
+        }
+
+        return ($user->isTrialOwner($trial) || $user->hasTrialEditPermission($trial->id))
+            && ! $this->hasPendingDelete($trial);
+    }
+
+    public function decideDelete(User $user, Trial $trial): bool
+    {
+        return $user->isAdmin() && $this->hasPendingDelete($trial);
+    }
+
+    private function hasPendingDelete(Trial $trial): bool
+    {
+        return Schema::hasTable('vd_trial_delete_requests')
+            && TrialDeleteRequest::query()->where('trial_id', $trial->id)->where('status', 'Pending')->exists();
     }
 
     /**

@@ -16,4 +16,5 @@ return [
         'result' => 'Result',
         'client_note' => 'Client note',
     ],
+    'create_from_trial' => 'Create Improvement',
 ];

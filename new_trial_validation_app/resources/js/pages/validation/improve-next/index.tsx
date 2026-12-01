@@ -127,6 +127,7 @@ export default function ImproveNextIndex({
                                     <TableHead>
                                         {t('improve_next.columns.client_note')}
                                     </TableHead>
+                                    {canCreateImprovement && <TableHead />}
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -186,6 +187,30 @@ export default function ImproveNextIndex({
                                         <TableCell className="max-w-xs truncate text-xs">
                                             {row.client_note ?? '-'}
                                         </TableCell>
+                                        {canCreateImprovement && (
+                                            <TableCell className="text-right">
+                                                <Button
+                                                    asChild
+                                                    size="sm"
+                                                    variant="outline"
+                                                >
+                                                    <Link
+                                                        href={
+                                                            improvementsIndex({
+                                                                query: {
+                                                                    from_trial:
+                                                                        row.trial_id,
+                                                                },
+                                                            }).url
+                                                        }
+                                                    >
+                                                        {t(
+                                                            'improve_next.create_from_trial',
+                                                        )}
+                                                    </Link>
+                                                </Button>
+                                            </TableCell>
+                                        )}
                                     </TableRow>
                                 ))}
                                 {rows.length === 0 && (

@@ -353,12 +353,12 @@ class CaseJourney
 
     /**
      * Realized trial lead time: trial date minus the later of the PM / Bulk
-     * ready dates. Null for defaulted (backfilled H-1) dates, which are
-     * placeholders and would make every old trial read as "1 day".
+     * ready dates. Backfilled H-1 default dates are counted too (owner
+     * decision 2026-12-01: old trials must appear on the dashboard).
      */
     public static function leadTimeDays(?CarbonInterface $validationDate, ValidationTrialMeta $meta): ?int
     {
-        if ($validationDate === null || $meta->dates_defaulted) {
+        if ($validationDate === null) {
             return null;
         }
 
@@ -425,7 +425,7 @@ class CaseJourney
             ->whereNull('t.deleted_at')
             ->where('t.progress_status', '!=', 'Draft')
             ->when($period !== null, fn ($q) => $q->whereBetween('t.validation_date', [$period['from'], $period['to']]))
-            ->get(['t.validation_date', 'm.pm_ready_date', 'm.bulk_ready_date', 'm.dates_defaulted']);
+            ->get(['t.validation_date', 'm.pm_ready_date', 'm.bulk_ready_date', 'm.dates_defaulted', 't.created_at']);
 
         $days = [];
         $defaulted = 0;
@@ -436,14 +436,18 @@ class CaseJourney
 
             if ((bool) $row->dates_defaulted) {
                 $defaulted++;
-
-                continue;
             }
 
             $ready = collect([$row->pm_ready_date, $row->bulk_ready_date])
                 ->filter()
                 ->map(fn ($d) => Carbon::parse($d)->startOfDay())
                 ->max();
+
+            if ($ready === null && $row->pm_ready_date === null && $row->bulk_ready_date === null && $row->dates_defaulted === null && $row->created_at !== null) {
+                // No side-table row yet (backfill not run): same H-1 default.
+                $ready = Carbon::parse($row->validation_date)->subDay()->startOfDay();
+                $defaulted++;
+            }
 
             if ($ready === null) {
                 continue;

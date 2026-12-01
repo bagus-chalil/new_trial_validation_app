@@ -52,7 +52,7 @@ return [
         'revision' => '수정 :no차',
         'pm_ready' => 'PM 준비',
         'bulk_ready' => 'Bulk 준비',
-        'dates_defaulted' => '기본 날짜(D-1), 리드타임에서 제외',
+        'dates_defaulted' => '기본 날짜(D-1), 리드타임에 포함',
         'lead_time' => '리드타임 :days일',
         'stale_fg' => '트라이얼의 FG 코드가 오래되었습니다. 마스터를 사용합니다',
         'has_not_ok' => 'NOT OK 항목 있음',
@@ -143,8 +143,8 @@ return [
         'title' => '실제 트라이얼 리드타임 (NPD)',
         'value' => ':days일',
         'none' => '데이터 없음',
-        'note' => '트라이얼 날짜에서 마지막 PM/Bulk 준비일을 뺀 값 (실제 날짜가 있는 NPD 트라이얼 :samples건).',
-        'excluded' => '기본 날짜를 쓰는 :count건은 제외됩니다.',
+        'note' => '트라이얼 날짜에서 마지막 PM/Bulk 준비일을 뺀 값 (준비일이 있는 NPD 트라이얼 :samples건).',
+        'excluded' => '그중 :count건은 기본 날짜(생성일 D-1)를 사용합니다.',
     ],
 
     'toast' => [

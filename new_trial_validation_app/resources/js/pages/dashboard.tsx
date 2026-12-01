@@ -93,6 +93,7 @@ type PageProps = {
     overview: Overview;
     period: DashboardPeriod;
     validationOverview: ValidationOverviewData;
+    initialTab?: string;
     leadTime: {
         avg_days: number | null;
         samples: number;
@@ -103,35 +104,20 @@ type PageProps = {
 
 type DashboardTab = 'project' | 'fillpack' | 'mixing';
 
-const TAB_STORAGE_KEY = 'dashboard.tab';
+const TAB_COOKIE = 'dashboard_tab';
 const DASHBOARD_TABS: { key: DashboardTab; icon: typeof ListChecks }[] = [
     { key: 'project', icon: FolderKanban },
     { key: 'fillpack', icon: PackageCheck },
     { key: 'mixing', icon: FlaskConical },
 ];
 
-function isDashboardTab(value: unknown): value is DashboardTab {
-    return DASHBOARD_TABS.some((tab) => tab.key === value);
+// Remembered per browser in a cookie, so the server renders the same tab next time.
+function rememberTab(tab: DashboardTab) {
+    document.cookie = `${TAB_COOKIE}=${tab};path=/;max-age=31536000;SameSite=Lax`;
 }
 
-function initialTab(): DashboardTab {
-    try {
-        const fromUrl = new URLSearchParams(window.location.search).get('tab');
-
-        if (isDashboardTab(fromUrl)) {
-            return fromUrl;
-        }
-
-        const stored = window.localStorage.getItem(TAB_STORAGE_KEY);
-
-        if (isDashboardTab(stored)) {
-            return stored;
-        }
-    } catch {
-        // storage can be blocked; fall through to the default tab
-    }
-
-    return 'fillpack';
+function isDashboardTab(value: unknown): value is DashboardTab {
+    return DASHBOARD_TABS.some((tab) => tab.key === value);
 }
 
 const summaryCards: {
@@ -199,19 +185,19 @@ export default function Dashboard({
     period,
     validationOverview,
     leadTime,
+    initialTab,
 }: PageProps) {
     const { t, intlLocale } = useTranslation();
     const [form, setForm] = useState<Filters>(filters);
-    const [tab, setTab] = useState<DashboardTab>(initialTab);
+    const [tab, setTab] = useState<DashboardTab>(
+        isDashboardTab(initialTab) ? initialTab : 'fillpack',
+    );
 
     function changeTab(next: DashboardTab) {
         setTab(next);
 
-        try {
-            window.localStorage.setItem(TAB_STORAGE_KEY, next);
-        } catch {
-            // remembering the tab is a convenience only
-        }
+        // Remembered per browser in a cookie, so the server renders the same tab next time.
+        rememberTab(next);
     }
 
     // The overview period (KPIs/cards/charts) and the trial-list filters

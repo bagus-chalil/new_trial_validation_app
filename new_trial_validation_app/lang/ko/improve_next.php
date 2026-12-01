@@ -16,4 +16,5 @@ return [
         'result' => '결과',
         'client_note' => '고객 메모',
     ],
+    'create_from_trial' => '개선 제안 만들기',
 ];
