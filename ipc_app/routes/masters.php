@@ -21,6 +21,7 @@ Route::middleware(['auth', 'can:manage-master'])->prefix('masters')->group(funct
     Route::get('products', [MasterProductController::class, 'index'])->name('master-products.index');
     Route::get('products/template', [MasterProductController::class, 'template'])->name('master-products.template');
     Route::post('products', [MasterProductController::class, 'store'])->name('master-products.store');
+    Route::post('products/sync', [MasterProductController::class, 'sync'])->middleware('throttle:6,1')->name('master-products.sync');
     Route::delete('products/{masterProduct}', [MasterProductController::class, 'destroy'])->name('master-products.destroy');
 
     Route::post('products/{masterProduct}/bulk-codes', [MasterProductBulkCodeController::class, 'store'])->name('master-product-bulk-codes.store');

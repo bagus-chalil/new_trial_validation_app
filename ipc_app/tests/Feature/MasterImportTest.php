@@ -12,6 +12,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Concerns\FromArray;
@@ -35,6 +36,10 @@ class MasterImportTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
+
+        // Product imports are sent to the central master first; here it accepts everything.
+        config(['services.trial_app.token' => 'test-token', 'services.trial_app.url' => 'http://central.test']);
+        Http::fake(['central.test/*' => Http::response(['created' => 0, 'updated' => 0, 'unchanged' => 0, 'errors' => []])]);
     }
 
     private function excel(array $headings, array $rows, string $filename = 'import.xlsx'): UploadedFile

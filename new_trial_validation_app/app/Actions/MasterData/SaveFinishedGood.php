@@ -71,6 +71,19 @@ class SaveFinishedGood
 
             $fg->save();
 
+            // Incremental bulk edits (IPC add/remove one bulk) resolve against the current links.
+            if (! array_key_exists('bulk_codes', $data) && (isset($data['add_bulk_codes']) || isset($data['remove_bulk_codes']))) {
+                $current = DB::table('md_fg_bulks')->where('fg_code', $code)->orderBy('bulk_code')->pluck('is_primary', 'bulk_code');
+                $remove = collect((array) ($data['remove_bulk_codes'] ?? []))->map(fn ($c) => MasterCode::normalize((string) $c));
+                $merged = $current->keys()->merge(collect((array) ($data['add_bulk_codes'] ?? []))->map(fn ($c) => MasterCode::normalize((string) $c)))
+                    ->reject(fn ($c) => $remove->contains($c))->unique()->values()->all();
+                $data['bulk_codes'] = $merged;
+                if (! isset($data['primary_bulk_code'])) {
+                    $keptPrimary = $current->filter(fn ($p) => (bool) $p)->keys()->first();
+                    $data['primary_bulk_code'] = $keptPrimary !== null && in_array($keptPrimary, $merged, true) ? $keptPrimary : null;
+                }
+            }
+
             if (array_key_exists('bulk_codes', $data)) {
                 $this->syncBulks($code, (array) $data['bulk_codes'], isset($data['primary_bulk_code']) ? (string) $data['primary_bulk_code'] : null, $actor);
             }

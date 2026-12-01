@@ -8,11 +8,26 @@ use App\Models\MasterProductBulkCode;
 use App\Models\MasterTestType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class MasterDataTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Product / bulk writes go through to the central master; here it accepts everything and its
+        // md_* tables are not readable (default connection has none), so the local copy mirrors the write.
+        config([
+            'database.machine_master_connection' => config('database.default'),
+            'services.trial_app.token' => 'test-token',
+            'services.trial_app.url' => 'http://central.test',
+        ]);
+        Http::fake(['central.test/*' => Http::response(['fg_code' => 'X', 'action' => 'update'])]);
+    }
 
     // --- Master Line ---
 
@@ -115,14 +130,14 @@ class MasterDataTest extends TestCase
             ->assertSessionHasErrors('fg_code');
     }
 
-    public function test_product_can_be_soft_deleted(): void
+    public function test_product_is_deactivated_not_deleted(): void
     {
         $product = MasterProduct::create(['fg_code' => 'FG-1', 'product_name' => 'Product 1', 'is_active' => true]);
         $user = User::factory()->admin()->create();
 
         $this->actingAs($user)->delete("/masters/products/{$product->id}")->assertRedirect();
 
-        $this->assertSoftDeleted('master_products', ['id' => $product->id]);
+        $this->assertDatabaseHas('master_products', ['id' => $product->id, 'is_active' => false, 'deleted_at' => null]);
     }
 
     public function test_bulk_code_can_be_added_to_a_product(): void

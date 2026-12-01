@@ -80,6 +80,11 @@ class MasterDataController extends Controller
         if (is_array($bulk)) {
             $data['bulk_codes'] = array_values(array_unique(array_map(fn ($c) => MasterCode::normalize((string) $c), $bulk)));
         }
+        foreach (['add_bulk_codes', 'remove_bulk_codes'] as $key) {
+            if (isset($input[$key]) && is_array($input[$key])) {
+                $data[$key] = array_values(array_unique(array_map(fn ($c) => MasterCode::normalize((string) $c), $input[$key])));
+            }
+        }
         if (isset($input['primary_bulk_code'])) {
             $data['primary_bulk_code'] = MasterCode::normalize((string) $input['primary_bulk_code']);
         }
@@ -91,6 +96,10 @@ class MasterDataController extends Controller
             'bulk_codes' => ['sometimes', 'array', 'max:60'],
             'bulk_codes.*' => ['string', 'max:60', 'regex:'.MasterCode::PATTERN],
             'primary_bulk_code' => ['sometimes', 'string', 'max:60'],
+            'add_bulk_codes' => ['sometimes', 'array', 'max:60'],
+            'add_bulk_codes.*' => ['string', 'max:60', 'regex:'.MasterCode::PATTERN],
+            'remove_bulk_codes' => ['sometimes', 'array', 'max:60'],
+            'remove_bulk_codes.*' => ['string', 'max:60', 'regex:'.MasterCode::PATTERN],
         ]);
         $validator->after(function ($v) use ($data) {
             if (MasterCode::isDummyFg((string) $data['fg_code'])) {

@@ -333,3 +333,14 @@ test('the batch endpoint saves valid rows, reports bad ones per row and caps the
     mdInternal(['rows' => []], 'finished-goods/batch')->assertStatus(422);
     mdInternal(['rows' => array_fill(0, 501, ['fg_code' => 'X', 'name' => 'X'])], 'finished-goods/batch')->assertStatus(422);
 });
+
+test('the internal API adds and removes single bulk codes without replacing the whole list', function () {
+    mdInternal(['actor' => 'Budi', 'fg_code' => 'FG1300', 'name' => 'Inc', 'bulk_codes' => ['B1', 'B2'], 'primary_bulk_code' => 'B2'])->assertOk();
+
+    mdInternal(['actor' => 'Budi', 'fg_code' => 'FG1300', 'name' => 'Inc', 'add_bulk_codes' => ['b3']])->assertOk();
+    expect(DB::table('md_fg_bulks')->where('fg_code', 'FG1300')->orderBy('bulk_code')->pluck('is_primary', 'bulk_code')->map(fn ($v) => (bool) $v)->all())
+        ->toBe(['B1' => false, 'B2' => true, 'B3' => false]);
+
+    mdInternal(['actor' => 'Budi', 'fg_code' => 'FG1300', 'name' => 'Inc', 'remove_bulk_codes' => ['B1', 'B2']])->assertOk();
+    expect(DB::table('md_fg_bulks')->where('fg_code', 'FG1300')->pluck('bulk_code')->all())->toBe(['B3']);
+});

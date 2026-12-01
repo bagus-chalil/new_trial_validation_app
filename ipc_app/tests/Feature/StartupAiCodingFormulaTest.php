@@ -386,6 +386,12 @@ class StartupAiCodingFormulaTest extends TestCase
     public function test_master_product_form_saves_a_formula_and_blank_means_auto(): void
     {
         $this->withoutMiddleware();
+        config([
+            'database.machine_master_connection' => config('database.default'),
+            'services.trial_app.token' => 'test-token',
+            'services.trial_app.url' => 'http://central.test',
+        ]);
+        Http::fake(['central.test/*' => Http::response(['fg_code' => 'FG-NEW', 'action' => 'update'])]);
         $payload = ['fg_code' => 'FG-NEW', 'product_name' => 'Baru', 'is_active' => true];
 
         $this->post(route('master-products.store'), [...$payload, 'coding_formula' => ' ["{BATCH3}","EXP {MMM} {YY}"] '])->assertSessionHasNoErrors();

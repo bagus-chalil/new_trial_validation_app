@@ -6,6 +6,9 @@ use App\Exports\MasterProductsTemplateExport;
 use App\Http\Requests\StoreMasterProductRequest;
 use App\Models\MasterProduct;
 use App\Models\MasterProductBulkCode;
+use App\Services\CentralMaster\CentralMasterUnavailable;
+use App\Services\CentralMaster\CentralMasterWriter;
+use App\Services\CentralMaster\SyncCentralMasterProducts;
 use App\Support\SearchTerm;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,6 +54,7 @@ class MasterProductController extends Controller
         return Inertia::render('masters/products/index', [
             'products' => $products,
             'filters' => $request->only('q', 'bulk'),
+            'centralMasterUrl' => config('services.trial_app.public_url') ? rtrim((string) config('services.trial_app.public_url'), '/').'/master-data' : null,
             'bulkCodeCounts' => [
                 'all' => $total,
                 'with' => $withBulkCodes,
@@ -59,23 +63,46 @@ class MasterProductController extends Controller
         ]);
     }
 
-    public function store(StoreMasterProductRequest $request): RedirectResponse
+    /** Identity (FG code, name, active) is written to the central master first; shelf life / coding formula stay here. */
+    public function store(StoreMasterProductRequest $request, CentralMasterWriter $writer): RedirectResponse
     {
         $data = $request->validated();
-        $product = MasterProduct::findOrNew($data['id'] ?? null);
-        $product->fill($data);
-        $product->save();
+        $existing = isset($data['id']) ? MasterProduct::find($data['id']) : null;
+        if ($existing) {
+            // The FG code is the central key; it is not editable here.
+            $data['fg_code'] = $existing->fg_code;
+            $data['is_active'] = $data['is_active'] ?? $existing->is_active;
+        }
 
-        return back()->with('success', $data['id'] ?? null ? 'Produk diperbarui.' : 'Produk ditambahkan.');
+        try {
+            $writer->saveProduct($data, $request->user());
+        } catch (CentralMasterUnavailable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', $existing ? 'Produk diperbarui di master pusat.' : 'Produk ditambahkan ke master pusat.');
     }
 
-    public function destroy(MasterProduct $masterProduct, Request $request): RedirectResponse
+    /** "Nonaktifkan": the central flag decides; the product (and its batches) stay. */
+    public function destroy(MasterProduct $masterProduct, Request $request, CentralMasterWriter $writer): RedirectResponse
     {
-        $masterProduct->deleted_by = $request->user()->id;
-        $masterProduct->save();
-        $masterProduct->delete();
+        try {
+            $writer->deactivate($masterProduct, $request->user());
+        } catch (CentralMasterUnavailable $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
-        return back()->with('success', 'Produk dihapus.');
+        return back()->with('success', 'Produk dinonaktifkan di master pusat.');
+    }
+
+    public function sync(SyncCentralMasterProducts $sync): RedirectResponse
+    {
+        $r = $sync->apply();
+        if (! $r['available']) {
+            return back()->with('error', 'Master pusat tidak dapat dibaca. Tidak ada yang diubah.');
+        }
+
+        return back()->with('success', "Sinkron selesai: {$r['created']} produk baru, {$r['updated']} diperbarui.");
     }
 
     public function template(): BinaryFileResponse
