@@ -1,5 +1,10 @@
 @php
     $v = $value ?? null;
+    // Reports use one "not applicable" wording: the stored "Not Available" (Startup
+    // Available/Not Available items) is shown as "N/A", same as every other N/A field.
+    if ($v !== null && strcasecmp(trim($v), 'Not Available') === 0) {
+        $v = 'N/A';
+    }
     $class = 'muted';
     if ($v) {
         if (preg_match('/\bnot\b|reject/i', $v)) {
