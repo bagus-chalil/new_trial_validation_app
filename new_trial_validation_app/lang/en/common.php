@@ -26,6 +26,7 @@ return [
         'approved' => 'Approved',
         'rejected' => 'Rejected',
         'reports' => 'Reports',
+        'central_master' => 'FG, Bulk, PM Master',
         'machines' => 'Machine Master',
         'products' => 'Products',
         'parameters' => 'Parameters',

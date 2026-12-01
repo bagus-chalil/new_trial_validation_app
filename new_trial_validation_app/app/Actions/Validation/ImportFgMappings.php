@@ -2,8 +2,12 @@
 
 namespace App\Actions\Validation;
 
+use App\Actions\MasterData\SaveFinishedGood;
 use App\Models\FgMapping;
+use App\Models\MdFinishedGood;
 use App\Models\Product;
+use App\Services\MasterData\MasterActor;
+use App\Services\MasterData\MasterCode;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -19,6 +23,8 @@ use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
  */
 class ImportFgMappings
 {
+    public function __construct(private readonly SaveFinishedGood $saveFinishedGood) {}
+
     /** @return array{read: int, created: int, updated: int, unchanged: int, matched: int, unmatched: int, skipped: int} */
     public function __invoke(string $path, bool $dryRun = false): array
     {
@@ -53,6 +59,7 @@ class ImportFgMappings
                         'source' => 'import', 'imported_at' => Carbon::now(), 'product_id' => $productId,
                     ]);
                     $stats['created']++;
+                    $this->syncMaster($code, $name);
 
                     continue;
                 }
@@ -62,6 +69,7 @@ class ImportFgMappings
 
                 if (! $changed) {
                     $stats['unchanged']++;
+                    $this->syncMaster($code, $name);
 
                     continue;
                 }
@@ -76,6 +84,7 @@ class ImportFgMappings
                 $existing->imported_at = Carbon::now();
                 $existing->save();
                 $stats['updated']++;
+                $this->syncMaster($code, $name);
             }
         };
 
@@ -91,6 +100,27 @@ class ImportFgMappings
         }
 
         return $stats;
+    }
+
+    /**
+     * The official list also feeds the central FG master: a code the master
+     * lacks is created from the iERP name; one it has is only verified (the
+     * name already in the master is never overwritten). Codes that cannot be a
+     * master code (several codes in one cell, spaces) are left out.
+     */
+    private function syncMaster(string $code, string $name): void
+    {
+        $normalized = MasterCode::normalize($code);
+        if (! MasterCode::isValid($normalized) || MasterCode::isDummyFg($normalized)) {
+            return;
+        }
+
+        $data = ['fg_code' => $normalized];
+        if (! MdFinishedGood::query()->where('fg_code', $normalized)->exists()) {
+            $data['name'] = $name;
+        }
+
+        ($this->saveFinishedGood)($data, MasterActor::ierp());
     }
 
     /** @return list<array<string, mixed>> */

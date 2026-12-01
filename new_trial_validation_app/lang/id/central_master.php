@@ -1,0 +1,95 @@
+<?php
+
+// Master data terpusat FG / Bulk / Packaging Material (Trial Validation v2.0 Tahap M).
+return [
+    'head_title' => 'Master FG, Bulk, PM',
+    'title' => 'Master FG, Bulk, dan Packaging Material',
+    'description' => 'Satu sumber data untuk kode FG, Bulk, dan PM. IPC memakai data yang sama dan menulis ke sini lewat halaman Master Produk-nya.',
+    'readonly_note' => 'Anda dapat melihat data ini. Hanya PIE dan Admin yang dapat mengubahnya.',
+
+    'tabs' => ['fg' => 'Finished Good', 'bulk' => 'Bulk', 'pm' => 'Packaging Material'],
+
+    'filters' => [
+        'search' => 'Cari kode atau nama',
+        'status' => 'Status',
+        'all' => 'Semua',
+        'active' => 'Aktif',
+        'inactive' => 'Nonaktif',
+        'unverified' => 'Belum terverifikasi',
+        'apply' => 'Terapkan',
+    ],
+
+    'columns' => [
+        'fg_code' => 'Kode FG',
+        'name' => 'Nama',
+        'brand_customer' => 'Brand / Customer',
+        'product_type' => 'Tipe Produk',
+        'bulks' => 'Bulk',
+        'pms' => 'PM',
+        'status' => 'Status',
+        'source' => 'Sumber',
+        'action' => 'Aksi',
+        'bulk_code' => 'Kode Bulk',
+        'fg_count' => 'Dipakai di FG',
+        'pm_code' => 'Kode PM',
+        'pm_type' => 'Jenis',
+        'supplier' => 'Supplier',
+        'uom' => 'Satuan',
+        'description' => 'Deskripsi / spesifikasi',
+    ],
+
+    'status' => [
+        'active' => 'Aktif',
+        'inactive' => 'Nonaktif',
+        'verified' => 'Terverifikasi iERP',
+        'unverified' => 'Belum terverifikasi',
+    ],
+
+    'source' => ['manual' => 'Input manual', 'ipc_seed' => 'Awal dari IPC', 'ierp' => 'iERP', 'ipc_app' => 'Aplikasi IPC'],
+    'pm_types' => ['primary' => 'Primer', 'secondary' => 'Sekunder', 'tertiary' => 'Tersier'],
+
+    'actions' => [
+        'add_fg' => 'Tambah FG',
+        'add_bulk' => 'Tambah Bulk',
+        'add_pm' => 'Tambah PM',
+        'edit' => 'Ubah',
+        'save' => 'Simpan',
+        'activate' => 'Aktifkan',
+        'deactivate' => 'Nonaktifkan',
+    ],
+
+    'form' => [
+        'fg_title_create' => 'Tambah Finished Good',
+        'fg_title_edit' => 'Ubah Finished Good',
+        'bulk_title_create' => 'Tambah Bulk',
+        'bulk_title_edit' => 'Ubah Bulk',
+        'pm_title_create' => 'Tambah Packaging Material',
+        'pm_title_edit' => 'Ubah Packaging Material',
+        'bulk_codes' => 'Kode Bulk',
+        'bulk_codes_hint' => 'Pisahkan dengan koma, spasi, atau baris baru. Kode yang belum ada dibuat otomatis. Kode pertama menjadi bulk utama.',
+        'pm_codes' => 'Packaging Material',
+        'pm_placeholder' => 'Pilih PM',
+        'pm_search' => 'Cari PM',
+        'pm_empty' => 'PM tidak ditemukan. Tambahkan dulu di tab Packaging Material.',
+        'code_locked' => 'Kode tidak dapat diubah.',
+        'unverified_hint' => 'FG baru berstatus belum terverifikasi sampai kodenya cocok dengan daftar resmi iERP.',
+        'none' => 'Belum diatur',
+    ],
+
+    'toast' => [
+        'created' => ':code ditambahkan.',
+        'saved' => ':code disimpan.',
+    ],
+
+    'validation' => [
+        'dummy_fg' => 'Kode FG dummy tidak boleh masuk master.',
+        'fg_exists' => 'Kode FG ini sudah ada.',
+        'bulk_exists' => 'Kode Bulk ini sudah ada.',
+        'pm_exists' => 'Kode PM ini sudah ada.',
+        'code_locked' => 'Kode tidak dapat diubah saat mengubah data.',
+    ],
+
+    'empty' => 'Belum ada data.',
+    'item_label' => 'data',
+    'add_from_assessment' => 'FG belum ada? Tambahkan di Master FG',
+];

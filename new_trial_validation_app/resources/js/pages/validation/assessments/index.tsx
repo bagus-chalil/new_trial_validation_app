@@ -41,6 +41,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
 import { journeyTypeLabel } from '@/lib/journey';
 import { show as journeyShow } from '@/routes/journey';
+import { index as masterDataIndex } from '@/routes/master-data';
 import { index as assessmentsIndex } from '@/routes/validation/assessments';
 import type { Paginated } from '@/types';
 
@@ -276,6 +277,20 @@ function AssessmentDialog({
                                         )}
                                     />
                                     <InputError message={errors.product_id} />
+                                    <a
+                                        href={
+                                            masterDataIndex({
+                                                query: { tab: 'fg', create: 1 },
+                                            }).url
+                                        }
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="text-xs text-primary underline-offset-4 hover:underline"
+                                    >
+                                        {t(
+                                            'central_master.add_from_assessment',
+                                        )}
+                                    </a>
                                 </div>
 
                                 {productId === '' && (

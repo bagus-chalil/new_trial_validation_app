@@ -23,6 +23,7 @@ import {
     KeyRound,
     LayoutGrid,
     ListTree,
+    Database,
     Factory,
     Package,
     Printer,
@@ -61,6 +62,7 @@ import { index as trashIndex } from '@/routes/admin/trash';
 import { index as usersIndex } from '@/routes/admin/users';
 import { index as approvalsIndex } from '@/routes/approvals';
 import { index as journeyIndex } from '@/routes/journey';
+import { index as centralMasterIndex } from '@/routes/master-data';
 import { index as monitoringIndex } from '@/routes/monitoring';
 import { index as projectsIndex } from '@/routes/projects';
 import { index as improvementsIndex } from '@/routes/projects/improvements';
@@ -262,31 +264,39 @@ export function AppSidebar() {
         },
         {
             label: t('common.nav.master_data'),
-            items: canManageTemplates
-                ? [
-                      {
-                          title: t('common.nav.machines'),
-                          href: machinesIndex(),
-                          icon: Factory,
-                          activePattern: /^\/admin\/machines(\/|$)/,
-                      },
-                      {
-                          title: t('common.nav.products'),
-                          href: productsIndex(),
-                          icon: Package,
-                      },
-                      {
-                          title: t('common.nav.parameters'),
-                          href: parametersIndex(),
-                          icon: FlaskConical,
-                      },
-                      {
-                          title: t('common.nav.masters'),
-                          href: mastersIndex(),
-                          icon: ListTree,
-                      },
-                  ]
-                : [],
+            items: [
+                {
+                    title: t('common.nav.central_master'),
+                    href: centralMasterIndex(),
+                    icon: Database,
+                    activePattern: /^\/master-data(\/|$)/,
+                },
+                ...(canManageTemplates
+                    ? [
+                          {
+                              title: t('common.nav.machines'),
+                              href: machinesIndex(),
+                              icon: Factory,
+                              activePattern: /^\/admin\/machines(\/|$)/,
+                          },
+                          {
+                              title: t('common.nav.products'),
+                              href: productsIndex(),
+                              icon: Package,
+                          },
+                          {
+                              title: t('common.nav.parameters'),
+                              href: parametersIndex(),
+                              icon: FlaskConical,
+                          },
+                          {
+                              title: t('common.nav.masters'),
+                              href: mastersIndex(),
+                              icon: ListTree,
+                          },
+                      ]
+                    : []),
+            ],
         },
         {
             label: t('common.nav.user_management'),

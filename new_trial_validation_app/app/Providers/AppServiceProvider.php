@@ -9,6 +9,7 @@ use App\Policies\ImRevisionPolicy;
 use App\Services\Pdf\BrowsershotPdfRenderer;
 use App\Services\Pdf\PdfRenderer;
 use App\Services\Projects\ToolingWorkflow;
+use App\Services\Validation\ValidationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -102,6 +103,8 @@ class AppServiceProvider extends ServiceProvider
         // IM master (Tahap 6): the sign-off row is authorised by the same policy as its revision.
         Gate::policy(ImSignoff::class, ImRevisionPolicy::class);
         // Finance (Quotation & PO): Admin and PIE/PI only (decision 2026-11-25).
+        // Central FG / Bulk / PM master (Tahap M): PIE and Admin edit, everybody logged in reads.
+        Gate::define('manage-master-data', fn (User $user) => ValidationRoles::isPie($user));
         Gate::define('access-finance', fn (User $user) => $user->isAdmin() || ToolingWorkflow::hasRole($user, 'pi'));
         Gate::define('manage-line-configuration-report', fn (User $user) => $user->isAdmin()
             || LineConfigurationLane::userEligibleForStage($user, 'approved_pie'));

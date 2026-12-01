@@ -28,6 +28,7 @@ return [
         'approved' => 'Disetujui',
         'rejected' => 'Ditolak',
         'reports' => 'Laporan',
+        'central_master' => 'Master FG, Bulk, PM',
         'machines' => 'Master Mesin',
         'products' => 'Produk',
         'parameters' => 'Parameter',
