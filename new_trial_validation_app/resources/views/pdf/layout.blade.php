@@ -180,7 +180,9 @@
         </div>
         <div class="title">{{ $title ?? __('report.title') }}</div>
         <div class="meta">
-            <div class="form-number">FR.QSE.074.04</div>
+            @if (($formNumber ?? 'FR.QSE.074.04') !== '')
+                <div class="form-number">{{ $formNumber ?? 'FR.QSE.074.04' }}</div>
+            @endif
             <div>{{ \App\Services\Pdf\ExportFormat::dateTime(now()) }}</div>
         </div>
     </div>

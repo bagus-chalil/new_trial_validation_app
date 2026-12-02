@@ -21,6 +21,7 @@ return [
         'trials_page' => 'Trial',
         'monitoring' => '전체 트라이얼',
         'journey' => '제품 여정',
+        'readiness' => '제품 준비 현황',
         'assessment' => '검증 사전평가',
         'validation_plan' => 'Validation Plan',
         'improve_next' => '다음 배치 개선',

@@ -21,6 +21,7 @@ return [
         'trials_page' => 'Trials',
         'monitoring' => 'All Trials',
         'journey' => 'Product Journey',
+        'readiness' => 'Product Readiness',
         'assessment' => 'Validation Assessment',
         'validation_plan' => 'Validation Plan',
         'improve_next' => 'Improve Next Batch',

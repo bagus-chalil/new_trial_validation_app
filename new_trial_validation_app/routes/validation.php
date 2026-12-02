@@ -6,6 +6,7 @@ use App\Http\Controllers\ValidationCaseImprovementController;
 use App\Http\Controllers\ValidationCaseNumberController;
 use App\Http\Controllers\ValidationCaseToolingController;
 use App\Http\Controllers\ValidationFase3Controller;
+use App\Http\Controllers\ValidationFeedbackLoopController;
 use App\Http\Controllers\ValidationImController;
 use App\Http\Controllers\ValidationImMasterController;
 use App\Http\Controllers\ValidationImRevisionController;
@@ -13,12 +14,14 @@ use App\Http\Controllers\ValidationJourneyController;
 use App\Http\Controllers\ValidationLineConfigurationController;
 use App\Http\Controllers\ValidationPlanController;
 use App\Http\Controllers\ValidationQcoController;
+use App\Http\Controllers\ValidationReadinessController;
 use Illuminate\Support\Facades\Route;
 
 // Trial Validation v2.0: Product Journey per Case.
 Route::middleware(['auth', 'verified'])->prefix('journey')->as('journey.')->group(function () {
     Route::get('/', [ValidationJourneyController::class, 'index'])->name('index');
     Route::get('{case}', [ValidationJourneyController::class, 'show'])->whereNumber('case')->name('show');
+    Route::get('{case}/pdf', [ValidationJourneyController::class, 'pdf'])->whereNumber('case')->name('pdf');
     Route::post('{case}/toolings', [ValidationCaseToolingController::class, 'store'])->whereNumber('case')->name('toolings.store');
     Route::delete('{case}/toolings/{tooling}', [ValidationCaseToolingController::class, 'destroy'])
         ->whereNumber('case')->whereNumber('tooling')->name('toolings.destroy');
@@ -35,6 +38,13 @@ Route::middleware(['auth', 'verified'])->prefix('journey')->as('journey.')->grou
     Route::put('{case}/trials/{trial}/reason', [ValidationFase3Controller::class, 'reason'])
         ->whereNumber('case')->whereNumber('trial')->name('reason.update');
     Route::put('{case}/status', [ValidationFase3Controller::class, 'status'])->whereNumber('case')->name('status.update');
+
+    // Tahap 9: conditional quality feedback loop (IPC deviation -> assessment -> improvement -> revalidation -> IM revision).
+    Route::post('{case}/feedback-loops', [ValidationFeedbackLoopController::class, 'store'])->whereNumber('case')->name('loops.store');
+    Route::put('{case}/feedback-loops/{loop}/steps/{step}', [ValidationFeedbackLoopController::class, 'step'])
+        ->whereNumber('case')->whereNumber('loop')->whereIn('step', ['assessment', 'improvement', 'revalidation', 'im_revision'])->name('loops.step');
+    Route::post('{case}/feedback-loops/{loop}/close', [ValidationFeedbackLoopController::class, 'close'])
+        ->whereNumber('case')->whereNumber('loop')->name('loops.close');
 });
 
 // Trial Validation v2.0 Tahap 2: Validation Assessment register and weekly Validation Plan.
@@ -50,6 +60,9 @@ Route::middleware(['auth', 'verified'])->prefix('validation')->as('validation.')
     Route::get('improve-next', [ValidationFase3Controller::class, 'improveNext'])->name('improve-next.index');
     Route::put('improvements/{improvement}/evaluation', [ValidationFase3Controller::class, 'evaluation'])
         ->whereNumber('improvement')->name('improvements.evaluation');
+
+    // Tahap 9: product readiness matrix per FG (PIE / Trial / IM / IPC).
+    Route::get('readiness', [ValidationReadinessController::class, 'index'])->name('readiness.index');
 
     Route::get('line-configuration', [ValidationLineConfigurationController::class, 'index'])->name('line-configuration.index');
 

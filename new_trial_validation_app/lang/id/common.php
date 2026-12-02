@@ -23,6 +23,7 @@ return [
         'trials_page' => 'Trial',
         'monitoring' => 'Seluruh Trial',
         'journey' => 'Product Journey',
+        'readiness' => 'Kesiapan Produk',
         'assessment' => 'Validation Assessment',
         'validation_plan' => 'Validation Plan',
         'improve_next' => 'Improve Next Batch',

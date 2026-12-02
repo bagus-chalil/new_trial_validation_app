@@ -118,6 +118,10 @@ return [
         'matched_by' => '매칭 기준',
         'matched_im' => 'IM 번호',
         'matched_fg' => 'FG 코드',
+        'run_id' => 'Run ID',
+        'fg_batch' => 'FG 배치',
+        'im_snapshot' => '고정된 IM',
+        'outcome' => 'IM 결과',
     ],
 
     'toast' => [

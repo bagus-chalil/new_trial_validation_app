@@ -50,6 +50,14 @@ export type IpcData = {
         product_name: string;
         im_document_number: string | null;
         matched_by: 'im' | 'fg';
+        run_id?: string | null;
+        fg_batch_no?: string | null;
+        im_snapshot?: { im_number: string; revision_no: number } | null;
+        im_outcomes?: {
+            rule_key: string;
+            outcome: string;
+            confirmed_decision: string | null;
+        }[];
     }[];
 };
 
@@ -291,7 +299,11 @@ export function CaseIpcBatches({ ipc }: { ipc: IpcData }) {
                                 <TableHead>
                                     {t('numbers.ipc.exp_date')}
                                 </TableHead>
+                                <TableHead>{t('numbers.ipc.run_id')}</TableHead>
                                 <TableHead>{t('numbers.ipc.im')}</TableHead>
+                                <TableHead>
+                                    {t('numbers.ipc.outcome')}
+                                </TableHead>
                                 <TableHead>
                                     {t('numbers.ipc.matched_by')}
                                 </TableHead>
@@ -318,7 +330,32 @@ export function CaseIpcBatches({ ipc }: { ipc: IpcData }) {
                                             : '-'}
                                     </TableCell>
                                     <TableCell>
-                                        {b.im_document_number ?? '-'}
+                                        <div>{b.run_id ?? '-'}</div>
+                                        {b.fg_batch_no && (
+                                            <div className="text-xs text-muted-foreground">
+                                                {t('numbers.ipc.fg_batch')}:{' '}
+                                                {b.fg_batch_no}
+                                            </div>
+                                        )}
+                                    </TableCell>
+                                    <TableCell>
+                                        <div>{b.im_document_number ?? '-'}</div>
+                                        {b.im_snapshot && (
+                                            <div className="text-xs text-muted-foreground">
+                                                {t('numbers.ipc.im_snapshot')}:{' '}
+                                                {b.im_snapshot.im_number} rev{' '}
+                                                {b.im_snapshot.revision_no}
+                                            </div>
+                                        )}
+                                    </TableCell>
+                                    <TableCell className="text-xs">
+                                        {(b.im_outcomes ?? []).length === 0
+                                            ? '-'
+                                            : (b.im_outcomes ?? []).map((o) => (
+                                                  <div key={o.rule_key}>
+                                                      {o.rule_key}: {o.outcome}
+                                                  </div>
+                                              ))}
                                     </TableCell>
                                     <TableCell>
                                         <Badge variant="secondary">

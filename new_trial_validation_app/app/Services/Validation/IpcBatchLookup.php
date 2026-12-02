@@ -126,6 +126,105 @@ class IpcBatchLookup
             }
         }
 
-        return ['available' => true, 'batches' => $out];
+        return ['available' => true, 'batches' => $this->enrich($out)];
+    }
+
+    /**
+     * FG codes of IPC batches whose batch number or Run ID contains `$term`
+     * (Journey search by batch). Never throws; empty when IPC is unreadable.
+     *
+     * @return list<string>
+     */
+    public function fgCodesForBatchTerm(string $term): array
+    {
+        $term = trim($term);
+        if ($term === '') {
+            return [];
+        }
+
+        try {
+            $conn = DB::connection(self::CONNECTION);
+            $like = '%'.addcslashes($term, '%_\\').'%';
+            $hasRun = $conn->getSchemaBuilder()->hasColumn('ipc_batches', 'run_id');
+
+            $codes = $conn->table('ipc_batches as b')
+                ->join('master_products as p', 'p.id', '=', 'b.master_product_id')
+                ->whereNull('b.deleted_at')
+                ->where(function ($w) use ($like, $hasRun) {
+                    $w->where('b.no_batch', 'like', $like);
+                    if ($hasRun) {
+                        $w->orWhere('b.run_id', 'like', $like);
+                    }
+                })
+                ->limit(50)
+                ->pluck('p.fg_code')
+                ->map(fn ($c) => strtoupper(trim((string) $c)))
+                ->reject(fn ($c) => in_array($c, self::NO_CODE, true))
+                ->unique()
+                ->all();
+
+            return array_values($codes);
+        } catch (Throwable $e) {
+            Log::info('IPC batch search unavailable: '.$e->getMessage());
+
+            return [];
+        }
+    }
+
+    /**
+     * Tahap 9: Run ID, FG batch, pinned IM snapshot and IM rule outcomes per
+     * batch. Each piece is optional because an older ipc_system may not have
+     * the 7b / 7c tables yet; whatever is missing stays null / empty.
+     *
+     * @param  list<array<string, mixed>>  $batches
+     * @return list<array<string, mixed>>
+     */
+    private function enrich(array $batches): array
+    {
+        $ids = array_column($batches, 'id');
+        $conn = DB::connection(self::CONNECTION);
+        $schema = $conn->getSchemaBuilder();
+
+        $run = [];
+        $fgBatch = [];
+        $snapshot = [];
+        $outcomes = [];
+
+        try {
+            if ($schema->hasColumn('ipc_batches', 'run_id')) {
+                $run = $conn->table('ipc_batches')->whereIn('id', $ids)->pluck('run_id', 'id')->all();
+            }
+            if ($schema->hasColumn('ipc_batches', 'fg_batch_id') && $schema->hasTable('ipc_fg_batches')) {
+                $fgBatch = $conn->table('ipc_batches as b')
+                    ->join('ipc_fg_batches as f', 'f.id', '=', 'b.fg_batch_id')
+                    ->whereIn('b.id', $ids)
+                    ->pluck('f.fg_batch_no', 'b.id')
+                    ->all();
+            }
+            if ($schema->hasTable('ipc_batch_im_snapshots')) {
+                foreach ($conn->table('ipc_batch_im_snapshots')->whereIn('ipc_batch_id', $ids)->get(['ipc_batch_id', 'im_number', 'revision_no']) as $row) {
+                    $snapshot[$row->ipc_batch_id] = ['im_number' => $row->im_number, 'revision_no' => (int) $row->revision_no];
+                }
+            }
+            if ($schema->hasTable('ipc_batch_im_outcomes')) {
+                foreach ($conn->table('ipc_batch_im_outcomes')->whereIn('ipc_batch_id', $ids)->get(['ipc_batch_id', 'rule_key', 'outcome', 'confirmed_decision']) as $row) {
+                    $outcomes[$row->ipc_batch_id][] = [
+                        'rule_key' => (string) $row->rule_key,
+                        // ipc_app stores pass / fail / review in lower case (ImOutcome); callers compare upper case.
+                        'outcome' => strtoupper((string) $row->outcome),
+                        'confirmed_decision' => $row->confirmed_decision,
+                    ];
+                }
+            }
+        } catch (Throwable $e) {
+            Log::info('IPC lookup enrichment partial: '.$e->getMessage());
+        }
+
+        return array_map(fn (array $b) => $b + [
+            'run_id' => $run[$b['id']] ?? null,
+            'fg_batch_no' => $fgBatch[$b['id']] ?? null,
+            'im_snapshot' => $snapshot[$b['id']] ?? null,
+            'im_outcomes' => $outcomes[$b['id']] ?? [],
+        ], $batches);
     }
 }

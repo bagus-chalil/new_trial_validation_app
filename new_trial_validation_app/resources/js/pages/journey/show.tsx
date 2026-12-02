@@ -29,6 +29,8 @@ import type {
     CasePlan,
     CaseTooling,
 } from '@/components/validation/case-extras';
+import { CaseFeedbackLoops } from '@/components/validation/case-feedback-loops';
+import type { FeedbackLoop } from '@/components/validation/case-feedback-loops';
 import { CaseMixings } from '@/components/validation/case-mixings';
 import type { CaseMixing } from '@/components/validation/case-mixings';
 import {
@@ -40,6 +42,8 @@ import type {
     CaseNumbersData,
     IpcData,
 } from '@/components/validation/case-numbers';
+import type { TimelineEvent } from '@/components/validation/case-timeline';
+import { CaseTimeline } from '@/components/validation/case-timeline';
 import { useTranslation } from '@/hooks/use-translation';
 import {
     journeyResultClassName,
@@ -127,6 +131,10 @@ type PageProps = {
     availableNumbers: AvailableNumbers;
     canLinkNumbers: { qco: boolean; im: boolean };
     ipc: IpcData;
+    timeline: TimelineEvent[];
+    feedbackLoops: FeedbackLoop[];
+    loopCandidates: Record<string, Record<string, string>> | null;
+    canManageLoops: boolean;
     mixings: CaseMixing[];
     canCreateMixing: boolean;
     classification: CaseClassification;
@@ -426,6 +434,10 @@ export default function JourneyShow({
     availableNumbers,
     canLinkNumbers,
     ipc,
+    timeline,
+    feedbackLoops,
+    loopCandidates,
+    canManageLoops,
     mixings,
     canCreateMixing,
     classification,
@@ -465,6 +477,27 @@ export default function JourneyShow({
                         title={`${caseData.case_no} · ${caseData.product_name}`}
                         description={`${journeyTypeLabel(t, caseData.case_type)} · ${t('journey.columns.fg')}: ${caseData.finish_good_code ?? '-'}`}
                     />
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                        <span className="text-xs text-muted-foreground">
+                            {t('journey.pdf.label')}
+                        </span>
+                        {(['id', 'en', 'ko'] as const).map((locale) => (
+                            <Button
+                                key={locale}
+                                asChild
+                                variant="outline"
+                                size="sm"
+                            >
+                                <a
+                                    href={`/journey/${caseData.id}/pdf?locale=${locale}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    {t(`journey.pdf.${locale}`)}
+                                </a>
+                            </Button>
+                        ))}
+                    </div>
                     {canCreateTrial && (
                         <Button asChild>
                             <Link
@@ -479,6 +512,16 @@ export default function JourneyShow({
                         </Button>
                     )}
                 </div>
+
+                <CaseTimeline events={timeline} />
+
+                <CaseFeedbackLoops
+                    caseId={caseData.id}
+                    loops={feedbackLoops}
+                    candidates={loopCandidates}
+                    canManage={canManageLoops}
+                    ipcBatches={ipc.batches}
+                />
 
                 <CaseAlignment
                     caseId={caseData.id}

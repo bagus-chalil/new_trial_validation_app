@@ -23,6 +23,12 @@ class ValidationCasePolicy
         return true;
     }
 
+    /** Open, work and close a conditional quality feedback loop: PIE or QA (and Admin). */
+    public function manageFeedbackLoop(User $user, ValidationCase $case): bool
+    {
+        return ValidationRoles::isPie($user) || ValidationRoles::isQa($user);
+    }
+
     /** Record or clear the client decision (OK / NOT OK); only RNI (and Admin), D15. */
     public function recordClientApproval(User $user, ValidationCase $case): bool
     {

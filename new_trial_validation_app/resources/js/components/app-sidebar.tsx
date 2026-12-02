@@ -7,6 +7,7 @@ import {
     Bot,
     BriefcaseBusiness,
     CalendarDays,
+    Grid3x3,
     ListChecks,
     FileText,
     Hash,
@@ -77,6 +78,7 @@ import { index as imMastersIndex } from '@/routes/validation/im-masters';
 import { index as improveNextIndex } from '@/routes/validation/improve-next';
 import { index as plansIndex } from '@/routes/validation/plans';
 import { index as qcoIndex } from '@/routes/validation/qco';
+import { index as readinessIndex } from '@/routes/validation/readiness';
 import type { Auth, NavGroup } from '@/types';
 
 export function AppSidebar() {
@@ -117,6 +119,12 @@ export function AppSidebar() {
                     href: journeyIndex(),
                     icon: RouteIcon,
                     activePattern: /^\/journey(\/|$)/,
+                },
+                {
+                    title: t('common.nav.readiness'),
+                    href: readinessIndex(),
+                    icon: Grid3x3,
+                    activePattern: /^\/validation\/readiness(\/|$)/,
                 },
             ],
         },

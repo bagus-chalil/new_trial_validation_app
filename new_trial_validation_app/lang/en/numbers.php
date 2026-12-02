@@ -118,6 +118,10 @@ return [
         'matched_by' => 'Matched by',
         'matched_im' => 'IM number',
         'matched_fg' => 'FG code',
+        'run_id' => 'Run ID',
+        'fg_batch' => 'FG batch',
+        'im_snapshot' => 'Pinned IM',
+        'outcome' => 'IM outcome',
     ],
 
     'toast' => [

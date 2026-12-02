@@ -118,6 +118,10 @@ return [
         'matched_by' => 'Cocok lewat',
         'matched_im' => 'Nomor IM',
         'matched_fg' => 'Kode FG',
+        'run_id' => 'Run ID',
+        'fg_batch' => 'FG batch',
+        'im_snapshot' => 'IM terpin',
+        'outcome' => 'Outcome IM',
     ],
 
     'toast' => [
