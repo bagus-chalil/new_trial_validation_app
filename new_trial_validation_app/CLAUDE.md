@@ -757,3 +757,4 @@ Readiness, Journey penuh, feedback loop, Low Risk. Rencana dan keputusan: `../TR
 - **Gotcha:** tulis skrip Python pengedit lewat tool Write (backslash ganda di heredoc bash rusak); `Carbon::now()` bukan `now()` untuk properti `datetime` (Date facade CarbonImmutable); jangan `taskkill /IM php.exe`, hentikan server uji lewat PID port-nya.
 - **Tes:** `tests/Feature/ValidationReadinessTest.php` (19). Verifikasi live: salinan `trial_validation_system_v2t9` (dari `v2tm`) + `ipc_system_v2t7`.
 
+- **Dokumen rilis (2026-12-02, belum di-commit):** `docs/qa/BA_UAT_Trial_Validation_v2.docx` (+ PDF; BA-UAT-TV-001, 24 skenario, Hasil UAT dikosongkan untuk user) dan `../deploy/V2_DEPLOY_PLAN.md` (urutan migrasi, perintah dry-run dulu, rekonsiliasi, rollback, backlog v2.1). Belum dieksekusi di dev/prod. Keputusan pemilik: tafsir Low Risk dikonfirmasi saat UAT, "IPC active" = batch belum `completed`, kandidat 7b/7c sisa ditunda ke v2.1.

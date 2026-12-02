@@ -521,10 +521,16 @@ Hanya `new_trial_validation_app/` yang berubah (`ipc_app/` tidak disentuh). Kepu
 - Tahap 9 hanya membaca data yang ada; kandidat 7b/7c **ditunda**: outcome IM di Approval/PDF IPC, bulk lot no + qty consumed (`fg_bulk_consumption`), halaman unggah FG batch iERP, umur simpan resmi di IM, Run ID untuk batch lama.
 - Definisi "IPC active" memakai `current_stage <> completed`: batch yang menunggu approval/print dihitung aktif (277 dari 917 batch di salinan berstatus approval). Bila atasan ingin "aktif" hanya sebelum approval, ubah satu ekspresi di `FgReadiness::ipcByFg`.
 - Interpretasi Low Risk (D) dan siapa boleh membuka loop (PIE atau QA) perlu konfirmasi.
-- Server dev/prod perlu: migrasi `2026_12_08_000001` (pipeline), semua migrasi v2.0 + `md_*` yang belum jalan, baca ke `ipc_system` (`IPC_DB_*`), dan `fonts-noto-cjk` untuk PDF Korea. Dokumen UAT (ala `BA-UAT-IPC-003`) belum dibuat; daftar skenario ada di tes.
+- Server dev/prod perlu: migrasi `2026_12_08_000001` (pipeline), semua migrasi v2.0 + `md_*` yang belum jalan, baca ke `ipc_system` (`IPC_DB_*`), dan `fonts-noto-cjk` untuk PDF Korea. Dokumen UAT sudah dibuat 2026-12-02 (lihat 8.43).
 - Brief: FSD dan development authorization masih pending; gerbang "GO terpisah untuk development, UAT, deployment" belum.
 
 ## 9. Prompt siap pakai
+
+**8.43 Dokumen rilis v2.0 (2026-12-02, belum di-commit)**
+- Keputusan pemilik: Low Risk memakai tafsir saat ini dan dikonfirmasi saat UAT; "IPC active" = batch belum `completed` (disetujui); kandidat 7b/7c tetap ditunda ke v2.1.
+- `new_trial_validation_app/docs/qa/BA_UAT_Trial_Validation_v2.docx` + `.pdf` (BA-UAT-TV-001, 6 halaman): dikloning dari BA-UAT-IPC-003; 15 baris gap v1 vs v2.0, 24 skenario UAT (Hasil UAT dikosongkan untuk user, Catatan = bukti tes pra-UAT), 10 open item, sign-off 5 baris (nama user dikosongkan, IT PIC/Management terisi). Dibuat lewat skrip python-docx.
+- `deploy/V2_DEPLOY_PLAN.md`: gerbang G1-G6, prasyarat server, urutan 16 migrasi Trial + 3 migrasi ipc_app, perintah pasca-migrasi (seed master, backfill Case, nomor Improvement, import FG, map/sync IPC) dengan dry-run dulu, tabel rekonsiliasi, verifikasi fungsional, rollback additive, backlog v2.1. **Belum ada yang dieksekusi di dev/prod.**
+- Terbuka: GO tertulis + otorisasi FSD, keputusan migrasi Ingyu Ko `2026_11_19_*` di dev (G4), K6 (G5), konfirmasi Low Risk saat UAT.
 
 ### Prompt berikutnya: UAT, dokumen rilis, dan rencana deploy v2.0 (tempel di chat baru)
 

@@ -1,0 +1,150 @@
+# Rencana migrasi dan rekonsiliasi Trial Validation v2.0 (dev lalu prod)
+
+Status: **RENCANA, belum dieksekusi.** Tidak ada langkah di sini yang sudah dijalankan di server dev/prod. Semua verifikasi
+sejauh ini hanya di salinan DB lokal (`trial_validation_system_v2t9`, `ipc_system_v2t7`). Dokumen pendamping:
+`new_trial_validation_app/docs/qa/BA_UAT_Trial_Validation_v2.docx` (BA-UAT-TV-001) dan `TRIAL_VALIDATION_V2_PLAN.md`.
+
+**Aturan keras:** setiap langkah yang menulis ke server atau DB bersama hanya dijalankan atas perintah eksplisit pemilik.
+Kerjakan di **dev dulu** dengan urutan yang sama, UAT, baru prod. Jangan `migrate:fresh/refresh`, `db:wipe`, atau `--env=`
+tanpa file `.env.<nama>`. Perubahan skema hanya additive (tabel baru dengan `Schema::hasTable` guard, tanpa FK).
+
+## 0. Gerbang sebelum mulai
+
+| # | Gerbang | Status |
+|---|---------|--------|
+| G1 | GO tertulis pemilik proses untuk deploy (brief: GO terpisah development / UAT / deployment) | Pending |
+| G2 | Rilis Master Mesin (`README.md` §15) sudah jalan di target (migrasi `2026_12_02`-`04`, `mc_*`) | Cek per environment |
+| G3 | Backup DB Trial dan IPC (mysqldump) tercatat, dengan nama file dan ukuran | Dilakukan saat hari-H |
+| G4 | Dev: 4 migrasi data `2026_11_19_*` (Ingyu Ko) masih Pending di DB dev; putuskan dengan pemilik apakah ikut berjalan sebelum v2.0 | Perlu keputusan |
+| G5 | K6: akun Viewer `@local.test` yang dapat menandatangani dibersihkan / dibatasi (khusus prod) | Open |
+| G6 | `ZipArchive` terpasang di PHP server (impor Excel/CSV, ExportLocaleTest) | Cek |
+
+## 1. Prasyarat server (tanpa downtime, sebelum deploy kode)
+
+1. **PHP** >= 8.3 (Laravel 13) dan ekstensi `zip` (`php -m | grep -i zip`).
+2. **Font PDF Korea:** `sudo apt install fonts-noto-cjk` lalu `fc-cache -f` (PDF Journey/Excel bahasa `ko`). Chromium/Browsershot
+   sudah ada sejak pass PDF 2026-08-28.
+3. **.env `new_trial_validation_app`:**
+   - `IPC_DB_HOST/PORT/DATABASE=ipc_system/USERNAME/PASSWORD` (akun **SELECT-only** ke `ipc_system`; dipakai Kesiapan Produk,
+     Product Journey, seed master). Bila kosong/gagal, kolom IPC tampil "tidak tersedia", halaman lain tetap jalan.
+   - `INTERNAL_API_TOKEN` (acak, panjang) dan `INTERNAL_API_ALLOWED_IPS` berisi IP server IPC (endpoint master pusat dari IPC).
+4. **.env `ipc_app`:** `TRIAL_API_URL` (vhost loopback/host server Trial, `README.md` §13), `TRIAL_API_TOKEN` = `INTERNAL_API_TOKEN` di atas,
+   `MACHINE_MASTER_DB_*` (`README.md` §15c; kini juga dipakai membaca IM master dari DB Trial).
+5. **GRANT** untuk akun `MACHINE_MASTER_DB_*` (SELECT-only) pada database Trial: tabel `mc_*` (sudah), plus `vd_*` dan `md_*`
+   setelah migrasi (butuh tabel ada dulu, jadi dijalankan di langkah 3c). Akun `IPC_DB_*` cukup SELECT pada `ipc_system`.
+6. **Cron:** `* * * * * cd <app> && php artisan schedule:run` ada di **kedua** server app (cek duplikat baris: `crontab -l`).
+   Jadwal yang masuk: Trial `validation:im-release` (per jam), `projects:sync-trial-stages` (per jam), `ai:*`;
+   IPC `lines:sync-machine-master --apply` (per jam), `products:sync-central-master --apply` (tiap 10 menit).
+7. Queue worker IPC (import Excel, `README.md` §11) tetap berjalan; v2.0 tidak menambah worker baru.
+
+## 2. Urutan deploy (pipeline, bukan manual)
+
+Pipeline menjalankan `migrate --force`; semua migrasi di bawah additive dan idempoten (`hasTable` guard).
+
+### 2a. `new_trial_validation_app` (16 migrasi v2.0)
+
+| Migrasi | Isi |
+|---------|-----|
+| `2026_11_24_000001` | `pm_purchase_order_*` |
+| `2026_11_25_000001` (2 file) | `pm_toolings.assignees`; Line Config: PROD acknowledge lalu PIE Leader approve |
+| `2026_11_26_000001` | `vd_case_*` (Case, tautan, jenis) |
+| `2026_11_27_000001` | `vd_assessment_*`, rencana mingguan |
+| `2026_11_28_000001` | register QCO / IM / nomor Improvement |
+| `2026_11_29_000001` | `vd_mixings` + turunannya |
+| `2026_11_30_000001` | klasifikasi Case, `vd_fg_mappings` |
+| `2026_12_01_000001` | `vd_im_masters` + revisi + penanda tangan |
+| `2026_12_02_000001` | `mc_plants/lines/equipment` (Master Mesin, bila belum) |
+| `2026_12_03_000001` | `mc_option_maps` |
+| `2026_12_04_000001` | `mc_lines.ipc_category` |
+| `2026_12_05_000001` | `md_*` (master pusat FG / Bulk / PM + log) |
+| `2026_12_06_000001` | tabel Fase 3 (keputusan klien, evaluasi improvement, dll) |
+| `2026_12_07_000001` | `vd_trial_delete_requests` |
+| `2026_12_08_000001` | `vd_feedback_loops` + steps |
+
+### 2b. `ipc_app` (setelah 2a, karena IPC membaca DB Trial)
+
+`2026_12_02_100000` (`master_lines.machine_line_code`), `2026_12_02_200000` (tabel FG batch + Run ID),
+`2026_12_02_300000` (snapshot IM + outcome). Semua nullable/additive; batch lama tidak diubah.
+
+Verifikasi daftar sebelum eksekusi: `php artisan migrate:status` di kedua app dan bandingkan dengan tabel ini
+(migrasi lama yang belum jalan harus dipahami dulu, bukan ikut dijalankan buta).
+
+## 3. Perintah setelah migrasi (urut, masing-masing dry-run dulu)
+
+Semua perintah menulis ke DB bersama; jalankan **atas perintah eksplisit**. `--dry-run` aman (rollback).
+
+**3a. Master pusat (Trial):**
+1. `php artisan master:seed-from-ipc` (dry-run: ringkasan + konflik nama) lalu `--apply`
+   (`--report=/tmp/master-conflicts.csv` untuk CSV selisih nama; nama selisih hanya dilaporkan, IPC tidak disentuh).
+   Rujukan lokal: 8.655 FG, 1.616 bulk.
+2. `php artisan master:import-pm <file> --dry-run` lalu tanpa flag (bila file PM tersedia).
+3. `php artisan validation:import-fg <csv-iERP> --dry-run` lalu tanpa flag (mengisi/memverifikasi master FG).
+
+**3b. Case dan nomor:**
+1. `php artisan validation:backfill-cases --dry-run` (laporkan jumlah Case; tidak menulis dan tidak menyentuh `trials_header`) lalu tanpa flag.
+   Idempoten; `--refresh-defaults` hanya bila tanggal siap bawaan H-1 perlu dihitung ulang.
+2. `php artisan validation:number-improvements --dry-run` lalu tanpa flag (nomor `IMP-YYYY-NNN` untuk Improvement lama).
+
+**3c. IPC dan akses:**
+1. Jalankan GRANT SELECT pada `vd_*` dan `md_*` untuk akun `MACHINE_MASTER_DB_*` (prasyarat 1.5).
+2. `php artisan lines:map-machine-master` (dry-run) -> tinjau -> `--apply`; `lines:sync-machine-master --apply` sekali manual.
+3. `php artisan products:sync-central-master` (dry-run) lalu `--apply` (salinan produk IPC dari master pusat; jadwal 10 menit menyusul).
+4. `php artisan fg-batches:import <csv-iERP>` (dry-run) lalu `--apply` bila nomor batch FG ingin diisi sekarang.
+
+**3d. Bersih-bersih:** `php artisan config:clear` di kedua app; reload php-fpm; cek `storage/` writable.
+
+## 4. Rekonsiliasi (bukti, dicatat di Test Report)
+
+Catat angka **sebelum** dan **sesudah**; selisih harus bisa dijelaskan.
+
+| Cek | Sebelum | Sesudah / aturan |
+|-----|---------|------------------|
+| `trials_header` aktif | N | **Sama persis** (backfill tidak mengubah Trial) |
+| Case hasil backfill | 0 | = jumlah kelompok (jenis, produk) dari dry-run |
+| Trial tanpa Case | N | 0 setelah backfill |
+| `md_finished_goods` | 0 | = FG IPC non-dummy (+ iERP); dry-run seed jadi acuan |
+| `md_bulks` | 0 | = bulk unik IPC |
+| Selisih nama FG | - | Laporan CSV, tidak ada nama IPC yang berubah |
+| `pm_improvements` bernomor (nomor di tabel `vd_*`) | 0 | = jumlah Improvement yang sudah submit |
+| IPC `ipc_batches` | M | **Sama persis**; Run ID hanya untuk batch baru |
+| `master_lines` terpetakan | X | >= X (tidak pernah menimpa tautan yang ada) |
+| Halaman `/validation/readiness` | - | Memuat < 1 detik; kolom IPC "tersedia" |
+
+Query cepat: `SELECT COUNT(*) FROM trials_header WHERE deleted_at IS NULL;`, `SELECT COUNT(*) FROM vd_cases;`,
+`SELECT COUNT(*) FROM md_finished_goods;` (nama tabel dikonfirmasi dari migrasi sebelum dijalankan).
+
+## 5. Verifikasi fungsional minimum (pasca-deploy, dengan akun nyata)
+
+1. Login tiap peran: PIE, QA, PRNI/RNI, PPIC, Admin, Viewer. Sidebar sesuai peran.
+2. `/validation/readiness` dan `/journey`: satu FG yang punya IM efektif dan batch IPC; cari lewat nomor IM dan Run ID.
+3. PDF Journey `?locale=ko`: huruf Korea terbaca.
+4. Master Produk IPC: ubah satu bulk -> muncul di `/master-data` dengan sumber "IPC" -> tersinkron balik dalam 10 menit.
+5. Trial lama: buka satu Trial Approved; Report Summary dan tombol aksi benar (regresi).
+6. `php artisan ai:status` dan `php artisan schedule:list` normal; log `storage/logs/laravel.log` bersih.
+
+## 6. Rollback
+
+Perubahan additive, jadi **jangan restore backup penuh** (menghapus data yang masuk sesudahnya).
+
+1. **Matikan fitur lewat kode**, bukan skema: rollback deploy ke commit sebelumnya (pipeline). Tabel baru dibiarkan.
+2. Data hasil perintah bisa dibatalkan terarah: `TRUNCATE` hanya pada tabel baru (`vd_*`, `md_*`) bila benar-benar perlu;
+   backfill/seed idempoten sehingga dapat diulang. Urutan `DROP` (hanya bila terpaksa) dibalik dari tabel anak ke induk.
+3. IPC: `UPDATE master_lines SET machine_line_code = NULL;` bila perlu; salinan produk dapat disinkron ulang.
+4. Backup G3 hanya untuk bencana (tabel lama rusak), dan restore dilakukan per tabel, bukan seluruh DB.
+
+## 7. Keputusan terbuka yang menahan eksekusi
+
+- GO tertulis (G1) dan otorisasi FSD/development dari brief.
+- G4 (migrasi Ingyu Ko di dev) dan G5 (K6, akun Viewer).
+- Interpretasi Low Risk (dikonfirmasi saat UAT; tidak menghalangi migrasi).
+- Tanggal go-live, penunjuk User PIC, dan jendela deploy.
+
+## 8. Kandidat yang ditunda ke v2.1 (disetujui 2026-12-02)
+
+| Kandidat | Ukuran | Ketergantungan | Usulan |
+|----------|--------|----------------|--------|
+| Hasil IM (PASS/FAIL/REVIEW) di halaman Approval dan PDF IPC | Sedang | Outcome IM sudah tersimpan (ipc_app `2026_12_02_300000`) | v2.1 awal; perubahan tampilan + PDF |
+| Bulk lot no + qty terpakai per batch | Sedang | Keputusan field di Startup/Filling dengan QC | v2.1, setelah feedback UAT |
+| Halaman unggah nomor batch FG iERP | Kecil | `fg-batches:import` sudah ada (CLI) | v2.1; bungkus UI + dry-run + laporan |
+| Umur simpan resmi di IM | Kecil-sedang | Aturan QA tentang sumber kebenaran (IM vs master produk IPC) | Butuh keputusan QA dulu |
+| Run ID untuk batch lama | Kecil | Keputusan apakah batch lama perlu Run ID retroaktif | Opsional; backfill command bila diminta |
