@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Batches\AssignBatchRunReferences;
 use App\Actions\Vision\AttachScannedLabelBulk;
 use App\Http\Requests\StoreIpcBatchRequest;
 use App\Models\IpcBatch;
 use App\Models\MasterProduct;
 use App\Models\MasterProductBulkCode;
+use App\Services\CentralMaster\ImDirectory;
 use App\Services\Insights\NotOkPatternAnalyzer;
 use App\Support\BatchFilter;
 use Illuminate\Http\RedirectResponse;
@@ -84,7 +86,7 @@ class IpcBatchController extends Controller
 
     public function show(IpcBatch $batch, NotOkPatternAnalyzer $patterns): Response
     {
-        $batch->load(['masterProduct', 'masterLine', 'creator', 'startupCheck', 'fillingCheck', 'packingCheck', 'finishedCheck']);
+        $batch->load(['masterProduct', 'masterLine', 'creator', 'startupCheck', 'fillingCheck', 'packingCheck', 'finishedCheck', 'fgBatch']);
 
         // 'print' is a retired stage; a leftover row is treated as Completed.
         $stageIndex = array_search(
@@ -150,6 +152,8 @@ class IpcBatchController extends Controller
 
         return Inertia::render('batches/show', [
             'batch' => $batch,
+            // Advisory only (Tahap 7b): is the typed Nomor IM the effective one in the QA IM master?
+            'imCheck' => ImDirectory::panelFor($batch),
             'stages' => $stages,
             // NOT OK items of this batch and how often they came back on the same product / line.
             'notOkPatterns' => $patterns->forBatch($batch),
@@ -199,6 +203,8 @@ class IpcBatchController extends Controller
                 'current_stage' => IpcBatch::STAGE_STARTUP,
                 'flow_type' => $request->validated('flow_type'),
             ]);
+            $batch->load('masterProduct:id,fg_code');
+            app(AssignBatchRunReferences::class)->handle($batch);
 
             $batch->bulkCodes()->createMany($bulkCodes->map(fn (MasterProductBulkCode $bulkCode) => [
                 'master_product_bulk_code_id' => $bulkCode->id,

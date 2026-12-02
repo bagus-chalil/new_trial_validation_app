@@ -106,6 +106,8 @@ class IpcBatch extends Model
         'created_by',
         'current_stage',
         'flow_type',
+        'fg_batch_id',
+        'run_id',
     ];
 
     protected $casts = [
@@ -114,6 +116,11 @@ class IpcBatch extends Model
         'shelf_life_months' => 'integer',
         'archived_at' => 'datetime',
     ];
+
+    public function fgBatch()
+    {
+        return $this->belongsTo(FgBatch::class, 'fg_batch_id');
+    }
 
     public function masterProduct()
     {
