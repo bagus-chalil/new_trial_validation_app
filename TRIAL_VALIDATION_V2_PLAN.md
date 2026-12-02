@@ -531,6 +531,7 @@ Hanya `new_trial_validation_app/` yang berubah (`ipc_app/` tidak disentuh). Kepu
 - `new_trial_validation_app/docs/qa/BA_UAT_Trial_Validation_v2.docx` + `.pdf` (BA-UAT-TV-001, 6 halaman): dikloning dari BA-UAT-IPC-003; 15 baris gap v1 vs v2.0, 24 skenario UAT (Hasil UAT dikosongkan untuk user, Catatan = bukti tes pra-UAT), 10 open item, sign-off 5 baris (nama user dikosongkan, IT PIC/Management terisi). Dibuat lewat skrip python-docx.
 - `deploy/V2_DEPLOY_PLAN.md`: gerbang G1-G6, prasyarat server, urutan 16 migrasi Trial + 3 migrasi ipc_app, perintah pasca-migrasi (seed master, backfill Case, nomor Improvement, import FG, map/sync IPC) dengan dry-run dulu, tabel rekonsiliasi, verifikasi fungsional, rollback additive, backlog v2.1. **Belum ada yang dieksekusi di dev/prod.**
 - Terbuka: GO tertulis + otorisasi FSD, keputusan migrasi Ingyu Ko `2026_11_19_*` di dev (G4), K6 (G5), konfirmasi Low Risk saat UAT.
+- Ditambahkan 2026-12-02 (belum di-commit): `USER_GUIDE.md` v2.0 (15 bagian, menimpa panduan v1; label tombol belum dicocokkan dengan layar) dan `new_trial_validation_app/docs/qa/UAT_Test_Report_Trial_Validation_v2.docx` (UAT-TR-TV-001, draf 62 skenario TC per area dengan kolom status, hasil aktual, nama file screenshot; defect log kosong; dibuat lewat python-docx dari BA-UAT-TV-001). Open Item 10 BA (USER_GUIDE) masih tertulis "perlu revisi" sampai panduan dicek user.
 
 ### Prompt berikutnya: UAT, dokumen rilis, dan rencana deploy v2.0 (tempel di chat baru)
 
