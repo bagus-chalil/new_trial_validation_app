@@ -179,6 +179,58 @@ class ImDirectory
             ->all();
     }
 
+    /**
+     * The full Effective revision of an FG (header + every parameter), the source of a batch's IM snapshot.
+     * null when there is no master / no Effective revision / the master cannot be read.
+     *
+     * @return array{revision_id: int, im_number: string, revision_no: int, effective_from: ?string, description: string, parameters: list<array<string, mixed>>}|null
+     */
+    public static function effectiveRevision(?string $fgCode): ?array
+    {
+        $fgCode = trim((string) $fgCode);
+        if ($fgCode === '') {
+            return null;
+        }
+
+        try {
+            $connection = DB::connection((string) config('database.machine_master_connection', 'machine_master'));
+            $schema = $connection->getSchemaBuilder();
+            if (! $schema->hasTable('vd_im_masters') || ! $schema->hasTable('vd_im_revisions')) {
+                return null;
+            }
+
+            $master = $connection->table('vd_im_masters')->whereRaw('UPPER(fg_code) = ?', [mb_strtoupper($fgCode)])->first(['id']);
+            if (! $master) {
+                return null;
+            }
+            $revision = $connection->table('vd_im_revisions')
+                ->where('master_id', $master->id)->where('status', 'Effective')
+                ->orderByDesc('revision_no')->first();
+            if (! $revision) {
+                return null;
+            }
+
+            $parameters = $schema->hasTable('vd_im_parameters')
+                ? $connection->table('vd_im_parameters')->where('revision_id', $revision->id)
+                    ->orderBy('section')->orderBy('sort_order')->orderBy('id')
+                    ->get(['section', 'code', 'name', 'category', 'description', 'specification', 'frequency', 'value_min', 'value_max', 'unit'])
+                    ->map(fn ($p) => (array) $p)->all()
+                : [];
+
+            return [
+                'revision_id' => (int) $revision->id,
+                'im_number' => (string) $revision->im_number,
+                'revision_no' => (int) $revision->revision_no,
+                'effective_from' => ($revision->effective_from ?? $revision->effective_at) !== null
+                    ? substr((string) ($revision->effective_from ?? $revision->effective_at), 0, 10) : null,
+                'description' => (string) $revision->description,
+                'parameters' => $parameters,
+            ];
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
     /** 1330.000 -> 1330, 2.500 -> 2.5; integers without a decimal point are left alone. */
     private static function trimNumber(mixed $value): ?string
     {

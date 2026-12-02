@@ -6,6 +6,13 @@ Its predecessor is a Microsoft Power Apps/Dataverse app (a production quality-in
 
 ## Status
 
+### IM snapshot per batch, rule outcomes and QA disposition — 2026-12-02 (not committed yet)
+Trial Validation v2.0 Tahap 7c (plan: `../TRIAL_VALIDATION_V2_PLAN.md` "Hasil Tahap 7c"). Advisory, never blocks the operator.
+- **Snapshot:** `ImSnapshotService::capture()` pins the Effective IM (header + all parameters, from `ImDirectory::effectiveRevision()`) to the batch on the first Startup save (via `Actions\ImRules\RefreshBatchImRules`, which swallows every failure). Tables `ipc_batch_im_snapshots` / `ipc_batch_im_outcomes` / `ipc_batch_im_events` (migration `2026_12_02_300000`, additive, no cross-DB FK).
+- **Outcomes (`ImRuleEvaluator`, from the snapshot, not the live IM):** filling weight vs the matching IM weight limit (all `filling_check_revision_samples`; outside = FAIL; no samples / several unmatched limits / non-gram unit = REVIEW) and EXP = mixing + shelf life (consistency only: the IM has no official shelf-life field). Recomputed after Startup save, Filling save and round corrections.
+- **Confirm / disposition (`ImRuleController`, gate `approve-ipc-l1` = Approver L1 + Admin, reason required, audited in events):** a confirmation only counts while the computed outcome is unchanged; a newer Effective IM during the run sets `change_pending` and QA chooses keep (logged) or switch (re-snapshot + recompute). Approvers only see batches at Approval (existing policy). UI: `components/ipc/im-rules-card.tsx` on Detail Batch.
+- Tests: `ImRulesTest` (10). **Server needs `php artisan migrate`** and SELECT on `vd_im_*` for `MACHINE_MASTER_DB_*`.
+
 ### IM master QA, FG Batch Number and Run ID — 2026-12-02 (not committed yet)
 Trial Validation v2.0 Tahap 7b (plan: `../TRIAL_VALIDATION_V2_PLAN.md` "Hasil Tahap 7b"). **Advisory only, nothing blocks the operator.**
 - **IM check:** `App\Services\CentralMaster\ImDirectory` reads `vd_im_masters` / `vd_im_revisions` (Effective = `status 'Effective'`) / `vd_im_parameters` through the read-only `machine_master` connection (unreadable = `unavailable`, never throws). `ImDirectory::panelFor($batch)` is passed as `imCheck` to Startup Check and Detail Batch; `components/ipc/im-master-card.tsx` (`ImMasterCard`, `matchIm()` mirrors `ImDirectory::match()`, keep both in sync) shows number / revision / release date / key limits and the match of the typed Nomor IM (effective, superseded, not effective, unknown number, no master, unavailable).

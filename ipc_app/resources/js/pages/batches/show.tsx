@@ -1,5 +1,6 @@
 import { BatchNavList } from '@/components/ipc/batch-nav-list';
 import { ImMasterCard, type ImCheck } from '@/components/ipc/im-master-card';
+import { ImRulesCard, type ImRules } from '@/components/ipc/im-rules-card';
 import { BatchPatternsCard, type NotOkPattern } from '@/components/ipc/not-ok-patterns';
 import { StageStepper, type StepperStage } from '@/components/ipc/stage-stepper';
 import { StartupAiCard } from '@/components/ipc/startup-ai-card';
@@ -42,12 +43,14 @@ export default function BatchesShow({
     showAiCard,
     notOkPatterns,
     imCheck,
+    imRules,
 }: {
     batch: Batch;
     stages: StepperStage[];
     showAiCard: boolean;
     notOkPatterns: NotOkPattern[];
     imCheck: ImCheck;
+    imRules: ImRules;
 }) {
     const { props } = usePage<SharedData>();
     const recentBatches = (props.recentBatches ?? []) as RecentBatch[];
@@ -130,6 +133,7 @@ export default function BatchesShow({
                         </div>
                     )}
                     <ImMasterCard imCheck={imCheck} typed={batch.startup_check?.im_document_number} />
+                    <ImRulesCard batchId={batch.id} rules={imRules} />
                     <BatchPatternsCard patterns={notOkPatterns} />
                     {/* Stepper */}
                     <div className="border-border-soft bg-card flex flex-col gap-4 rounded-3xl border p-5 shadow-sm lg:p-6">

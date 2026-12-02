@@ -2,6 +2,7 @@
 
 namespace App\Actions\FillingChecks;
 
+use App\Actions\ImRules\RefreshBatchImRules;
 use App\Models\FillingCheck;
 use App\Models\FillingCheckRevision;
 use App\Models\FillingCheckRevisionSample;
@@ -14,7 +15,7 @@ class SaveFillingCheck
 {
     public function handle(IpcBatch $batch, User $user, array $data): FillingCheck
     {
-        return DB::transaction(function () use ($batch, $user, $data) {
+        $result = DB::transaction(function () use ($batch, $user, $data) {
             $finalize = (bool) ($data['finalize'] ?? false);
             $fields = collect($data)->except(['samples', 'finalize'])->all();
 
@@ -121,5 +122,10 @@ class SaveFillingCheck
 
             return $fillingCheck->fresh(['samples', 'revisions.samples', 'revisions.user']);
         });
+
+        // IM weight rule follows the newest samples (advisory, never breaks the save).
+        app(RefreshBatchImRules::class)->handle($batch, $user);
+
+        return $result;
     }
 }

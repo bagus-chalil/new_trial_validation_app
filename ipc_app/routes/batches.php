@@ -6,6 +6,7 @@ use App\Http\Controllers\BatchArchiveController;
 use App\Http\Controllers\BatchLabelScanController;
 use App\Http\Controllers\FillingCheckController;
 use App\Http\Controllers\FinishedCheckController;
+use App\Http\Controllers\ImRuleController;
 use App\Http\Controllers\IpcBatchController;
 use App\Http\Controllers\LineStatusController;
 use App\Http\Controllers\PackingCheckController;
@@ -53,6 +54,9 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('batches/label-scan/{scanId}', [BatchLabelScanController::class, 'discard'])->middleware('can:create,'.IpcBatch::class)->whereUuid('scanId')->name('batches.label-scan.discard');
     Route::post('batches', [IpcBatchController::class, 'store'])->middleware('can:create,'.IpcBatch::class)->name('batches.store');
     Route::get('batches/{batch}', [IpcBatchController::class, 'show'])->middleware('can:view,batch')->name('batches.show');
+    // IM rule outcomes (v2.0 Tahap 7c): Approver L1 / Admin only, checked in the controller.
+    Route::post('batches/{batch}/im-rules/{rule}/confirm', [ImRuleController::class, 'confirm'])->middleware('can:view,batch')->name('im-rules.confirm');
+    Route::post('batches/{batch}/im-disposition', [ImRuleController::class, 'disposition'])->middleware('can:view,batch')->name('im-rules.disposition');
 
     // Archive + delete (soft, restorable from the Recycle Bin) — Admin only, same as the
     // Recycle Bin itself, so whoever can delete a batch can also bring it back.
