@@ -44,6 +44,7 @@ function qoCase(string $fg): ValidationCase
 }
 
 test('overview page renders the derived structure for an admin', function () {
+    config(['ai.insights.enabled' => false]);
     qoCase('FG-QO-1');
 
     $this->actingAs(qoAdmin())
