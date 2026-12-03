@@ -91,6 +91,16 @@ Semua perintah menulis ke DB bersama; jalankan **atas perintah eksplisit**. `--d
 3. `php artisan products:sync-central-master` (dry-run) lalu `--apply` (salinan produk IPC dari master pusat; jadwal 10 menit menyusul).
 4. `php artisan fg-batches:import <csv-iERP>` (dry-run) lalu `--apply` bila nomor batch FG ingin diisi sekarang.
 
+**3e. Format file input (template kosong di `deploy/templates/`, isi dari sumber nyata; jangan mengarang data produksi):**
+
+| Perintah | Template | Kolom | Catatan |
+|---|---|---|---|
+| `master:import-pm <file>` | `pm-import-template.csv` | `pm_code`, `name` (wajib); `pm_type` (`primary`/`secondary`/`tertiary`), `supplier`, `uom`, `description`, `fg_code` (opsional, menautkan PM ke FG yang sudah ada di master) | CSV/XLSX. Alias header: `code`/`material_code`, `pm_name`, `type`, `unit`, `spec`, `vendor`. Idempoten per `pm_code`, tidak menghapus. `fg_code` yang tidak ada di master dihitung `links_unknown_fg`. Jalankan `master:seed-from-ipc` dulu agar FG ada. |
+| `validation:import-fg <file>` | `ierp-fg-list-template.csv` | `fg_code`, `item_name` (wajib); `effective_date` (`YYYY-MM-DD` atau tanggal Excel) | CSV/XLSX hasil ekspor iERP. Idempoten per `fg_code`; nama berubah disimpan di `item_name_previous`; kode dummy (`FG-0001`) tidak masuk master. Mengisi/memverifikasi master FG. |
+| `fg-batches:import <file> [--apply]` (di `ipc_app/`) | `fg-batch-import-template.csv` | `fg_code`, `fg_batch_no` (wajib); `qty`, `batch_date` (`Y-m-d`, `d/m/Y`, `d-m-Y`, `d.m.Y`) | Hanya CSV (pemisah `,` atau `;`, BOM aman). Default dry run. Idempoten per (`fg_code`, `fg_batch_no`). Menautkan batch IPC baru ber-Run ID dengan FG + nomor batch yang sama. Header dikenali lewat banyak alias (mis. `batch number`, `kode fg`). |
+
+Template hanya berisi baris kepala. Validasi parsing: file kosong terbaca 0 baris dan satu baris contoh (dari luar repo) terbaca 1 baris pada dry-run, tanpa menulis ke DB. Antarmuka unggah di UI untuk PIE/Admin belum dibuat (kandidat v2.1); sementara impor lewat CLI atas perintah eksplisit.
+
 **3d. Bersih-bersih:** `php artisan config:clear` di kedua app; reload php-fpm; cek `storage/` writable.
 
 ## 4. Rekonsiliasi (bukti, dicatat di Test Report)
