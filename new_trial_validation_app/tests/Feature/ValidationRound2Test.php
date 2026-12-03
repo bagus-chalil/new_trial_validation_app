@@ -182,3 +182,29 @@ test('the dashboard remembers the tab in a cookie and the Mixing tab counts Mixi
     $this->actingAs($user)->withUnencryptedCookie('dashboard_tab', 'mixing')->get(route('dashboard', ['tab' => 'project']))
         ->assertInertia(fn ($p) => $p->where('initialTab', 'project'));
 });
+
+test('the Mixing tab counts risk and type of shared Mixing v2 records and reports the older ones as unrecorded', function () {
+    $user = User::factory()->create(['role' => 'Admin', 'department' => 'PIE']);
+    $row = fn (string $code, string $status, ?string $risk, ?string $type) => [
+        'mixing_code' => $code, 'product_name' => $code, 'product_type' => 'Mixing', 'progress_status' => $status,
+        'current_step' => 'Review', 'created_by' => 'x@local.test', 'risk_level' => $risk, 'mixing_type' => $type,
+        'created_at' => now(), 'updated_at' => now(),
+    ];
+    DB::table('vd_mixings')->insert([
+        $row('MIX-K-1', 'In Review', 'High', 'first_batch'),
+        $row('MIX-K-2', 'Approved', 'High', 'pilot'),
+        $row('MIX-K-3', 'In Review', 'Low', 'rework'),
+        $row('MIX-K-4', 'Draft', 'Medium', 'pilot'),
+        $row('MIX-K-5', 'In Review', null, null),
+    ]);
+
+    $this->actingAs($user)->get(route('dashboard'))
+        ->assertInertia(fn ($p) => $p
+            ->where('validationOverview.mixing.risk.0', ['label' => 'High', 'count' => 2])
+            ->where('validationOverview.mixing.risk.1', ['label' => 'Medium', 'count' => 0])
+            ->where('validationOverview.mixing.risk.2', ['label' => 'Low', 'count' => 1])
+            ->where('validationOverview.mixing.types.0', ['label' => 'first_batch', 'count' => 1])
+            ->where('validationOverview.mixing.types.1', ['label' => 'pilot', 'count' => 1])
+            ->where('validationOverview.mixing.types.2', ['label' => 'rework', 'count' => 1])
+            ->where('validationOverview.mixing.unrecorded', 1));
+});

@@ -24,6 +24,8 @@ type PageProps = {
         mixing_code: string;
         product_name: string;
         product_type: string;
+        mixing_type: string | null;
+        risk_level: string | null;
         batch_no: string;
         batch_size_kg: string | null;
         mixing_machine: string;
@@ -139,6 +141,22 @@ export default function MixingShow({
                     </CardHeader>
                     <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <Field label="Case" value={caseNo} />
+                        <Field
+                            label={t('mixing.fields.mixing_type')}
+                            value={
+                                mixing.mixing_type
+                                    ? t(`mixing.types.${mixing.mixing_type}`)
+                                    : t('mixing.not_recorded')
+                            }
+                        />
+                        <Field
+                            label={t('mixing.fields.risk_level')}
+                            value={
+                                mixing.risk_level
+                                    ? t(`mixing.risks.${mixing.risk_level}`)
+                                    : t('mixing.not_recorded')
+                            }
+                        />
                         <Field
                             label={t('mixing.fields.batch_no')}
                             value={mixing.batch_no}

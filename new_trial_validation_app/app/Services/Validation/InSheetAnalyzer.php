@@ -6,6 +6,7 @@ use App\Models\MasterOption;
 use App\Models\MdFinishedGood;
 use App\Models\Product;
 use App\Models\ValidationAssessment;
+use App\Models\ValidationAssessmentExtra;
 use Illuminate\Support\Carbon;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
@@ -135,7 +136,7 @@ class InSheetAnalyzer
             $verdict = 'skip_drop';
         } elseif (isset($seen[$key.'|'.$client])) {
             $verdict = 'skip_duplicate_in_file';
-        } elseif (isset($this->existing[$key])) {
+        } elseif (isset($this->existing[$key]) || isset($this->existing[$this->norm(mb_substr($name, 0, 255))])) {
             $verdict = 'skip_already_assessed';
         }
         $seen[$key.'|'.$client] ??= $n;
@@ -145,6 +146,10 @@ class InSheetAnalyzer
             'client' => $client,
             'product_name' => $name,
             'status' => $statusRaw,
+            'source' => trim((string) ($r[14] ?? '')),
+            'qco_link' => trim(preg_replace('/\s+/', ' ', (string) ($r[20] ?? '')) ?? ''),
+            'note' => $note,
+            'trial_category' => $scopeHint,
             'sales_month' => $this->salesMonth($r[13] ?? null),
             'risk' => $risk,
             'packaging_type' => $packaging,
@@ -200,6 +205,14 @@ class InSheetAnalyzer
 
     private function loadMaster(): void
     {
+        // The analyzer may be reused (several analyze() calls): start from a clean slate.
+        $this->fgByName = [];
+        $this->fgTokens = [];
+        $this->productByName = [];
+        $this->productByCode = [];
+        $this->packagingOptions = [];
+        $this->existing = [];
+
         foreach (MdFinishedGood::query()->whereNull('deleted_at')->get(['fg_code', 'name']) as $fg) {
             $key = $this->norm((string) $fg->name);
             $this->fgByName[$key][] = (string) $fg->fg_code;
@@ -216,6 +229,11 @@ class InSheetAnalyzer
             $this->packagingOptions[(string) $name] = true;
         }
         foreach (ValidationAssessment::query()->whereNull('deleted_at')->pluck('product_name') as $name) {
+            $this->existing[$this->norm((string) $name)] = true;
+        }
+        // The Assessment keeps the master product's name, so the name typed in the
+        // sheet (kept as sku_name) must count as "already assessed" too.
+        foreach (ValidationAssessmentExtra::query()->whereNotNull('sku_name')->pluck('sku_name') as $name) {
             $this->existing[$this->norm((string) $name)] = true;
         }
     }

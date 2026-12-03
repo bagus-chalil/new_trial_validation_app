@@ -173,8 +173,8 @@ class DashboardValidationOverview
 
     /**
      * Mixing view: 1st-batch mixing trials (product type "Mixing") per status
-     * and the machines used. Risk / mixing type / RNI lead time have no data
-     * source yet.
+     * and the machines used, plus risk and mixing type of Mixing v2 records.
+     * RNI lead time has no data source yet.
      *
      * @param  array{from: string, to: string}|null  $period
      * @return array<string, mixed>
@@ -226,6 +226,32 @@ class DashboardValidationOverview
             }
         }
         arsort($machines);
+
+        // Risk and mixing type exist only on Mixing v2 records (shared ones, so Drafts do not count);
+        // records made before the columns existed stay in "unrecorded".
+        $risk = ['High' => 0, 'Medium' => 0, 'Low' => 0];
+        $types = ['first_batch' => 0, 'pilot' => 0, 'rework' => 0];
+        $unrecorded = 0;
+        if ($v2 !== null && Schema::hasColumn('vd_mixings', 'risk_level')) {
+            $rows = (clone $v2)->where('progress_status', '!=', 'Draft')
+                ->selectRaw('risk_level, mixing_type, COUNT(*) as c')
+                ->groupBy('risk_level', 'mixing_type')
+                ->get();
+            foreach ($rows as $row) {
+                $count = (int) $row->c;
+                if (isset($risk[(string) $row->risk_level])) {
+                    $risk[(string) $row->risk_level] += $count;
+                } else {
+                    $unrecorded += $count;
+                }
+                if (isset($types[(string) $row->mixing_type])) {
+                    $types[(string) $row->mixing_type] += $count;
+                }
+            }
+        }
+        $out['risk'] = collect($risk)->map(fn ($count, $label) => ['label' => (string) $label, 'count' => $count])->values()->all();
+        $out['types'] = collect($types)->map(fn ($count, $label) => ['label' => (string) $label, 'count' => $count])->values()->all();
+        $out['unrecorded'] = $unrecorded;
 
         $out['machines'] = collect($machines)
             ->take(8)

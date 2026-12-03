@@ -41,6 +41,8 @@ return [
 
     'fields' => [
         'product' => 'Product',
+        'mixing_type' => 'Mixing type',
+        'risk_level' => 'Mixing risk',
         'product_type' => 'Product Category',
         'batch_no' => 'Batch No.',
         'batch_size_kg' => 'Batch Size (kg)',
@@ -52,12 +54,28 @@ return [
         'revision_summary' => 'Batch Record Change Summary',
     ],
 
+    'types' => [
+        'first_batch' => '1st batch',
+        'pilot' => 'Pilot',
+        'rework' => 'Rework',
+    ],
+
+    'risks' => [
+        'Low' => 'Low',
+        'Medium' => 'Medium',
+        'High' => 'High',
+    ],
+
+    'not_recorded' => 'Not recorded',
+
     'form' => [
         'section_info' => 'Product & Batch',
         'section_batch_record' => 'Batch Record Revision',
         'batch_record_hint' => 'Proof of the batch record revision is attached as a file in the Attachments step (category "Revisi Batch Record").',
         'case' => 'Case',
         'select_product' => 'Select product',
+        'select_mixing_type' => 'Select mixing type',
+        'select_risk' => 'Select risk',
         'select_type' => 'Select category',
         'save_continue' => 'Save & Continue',
         'cancel' => 'Cancel',

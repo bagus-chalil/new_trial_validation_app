@@ -193,6 +193,8 @@ class MixingController extends Controller
         return $request->validate([
             'product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('is_active', 1)->whereNull('deleted_at')],
             'product_type' => ['required', 'string', 'max:100', Rule::exists('master_options', 'name')->where('type', 'product_type')->where('is_active', 1)],
+            'mixing_type' => ['required', Rule::in(Mixing::TYPES)],
+            'risk_level' => ['required', Rule::in(Mixing::RISKS)],
             'batch_no' => ['required', 'string', 'max:100'],
             'batch_size_kg' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
             'mixing_machine' => ['nullable', 'string', 'max:150'],
@@ -212,6 +214,8 @@ class MixingController extends Controller
                 ->orderBy('product_name')->get(['id', 'product_name', 'finish_good_code'])
                 ->map(fn (Product $p) => ['value' => (string) $p->id, 'label' => $p->product_name.($p->finish_good_code ? ' ('.$p->finish_good_code.')' : '')])
                 ->values(),
+            'mixingTypes' => Mixing::TYPES,
+            'riskLevels' => Mixing::RISKS,
             'productTypes' => MasterOption::query()->where('type', 'product_type')->where('is_active', 1)
                 ->orderBy('sort_order')->orderBy('name')->pluck('name')->values(),
         ];
@@ -225,6 +229,8 @@ class MixingController extends Controller
             'mixing_code' => $m->mixing_code,
             'product_name' => $m->product_name,
             'product_type' => $m->product_type,
+            'mixing_type' => $m->mixing_type,
+            'risk_level' => $m->risk_level,
             'batch_no' => $m->batch_no,
             'mixing_date' => $m->mixing_date?->toDateString(),
             'progress_status' => $m->progress_status,

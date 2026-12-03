@@ -26,7 +26,12 @@ export type ValidationOverviewData = {
               bottleneck: { department: string; count: number } | null;
           })
         | null;
-    mixing: StatusBuckets & { machines: { label: string; count: number }[] };
+    mixing: StatusBuckets & {
+        machines: { label: string; count: number }[];
+        risk: { label: string; count: number }[];
+        types: { label: string; count: number }[];
+        unrecorded: number;
+    };
 };
 
 const BUCKETS = [
@@ -247,6 +252,45 @@ export function ValidationOverview({
                         <CardContent>
                             <CategoryBarChart
                                 data={data.mixing.machines}
+                                emptyMessage={t('dashboard.overview.empty')}
+                            />
+                        </CardContent>
+                    </Card>
+                    <Card className="h-full">
+                        <CardHeader className="pb-2">
+                            <CardTitle className="text-base">
+                                {t('dashboard.overview.mixing_risk')}
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <CategoryBarChart
+                                data={data.mixing.risk.map((r) => ({
+                                    ...r,
+                                    label: t(`mixing.risks.${r.label}`),
+                                }))}
+                                emptyMessage={t('dashboard.overview.empty')}
+                            />
+                            {data.mixing.unrecorded > 0 && (
+                                <p className="mt-2 text-xs text-muted-foreground">
+                                    {t('dashboard.overview.mixing_unrecorded', {
+                                        count: data.mixing.unrecorded,
+                                    })}
+                                </p>
+                            )}
+                        </CardContent>
+                    </Card>
+                    <Card className="h-full">
+                        <CardHeader className="pb-2">
+                            <CardTitle className="text-base">
+                                {t('dashboard.overview.mixing_types')}
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <CategoryBarChart
+                                data={data.mixing.types.map((r) => ({
+                                    ...r,
+                                    label: t(`mixing.types.${r.label}`),
+                                }))}
                                 emptyMessage={t('dashboard.overview.empty')}
                             />
                         </CardContent>

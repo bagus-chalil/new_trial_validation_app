@@ -41,6 +41,8 @@ return [
 
     'fields' => [
         'product' => '제품',
+        'mixing_type' => 'Mixing 유형',
+        'risk_level' => 'Mixing 리스크',
         'product_type' => '제품 분류',
         'batch_no' => '배치 번호',
         'batch_size_kg' => '배치 크기 (kg)',
@@ -52,12 +54,28 @@ return [
         'revision_summary' => '배치 레코드 변경 요약',
     ],
 
+    'types' => [
+        'first_batch' => '1st batch',
+        'pilot' => 'Pilot',
+        'rework' => 'Rework',
+    ],
+
+    'risks' => [
+        'Low' => '낮음',
+        'Medium' => '중간',
+        'High' => '높음',
+    ],
+
+    'not_recorded' => '미기록',
+
     'form' => [
         'section_info' => '제품 및 배치',
         'section_batch_record' => '배치 레코드 개정',
         'batch_record_hint' => '배치 레코드 개정 증빙은 첨부 단계에서 파일로 첨부합니다 (분류 "Revisi Batch Record").',
         'case' => 'Case',
         'select_product' => '제품 선택',
+        'select_mixing_type' => 'Mixing 유형 선택',
+        'select_risk' => '리스크 선택',
         'select_type' => '분류 선택',
         'save_continue' => '저장 후 계속',
         'cancel' => '취소',

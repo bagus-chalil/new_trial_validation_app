@@ -41,6 +41,8 @@ return [
 
     'fields' => [
         'product' => 'Produk',
+        'mixing_type' => 'Tipe Mixing',
+        'risk_level' => 'Risk Mixing',
         'product_type' => 'Kategori Produk',
         'batch_no' => 'Nomor Batch',
         'batch_size_kg' => 'Ukuran Batch (kg)',
@@ -52,12 +54,28 @@ return [
         'revision_summary' => 'Ringkasan Perubahan Batch Record',
     ],
 
+    'types' => [
+        'first_batch' => '1st batch',
+        'pilot' => 'Pilot',
+        'rework' => 'Rework',
+    ],
+
+    'risks' => [
+        'Low' => 'Rendah',
+        'Medium' => 'Sedang',
+        'High' => 'Tinggi',
+    ],
+
+    'not_recorded' => 'Belum dicatat',
+
     'form' => [
         'section_info' => 'Produk & Batch',
         'section_batch_record' => 'Revisi Batch Record',
         'batch_record_hint' => 'Bukti revisi batch record dilampirkan sebagai file pada langkah Lampiran (kategori "Revisi Batch Record").',
         'case' => 'Case',
         'select_product' => 'Pilih produk',
+        'select_mixing_type' => 'Pilih tipe mixing',
+        'select_risk' => 'Pilih risk',
         'select_type' => 'Pilih kategori',
         'save_continue' => 'Simpan & Lanjutkan',
         'cancel' => 'Batal',

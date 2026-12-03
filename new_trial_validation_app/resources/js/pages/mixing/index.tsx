@@ -25,6 +25,8 @@ type Row = {
     mixing_code: string;
     product_name: string;
     product_type: string;
+    mixing_type: string | null;
+    risk_level: string | null;
     batch_no: string;
     mixing_date: string | null;
     progress_status: string;
@@ -147,6 +149,18 @@ export default function MixingIndex({
                                             {m.product_name}
                                             <div className="text-xs text-muted-foreground">
                                                 {m.product_type}
+                                                {' · '}
+                                                {m.mixing_type
+                                                    ? t(
+                                                          `mixing.types.${m.mixing_type}`,
+                                                      )
+                                                    : t('mixing.not_recorded')}
+                                                {' · '}
+                                                {m.risk_level
+                                                    ? t(
+                                                          `mixing.risks.${m.risk_level}`,
+                                                      )
+                                                    : t('mixing.not_recorded')}
                                             </div>
                                         </TableCell>
                                         <TableCell>{m.batch_no}</TableCell>

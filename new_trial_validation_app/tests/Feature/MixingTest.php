@@ -48,6 +48,8 @@ function mxHeader(Product $product, array $overrides = []): array
     return array_merge([
         'product_id' => $product->id,
         'product_type' => 'Mixing',
+        'mixing_type' => 'first_batch',
+        'risk_level' => 'Medium',
         'batch_no' => 'B-2611-01',
         'batch_size_kg' => 500,
         'mixing_machine' => 'Mixer 1',
@@ -347,4 +349,25 @@ test('the mixing language files have the same keys in id, en and ko', function (
     $id = array_keys($flatten(require lang_path('id/mixing.php')));
     expect(array_keys($flatten(require lang_path('en/mixing.php'))))->toEqual($id)
         ->and(array_keys($flatten(require lang_path('ko/mixing.php'))))->toEqual($id);
+});
+
+test('mixing type and risk are required, restricted to the known values, and saved', function () {
+    mxSetupMasters();
+    $owner = mxStaff();
+
+    $this->actingAs($owner)->post(route('mixings.store'), mxHeader(mxProduct(), ['mixing_type' => '', 'risk_level' => '']))
+        ->assertSessionHasErrors(['mixing_type', 'risk_level']);
+    $this->actingAs($owner)->post(route('mixings.store'), mxHeader(mxProduct(), ['mixing_type' => 'scale_up', 'risk_level' => 'Extreme']))
+        ->assertSessionHasErrors(['mixing_type', 'risk_level']);
+    expect(Mixing::count())->toBe(0);
+
+    $this->actingAs($owner)->post(route('mixings.store'), mxHeader(mxProduct(), ['mixing_type' => 'pilot', 'risk_level' => 'High']))->assertRedirect();
+    $mixing = Mixing::firstOrFail();
+    expect($mixing->mixing_type)->toBe('pilot')->and($mixing->risk_level)->toBe('High');
+
+    $this->actingAs($owner)->put(route('mixings.update', $mixing), mxHeader(mxProduct(), ['mixing_type' => 'rework', 'risk_level' => 'Low']))->assertRedirect();
+    expect($mixing->fresh()->mixing_type)->toBe('rework')->and($mixing->fresh()->risk_level)->toBe('Low');
+
+    $this->actingAs($owner)->get(route('mixings.show', $mixing))
+        ->assertInertia(fn ($page) => $page->where('mixing.mixing_type', 'rework')->where('mixing.risk_level', 'Low'));
 });

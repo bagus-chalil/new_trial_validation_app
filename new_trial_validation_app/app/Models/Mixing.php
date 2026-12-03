@@ -16,6 +16,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $product_id
  * @property string $product_name
  * @property string $product_type
+ * @property string|null $mixing_type
+ * @property string|null $risk_level
  * @property string $progress_status
  * @property string $current_step
  * @property int $revision_no
@@ -35,6 +37,11 @@ use Illuminate\Support\Carbon;
 class Mixing extends Model
 {
     protected $table = 'vd_mixings';
+
+    /** Mixing type input (requirement sheet): 1st batch, pilot, rework. */
+    public const TYPES = ['first_batch', 'pilot', 'rework'];
+
+    public const RISKS = ['Low', 'Medium', 'High'];
 
     protected $guarded = [];
 

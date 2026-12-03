@@ -24,6 +24,8 @@ type Mixing = {
     id: number;
     product_id: number | null;
     product_type: string;
+    mixing_type: string | null;
+    risk_level: string | null;
     batch_no: string;
     batch_size_kg: string | null;
     mixing_machine: string;
@@ -45,6 +47,8 @@ type PageProps = {
     canEdit?: boolean;
     products: { value: string; label: string }[];
     productTypes: string[];
+    mixingTypes: string[];
+    riskLevels: string[];
 };
 
 export default function MixingForm({
@@ -55,12 +59,16 @@ export default function MixingForm({
     canEdit = true,
     products,
     productTypes,
+    mixingTypes,
+    riskLevels,
 }: PageProps) {
     const { t } = useTranslation();
     const [productId, setProductId] = useState(
         String(mixing?.product_id ?? defaultProductId ?? ''),
     );
     const [productType, setProductType] = useState(mixing?.product_type ?? '');
+    const [mixingType, setMixingType] = useState(mixing?.mixing_type ?? '');
+    const [riskLevel, setRiskLevel] = useState(mixing?.risk_level ?? '');
 
     return (
         <>
@@ -100,6 +108,16 @@ export default function MixingForm({
                                 name="product_type"
                                 value={productType}
                             />
+                            <input
+                                type="hidden"
+                                name="mixing_type"
+                                value={mixingType}
+                            />
+                            <input
+                                type="hidden"
+                                name="risk_level"
+                                value={riskLevel}
+                            />
 
                             <Card>
                                 <CardHeader>
@@ -134,7 +152,7 @@ export default function MixingForm({
                                             onValueChange={setProductType}
                                             disabled={!canEdit}
                                         >
-                                            <SelectTrigger>
+                                            <SelectTrigger className="w-full">
                                                 <SelectValue
                                                     placeholder={t(
                                                         'mixing.form.select_type',
@@ -154,6 +172,72 @@ export default function MixingForm({
                                         </Select>
                                         <InputError
                                             message={errors.product_type}
+                                        />
+                                    </div>
+                                    <div className="grid min-w-0 gap-2">
+                                        <Label>
+                                            {t('mixing.fields.mixing_type')}
+                                        </Label>
+                                        <Select
+                                            value={mixingType}
+                                            onValueChange={setMixingType}
+                                            disabled={!canEdit}
+                                        >
+                                            <SelectTrigger className="w-full">
+                                                <SelectValue
+                                                    placeholder={t(
+                                                        'mixing.form.select_mixing_type',
+                                                    )}
+                                                />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {mixingTypes.map((type) => (
+                                                    <SelectItem
+                                                        key={type}
+                                                        value={type}
+                                                    >
+                                                        {t(
+                                                            `mixing.types.${type}`,
+                                                        )}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <InputError
+                                            message={errors.mixing_type}
+                                        />
+                                    </div>
+                                    <div className="grid min-w-0 gap-2">
+                                        <Label>
+                                            {t('mixing.fields.risk_level')}
+                                        </Label>
+                                        <Select
+                                            value={riskLevel}
+                                            onValueChange={setRiskLevel}
+                                            disabled={!canEdit}
+                                        >
+                                            <SelectTrigger className="w-full">
+                                                <SelectValue
+                                                    placeholder={t(
+                                                        'mixing.form.select_risk',
+                                                    )}
+                                                />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {riskLevels.map((risk) => (
+                                                    <SelectItem
+                                                        key={risk}
+                                                        value={risk}
+                                                    >
+                                                        {t(
+                                                            `mixing.risks.${risk}`,
+                                                        )}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <InputError
+                                            message={errors.risk_level}
                                         />
                                     </div>
                                     <div className="grid gap-2">
