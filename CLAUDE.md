@@ -22,6 +22,8 @@ The local MySQL used to collect one throwaway copy per work stage. Since 2026-12
 
 **Local cleanup after the 3 Dec rebuild (2026-12-03):** all 47 IPC lines are now linked to the Machine Master (`MC (manual)`/`MC (auto)` registered as `MC-MANUAL`/`MC-AUTO`, to be verified against `MS-01`), the central FG master holds 8,706 FGs (two codes with a hidden U+2060 prefix were cleaned in `ipc_system`; `FG-0001`/`FG-0002` stay out on purpose), and blank import templates live in `deploy/templates/` (format in `deploy/V2_DEPLOY_PLAN.md` 3e). The Project Tracker physical files (256 `is_missing`) are still pending because `storage_files.zip` was not found. A "Line Configuration" menu now sits in the Validation sidebar group. Details: `TRIAL_VALIDATION_V2_PLAN.md` 8.44.
 
+**Improvement / Check Tooling -> Assessment -> Trial chain (2026-12-03, not committed):** PIE can press "Buat Assessment" on a Check Tooling or Improvement; the Assessment dialog opens pre-filled and saving links the source to the new Case (one source = one Case). The Trial form has an "Assignment (Case)" picker that re-fills the form from the Case (bulk, PM/BOM, machine, reason). Check Tooling stores no FG/PM/bulk code, so PIE still picks them in the dialog. Details: `TRIAL_VALIDATION_V2_PLAN.md` 8.45.
+
 ## Repository layout
 
 This repo currently contains **three applications, plus a small portal chooser**:

@@ -537,6 +537,13 @@ Dua DB regresi lokal (`new_trial_validation_system`, `ipc_system`) dibangun ulan
 - **161 selisih nama FG** (`master-seed-conflicts-*.csv`, semuanya melawan `products` Trial): 4 identik setelah kode/kurung dibuang, 111 salah satu nama memuat yang lain (IPC menambah kode produk atau pasar), sisanya berbeda nyata dan perlu ditinjau PIE. Tidak ada nama IPC yang diubah.
 - **Belum dikerjakan:** file fisik Project Tracker (zip storage_files.zip di folder Downloads tidak ditemukan; 256 file masih `is_missing`).
 
+### 8.45 Rantai Improvement / Check Tooling -> Assessment (Case) -> Trial (2026-12-03, belum di-commit)
+
+- **Tiga langkah:** (1) "Buat Assessment" di detail Check Tooling / Improvement (hanya PIE) membuka dialog Assessment lewat `?from_tooling=ID` / `?from_improvement=ID`, terisi dari `AssessmentSourcePrefill`; saat simpan, sumber ditautkan ke Case baru (`LinkCaseTooling`/`LinkCaseImprovement`). (2) Form Trial punya pemilih "Assignment (Case)" (`/trials/create?case=ID`); ganti Case me-reset seluruh form ke prefill Case itu. (3) `CaseTrialPrefill` mengisi produk, scope, tipe, risiko, bulk, BOM (kode PM) dan alasan; kode bulk/PM dari item Assessment, kosong -> master pusat lewat kode FG; mesin/tipe/risiko jatuh ke Check Tooling tertaut bila Assessment kosong.
+- **Satu sumber, satu Case:** validasi unique `from_tooling_id`/`from_improvement_id` di `SaveValidationAssessmentRequest`; sumber yang sudah tertaut tidak membuka dialog dan tombolnya diganti tautan ke Case.
+- **Batasan:** Check Tooling tidak menyimpan kode FG/PM/bulk, jadi PIE tetap memilih FG (wajib untuk Medium/High) dan bulk/PM di dialog; Improvement juga tidak punya tanggal terima/client, PIE mengisinya. Kandidat v2.1: simpan kode FG/PM/bulk di Check Tooling.
+- **Verifikasi 2026-12-03:** Playwright (Chrome sistem) di `new_trial_validation_system` lokal, light + dark: alur tooling dan Improvement sampai Trial, pemilih Assignment, aturan satu-sumber. Fixture uji dihapus lagi. Satu perbaikan: baris alasan Trial tidak lagi terduplikasi bila catatan Assessment sudah menyebut nomor tooling. PM kosong di Trial karena master PM lokal masih kosong.
+
 ## 9. Prompt siap pakai
 
 **8.43 Dokumen rilis v2.0 (2026-12-02, belum di-commit)**

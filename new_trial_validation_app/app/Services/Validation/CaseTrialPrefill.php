@@ -109,9 +109,12 @@ class CaseTrialPrefill
 
     private function reason(?ValidationAssessment $assessment, ?Tooling $tooling): ?string
     {
+        $notes = $assessment?->notes ? trim((string) $assessment->notes) : null;
+        // An Assessment created from the tooling already names it in its notes.
+        $toolingNo = $tooling?->npd_no ? (string) $tooling->npd_no : null;
         $parts = array_filter([
-            $assessment?->notes ? trim((string) $assessment->notes) : null,
-            $tooling?->npd_no ? 'Check Tooling '.$tooling->npd_no : null,
+            $notes,
+            $toolingNo !== null && ($notes === null || ! str_contains($notes, $toolingNo)) ? 'Check Tooling '.$toolingNo : null,
         ]);
 
         return $parts === [] ? null : implode("\n", $parts);
