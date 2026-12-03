@@ -76,6 +76,7 @@ import { index as assessmentsIndex } from '@/routes/validation/assessments';
 import { index as imIndex } from '@/routes/validation/im';
 import { index as imMastersIndex } from '@/routes/validation/im-masters';
 import { index as improveNextIndex } from '@/routes/validation/improve-next';
+import { index as lineConfigReportsIndex } from '@/routes/validation/line-configuration';
 import { index as plansIndex } from '@/routes/validation/plans';
 import { index as qcoIndex } from '@/routes/validation/qco';
 import { index as readinessIndex } from '@/routes/validation/readiness';
@@ -142,6 +143,12 @@ export function AppSidebar() {
                     href: plansIndex(),
                     icon: CalendarDays,
                     activePattern: /^\/validation\/plans(\/|$)/,
+                },
+                {
+                    title: t('common.nav.line_config_reports'),
+                    href: lineConfigReportsIndex(),
+                    icon: Factory,
+                    activePattern: /^\/validation\/line-configuration(\/|$)/,
                 },
                 {
                     title: t('common.nav.improve_next'),
