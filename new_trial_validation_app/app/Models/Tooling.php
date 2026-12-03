@@ -35,6 +35,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $due_date
  * @property bool $is_critical
  * @property string $client_code
+ * @property string|null $client_name
+ * @property string|null $brand
  * @property string $product_name
  * @property string $marketing
  * @property string $packdev

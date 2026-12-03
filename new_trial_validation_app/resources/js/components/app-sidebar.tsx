@@ -24,6 +24,7 @@ import {
     KeyRound,
     LayoutGrid,
     ListTree,
+    Building2,
     Database,
     Factory,
     Package,
@@ -64,6 +65,7 @@ import { index as usersIndex } from '@/routes/admin/users';
 import { index as approvalsIndex } from '@/routes/approvals';
 import { index as journeyIndex } from '@/routes/journey';
 import { index as centralMasterIndex } from '@/routes/master-data';
+import { index as customersIndex } from '@/routes/master-data/customers';
 import { index as monitoringIndex } from '@/routes/monitoring';
 import { index as projectsIndex } from '@/routes/projects';
 import { index as improvementsIndex } from '@/routes/projects/improvements';
@@ -293,7 +295,13 @@ export function AppSidebar() {
                     title: t('common.nav.central_master'),
                     href: centralMasterIndex(),
                     icon: Database,
-                    activePattern: /^\/master-data(\/|$)/,
+                    activePattern: /^\/master-data(?!\/customers)(\/|$)/,
+                },
+                {
+                    title: t('common.nav.customer_brand'),
+                    href: customersIndex(),
+                    icon: Building2,
+                    activePattern: /^\/master-data\/customers/,
                 },
                 ...(canManageTemplates
                     ? [

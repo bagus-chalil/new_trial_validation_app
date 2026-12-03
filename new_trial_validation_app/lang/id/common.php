@@ -36,6 +36,7 @@ return [
         'rejected' => 'Ditolak',
         'reports' => 'Laporan',
         'central_master' => 'Master FG, Bulk, PM',
+        'customer_brand' => 'Customer & Brand',
         'machines' => 'Master Mesin',
         'products' => 'Produk',
         'parameters' => 'Parameter',

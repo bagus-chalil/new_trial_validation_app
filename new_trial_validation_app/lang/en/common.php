@@ -34,6 +34,7 @@ return [
         'rejected' => 'Rejected',
         'reports' => 'Reports',
         'central_master' => 'FG, Bulk, PM Master',
+        'customer_brand' => 'Customer & Brand',
         'machines' => 'Machine Master',
         'products' => 'Products',
         'parameters' => 'Parameters',

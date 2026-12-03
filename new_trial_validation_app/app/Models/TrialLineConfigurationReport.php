@@ -46,6 +46,7 @@ use Illuminate\Support\Collection;
  * @property int $trial_id
  * @property Carbon|null $report_date
  * @property string|null $client_name
+ * @property string|null $client_brand
  * @property string|null $pic
  * @property string|null $operator
  * @property string|null $validation_name
@@ -83,6 +84,7 @@ use Illuminate\Support\Collection;
     'trial_id',
     'report_date',
     'client_name',
+    'client_brand',
     'pic',
     'operator',
     'validation_name',

@@ -51,7 +51,7 @@ class AssessmentSourcePrefill
             'existing_case_id' => $this->existingCase('tooling', $tooling->id),
             'values' => [
                 'sku_name' => $tooling->product_name,
-                'client' => $tooling->client_code,
+                'client' => trim((string) $tooling->client_name) !== '' ? $tooling->client_name : $tooling->client_code,
                 'receive_date' => $tooling->request_date?->toDateString(),
                 'qty_po' => $qty === '' ? null : (int) $qty,
                 'packaging_type' => $packaging[0] ?? '',

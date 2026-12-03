@@ -34,6 +34,7 @@ return [
         'rejected' => '반려',
         'reports' => '보고서',
         'central_master' => 'FG·Bulk·PM 마스터',
+        'customer_brand' => '고객사 & 브랜드',
         'machines' => '설비 마스터',
         'products' => '제품',
         'parameters' => '파라미터',

@@ -96,6 +96,8 @@ type Tooling = {
     doc_code: string;
     product_name: string;
     client_code: string;
+    client_name: string | null;
+    brand: string | null;
     packaging_type: string;
     status: string;
     sample_status: string;
@@ -837,7 +839,15 @@ export default function ToolingShow({
                             />
                             <Detail
                                 label={t('toolings.fields.client_code')}
-                                value={tooling.client_code}
+                                value={
+                                    tooling.client_name
+                                        ? `${tooling.client_code} · ${tooling.client_name}`
+                                        : tooling.client_code
+                                }
+                            />
+                            <Detail
+                                label={t('customer_brand.brand')}
+                                value={tooling.brand ?? '-'}
                             />
                             <Detail
                                 label={t('toolings.fields.product_type')}

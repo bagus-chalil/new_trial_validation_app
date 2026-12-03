@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 class SaveTooling
 {
     private const REQUEST_FIELDS = [
-        'npd_no', 'request_date', 'requested_by_name', 'client_code', 'product_name', 'marketing', 'packdev',
+        'npd_no', 'request_date', 'requested_by_name', 'client_code', 'client_name', 'brand', 'product_name', 'marketing', 'packdev',
         'product_type', 'packaging_type', 'quantity_po', 'launch_date', 'dimension_packaging',
         'material_packaging', 'bom_primary', 'pm_ref_detail', 'is_critical',
     ];

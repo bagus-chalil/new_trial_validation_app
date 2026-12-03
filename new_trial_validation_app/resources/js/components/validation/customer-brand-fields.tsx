@@ -18,6 +18,8 @@ interface Props {
     defaultBrand?: string;
     /** Field names posted to the server. */
     customerName?: string;
+    /** Initial company code, used to preselect when only a code was stored. */
+    defaultCode?: string;
     brandName?: string;
     /** When set, the customer's company code is posted under this name (IM number prefix). */
     codeName?: string;
@@ -34,6 +36,7 @@ export function CustomerBrandFields({
     customers,
     defaultCustomer = '',
     defaultBrand = '',
+    defaultCode = '',
     customerName = 'customer',
     brandName = 'brand',
     codeName,
@@ -42,7 +45,11 @@ export function CustomerBrandFields({
     onCustomerChange,
 }: Props) {
     const { t } = useTranslation();
-    const initial = customers.find((c) => c.name === defaultCustomer);
+    const initial =
+        customers.find((c) => c.name === defaultCustomer) ??
+        (defaultCustomer === '' && defaultCode !== ''
+            ? customers.find((c) => c.code === defaultCode)
+            : undefined);
     const [customerId, setCustomerId] = useState(
         initial ? String(initial.id) : '',
     );
@@ -89,7 +96,7 @@ export function CustomerBrandFields({
                     <input
                         type="hidden"
                         name={codeName}
-                        value={customer?.code ?? ''}
+                        value={customer?.code ?? defaultCode}
                     />
                 )}
                 <InputError

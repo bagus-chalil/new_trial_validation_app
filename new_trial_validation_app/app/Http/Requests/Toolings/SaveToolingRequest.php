@@ -38,6 +38,8 @@ class SaveToolingRequest extends FormRequest
             'request_date' => ['required', 'date'],
             'requested_by_name' => ['required', 'string', 'max:100'],
             'client_code' => ['required', 'string', 'max:100'],
+            'client_name' => ['nullable', 'string', 'max:200'],
+            'brand' => ['nullable', 'string', 'max:150'],
             'product_name' => ['required', 'string', 'max:255'],
             'marketing' => ['nullable', 'string', 'max:120'],
             'packdev' => ['nullable', 'string', 'max:120'],

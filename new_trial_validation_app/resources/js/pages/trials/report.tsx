@@ -32,6 +32,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import type { CustomerOption } from '@/components/validation/customer-brand-fields';
 import { useTranslation } from '@/hooks/use-translation';
 import type { TranslateFn } from '@/hooks/use-translation';
 import {
@@ -158,6 +159,7 @@ type PageProps = {
     lineConfigurationReturnNote: LineConfigurationReturnNote;
     lineConfigurationReportVersions: LineConfigurationReportVersion[];
     lineConfigurationSigners: Record<'approved_pie' | 'checked_prod', string[]>;
+    customers: CustomerOption[];
     lineConfigurationLanes: { approved_pie: string; checked_prod: string };
     canApprovePieLineConfigurationReport: boolean;
     canCheckProdLineConfigurationReport: boolean;
@@ -251,6 +253,7 @@ export default function TrialReport({
     lineConfigurationReturnNote,
     lineConfigurationReportVersions,
     lineConfigurationSigners,
+    customers,
     lineConfigurationLanes,
     canApprovePieLineConfigurationReport,
     canCheckProdLineConfigurationReport,
@@ -1327,6 +1330,7 @@ export default function TrialReport({
                             canApprovePie={canApprovePieLineConfigurationReport}
                             canCheckProd={canCheckProdLineConfigurationReport}
                             canReturn={canReturnLineConfigurationReport}
+                            customers={customers}
                         />
                     </CardContent>
                 </Card>

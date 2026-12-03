@@ -36,6 +36,8 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { CustomerBrandFields } from '@/components/validation/customer-brand-fields';
+import type { CustomerOption } from '@/components/validation/customer-brand-fields';
 import { useTranslation } from '@/hooks/use-translation';
 import type { TranslateFn } from '@/hooks/use-translation';
 import { cn } from '@/lib/utils';
@@ -105,6 +107,7 @@ export type LineConfigurationReportData = {
     version: number;
     report_date: string | null;
     client_name: string | null;
+    client_brand: string | null;
     pic: string | null;
     operator: string | null;
     validation_name: string | null;
@@ -258,6 +261,7 @@ export function LineConfigurationReportSection({
     canApprovePie,
     canCheckProd,
     canReturn,
+    customers = [],
 }: {
     trialId: number;
     report: LineConfigurationReportData;
@@ -272,6 +276,7 @@ export function LineConfigurationReportSection({
     canApprovePie: boolean;
     canCheckProd: boolean;
     canReturn: boolean;
+    customers?: CustomerOption[];
 }) {
     const { t, formatDate } = useTranslation();
     const [dialogOpen, setDialogOpen] = useState(false);
@@ -511,6 +516,7 @@ export function LineConfigurationReportSection({
                             report={report}
                             lanes={lanes}
                             submitted={locked}
+                            customers={customers}
                             onSaved={() => setDialogOpen(false)}
                         />
                     </DialogContent>
@@ -525,11 +531,13 @@ function EditableLineConfigurationReport({
     report,
     lanes,
     submitted,
+    customers,
     onSaved,
 }: {
     trialId: number;
     report: LineConfigurationReportData;
     lanes: LineConfigurationLanes;
+    customers: CustomerOption[];
     /** Already in the approval chain (only an Admin can still edit it) — no draft option then. */
     submitted: boolean;
     onSaved: () => void;
@@ -654,17 +662,14 @@ function EditableLineConfigurationReport({
                             />
                             <InputError message={errors.report_date} />
                         </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="lcr_client_name">
-                                {t('line_config.fields.client')}
-                            </Label>
-                            <Input
-                                id="lcr_client_name"
-                                name="client_name"
-                                defaultValue={report?.client_name ?? ''}
-                            />
-                            <InputError message={errors.client_name} />
-                        </div>
+                        <CustomerBrandFields
+                            customers={customers}
+                            customerName="client_name"
+                            brandName="client_brand"
+                            defaultCustomer={report?.client_name ?? ''}
+                            defaultBrand={report?.client_brand ?? ''}
+                            errors={errors}
+                        />
                         <div className="grid gap-2">
                             <Label htmlFor="lcr_validation_name">
                                 {t('line_config.fields.validation')}
@@ -1271,6 +1276,7 @@ function ReadOnlyLineConfigurationReport({
                             formatDateOnly(report.report_date),
                         ],
                         [t('line_config.fields.client'), report.client_name],
+                        [t('customer_brand.brand'), report.client_brand],
                         [
                             t('line_config.fields.validation'),
                             report.validation_name,

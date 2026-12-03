@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\ValidationAssessment;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
+use App\Services\MasterData\CustomerCatalog;
 use App\Services\Projects\ToolingWorkflow;
 use App\Support\ProjectOptions;
 use App\Support\ToolingOptions;
@@ -92,6 +93,7 @@ class ToolingController extends Controller
         $user = $request->user();
 
         return Inertia::render('toolings/form', [
+            'customers' => CustomerCatalog::options(),
             'tooling' => null,
             'defaults' => [
                 'npd_no' => ToolingWorkflow::nextNpdNo(),
@@ -222,12 +224,15 @@ class ToolingController extends Controller
         Gate::authorize('update', $tooling);
 
         return Inertia::render('toolings/form', [
+            'customers' => CustomerCatalog::options(),
             'tooling' => [
                 'id' => $tooling->id,
                 'npd_no' => $tooling->npd_no,
                 'request_date' => $tooling->request_date?->toDateString(),
                 'requested_by_name' => $tooling->requested_by_name,
                 'client_code' => $tooling->client_code,
+                'client_name' => $tooling->client_name,
+                'brand' => $tooling->brand,
                 'product_name' => $tooling->product_name,
                 'marketing' => $tooling->marketing,
                 'packdev' => $tooling->packdev,
@@ -338,6 +343,8 @@ class ToolingController extends Controller
             'npd_no' => $t->npd_no,
             'product_name' => $t->product_name,
             'client_code' => $t->client_code,
+            'client_name' => $t->client_name,
+            'brand' => $t->brand,
             'packaging_type' => $t->packaging_type,
             'status' => $t->status,
             'sample_status' => $t->sample_status,

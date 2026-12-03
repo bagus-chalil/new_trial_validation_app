@@ -52,3 +52,35 @@ test('an IM number stores the customer and a separate brand', function () {
     $im = ImNumber::where('number', 'IM-AIT-AVOSKIN SERUM 30ML')->firstOrFail();
     expect($im->customer)->toBe('PT.Avo Innovation Technology')->and($im->brand)->toBe('Avoskin');
 });
+
+test('the Customer & Brand admin page lists, saves with brands, and switches a customer off', function () {
+    $admin = User::factory()->create(['role' => 'Admin']);
+    $viewer = User::factory()->create(['role' => 'Viewer']);
+
+    $this->actingAs($viewer)->get(route('master-data.customers.index'))->assertOk();
+    $this->actingAs($viewer)->post(route('master-data.customers.store'), ['code' => 'ZZZ', 'name' => 'No'])->assertForbidden();
+
+    $this->actingAs($admin)->post(route('master-data.customers.store'), [
+        'code' => 'goo', 'name' => 'Google', 'customer_code' => '10999', 'brands' => "YouTube\nGemini, Pixel",
+    ])->assertRedirect();
+
+    $google = MdCustomer::where('name', 'Google')->firstOrFail();
+    expect($google->code)->toBe('GOO')
+        ->and(MdBrand::where('customer_id', $google->id)->where('is_active', true)->orderBy('name')->pluck('name')->all())->toBe(['Gemini', 'Pixel', 'YouTube']);
+
+    // dropping a brand from the list switches it off but keeps the row
+    $this->actingAs($admin)->post(route('master-data.customers.store'), ['id' => $google->id, 'code' => 'GOO', 'name' => 'Google', 'brands' => 'YouTube'])->assertRedirect();
+    expect(MdBrand::where('customer_id', $google->id)->where('is_active', true)->pluck('name')->all())->toBe(['YouTube'])
+        ->and(MdBrand::where('customer_id', $google->id)->count())->toBe(3);
+
+    // a name already used by another customer is refused
+    MdCustomer::create(['code' => 'AAA', 'name' => 'Other', 'is_active' => true]);
+    $this->actingAs($admin)->post(route('master-data.customers.store'), ['id' => $google->id, 'code' => 'GOO', 'name' => 'Other'])->assertSessionHasErrors('name');
+
+    $this->actingAs($admin)->post(route('master-data.customers.toggle-active', $google->id))->assertRedirect();
+    expect($google->fresh()->is_active)->toBeFalse()
+        ->and(collect(CustomerCatalog::options())->pluck('name')->all())->not->toContain('Google');
+
+    $this->actingAs($admin)->get(route('master-data.customers.index', ['q' => 'youtube']))->assertOk()
+        ->assertInertia(fn ($page) => $page->component('master-data/customers')->where('customers.total', 1));
+});

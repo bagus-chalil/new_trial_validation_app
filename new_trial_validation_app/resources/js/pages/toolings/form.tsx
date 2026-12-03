@@ -18,6 +18,8 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { CustomerBrandFields } from '@/components/validation/customer-brand-fields';
+import type { CustomerOption } from '@/components/validation/customer-brand-fields';
 import { useTranslation } from '@/hooks/use-translation';
 import { toolingProductTypeLabel } from '@/lib/tooling';
 import { cn } from '@/lib/utils';
@@ -31,6 +33,8 @@ type ToolingData = {
     request_date: string | null;
     requested_by_name: string;
     client_code: string;
+    client_name: string | null;
+    brand: string | null;
     product_name: string;
     marketing: string;
     packdev: string;
@@ -48,6 +52,7 @@ type ToolingData = {
 
 type PageProps = {
     tooling: ToolingData | null;
+    customers: CustomerOption[];
     defaults: {
         npd_no: string;
         request_date: string;
@@ -189,6 +194,7 @@ function Field({
 
 export default function ToolingForm({
     tooling,
+    customers,
     defaults,
     options,
     uploadLimitMb = 100,
@@ -366,18 +372,24 @@ export default function ToolingForm({
                                                 )}
                                             />
                                         </Field>
-                                        <Field
-                                            label={`${t('toolings.fields.client_code')} *`}
-                                            error={errors.client_code}
-                                        >
-                                            <Input
-                                                name="client_code"
-                                                required
-                                                defaultValue={value(
+                                        <CustomerBrandFields
+                                            customers={customers}
+                                            customerName="client_name"
+                                            codeName="client_code"
+                                            defaultCustomer={
+                                                tooling?.client_name ?? ''
+                                            }
+                                            defaultCode={value('client_code')}
+                                            defaultBrand={tooling?.brand ?? ''}
+                                            errors={errors}
+                                            required
+                                            onCustomerChange={(c) =>
+                                                trackRequired(
                                                     'client_code',
-                                                )}
-                                            />
-                                        </Field>
+                                                    c?.code ?? '',
+                                                )
+                                            }
+                                        />
                                         <Field
                                             label={`${t('toolings.fields.product_type')} *`}
                                             error={errors.product_type}
