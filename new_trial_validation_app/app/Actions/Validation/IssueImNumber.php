@@ -3,8 +3,8 @@
 namespace App\Actions\Validation;
 
 use App\Models\ActivityLog;
-use App\Models\ImBrandCode;
 use App\Models\ImNumber;
+use App\Models\MdCustomer;
 use App\Models\Product;
 use App\Models\User;
 use App\Support\ImNumberFormat;
@@ -25,7 +25,7 @@ class IssueImNumber
      */
     public function issue(array $data, User $user): ImNumber
     {
-        $brand = ImBrandCode::query()->where('code', strtoupper(trim((string) $data['brand_code'])))->where('is_active', true)->first();
+        $brand = MdCustomer::query()->where('code', strtoupper(trim((string) $data['brand_code'])))->where('is_active', true)->first();
         if ($brand === null) {
             throw ValidationException::withMessages(['brand_code' => __('numbers.im.brand_unknown')]);
         }
@@ -71,6 +71,7 @@ class IssueImNumber
                 'fg_codes' => $previous->fg_codes,
                 'line_machine' => $previous->line_machine,
                 'customer' => $previous->customer,
+                'brand' => $previous->brand,
                 'customer_ref' => $previous->customer_ref,
             ];
 
@@ -137,6 +138,7 @@ class IssueImNumber
             'fg_codes' => $fg,
             'line_machine' => trim((string) ($data['line_machine'] ?? '')),
             'customer' => trim((string) ($data['customer'] ?? '')),
+            'brand' => trim((string) ($data['brand'] ?? '')) ?: null,
             'customer_ref' => trim((string) ($data['customer_ref'] ?? '')),
             'issue_date' => $data['issue_date'] ?? now()->toDateString(),
             'revision_reason' => isset($data['revision_reason']) ? trim((string) $data['revision_reason']) : null,

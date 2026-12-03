@@ -22,7 +22,7 @@ return [
     'columns' => [
         'fg_code' => 'FG 코드',
         'name' => '이름',
-        'brand_customer' => '브랜드 / 고객사',
+        'brand_customer' => '브랜드',
         'product_type' => '제품 유형',
         'bulks' => 'Bulk',
         'pms' => 'PM',

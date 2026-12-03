@@ -3,11 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Validation\IssueImNumber;
-use App\Models\ImBrandCode;
 use App\Models\ImNumber;
 use App\Models\ImRevision;
+use App\Models\MdCustomer;
 use App\Models\Product;
 use App\Models\ValidationCaseLink;
+use App\Services\MasterData\CustomerCatalog;
 use App\Services\Validation\ValidationRoles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +33,7 @@ class ValidationImController extends Controller
             'status' => trim((string) $request->query('status', '')),
         ];
 
-        $ready = Schema::hasTable('vd_im_numbers') && Schema::hasTable('vd_im_brand_codes');
+        $ready = Schema::hasTable('vd_im_numbers') && Schema::hasTable('md_customers');
         $canIssue = ValidationRoles::isQa($request->user());
 
         $rows = collect();
@@ -74,6 +75,7 @@ class ValidationImController extends Controller
                 'fg_codes' => $n->fg_codes ?? [],
                 'line_machine' => $n->line_machine,
                 'customer' => $n->customer,
+                'brand' => $n->brand,
                 'customer_ref' => $n->customer_ref,
                 'status' => $n->status,
                 'void_reason' => $n->void_reason,
@@ -95,9 +97,7 @@ class ValidationImController extends Controller
             ],
             'filters' => $f,
             'statuses' => ImNumber::STATUSES,
-            'brands' => $ready
-                ? ImBrandCode::query()->where('is_active', true)->orderBy('code')->get(['code', 'name'])->map(fn (ImBrandCode $b) => ['code' => $b->code, 'name' => $b->name])->values()
-                : [],
+            'customers' => $ready ? CustomerCatalog::options() : [],
             'products' => $canIssue
                 ? Product::query()->whereNull('deleted_at')->where('is_active', true)->orderBy('product_name')->limit(1000)->get(['id', 'product_name', 'finish_good_code'])
                     ->map(fn (Product $p) => ['id' => $p->id, 'label' => trim($p->product_name.' · '.$p->finish_good_code, ' ·'), 'name' => $p->product_name, 'fg' => $p->finish_good_code])->values()
@@ -122,6 +122,7 @@ class ValidationImController extends Controller
             'fg_codes.*' => ['string', 'max:60'],
             'line_machine' => ['nullable', 'string', 'max:200'],
             'customer' => ['nullable', 'string', 'max:150'],
+            'brand' => ['nullable', 'string', 'max:150'],
             'customer_ref' => ['nullable', 'string', 'max:150'],
             'issue_date' => ['nullable', 'date'],
         ]);
@@ -183,11 +184,11 @@ class ValidationImController extends Controller
         abort_unless(ValidationRoles::isQa($request->user()), 403);
 
         $data = $request->validate([
-            'code' => ['required', 'string', 'max:10', 'regex:/^[A-Za-z0-9]+$/', Rule::unique('vd_im_brand_codes', 'code')],
-            'name' => ['required', 'string', 'max:150'],
+            'code' => ['required', 'string', 'max:20', 'regex:/^[A-Za-z0-9-]+$/'],
+            'name' => ['required', 'string', 'max:200', Rule::unique('md_customers', 'name')],
         ]);
 
-        ImBrandCode::create(['code' => strtoupper($data['code']), 'name' => trim($data['name']), 'is_active' => true]);
+        MdCustomer::create(['code' => strtoupper($data['code']), 'name' => trim($data['name']), 'is_active' => true, 'source' => 'manual']);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('numbers.toast.brand_added')]);
 

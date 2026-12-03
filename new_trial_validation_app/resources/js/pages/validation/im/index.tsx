@@ -30,6 +30,8 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { CustomerBrandFields } from '@/components/validation/customer-brand-fields';
+import type { CustomerOption } from '@/components/validation/customer-brand-fields';
 import { useTranslation } from '@/hooks/use-translation';
 import { show as journeyShow } from '@/routes/journey';
 import { index as imIndex } from '@/routes/validation/im';
@@ -41,6 +43,7 @@ type Row = {
     id: number;
     number: string;
     brand_code: string;
+    brand: string | null;
     version_no: number;
     replaces_number: string | null;
     revision_reason: string | null;
@@ -70,7 +73,7 @@ type PageProps = {
     numbers: Paginated<Row>;
     filters: Filters;
     statuses: string[];
-    brands: { code: string; name: string }[];
+    customers: CustomerOption[];
     products: Product[];
     ready: boolean;
     can: { issue: boolean; master: boolean };
@@ -96,12 +99,12 @@ function previewNumber(brand: string, product: string): string {
 }
 
 function IssueDialog({
-    brands,
+    customers,
     products,
     open,
     onOpenChange,
 }: {
-    brands: PageProps['brands'];
+    customers: PageProps['customers'];
     products: Product[];
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -195,30 +198,23 @@ function IssueDialog({
                         <>
                             <input
                                 type="hidden"
-                                name="brand_code"
-                                value={brand}
-                            />
-                            <input
-                                type="hidden"
                                 name="product_id"
                                 value={productId}
                             />
-                            <div className="grid min-w-0 gap-2">
-                                <Label>{t('numbers.im.brand')}</Label>
-                                <Combobox
-                                    options={brands.map((b) => ({
-                                        value: b.code,
-                                        label: `${b.code} · ${b.name}`,
-                                    }))}
-                                    value={brand}
-                                    onChange={setBrand}
-                                    aria-invalid={Boolean(errors.brand_code)}
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <CustomerBrandFields
+                                    customers={customers}
+                                    codeName="brand_code"
+                                    required
+                                    errors={errors}
+                                    onCustomerChange={(c) =>
+                                        setBrand(c?.code ?? '')
+                                    }
                                 />
-                                <p className="text-xs text-muted-foreground">
-                                    {t('numbers.im.brand_hint')}
-                                </p>
-                                <InputError message={errors.brand_code} />
                             </div>
+                            <p className="text-xs text-muted-foreground">
+                                {t('numbers.im.brand_hint')}
+                            </p>
                             <div className="grid min-w-0 gap-2">
                                 <Label>{t('numbers.im.product')}</Label>
                                 <Combobox
@@ -292,12 +288,6 @@ function IssueDialog({
                             </div>
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="grid gap-2">
-                                    <Label htmlFor="customer">
-                                        {t('numbers.im.customer')}
-                                    </Label>
-                                    <Input id="customer" name="customer" />
-                                </div>
-                                <div className="grid gap-2">
                                     <Label htmlFor="customer_ref">
                                         {t('numbers.im.customer_ref')}
                                     </Label>
@@ -335,7 +325,7 @@ export default function ImIndex({
     numbers,
     filters,
     statuses,
-    brands,
+    customers,
     products,
     ready,
     can,
@@ -444,6 +434,7 @@ export default function ImIndex({
                                         </TableCell>
                                         <TableCell>
                                             {row.customer || '-'}
+                                            {row.brand ? ` · ${row.brand}` : ''}
                                         </TableCell>
                                         <TableCell>
                                             {row.fg_codes.join(', ') || '-'}
@@ -676,7 +667,7 @@ export default function ImIndex({
 
             {issuing && (
                 <IssueDialog
-                    brands={brands}
+                    customers={customers}
                     products={products}
                     open
                     onOpenChange={(open) => {

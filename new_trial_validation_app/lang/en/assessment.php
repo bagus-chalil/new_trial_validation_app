@@ -12,7 +12,7 @@ return [
     'filters' => [
         'all_types' => 'All types',
         'all_risks' => 'All risks',
-        'client' => 'Client',
+        'client' => 'Customer',
         'packaging' => 'Packaging type',
         'sales_month' => 'Sales month',
         'receive_from' => 'Received from',
@@ -39,7 +39,7 @@ return [
         'product_name' => 'SKU name',
         'product_name_hint' => 'Fill in when the new SKU is not registered in the product master.',
         'receive_date' => 'Receive date',
-        'client' => 'Client',
+        'client' => 'Customer',
         'sales_month' => 'Sales month',
         'qty_po' => 'PO quantity',
         'packaging_type' => 'Packaging type',
@@ -60,7 +60,7 @@ return [
     'columns' => [
         'case_no' => 'Case number',
         'product' => 'SKU',
-        'client' => 'Client',
+        'client' => 'Customer',
         'receive_date' => 'Received',
         'sales_month' => 'Sales month',
         'qty_po' => 'PO qty',

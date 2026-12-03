@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string $appearance
  * @property string $mfg_category
  * @property string $customer
+ * @property string|null $brand
  * @property string $customer_ref
  * @property string $line_label
  * @property Carbon|null $issue_date

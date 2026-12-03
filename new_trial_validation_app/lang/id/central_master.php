@@ -22,7 +22,7 @@ return [
     'columns' => [
         'fg_code' => 'Kode FG',
         'name' => 'Nama',
-        'brand_customer' => 'Brand / Customer',
+        'brand_customer' => 'Brand',
         'product_type' => 'Tipe Produk',
         'bulks' => 'Bulk',
         'pms' => 'PM',

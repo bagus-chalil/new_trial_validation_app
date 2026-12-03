@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 class IssueQcoNumber
 {
     /**
-     * @param  array{product_id?: int|null, product_name?: string|null, client?: string|null, sales_month?: string|null, qty_po?: int|null, notes?: string|null}  $data
+     * @param  array{product_id?: int|null, product_name?: string|null, client?: string|null, brand?: string|null, sales_month?: string|null, qty_po?: int|null, notes?: string|null}  $data
      */
     public function issue(array $data, User $user): QcoNumber
     {
@@ -51,6 +51,7 @@ class IssueQcoNumber
                 'product_id' => $product?->id,
                 'product_name' => $product !== null ? $product->product_name : trim((string) ($data['product_name'] ?? '')),
                 'client' => trim((string) ($data['client'] ?? '')),
+                'brand' => trim((string) ($data['brand'] ?? '')) ?: null,
                 'sales_month' => $data['sales_month'] ?? null,
                 'qty_po' => $data['qty_po'] ?? null,
                 'notes' => $data['notes'] ?? null,

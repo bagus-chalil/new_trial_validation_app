@@ -29,6 +29,8 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { CustomerBrandFields } from '@/components/validation/customer-brand-fields';
+import type { CustomerOption } from '@/components/validation/customer-brand-fields';
 import { useTranslation } from '@/hooks/use-translation';
 import { imStatusClassName } from '@/lib/im-master';
 import {
@@ -43,6 +45,7 @@ type Row = {
     fg_code: string;
     product_name: string;
     customer: string;
+    brand: string | null;
     revisions_count: number;
     latest: {
         id: number;
@@ -65,20 +68,20 @@ type PageProps = {
     statuses: string[];
     ready: boolean;
     can: { create: boolean };
-    brands: { code: string; name: string }[];
+    customers: CustomerOption[];
     products: { id: number; label: string; fg: string | null }[];
     issuedNumbers: { id: number; number: string; fg: string }[];
     prefillNumberId: number | null;
 };
 
 function CreateDialog({
-    brands,
+    customers,
     products,
     issuedNumbers,
     prefillNumber,
     onClose,
 }: {
-    brands: PageProps['brands'];
+    customers: PageProps['customers'];
     products: PageProps['products'];
     issuedNumbers: PageProps['issuedNumbers'];
     prefillNumber: PageProps['issuedNumbers'][number] | null;
@@ -88,7 +91,6 @@ function CreateDialog({
     const [mode, setMode] = useState<'new' | 'existing'>(
         prefillNumber ? 'existing' : 'new',
     );
-    const [brand, setBrand] = useState('');
     const [productId, setProductId] = useState('');
     const [productPart, setProductPart] = useState('');
     const [fg, setFg] = useState(prefillNumber?.fg ?? '');
@@ -193,25 +195,6 @@ function CreateDialog({
 
                             {mode === 'new' ? (
                                 <>
-                                    <div className="grid min-w-0 gap-2">
-                                        <Label>{t('numbers.im.brand')}</Label>
-                                        <Combobox
-                                            options={brands.map((b) => ({
-                                                value: b.code,
-                                                label: `${b.code} · ${b.name}`,
-                                            }))}
-                                            value={brand}
-                                            onChange={setBrand}
-                                        />
-                                        <input
-                                            type="hidden"
-                                            name="brand_code"
-                                            value={brand}
-                                        />
-                                        <InputError
-                                            message={errors.brand_code}
-                                        />
-                                    </div>
                                     <div className="grid gap-2">
                                         <Label htmlFor="product_part">
                                             {t('numbers.im.product_part')}
@@ -260,12 +243,14 @@ function CreateDialog({
                             )}
 
                             <div className="grid gap-4 sm:grid-cols-2">
-                                <div className="grid gap-2">
-                                    <Label htmlFor="customer">
-                                        {t('im_master.fields.customer')}
-                                    </Label>
-                                    <Input id="customer" name="customer" />
-                                </div>
+                                <CustomerBrandFields
+                                    customers={customers}
+                                    codeName="brand_code"
+                                    required={mode === 'new'}
+                                    errors={errors}
+                                />
+                            </div>
+                            <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="grid gap-2">
                                     <Label htmlFor="legacy_reference">
                                         {t('im_master.fields.legacy_reference')}
@@ -296,7 +281,7 @@ export default function ImMastersIndex({
     statuses,
     ready,
     can,
-    brands,
+    customers,
     products,
     issuedNumbers,
     prefillNumberId,
@@ -475,7 +460,7 @@ export default function ImMastersIndex({
 
             {creating && (
                 <CreateDialog
-                    brands={brands}
+                    customers={customers}
                     products={products}
                     issuedNumbers={issuedNumbers}
                     prefillNumber={prefillNumber}

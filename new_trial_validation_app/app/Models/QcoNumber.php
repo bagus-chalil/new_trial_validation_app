@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $product_id
  * @property string $product_name
  * @property string $client
+ * @property string|null $brand
  * @property string|null $sales_month
  * @property int|null $qty_po
  * @property string|null $notes

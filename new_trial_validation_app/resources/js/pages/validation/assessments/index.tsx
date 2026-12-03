@@ -41,6 +41,8 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import { CustomerBrandFields } from '@/components/validation/customer-brand-fields';
+import type { CustomerOption } from '@/components/validation/customer-brand-fields';
 import { useTranslation } from '@/hooks/use-translation';
 import { journeyTypeLabel } from '@/lib/journey';
 import { show as journeyShow } from '@/routes/journey';
@@ -58,6 +60,7 @@ type Row = {
     finish_good_code: string | null;
     receive_date: string | null;
     client: string;
+    brand: string | null;
     sales_month: string | null;
     qty_po: number | null;
     packaging_type: string;
@@ -90,6 +93,7 @@ type PageProps = {
     assessments: Paginated<Row>;
     filters: Filters;
     products: { id: number; product_name: string; finish_good_code: string }[];
+    customers: CustomerOption[];
     masterOptions: {
         product_type: string[];
         validation_scope: string[];
@@ -148,6 +152,7 @@ function AssessmentDialog({
     masterOptions,
     caseTypes,
     riskLevels,
+    customers,
 }: {
     editing: Row | null;
     forCase: CompleteCase | null;
@@ -157,6 +162,7 @@ function AssessmentDialog({
     masterOptions: PageProps['masterOptions'];
     caseTypes: string[];
     riskLevels: string[];
+    customers: CustomerOption[];
 }) {
     const { t } = useTranslation();
     // The product follows the FG on the server; an existing one is only kept
@@ -449,21 +455,18 @@ function AssessmentDialog({
                                     <InputError message={errors.receive_date} />
                                 </div>
 
-                                <div className="grid gap-2">
-                                    <Label htmlFor="client">
-                                        {t('assessment.form.client')}
-                                    </Label>
-                                    <Input
-                                        id="client"
-                                        name="client"
-                                        defaultValue={
-                                            editing?.client ??
-                                            source?.values.client ??
-                                            ''
-                                        }
-                                    />
-                                    <InputError message={errors.client} />
-                                </div>
+                                <CustomerBrandFields
+                                    customers={customers}
+                                    customerName="client"
+                                    defaultCustomer={
+                                        editing?.client ??
+                                        source?.values.client ??
+                                        ''
+                                    }
+                                    defaultBrand={editing?.brand ?? ''}
+                                    errors={errors}
+                                    required
+                                />
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="sales_month">
@@ -703,6 +706,7 @@ export default function AssessmentsIndex({
     masterOptions,
     caseTypes,
     riskLevels,
+    customers,
     can,
     completeCase,
     source,
@@ -1045,6 +1049,7 @@ export default function AssessmentsIndex({
                     masterOptions={masterOptions}
                     caseTypes={caseTypes}
                     riskLevels={riskLevels}
+                    customers={customers}
                 />
             )}
         </>

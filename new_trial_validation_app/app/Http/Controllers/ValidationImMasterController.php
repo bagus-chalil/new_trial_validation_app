@@ -4,12 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Actions\ImMaster\CreateImMaster;
 use App\Actions\ImMaster\CreateImRevision;
-use App\Models\ImBrandCode;
 use App\Models\ImMaster;
 use App\Models\ImNumber;
 use App\Models\ImRevision;
 use App\Models\Product;
 use App\Models\ValidationCase;
+use App\Services\MasterData\CustomerCatalog;
 use App\Services\Validation\ValidationRoles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,6 +71,7 @@ class ValidationImMasterController extends Controller
                     'fg_code' => $m->fg_code,
                     'product_name' => $m->product_name !== '' ? $m->product_name : $m->product_part,
                     'customer' => $m->customer,
+                    'brand' => $m->brand,
                     'revisions_count' => $all->count(),
                     'latest' => $latest === null ? null : [
                         'id' => $latest->id, 'im_number' => $latest->im_number, 'revision_no' => $latest->revision_no, 'status' => $latest->status,
@@ -99,9 +100,7 @@ class ValidationImMasterController extends Controller
             'can' => ['create' => $canCreate],
             // Arrives from the IM numbers page: open the create dialog with this issued number preselected.
             'prefillNumberId' => $canCreate && $request->filled('number') ? (int) $request->query('number') : null,
-            'brands' => $ready && $canCreate
-                ? ImBrandCode::query()->where('is_active', true)->orderBy('code')->get(['code', 'name'])->map(fn (ImBrandCode $b) => ['code' => $b->code, 'name' => $b->name])->values()
-                : [],
+            'customers' => $ready && $canCreate ? CustomerCatalog::options() : [],
             'products' => $ready && $canCreate
                 ? Product::query()->whereNull('deleted_at')->where('is_active', true)->orderBy('product_name')->limit(1000)->get(['id', 'product_name', 'finish_good_code'])
                     ->map(fn (Product $p) => ['id' => $p->id, 'label' => trim($p->product_name.' · '.$p->finish_good_code, ' ·'), 'fg' => $p->finish_good_code])->values()
@@ -126,6 +125,7 @@ class ValidationImMasterController extends Controller
             'product_part' => ['required_without:existing_im_number_id', 'nullable', 'string', 'max:200'],
             'product_id' => ['nullable', 'integer'],
             'customer' => ['nullable', 'string', 'max:150'],
+            'brand' => ['nullable', 'string', 'max:150'],
             'legacy_reference' => ['nullable', 'string', 'max:255'],
             'case_id' => ['nullable', 'integer'],
         ]);
@@ -152,7 +152,7 @@ class ValidationImMasterController extends Controller
             'master' => [
                 'id' => $master->id, 'fg_code' => $master->fg_code, 'brand_code' => $master->brand_code,
                 'product_part' => $master->product_part, 'product_name' => $master->product_name,
-                'customer' => $master->customer, 'bulk_wip_refs' => $master->bulk_wip_refs ?? [],
+                'customer' => $master->customer, 'brand' => $master->brand, 'bulk_wip_refs' => $master->bulk_wip_refs ?? [],
             ],
             'revisions' => $visible->map(fn (ImRevision $r) => [
                 'id' => $r->id, 'revision_no' => $r->revision_no, 'im_number' => $r->im_number, 'status' => $r->status,

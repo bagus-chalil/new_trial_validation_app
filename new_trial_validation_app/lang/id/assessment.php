@@ -12,7 +12,7 @@ return [
     'filters' => [
         'all_types' => 'Semua jenis',
         'all_risks' => 'Semua risk',
-        'client' => 'Client',
+        'client' => 'Customer',
         'packaging' => 'Packaging type',
         'sales_month' => 'Bulan sales',
         'receive_from' => 'Diterima dari',
@@ -39,7 +39,7 @@ return [
         'product_name' => 'Nama SKU',
         'product_name_hint' => 'Isi bila SKU baru belum terdaftar di master produk.',
         'receive_date' => 'Tanggal terima',
-        'client' => 'Client',
+        'client' => 'Customer',
         'sales_month' => 'Bulan sales',
         'qty_po' => 'Qty PO',
         'packaging_type' => 'Packaging type',
@@ -60,7 +60,7 @@ return [
     'columns' => [
         'case_no' => 'Nomor Case',
         'product' => 'SKU',
-        'client' => 'Client',
+        'client' => 'Customer',
         'receive_date' => 'Diterima',
         'sales_month' => 'Bulan sales',
         'qty_po' => 'Qty PO',

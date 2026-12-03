@@ -6,6 +6,7 @@ use App\Actions\Validation\IssueQcoNumber;
 use App\Models\Product;
 use App\Models\QcoNumber;
 use App\Models\ValidationCaseLink;
+use App\Services\MasterData\CustomerCatalog;
 use App\Services\Validation\ValidationRoles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,6 +57,7 @@ class ValidationQcoController extends Controller
                 'number' => $n->number,
                 'product_name' => $n->product_name,
                 'client' => $n->client,
+                'brand' => $n->brand,
                 'sales_month' => $n->sales_month,
                 'qty_po' => $n->qty_po,
                 'notes' => $n->notes,
@@ -84,6 +86,7 @@ class ValidationQcoController extends Controller
                 ? Product::query()->whereNull('deleted_at')->where('is_active', true)->orderBy('product_name')->limit(1000)->get(['id', 'product_name', 'finish_good_code'])
                     ->map(fn (Product $p) => ['id' => $p->id, 'label' => trim($p->product_name.' · '.$p->finish_good_code, ' ·')])->values()
                 : [],
+            'customers' => $ready ? CustomerCatalog::options() : [],
             'ready' => $ready,
             'can' => ['issue' => $canIssue],
         ]);
@@ -97,6 +100,7 @@ class ValidationQcoController extends Controller
             'product_id' => ['nullable', 'integer'],
             'product_name' => ['nullable', 'string', 'max:255'],
             'client' => ['required', 'string', 'max:150'],
+            'brand' => ['nullable', 'string', 'max:150'],
             'sales_month' => ['nullable', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
             'qty_po' => ['nullable', 'integer', 'min:0'],
             'notes' => ['nullable', 'string', 'max:1000'],

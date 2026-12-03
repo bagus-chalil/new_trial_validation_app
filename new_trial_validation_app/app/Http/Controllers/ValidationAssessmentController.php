@@ -15,6 +15,7 @@ use App\Models\Tooling;
 use App\Models\ValidationAssessment;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
+use App\Services\MasterData\CustomerCatalog;
 use App\Services\Validation\AssessmentSourcePrefill;
 use App\Services\Validation\CaseRiskLock;
 use App\Support\ValidationCaseType;
@@ -93,6 +94,7 @@ class ValidationAssessmentController extends Controller
             'finish_good_code' => $a->product?->finish_good_code,
             'receive_date' => $a->receive_date?->toDateString(),
             'client' => $a->client,
+            'brand' => $a->brand,
             'sales_month' => $a->sales_month,
             'qty_po' => $a->qty_po,
             'packaging_type' => $a->packaging_type,
@@ -126,6 +128,7 @@ class ValidationAssessmentController extends Controller
                 'links' => $assessments->linkCollection()->all(),
             ],
             'filters' => $f,
+            'customers' => CustomerCatalog::options(),
             'products' => Product::query()->where('is_active', 1)->whereNull('deleted_at')
                 ->orderBy('product_name')->get(['id', 'product_name', 'finish_good_code']),
             'masterOptions' => [

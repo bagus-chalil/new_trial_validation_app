@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string $product_name
  * @property Carbon|null $receive_date
  * @property string $client
+ * @property string|null $brand
  * @property string|null $sales_month
  * @property int|null $qty_po
  * @property string $packaging_type

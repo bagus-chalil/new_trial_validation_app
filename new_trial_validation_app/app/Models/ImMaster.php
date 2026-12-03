@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $product_id
  * @property string $product_name
  * @property string $customer
+ * @property string|null $brand
  * @property list<string>|null $bulk_wip_refs
  * @property int|null $created_by_user_id
  * @property string $created_by_name

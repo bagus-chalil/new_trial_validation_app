@@ -3,8 +3,8 @@
 use App\Actions\Validation\IssueImNumber;
 use App\Actions\Validation\IssueQcoNumber;
 use App\Models\ActivityLog;
-use App\Models\ImBrandCode;
 use App\Models\ImNumber;
+use App\Models\MdCustomer;
 use App\Models\Product;
 use App\Models\QcoNumber;
 use App\Models\User;
@@ -52,9 +52,9 @@ function vnProduct(string $fg = 'FG-100'): Product
     return $product;
 }
 
-function vnBrand(string $code = 'BHM'): ImBrandCode
+function vnBrand(string $code = 'BHM'): MdCustomer
 {
-    return ImBrandCode::firstOrCreate(['code' => $code], ['name' => 'Bhumi', 'is_active' => true]);
+    return MdCustomer::firstOrCreate(['code' => $code], ['name' => 'Bhumi', 'is_active' => true]);
 }
 
 function vnImPayload(array $overrides = []): array
@@ -148,9 +148,9 @@ test('QA issues an IM with a normalised number, and rejects a duplicate or an un
 
 test('QAC also counts as QA, and a new brand code is added by QA only', function () {
     $this->actingAs(vnUser('QAC'))->post(route('validation.im.brands.store'), ['code' => 'abl', 'name' => 'Able'])->assertRedirect();
-    expect(ImBrandCode::where('code', 'ABL')->exists())->toBeTrue();
+    expect(MdCustomer::where('code', 'ABL')->exists())->toBeTrue();
 
-    $this->actingAs(vnUser('QAC'))->post(route('validation.im.brands.store'), ['code' => 'ABL', 'name' => 'Dup'])->assertSessionHasErrors('code');
+    $this->actingAs(vnUser('QAC'))->post(route('validation.im.brands.store'), ['code' => 'ABX', 'name' => 'Able'])->assertSessionHasErrors('name');
     $this->actingAs(vnUser('PIE'))->post(route('validation.im.brands.store'), ['code' => 'ZZ', 'name' => 'No'])->assertForbidden();
 });
 

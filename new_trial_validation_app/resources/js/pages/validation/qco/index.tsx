@@ -31,6 +31,8 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import { CustomerBrandFields } from '@/components/validation/customer-brand-fields';
+import type { CustomerOption } from '@/components/validation/customer-brand-fields';
 import { useTranslation } from '@/hooks/use-translation';
 import { show as journeyShow } from '@/routes/journey';
 import { index as qcoIndex } from '@/routes/validation/qco';
@@ -41,6 +43,7 @@ type Row = {
     number: string;
     product_name: string;
     client: string;
+    brand: string | null;
     sales_month: string | null;
     qty_po: number | null;
     notes: string | null;
@@ -58,6 +61,7 @@ type PageProps = {
     numbers: Paginated<Row>;
     filters: Filters;
     products: { id: number; label: string }[];
+    customers: CustomerOption[];
     ready: boolean;
     can: { issue: boolean };
 };
@@ -70,10 +74,12 @@ function statusClassName(status: string): string {
 
 function IssueDialog({
     products,
+    customers,
     open,
     onOpenChange,
 }: {
     products: PageProps['products'];
+    customers: PageProps['customers'];
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
@@ -121,12 +127,13 @@ function IssueDialog({
                                 </p>
                                 <InputError message={errors.product_name} />
                             </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="client">
-                                    {t('numbers.qco.client')}
-                                </Label>
-                                <Input id="client" name="client" />
-                                <InputError message={errors.client} />
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <CustomerBrandFields
+                                    customers={customers}
+                                    customerName="client"
+                                    errors={errors}
+                                    required
+                                />
                             </div>
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="grid gap-2">
@@ -177,6 +184,7 @@ export default function QcoIndex({
     numbers,
     filters,
     products,
+    customers,
     ready,
     can,
 }: PageProps) {
@@ -405,6 +413,7 @@ export default function QcoIndex({
             {issuing && (
                 <IssueDialog
                     products={products}
+                    customers={customers}
                     open
                     onOpenChange={(open) => {
                         if (!open) {

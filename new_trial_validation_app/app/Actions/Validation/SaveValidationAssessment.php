@@ -45,6 +45,7 @@ class SaveValidationAssessment
                 'product_name' => $product === null ? ($skuName !== '' ? $skuName : (string) $fg?->name) : $product->product_name,
                 'receive_date' => $data['receive_date'] ?? null,
                 'client' => trim((string) ($data['client'] ?? '')),
+                'brand' => trim((string) ($data['brand'] ?? '')) ?: null,
                 'sales_month' => $data['sales_month'] ?? null,
                 'qty_po' => isset($data['qty_po']) && $data['qty_po'] !== '' ? (int) $data['qty_po'] : null,
                 'packaging_type' => trim((string) ($data['packaging_type'] ?? '')),

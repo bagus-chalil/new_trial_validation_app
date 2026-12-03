@@ -53,7 +53,7 @@ return [
 
     'fields' => [
         'date' => 'Date',
-        'client' => 'Client',
+        'client' => 'Customer',
         'validation' => 'Validation',
         'pic' => 'PIC',
         'operator' => 'Operator',

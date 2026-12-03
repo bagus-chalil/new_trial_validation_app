@@ -63,6 +63,7 @@ class SaveValidationAssessmentRequest extends FormRequest
             'bulk_codes.*' => ['string', 'max:60'],
             'receive_date' => ['required', 'date'],
             'client' => ['required', 'string', 'max:150'],
+            'brand' => ['nullable', 'string', 'max:150'],
             'sales_month' => ['nullable', 'date_format:Y-m'],
             'qty_po' => ['nullable', 'integer', 'min:0'],
             'packaging_type' => ['required', 'string', $masterOption('product_type')],

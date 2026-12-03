@@ -53,6 +53,7 @@ class CreateImMaster
                     'product_id' => $product?->id,
                     'fg_codes' => [$fg],
                     'customer' => (string) ($data['customer'] ?? ''),
+                    'brand' => (string) ($data['brand'] ?? ''),
                 ], $user);
             }
 
@@ -63,6 +64,7 @@ class CreateImMaster
                 'product_id' => $product?->id,
                 'product_name' => $product === null ? '' : $product->product_name,
                 'customer' => trim((string) ($data['customer'] ?? $number->customer)),
+                'brand' => trim((string) ($data['brand'] ?? '')) ?: $number->brand,
                 'created_by_user_id' => $user->id,
                 'created_by_name' => (string) ($user->name ?: $user->email),
             ]);
@@ -77,6 +79,7 @@ class CreateImMaster
                 'status' => 'Draft',
                 'description' => $product === null ? '' : $product->product_name,
                 'customer' => $master->customer,
+                'brand' => $master->brand,
                 'customer_ref' => $number->customer_ref,
                 'line_label' => $number->line_machine,
                 'issue_date' => now()->toDateString(),

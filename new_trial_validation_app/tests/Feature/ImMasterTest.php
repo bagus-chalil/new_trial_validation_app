@@ -1,12 +1,12 @@
 <?php
 
 use App\Actions\ImMaster\ImRelease;
-use App\Models\ImBrandCode;
 use App\Models\ImMaster;
 use App\Models\ImNumber;
 use App\Models\ImParameter;
 use App\Models\ImRevision;
 use App\Models\ImSignoff;
+use App\Models\MdCustomer;
 use App\Models\Product;
 use App\Models\Trial;
 use App\Models\User;
@@ -53,7 +53,7 @@ function imApprovedTrial(Product $product, string $status = 'Approved'): Trial
 /** A revision with a complete worksheet, still Draft. */
 function imDraft(User $qa, string $fg = '631208004'): ImRevision
 {
-    ImBrandCode::firstOrCreate(['code' => 'BHM'], ['name' => 'Bhumi', 'is_active' => true]);
+    MdCustomer::firstOrCreate(['code' => 'BHM'], ['name' => 'Bhumi', 'is_active' => true]);
     $product = Product::query()->where('finish_good_code', $fg)->first() ?? imProduct($fg);
 
     test()->actingAs($qa)->post(route('validation.im-masters.store'), [
@@ -107,7 +107,7 @@ function imRelease(ImRevision $revision, User $preparer, User $reviewer, User $a
 }
 
 test('only QA can start an IM master and the first revision is a Draft with an issued number', function () {
-    ImBrandCode::firstOrCreate(['code' => 'BHM'], ['name' => 'Bhumi', 'is_active' => true]);
+    MdCustomer::firstOrCreate(['code' => 'BHM'], ['name' => 'Bhumi', 'is_active' => true]);
 
     $other = User::factory()->role('Staff', 'PIE')->create();
     $this->actingAs($other)->post(route('validation.im-masters.store'), ['fg_code' => '1', 'brand_code' => 'BHM', 'product_part' => 'x'])->assertForbidden();
@@ -134,7 +134,7 @@ test('one master per FG Code', function () {
 
 test('an issued number from the register can be adopted when onboarding an existing IM', function () {
     $qa = imQa();
-    ImBrandCode::firstOrCreate(['code' => 'ABL'], ['name' => 'Abel', 'is_active' => true]);
+    MdCustomer::firstOrCreate(['code' => 'ABL'], ['name' => 'Abel', 'is_active' => true]);
     $number = ImNumber::create([
         'number' => 'IM-ABL-SCULPT CALM LILY DEODORANT 25ML', 'brand_code' => 'ABL', 'product_part' => 'SCULPT CALM LILY DEODORANT 25ML',
         'version_no' => 1, 'status' => 'Active', 'issued_by_name' => 'QA', 'fg_codes' => ['651000001'],
@@ -172,7 +172,7 @@ test('submit is blocked while the worksheet is incomplete', function () {
     $qa = imQa();
     $reviewer = imQa('Reviewer');
     $approver = imQa('Approver');
-    ImBrandCode::firstOrCreate(['code' => 'BHM'], ['name' => 'Bhumi', 'is_active' => true]);
+    MdCustomer::firstOrCreate(['code' => 'BHM'], ['name' => 'Bhumi', 'is_active' => true]);
     $this->actingAs($qa)->post(route('validation.im-masters.store'), ['fg_code' => '9', 'brand_code' => 'BHM', 'product_part' => 'p'])->assertRedirect();
     $revision = ImRevision::query()->firstOrFail();
 
@@ -478,7 +478,7 @@ test('a read-only Viewer in a QA department can neither start, edit nor be picke
     $viewer = User::factory()->role('Viewer', 'QA')->create(['name' => 'QA Viewer']);
     $qa = imQa('Preparer');
     $other = imQa('Other');
-    ImBrandCode::firstOrCreate(['code' => 'BHM'], ['name' => 'Bhumi', 'is_active' => true]);
+    MdCustomer::firstOrCreate(['code' => 'BHM'], ['name' => 'Bhumi', 'is_active' => true]);
 
     $this->actingAs($viewer)->post(route('validation.im-masters.store'), ['fg_code' => '1', 'brand_code' => 'BHM', 'product_part' => 'x'])->assertForbidden();
 

@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property list<string>|null $fg_codes
  * @property string $line_machine
  * @property string $customer
+ * @property string|null $brand
  * @property string $customer_ref
  * @property string $status
  * @property string|null $void_reason
