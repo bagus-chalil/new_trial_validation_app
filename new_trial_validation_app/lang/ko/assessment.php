@@ -136,6 +136,12 @@ return [
         'button' => 'Assessment 완성',
     ],
 
+    'from_source' => [
+        'button' => 'Assessment 만들기',
+        'tooling' => '이 Assessment는 Check Tooling :label 에서 만들어집니다. 해당 문서의 값으로 시작하며, 저장하면 새 Case에 자동으로 연결됩니다.',
+        'improvement' => '이 Assessment는 Improvement :label 에서 만들어집니다. 저장하면 Improvement가 새 Case에 자동으로 연결됩니다.',
+    ],
+
     'trial_from_case' => [
         'picker_label' => '할당 (Case)',
         'picker_hint' => 'Case를 선택하면 Assessment / Check Tooling의 제품, 설비, 벌크, PM 등 데이터가 자동으로 채워집니다.',

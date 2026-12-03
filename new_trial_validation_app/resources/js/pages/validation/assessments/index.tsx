@@ -105,6 +105,25 @@ type PageProps = {
         product_id: number | null;
         product_name: string;
     } | null;
+    // "Buat Assessment dari Check Tooling / Improvement".
+    source: AssessmentSource | null;
+};
+
+type AssessmentSource = {
+    kind: 'tooling' | 'improvement';
+    id: number;
+    label: string;
+    existing_case_id: number | null;
+    values: {
+        sku_name: string;
+        client: string;
+        receive_date: string | null;
+        qty_po: number | null;
+        packaging_type: string;
+        recommended_machine: string;
+        risk_level: string;
+        notes: string;
+    };
 };
 
 function riskClassName(risk: string): string {
@@ -123,6 +142,7 @@ type CompleteCase = NonNullable<PageProps['completeCase']>;
 function AssessmentDialog({
     editing,
     forCase,
+    source,
     open,
     onOpenChange,
     products,
@@ -132,6 +152,7 @@ function AssessmentDialog({
 }: {
     editing: Row | null;
     forCase: CompleteCase | null;
+    source: AssessmentSource | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     products: PageProps['products'];
@@ -147,7 +168,9 @@ function AssessmentDialog({
               ? String(forCase.product_id)
               : '',
     );
-    const [packaging, setPackaging] = useState(editing?.packaging_type ?? '');
+    const [packaging, setPackaging] = useState(
+        editing?.packaging_type ?? source?.values.packaging_type ?? '',
+    );
     const [scope, setScope] = useState<string[]>(
         editing?.validation_scope ?? [],
     );
@@ -232,6 +255,29 @@ function AssessmentDialog({
                                     value={forCase.id}
                                 />
                             )}
+                            {source && (
+                                <input
+                                    type="hidden"
+                                    name={`from_${source.kind}_id`}
+                                    value={source.id}
+                                />
+                            )}
+                            {source && (
+                                <p className="rounded-md border bg-muted/40 p-3 text-sm">
+                                    {t(
+                                        `assessment.from_source.${source.kind}`,
+                                        {
+                                            label: source.label,
+                                        },
+                                    )}
+                                </p>
+                            )}
+                            <InputError
+                                message={
+                                    errors.from_tooling_id ??
+                                    errors.from_improvement_id
+                                }
+                            />
                             <input
                                 type="hidden"
                                 name="product_id"
@@ -370,6 +416,7 @@ function AssessmentDialog({
                                         defaultValue={
                                             editing?.sku_name ??
                                             editing?.product_name ??
+                                            source?.values.sku_name ??
                                             ''
                                         }
                                     />
@@ -388,7 +435,9 @@ function AssessmentDialog({
                                         name="receive_date"
                                         type="date"
                                         defaultValue={
-                                            editing?.receive_date ?? ''
+                                            editing?.receive_date ??
+                                            source?.values.receive_date ??
+                                            ''
                                         }
                                     />
                                     <InputError message={errors.receive_date} />
@@ -401,7 +450,11 @@ function AssessmentDialog({
                                     <Input
                                         id="client"
                                         name="client"
-                                        defaultValue={editing?.client ?? ''}
+                                        defaultValue={
+                                            editing?.client ??
+                                            source?.values.client ??
+                                            ''
+                                        }
                                     />
                                     <InputError message={errors.client} />
                                 </div>
@@ -430,7 +483,11 @@ function AssessmentDialog({
                                         name="qty_po"
                                         type="number"
                                         min={0}
-                                        defaultValue={editing?.qty_po ?? ''}
+                                        defaultValue={
+                                            editing?.qty_po ??
+                                            source?.values.qty_po ??
+                                            ''
+                                        }
                                     />
                                     <InputError message={errors.qty_po} />
                                 </div>
@@ -469,7 +526,9 @@ function AssessmentDialog({
                                         }
                                         disabled={editing?.risk_locked}
                                         defaultValue={
-                                            editing?.risk_level ?? 'Medium'
+                                            editing?.risk_level ??
+                                            source?.values.risk_level ??
+                                            'Medium'
                                         }
                                     >
                                         <SelectTrigger
@@ -532,7 +591,10 @@ function AssessmentDialog({
                                         name="recommended_machine"
                                         list="assessment-machines"
                                         defaultValue={
-                                            editing?.recommended_machine ?? ''
+                                            editing?.recommended_machine ??
+                                            source?.values
+                                                .recommended_machine ??
+                                            ''
                                         }
                                     />
                                     <datalist id="assessment-machines">
@@ -641,7 +703,11 @@ function AssessmentDialog({
                                     <Textarea
                                         id="notes"
                                         name="notes"
-                                        defaultValue={editing?.notes ?? ''}
+                                        defaultValue={
+                                            editing?.notes ??
+                                            source?.values.notes ??
+                                            ''
+                                        }
                                     />
                                     <InputError message={errors.notes} />
                                 </div>
@@ -669,16 +735,20 @@ export default function AssessmentsIndex({
     riskLevels,
     can,
     completeCase,
+    source,
 }: PageProps) {
     const { t, formatDateOnly } = useTranslation();
     const [form, setForm] = useState<Filters>(filters);
     const [dialog, setDialog] = useState<{
         row: Row | null;
         forCase: CompleteCase | null;
+        source: AssessmentSource | null;
     } | null>(
         can.create && completeCase
-            ? { row: null, forCase: completeCase }
-            : null,
+            ? { row: null, forCase: completeCase, source: null }
+            : can.create && source
+              ? { row: null, forCase: null, source }
+              : null,
     );
     const url = assessmentsIndex().url;
 
@@ -701,7 +771,11 @@ export default function AssessmentsIndex({
                         <Button
                             className="gap-1.5"
                             onClick={() =>
-                                setDialog({ row: null, forCase: null })
+                                setDialog({
+                                    row: null,
+                                    forCase: null,
+                                    source: null,
+                                })
                             }
                         >
                             <Plus className="size-4" />
@@ -923,6 +997,7 @@ export default function AssessmentsIndex({
                                                             setDialog({
                                                                 row,
                                                                 forCase: null,
+                                                                source: null,
                                                             })
                                                         }
                                                     >
@@ -990,6 +1065,7 @@ export default function AssessmentsIndex({
                     key={dialog.row?.id ?? 'new'}
                     editing={dialog.row}
                     forCase={dialog.forCase}
+                    source={dialog.source}
                     open
                     onOpenChange={(open) => {
                         if (!open) {

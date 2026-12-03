@@ -16,6 +16,7 @@ use App\Models\Improvement;
 use App\Models\ImprovementFile;
 use App\Models\Trial;
 use App\Models\User;
+use App\Models\ValidationAssessment;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
 use App\Models\ValidationClientDecision;
@@ -134,6 +135,7 @@ class ImprovementController extends Controller
             ],
             'project' => $project ? ['id' => $project->id, 'name' => $project->name, 'code' => $project->code] : null,
             'validationCase' => $this->linkedCase($improvement),
+            'canCreateAssessment' => Schema::hasTable('vd_case_links') && $user->can('create', ValidationAssessment::class),
             'evaluations' => ValidationImprovementEvaluation::query()->where('improvement_id', $improvement->id)->get()
                 ->mapWithKeys(fn ($e) => [$e->aspect => [
                     'before_condition' => (string) $e->before_condition,

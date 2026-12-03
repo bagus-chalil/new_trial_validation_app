@@ -480,3 +480,59 @@ test('an older Case without an Assessment can be completed, keeping its number',
     // Without a Case to complete, the type is still required.
     $this->actingAs($pie)->post(route('validation.assessments.store'), $payload)->assertSessionHasErrors('case_type');
 });
+
+test('an Assessment can start from a Check Tooling and links it to the new Case', function () {
+    vaOptions();
+    $pie = vaUser('PIE');
+    $tooling = Tooling::create([
+        'npd_no' => 'TLG-001', 'doc_code' => 'FR.PRNI.002.00', 'product_name' => 'Serum Tube 30ml', 'client_code' => 'Acme',
+        'packaging_type' => 'Tube', 'product_type' => 'Tube', 'quantity_po' => '5.000 pcs', 'recommended_machine' => 'Line A',
+        'risk_level' => 'High', 'status' => 'Draft', 'submitted_by_user_id' => $pie->id, 'production_note' => 'Cek nozzle',
+    ]);
+
+    $this->actingAs($pie)->get(route('validation.assessments.index', ['from_tooling' => $tooling->id]))
+        ->assertInertia(fn ($page) => $page
+            ->where('source.kind', 'tooling')
+            ->where('source.values.sku_name', 'Serum Tube 30ml')
+            ->where('source.values.client', 'Acme')
+            ->where('source.values.qty_po', 5000)
+            ->where('source.values.packaging_type', 'Tube')
+            ->where('source.values.risk_level', 'High')
+            ->where('source.existing_case_id', null));
+
+    $this->actingAs($pie)->post(route('validation.assessments.store'), vaPayload(['from_tooling_id' => $tooling->id]))
+        ->assertSessionHasNoErrors();
+
+    $assessment = ValidationAssessment::firstOrFail();
+    expect(ValidationCaseLink::query()->where('kind', 'tooling')->where('ref_key', (string) $tooling->id)->value('case_id'))
+        ->toBe($assessment->case_id);
+
+    // The tooling now belongs to a Case: no second Assessment can start from it.
+    $this->actingAs($pie)->get(route('validation.assessments.index', ['from_tooling' => $tooling->id]))
+        ->assertInertia(fn ($page) => $page->where('source', null));
+    $this->actingAs($pie)->post(route('validation.assessments.store'), vaPayload(['from_tooling_id' => $tooling->id]))
+        ->assertSessionHasErrors('from_tooling_id');
+
+    // The trial form of that Case now falls back on the tooling for missing data.
+    $this->actingAs($pie)->get(route('trials.create', ['case' => $assessment->case_id]))
+        ->assertInertia(fn ($page) => $page->where('prefill.machine_used', ['Line A']));
+});
+
+test('an Assessment can start from an Improvement and links it to the new Case', function () {
+    vaOptions();
+    $pie = vaUser('PIE');
+    $improvement = Improvement::create(['title' => 'Nozzle lebih rapat', 'issue' => 'Bocor', 'submitted_by_user_id' => $pie->id, 'status' => 'Baru', 'decision' => 'Pending']);
+
+    $this->actingAs($pie)->get(route('validation.assessments.index', ['from_improvement' => $improvement->id]))
+        ->assertInertia(fn ($page) => $page->where('source.kind', 'improvement')->where('source.label', 'Nozzle lebih rapat'));
+
+    $this->actingAs($pie)->post(route('validation.assessments.store'), vaPayload(['from_improvement_id' => $improvement->id]))
+        ->assertSessionHasNoErrors();
+
+    expect(ValidationCaseLink::query()->where('kind', 'improvement')->where('ref_key', (string) $improvement->id)->exists())->toBeTrue();
+
+    // Only PIE can open the dialog from a source.
+    $staff = vaUser('PRD');
+    $this->actingAs($staff)->get(route('validation.assessments.index', ['from_improvement' => $improvement->id]))
+        ->assertInertia(fn ($page) => $page->where('source', null));
+});

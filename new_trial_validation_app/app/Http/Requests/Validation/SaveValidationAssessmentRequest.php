@@ -42,6 +42,9 @@ class SaveValidationAssessmentRequest extends FormRequest
                 Rule::exists('vd_cases', 'id')->whereNull('deleted_at'),
                 Rule::unique('vd_assessments', 'case_id')->whereNull('deleted_at'),
             ],
+            // Source document the Assessment is made from (linked to the new Case on create).
+            'from_tooling_id' => ['nullable', 'integer', Rule::exists('pm_toolings', 'id')->whereNull('deleted_at'), Rule::unique('vd_case_links', 'ref_key')->where('kind', 'tooling')],
+            'from_improvement_id' => ['nullable', 'integer', Rule::exists('pm_improvements', 'id')->whereNull('deleted_at'), Rule::unique('vd_case_links', 'ref_key')->where('kind', 'improvement')],
             'product_id' => ['nullable', 'integer', Rule::exists('products', 'id')->where('is_active', 1)->whereNull('deleted_at')],
             // SKU name as agreed in the validation meeting; an existing product keeps its own name.
             'sku_name' => ['nullable', 'string', 'max:255'],

@@ -2,15 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Validation\LinkCaseImprovement;
+use App\Actions\Validation\LinkCaseTooling;
 use App\Actions\Validation\SaveValidationAssessment;
 use App\Http\Requests\Validation\SaveValidationAssessmentRequest;
 use App\Models\ActivityLog;
+use App\Models\Improvement;
 use App\Models\MasterOption;
 use App\Models\MdFinishedGood;
 use App\Models\Product;
+use App\Models\Tooling;
 use App\Models\ValidationAssessment;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
+use App\Services\Validation\AssessmentSourcePrefill;
 use App\Services\Validation\CaseRiskLock;
 use App\Support\ValidationCaseType;
 use Illuminate\Http\RedirectResponse;
@@ -130,9 +135,29 @@ class ValidationAssessmentController extends Controller
             ],
             'caseTypes' => ValidationCaseType::ALL,
             'completeCase' => $this->completeCase((int) $request->query('complete', 0)),
+            'source' => $canCreate ? $this->source($request) : null,
             'riskLevels' => ['Low', 'Medium', 'High'],
             'can' => ['create' => $canCreate, 'delete' => $user->isAdmin()],
         ]);
+    }
+
+    /**
+     * "Buat Assessment dari Check Tooling / Improvement": ?from_tooling=ID or
+     * ?from_improvement=ID opens the dialog pre-filled from that document.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function source(Request $request): ?array
+    {
+        foreach (['tooling', 'improvement'] as $kind) {
+            if ($request->filled('from_'.$kind)) {
+                $source = app(AssessmentSourcePrefill::class)->build($kind, (int) $request->query('from_'.$kind), $request->user());
+
+                return $source !== null && $source['existing_case_id'] === null ? $source : null;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -164,10 +189,31 @@ class ValidationAssessmentController extends Controller
     public function store(SaveValidationAssessmentRequest $request, SaveValidationAssessment $action): RedirectResponse
     {
         $assessment = $action(null, $request->validated(), $request->user());
+        $this->linkSource($request, $assessment->case);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('assessment.toast.created', ['case' => $assessment->case->case_no])]);
 
         return to_route('journey.show', $assessment->case_id);
+    }
+
+    /** Ties the Check Tooling / Improvement the Assessment was made from to its new Case. */
+    private function linkSource(SaveValidationAssessmentRequest $request, ValidationCase $case): void
+    {
+        $user = $request->user();
+
+        if ($request->filled('from_tooling_id')) {
+            $tooling = Tooling::query()->whereNull('deleted_at')->find((int) $request->input('from_tooling_id'));
+            if ($tooling !== null) {
+                app(LinkCaseTooling::class)->link($case, $tooling, $user);
+            }
+        }
+
+        if ($request->filled('from_improvement_id')) {
+            $improvement = Improvement::query()->whereNull('deleted_at')->find((int) $request->input('from_improvement_id'));
+            if ($improvement !== null) {
+                app(LinkCaseImprovement::class)->link($case, $improvement, $user);
+            }
+        }
     }
 
     public function update(SaveValidationAssessmentRequest $request, int $assessment, SaveValidationAssessment $action): RedirectResponse

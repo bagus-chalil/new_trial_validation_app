@@ -6,6 +6,7 @@ import {
     Download,
     FileDown,
     FileText,
+    ClipboardPlus,
     FolderPlus,
     Pause,
     Pencil,
@@ -19,10 +20,8 @@ import ToolingFileController from '@/actions/App/Http/Controllers/ToolingFileCon
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
-import {
-    AssignSignersFields,
-    type SignerCandidates,
-} from '@/components/toolings/assign-signers-fields';
+import { AssignSignersFields } from '@/components/toolings/assign-signers-fields';
+import type { SignerCandidates } from '@/components/toolings/assign-signers-fields';
 import {
     NoteField,
     PieCheckFields,
@@ -58,6 +57,7 @@ import {
     toolingToolStatusLabel,
 } from '@/lib/tooling';
 import { cn } from '@/lib/utils';
+import { show as journeyShow } from '@/routes/journey';
 import { show as projectShow } from '@/routes/projects';
 import {
     edit,
@@ -65,6 +65,7 @@ import {
     pdf,
     word,
 } from '@/routes/projects/toolings';
+import { index as assessmentsIndex } from '@/routes/validation/assessments';
 
 type Approval = {
     role: string;
@@ -169,6 +170,8 @@ type Can = Record<
 type PageProps = {
     tooling: Tooling;
     project: { id: number; name: string; code: string } | null;
+    validationCase?: { id: number; case_no: string } | null;
+    canCreateAssessment?: boolean;
     files: FileItem[];
     can: Can;
     candidates: SignerCandidates | null;
@@ -212,6 +215,8 @@ function Detail({
 export default function ToolingShow({
     tooling,
     project,
+    validationCase = null,
+    canCreateAssessment = false,
     files,
     can,
     candidates,
@@ -568,6 +573,16 @@ export default function ToolingShow({
                         {can.hold && reasonDialog('hold', <Pause />, 'outline')}
                         {can.reject &&
                             reasonDialog('reject', <XCircle />, 'destructive')}
+                        {canCreateAssessment && !validationCase && (
+                            <Button variant="outline" asChild>
+                                <Link
+                                    href={`${assessmentsIndex().url}?from_tooling=${tooling.id}`}
+                                >
+                                    <ClipboardPlus />
+                                    {t('assessment.from_source.button')}
+                                </Link>
+                            </Button>
+                        )}
                         {can.promote && (
                             <ConfirmDialog
                                 trigger={
@@ -643,6 +658,20 @@ export default function ToolingShow({
                                     {tooling.status_reason}
                                 </span>
                             )}
+                        </AlertDescription>
+                    </Alert>
+                )}
+
+                {validationCase && (
+                    <Alert>
+                        <AlertDescription>
+                            {t('assessment.improvement.case_label')}:{' '}
+                            <Link
+                                href={journeyShow(validationCase.id).url}
+                                className="font-medium underline underline-offset-2"
+                            >
+                                {validationCase.case_no}
+                            </Link>
                         </AlertDescription>
                     </Alert>
                 )}

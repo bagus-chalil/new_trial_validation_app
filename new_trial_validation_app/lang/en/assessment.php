@@ -136,6 +136,12 @@ return [
         'button' => 'Complete Assessment',
     ],
 
+    'from_source' => [
+        'button' => 'Create Assessment',
+        'tooling' => 'This Assessment is made from Check Tooling :label. Starting values come from that document; once saved, it is linked to the new Case automatically.',
+        'improvement' => 'This Assessment is made from Improvement :label. Once saved, the Improvement is linked to the new Case automatically.',
+    ],
+
     'trial_from_case' => [
         'picker_label' => 'Assignment (Case)',
         'picker_hint' => 'Pick a Case to fill product, machine, bulk, PM and other data from its Assessment / Check Tooling.',

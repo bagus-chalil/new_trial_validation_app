@@ -4,6 +4,7 @@ import {
     CheckCircle2,
     Download,
     FileText,
+    ClipboardPlus,
     FolderPlus,
     Pencil,
     Trash2,
@@ -44,6 +45,7 @@ import {
 import { show as journeyShow } from '@/routes/journey';
 import { show as projectShow } from '@/routes/projects';
 import { index as improvementsIndex } from '@/routes/projects/improvements';
+import { index as assessmentsIndex } from '@/routes/validation/assessments';
 
 type FeedbackEntry = {
     at: string;
@@ -105,6 +107,7 @@ type PageProps = {
     improvement: Improvement;
     project: { id: number; name: string; code: string } | null;
     validationCase?: { id: number; case_no: string } | null;
+    canCreateAssessment?: boolean;
     evaluations?: Record<string, EvaluationAspect>;
     files: FileItem[];
     logs: LogItem[];
@@ -397,6 +400,7 @@ export default function ImprovementShow({
     improvement,
     project,
     validationCase = null,
+    canCreateAssessment = false,
     evaluations = {},
     files,
     logs,
@@ -477,6 +481,16 @@ export default function ImprovementShow({
                             >
                                 <Pencil />
                                 {t('improvements.edit')}
+                            </Button>
+                        )}
+                        {canCreateAssessment && !validationCase && (
+                            <Button variant="outline" asChild>
+                                <Link
+                                    href={`${assessmentsIndex().url}?from_improvement=${improvement.id}`}
+                                >
+                                    <ClipboardPlus />
+                                    {t('assessment.from_source.button')}
+                                </Link>
                             </Button>
                         )}
                         {can.convert && (

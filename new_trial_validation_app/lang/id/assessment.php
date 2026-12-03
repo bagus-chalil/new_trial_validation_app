@@ -136,6 +136,12 @@ return [
         'button' => 'Lengkapi Assessment',
     ],
 
+    'from_source' => [
+        'button' => 'Buat Assessment',
+        'tooling' => 'Assessment ini dibuat dari Check Tooling :label. Data awal diisi dari dokumen itu; setelah disimpan, dokumen otomatis tertaut ke Case barunya.',
+        'improvement' => 'Assessment ini dibuat dari Improvement :label. Setelah disimpan, Improvement otomatis tertaut ke Case barunya.',
+    ],
+
     'trial_from_case' => [
         'picker_label' => 'Assignment (Case)',
         'picker_hint' => 'Pilih Case untuk mengisi produk, mesin, bulk, PM, dan data lain dari Assessment / Check Tooling.',
