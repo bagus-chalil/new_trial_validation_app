@@ -181,6 +181,9 @@ test('validate() keeps only allow-listed, correctly typed params', function () {
         ->and($router->validate('stuck_trials', ['days' => 0], 1.0, []))->toBe(['intent' => 'stuck_trials', 'params' => ['days' => 1]])
         ->and($router->validate('trial_status', ['trial_code' => ' trial-20260101-000000-ab12 '], 1.0, []))
         ->toBe(['intent' => 'trial_status', 'params' => ['trial_code' => 'TRIAL-20260101-000000-AB12']])
+        ->and($router->validate('fg_readiness', ['fg_code' => ' 605705010 '], 1.0, []))->toBe(['intent' => 'fg_readiness', 'params' => ['fg_code' => '605705010']])
+        ->and($router->validate('fg_readiness', ['fg_code' => '12; DROP'], 1.0, []))->toBeNull()
+        ->and($router->validate('quality_overview', [], 1.0, []))->toBe(['intent' => 'quality_overview', 'params' => []])
         ->and($router->validate('how_to', [], 1.0, []))->toBeNull()
         ->and($router->validate(null, [], 1.0, []))->toBeNull();
 });

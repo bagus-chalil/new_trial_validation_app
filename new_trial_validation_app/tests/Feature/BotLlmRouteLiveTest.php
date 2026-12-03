@@ -43,6 +43,10 @@ test('real Ollama routes id/en/ko questions the rules cannot place', function (s
     'en waiting sign-off' => ['en', 'which tube trials are waiting on the manager sign-off', 'trials_by_status'],
     'en weighing' => ['en', 'how heavy should filling be for tube', 'weighing_norm'],
     'ko stuck' => ['ko', '일주일 넘게 멈춘 건 뭐가 있어?', 'stuck_trials'],
+    'id ipc without im' => ['id', 'ada produk yang lagi diproduksi padahal instruksi mutunya belum berlaku?', 'ipc_without_im'],
+    'id fg readiness' => ['id', 'produk 605705010 sudah layak diproduksi belum ya?', 'fg_readiness'],
+    'en quality overview' => ['en', 'how is our product pipeline doing from PIE through IPC right now?', 'quality_overview'],
+    'ko fg readiness' => ['ko', '605705010 제품 어디까지 진행됐어?', 'fg_readiness'],
 ]);
 
 test('real Ollama leaves off-topic and write-like questions unknown', function (string $question) {

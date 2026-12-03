@@ -33,6 +33,9 @@ class BotLlmRouter
         IntentRecognizer::INTENT_STEP_DURATION => ['Berapa lama biasanya satu tahap proses (persiapan, review, approval)', ['stage', 'department', 'product_type'], []],
         IntentRecognizer::INTENT_STUCK_TRIALS => ['Trial yang terlalu lama tidak bergerak', ['days'], []],
         IntentRecognizer::INTENT_NOT_OK_HOTSPOTS => ['Parameter yang paling sering NOT OK', ['product_type'], []],
+        IntentRecognizer::INTENT_QUALITY_OVERVIEW => ['Ringkasan kondisi siklus mutu produk (PIE, Trial, IM, IPC) dan hal yang perlu perhatian', [], []],
+        IntentRecognizer::INTENT_IPC_WITHOUT_IM => ['FG mana yang IPC-nya sedang berjalan padahal belum ada IM efektif', [], []],
+        IntentRecognizer::INTENT_FG_READINESS => ['Kesiapan satu FG (kode numerik): status PIE, Trial, IM, dan IPC', ['fg_code'], ['fg_code']],
         IntentRecognizer::INTENT_WEIGHING_NORM => ['Norma/sebaran berat timbang untuk jenis produk dan bagian (Packaging/Filling)', ['product_type', 'section'], ['product_type', 'section']],
     ];
 
@@ -127,6 +130,7 @@ class BotLlmRouter
                 'product_type' => $this->oneOf($value, $productTypes),
                 'limit' => is_numeric($value) ? min(10, max(1, (int) $value)) : null,
                 'days' => is_numeric($value) ? min(365, max(1, (int) $value)) : null,
+                'fg_code' => is_string($value) && preg_match('/^\d{6,12}$/', trim($value)) === 1 ? trim($value) : null,
                 'trial_code' => is_string($value) && preg_match('/^TRIAL-\d{8}-\d{6}(?:-[A-Z0-9]+)?$/i', trim($value)) === 1 ? strtoupper(trim($value)) : null,
                 default => is_string($value) && trim($value) !== '' ? mb_substr(trim($value), 0, 80) : null, // keyword
             };

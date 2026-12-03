@@ -44,6 +44,12 @@ class IntentRecognizer
 
     public const INTENT_TRIAL_REVIEWS = 'trial_reviews';
 
+    public const INTENT_QUALITY_OVERVIEW = 'quality_overview';
+
+    public const INTENT_FG_READINESS = 'fg_readiness';
+
+    public const INTENT_IPC_WITHOUT_IM = 'ipc_without_im';
+
     public const INTENT_UNKNOWN = 'unknown';
 
     private const HELP_WORDS = [
@@ -60,6 +66,26 @@ class IntentRecognizer
         'Rejected' => ['rejected', 'ditolak', '반려', '거절'],
         'Draft' => ['draft', 'draf', '초안'],
     ];
+
+    private const QUALITY_OVERVIEW_WORDS = [
+        'siklus mutu', 'kondisi mutu', 'quality overview', 'quality cycle', 'quality status', 'overview mutu', 'pantauan mutu',
+        '품질 개요', '품질 사이클', '품질 현황',
+    ];
+
+    private const READINESS_WORDS = [
+        'kesiapan', 'siap atau belum', 'readiness', 'ready status', 'how ready', 'is ready',
+        '준비 상태', '준비도', '준비 현황',
+    ];
+
+    private const IPC_WORDS = ['ipc'];
+
+    private const WITHOUT_IM_WORDS = [
+        'tanpa im', 'belum ada im', 'belum punya im', 'tanpa instruksi mutu', 'im efektif', 'without im', 'without an effective im', 'without effective im', 'no effective im', 'no im',
+        'im 없', 'im이 없', 'im 미',
+    ];
+
+    /** A finish-good code is purely numeric (6 to 12 digits), e.g. 605705010. */
+    private const FG_CODE_PATTERN = '/(?<![\p{L}\p{N}-])(\d{6,12})(?![\p{L}\p{N}])/u';
 
     private const MY_QUEUE_WORDS = [
         'tugas saya', 'tugasku', 'pekerjaan saya', 'antrian saya', 'antrean saya', 'yang harus saya', 'apa yang harus', 'harus saya kerjakan', 'pending saya',
@@ -192,6 +218,18 @@ class IntentRecognizer
         $productType = $this->matchProductType($text, $productTypes);
         $extra = fn (string $intent): array => $custom['phrases'][$intent] ?? [];
 
+        // Quality cycle questions (Quality Overview / Readiness). They come before help/how-to so that
+        // "bagaimana kesiapan FG ..." is not mistaken for a how-to.
+        if ($this->containsAny($text, self::IPC_WORDS) && $this->containsAny($text, [...self::WITHOUT_IM_WORDS, ...$extra(self::INTENT_IPC_WITHOUT_IM)])) {
+            return $this->result(self::INTENT_IPC_WITHOUT_IM);
+        }
+        if (preg_match(self::FG_CODE_PATTERN, $text, $fg) && $this->containsAny($text, [...self::READINESS_WORDS, ...$extra(self::INTENT_FG_READINESS)])) {
+            return $this->result(self::INTENT_FG_READINESS, ['fg_code' => $fg[1]]);
+        }
+        if ($this->containsAny($text, [...self::QUALITY_OVERVIEW_WORDS, ...$extra(self::INTENT_QUALITY_OVERVIEW)])) {
+            return $this->result(self::INTENT_QUALITY_OVERVIEW);
+        }
+
         if ($this->containsAny($text, [...self::HELP_WORDS, ...$extra(self::INTENT_HELP)])) {
             return $this->result(self::INTENT_HELP);
         }
@@ -291,6 +329,9 @@ class IntentRecognizer
             self::INTENT_HOW_TO => [...self::HOW_TO_STRONG_WORDS, ...self::HOW_TO_WEAK_WORDS],
             self::INTENT_TRIAL_NOT_OK => self::TRIAL_NOT_OK_WORDS,
             self::INTENT_TRIAL_REVIEWS => self::TRIAL_REVIEW_WORDS,
+            self::INTENT_QUALITY_OVERVIEW => self::QUALITY_OVERVIEW_WORDS,
+            self::INTENT_FG_READINESS => self::READINESS_WORDS,
+            self::INTENT_IPC_WITHOUT_IM => self::WITHOUT_IM_WORDS,
         ];
     }
 
@@ -316,6 +357,9 @@ class IntentRecognizer
             self::INTENT_TRIAL_REVIEWS,
             self::INTENT_STEP_DURATION,
             self::INTENT_HOW_TO,
+            self::INTENT_QUALITY_OVERVIEW,
+            self::INTENT_FG_READINESS,
+            self::INTENT_IPC_WITHOUT_IM,
         ];
     }
 

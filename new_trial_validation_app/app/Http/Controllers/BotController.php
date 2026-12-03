@@ -114,6 +114,9 @@ class BotController extends Controller
             IntentRecognizer::INTENT_STEP_DURATION => $tools->stepDuration($params['stage'] ?? null, $params['department'] ?? null, $params['product_type'] ?? null),
             IntentRecognizer::INTENT_STUCK_TRIALS => $tools->stuckTrials($user, (int) ($params['days'] ?? 14)),
             IntentRecognizer::INTENT_NOT_OK_HOTSPOTS => $tools->notOkHotspots($params['product_type'] ?? null),
+            IntentRecognizer::INTENT_QUALITY_OVERVIEW => $tools->qualityOverview($user),
+            IntentRecognizer::INTENT_IPC_WITHOUT_IM => $tools->ipcWithoutIm($user),
+            IntentRecognizer::INTENT_FG_READINESS => $tools->fgReadiness($user, (string) ($params['fg_code'] ?? '')),
             IntentRecognizer::INTENT_WEIGHING_NORM => ! empty($params['product_type']) && ! empty($params['section'])
                 ? $tools->weighingNorm($params['product_type'], $params['section'])
                 : null,

@@ -114,6 +114,23 @@ return [
             ],
         ],
 
+        'quality_overview' => [
+            'denied' => 'Anda belum punya akses ke data siklus mutu.',
+            'unavailable' => 'Data siklus mutu belum bisa dibaca saat ini. Coba lagi nanti.',
+            'intro' => 'Ringkasan siklus mutu (PIE, Trial, IM, IPC) yang bisa Anda lihat:',
+        ],
+
+        'ipc_without_im' => [
+            'none' => 'Tidak ada FG yang IPC-nya berjalan tanpa IM efektif saat ini.',
+            'found' => 'Ada :count FG yang IPC-nya sedang berjalan padahal belum ada IM efektif:',
+            'more' => '…dan :count FG lainnya (lihat Quality Overview).',
+        ],
+
+        'fg_readiness' => [
+            'not_found' => 'FG :code tidak ditemukan di data siklus mutu.',
+            'found' => 'Kesiapan FG :code:name:',
+        ],
+
         'help' => [
             'text' => 'Saya asisten trial. Saya bisa menjawab hal-hal berikut, coba salah satu contoh ini:',
         ],
@@ -163,6 +180,9 @@ return [
         'trial_not_ok' => 'Kenapa TRIAL-20260914-124439-QF1D NOT OK?',
         'trial_reviews' => 'Siapa yang belum review TRIAL-20260914-124439-QF1D?',
         'step_duration' => 'Berapa lama proses review biasanya?',
+        'quality_overview' => 'Ringkas kondisi siklus mutu',
+        'ipc_without_im' => 'FG mana yang IPC-nya jalan tanpa IM efektif?',
+        'fg_readiness' => 'Bagaimana kesiapan FG 605705010?',
         'how_to' => 'Bagaimana cara membuat trial baru?',
     ],
 

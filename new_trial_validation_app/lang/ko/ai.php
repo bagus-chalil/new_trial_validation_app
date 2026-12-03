@@ -114,6 +114,23 @@ return [
             ],
         ],
 
+        'quality_overview' => [
+            'denied' => '품질 사이클 데이터에 접근할 권한이 없습니다.',
+            'unavailable' => '지금은 품질 사이클 데이터를 읽을 수 없습니다. 나중에 다시 시도해 주세요.',
+            'intro' => '볼 수 있는 범위의 품질 사이클 요약(PIE, Trial, IM, IPC):',
+        ],
+
+        'ipc_without_im' => [
+            'none' => '현재 유효한 IM 없이 IPC가 진행 중인 FG는 없습니다.',
+            'found' => '유효한 IM이 없는데 IPC가 진행 중인 FG가 :count개 있습니다:',
+            'more' => '…그 외 :count개 FG (Quality Overview 참고).',
+        ],
+
+        'fg_readiness' => [
+            'not_found' => '품질 사이클 데이터에서 FG :code을(를) 찾을 수 없습니다.',
+            'found' => 'FG :code:name 준비 상태:',
+        ],
+
         'help' => [
             'text' => '저는 트라이얼 어시스턴트입니다. 다음과 같은 질문에 답할 수 있습니다. 아래 예시를 사용해 보세요.',
         ],
@@ -163,6 +180,9 @@ return [
         'trial_not_ok' => 'TRIAL-20260914-124439-QF1D 은(는) 왜 NOT OK야?',
         'trial_reviews' => 'TRIAL-20260914-124439-QF1D 검토자 누구야?',
         'step_duration' => '검토는 보통 얼마나 걸려?',
+        'quality_overview' => '품질 사이클을 요약해 줘',
+        'ipc_without_im' => '유효한 IM 없이 IPC가 진행 중인 FG는?',
+        'fg_readiness' => 'FG 605705010 준비 상태는?',
         'how_to' => '새 트라이얼은 어떻게 만들어?',
     ],
 

@@ -114,6 +114,23 @@ return [
             ],
         ],
 
+        'quality_overview' => [
+            'denied' => 'You do not have access to the quality cycle data.',
+            'unavailable' => 'The quality cycle data cannot be read right now. Please try again later.',
+            'intro' => 'Quality cycle summary (PIE, Trial, IM, IPC) for what you can see:',
+        ],
+
+        'ipc_without_im' => [
+            'none' => 'No FG currently has IPC running without an effective IM.',
+            'found' => ':count FG have IPC running while no IM is effective:',
+            'more' => '...and :count more FG (see Quality Overview).',
+        ],
+
+        'fg_readiness' => [
+            'not_found' => 'FG :code was not found in the quality cycle data.',
+            'found' => 'Readiness of FG :code:name:',
+        ],
+
         'help' => [
             'text' => 'I am the trial assistant. I can answer the following, try one of these examples:',
         ],
@@ -163,6 +180,9 @@ return [
         'trial_not_ok' => 'Why is TRIAL-20260914-124439-QF1D NOT OK?',
         'trial_reviews' => 'Who has not reviewed TRIAL-20260914-124439-QF1D yet?',
         'step_duration' => 'How long does review usually take?',
+        'quality_overview' => 'Summarize the quality cycle',
+        'ipc_without_im' => 'Which FG has IPC running without an effective IM?',
+        'fg_readiness' => 'How ready is FG 605705010?',
         'how_to' => 'How do I create a new trial?',
     ],
 

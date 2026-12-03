@@ -99,3 +99,30 @@ test('keywords() exposes the built-in keyword list of every keyword-driven inten
         ->and($keywords['stuck_trials'])->toContain('macet')
         ->and($keywords['trials_by_status'])->toContain('ready for approval');
 });
+
+test('recognizes quality cycle questions across id / en / ko', function (string $question, string $intent, array $params) {
+    $result = (new IntentRecognizer)->recognize($question, ['Tube']);
+
+    expect($result['intent'])->toBe($intent);
+    foreach ($params as $key => $value) {
+        expect($result['params'][$key] ?? null)->toBe($value);
+    }
+})->with([
+    'ipc without im id' => ['FG mana yang IPC-nya jalan tanpa IM efektif?', 'ipc_without_im', []],
+    'ipc without im en' => ['which FG has IPC running without an effective IM', 'ipc_without_im', []],
+    'ipc without im ko' => ['IM 없이 IPC가 진행 중인 FG는?', 'ipc_without_im', []],
+    'readiness id' => ['bagaimana kesiapan FG 605705010?', 'fg_readiness', ['fg_code' => '605705010']],
+    'readiness en' => ['how ready is FG 605705010', 'fg_readiness', ['fg_code' => '605705010']],
+    'readiness ko' => ['FG 605705010 준비 상태는?', 'fg_readiness', ['fg_code' => '605705010']],
+    'overview id' => ['ringkas kondisi siklus mutu', 'quality_overview', []],
+    'overview en' => ['show me the quality overview', 'quality_overview', []],
+    'overview ko' => ['품질 사이클 현황 알려줘', 'quality_overview', []],
+]);
+
+test('readiness needs a numeric FG code and never steals a trial code question', function () {
+    $recognizer = new IntentRecognizer;
+
+    expect($recognizer->recognize('bagaimana kesiapan produk ini?', ['Tube'])['intent'])->not->toBe('fg_readiness')
+        ->and($recognizer->recognize('readiness of TRIAL-20260914-124439-QF1D', ['Tube'])['intent'])->toBe('trial_status')
+        ->and($recognizer->recognize('cari 605705010', ['Tube'])['intent'])->not->toBe('fg_readiness');
+});

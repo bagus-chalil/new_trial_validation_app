@@ -74,6 +74,10 @@ dataset('bot questions', [
     'ko search' => 'secretproduct 찾아줘',
     'ko my trials' => '내 트라이얼 보여줘',
     'did you mean bait' => 'sttatus trial secret',
+    'quality overview' => 'ringkas kondisi siklus mutu',
+    'ipc without im' => 'FG mana yang IPC-nya jalan tanpa IM efektif?',
+    'fg readiness' => 'bagaimana kesiapan FG 605705010?',
+    'fg readiness secret' => 'kesiapan FG 123456789 secretproduct',
 ]);
 
 test('a plain staff stranger never receives another user\'s trial data', function (string $question) {

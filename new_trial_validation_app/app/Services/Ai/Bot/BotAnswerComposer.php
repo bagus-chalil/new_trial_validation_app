@@ -3,6 +3,7 @@
 namespace App\Services\Ai\Bot;
 
 use App\Services\Pdf\ExportFormat;
+use App\Services\Validation\QualityOverview;
 
 /**
  * Turns the plain data returned by TrialBotTools into a sentence in the
@@ -40,8 +41,86 @@ class BotAnswerComposer
             IntentRecognizer::INTENT_TRIAL_REVIEWS => $this->trialReviews($data, $params),
             IntentRecognizer::INTENT_STEP_DURATION => $this->stepDuration($data ?? []),
             IntentRecognizer::INTENT_HOW_TO => $this->howTo($params),
+            IntentRecognizer::INTENT_QUALITY_OVERVIEW => $this->qualityOverview($data ?? []),
+            IntentRecognizer::INTENT_IPC_WITHOUT_IM => $this->ipcWithoutIm($data ?? []),
+            IntentRecognizer::INTENT_FG_READINESS => $this->fgReadiness($data ?? [], $params),
             default => $this->unknown($params),
         };
+    }
+
+    /**
+     * @param  array<string, mixed>  $d
+     * @return BotAnswer
+     */
+    private function qualityOverview(array $d): array
+    {
+        if (! empty($d['denied'])) {
+            return $this->result(__('ai.answers.quality_overview.denied'));
+        }
+        if (empty($d['cards'])) {
+            return $this->result(__('ai.answers.quality_overview.unavailable'));
+        }
+
+        // Same plain sentences the Quality Overview AI panel is fed, so the two never disagree.
+        $facts = app(QualityOverview::class)->facts($d);
+
+        return $this->result(implode("\n", [__('ai.answers.quality_overview.intro'), ...array_map(fn (string $f) => '- '.$f, $facts)]));
+    }
+
+    /**
+     * @param  array<string, mixed>  $d
+     * @return BotAnswer
+     */
+    private function ipcWithoutIm(array $d): array
+    {
+        if (! empty($d['denied'])) {
+            return $this->result(__('ai.answers.quality_overview.denied'));
+        }
+
+        $count = (int) ($d['count'] ?? 0);
+        if ($count === 0) {
+            return $this->result(__('ai.answers.ipc_without_im.none'));
+        }
+
+        $lines = [__('ai.answers.ipc_without_im.found', ['count' => $count])];
+        foreach ((array) ($d['items'] ?? []) as $item) {
+            $lines[] = '- '.$item['fg_code'].($item['name'] !== '' ? ' ('.$item['name'].')' : '');
+        }
+        if ($count > count((array) ($d['items'] ?? []))) {
+            $lines[] = __('ai.answers.ipc_without_im.more', ['count' => $count - count((array) $d['items'])]);
+        }
+
+        return $this->result(implode("\n", $lines));
+    }
+
+    /**
+     * @param  array<string, mixed>  $d
+     * @param  array<string, mixed>  $params
+     * @return BotAnswer
+     */
+    private function fgReadiness(array $d, array $params): array
+    {
+        if (! empty($d['denied'])) {
+            return $this->result(__('ai.answers.quality_overview.denied'));
+        }
+
+        $row = $d['row'] ?? null;
+        if (! is_array($row)) {
+            return $this->result(__('ai.answers.fg_readiness.not_found', ['code' => (string) ($params['fg_code'] ?? '')]));
+        }
+
+        $lines = [__('ai.answers.fg_readiness.found', ['code' => $row['fg_code'], 'name' => $row['name'] !== '' ? ' ('.$row['name'].')' : ''])];
+        foreach (['pie', 'trial', 'im', 'ipc'] as $stage) {
+            $lines[] = '- '.__('readiness.columns.'.$stage).': '.__('readiness.state.'.$stage.'.'.$row[$stage]);
+        }
+        if ((int) $row['ipc_fail'] + (int) $row['ipc_review'] > 0) {
+            $lines[] = __('overview.facts.ipc_outcomes', ['fail' => $row['ipc_fail'], 'review' => $row['ipc_review']]);
+        }
+        if ((int) $row['loops_open'] > 0) {
+            $lines[] = __('overview.facts.loops', ['count' => $row['loops_open']]);
+        }
+
+        return $this->result(implode("\n", $lines));
     }
 
     /**

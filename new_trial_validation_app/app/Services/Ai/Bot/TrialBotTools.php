@@ -7,7 +7,12 @@ use App\Models\Trial;
 use App\Models\TrialResult;
 use App\Models\TrialReview;
 use App\Models\User;
+use App\Models\ValidationCase;
+use App\Services\Validation\FgReadiness;
+use App\Services\Validation\QualityOverview;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
+use Throwable;
 
 /**
  * Read-only question tools for the rule-based trial bot. Deliberately knows
@@ -377,5 +382,83 @@ class TrialBotTools
             'pending_with' => $trial->pending_with,
             'updated_at' => $trial->updated_at?->toDateTimeString(),
         ];
+    }
+
+    /**
+     * Quality cycle (PIE / Trial / IM / IPC) over every FG the user may see, from the same derived
+     * numbers as the Quality Overview page. `denied` = the user may not open that page. Never throws.
+     *
+     * @return array{denied:bool, cards?:array<string,int>, extra?:array<string,int>, health?:array{score:int}, attention?:array<int, array<string,mixed>>, ipcAvailable?:bool}
+     */
+    public function qualityOverview(User $user): array
+    {
+        if (! Gate::forUser($user)->allows('viewAny', ValidationCase::class)) {
+            return ['denied' => true];
+        }
+
+        try {
+            $o = app(QualityOverview::class)->build($user);
+        } catch (Throwable) {
+            return ['denied' => false, 'cards' => [], 'attention' => [], 'ipcAvailable' => false];
+        }
+
+        return ['denied' => false, 'cards' => $o['cards'], 'extra' => $o['extra'], 'health' => ['score' => $o['health']['score']], 'attention' => $o['attention'], 'ipcAvailable' => $o['ipcAvailable']];
+    }
+
+    /**
+     * FG codes whose IPC runs are active while no IM is effective (an Overview attention rule).
+     *
+     * @return array{denied:bool, count:int, items:array<int, array{fg_code:string, name:string}>}
+     */
+    public function ipcWithoutIm(User $user): array
+    {
+        $o = $this->qualityOverview($user);
+        if ($o['denied']) {
+            return ['denied' => true, 'count' => 0, 'items' => []];
+        }
+
+        foreach ($o['attention'] ?? [] as $a) {
+            if ($a['key'] === 'ipc_without_im') {
+                return ['denied' => false, 'count' => (int) $a['count'], 'items' => $a['items']];
+            }
+        }
+
+        return ['denied' => false, 'count' => 0, 'items' => []];
+    }
+
+    /**
+     * The four readiness states of one FG code (Readiness matrix row), or null when the FG is unknown.
+     *
+     * @return array{denied:bool, row:?array<string,mixed>}
+     */
+    public function fgReadiness(User $user, string $fgCode): array
+    {
+        if (! Gate::forUser($user)->allows('viewAny', ValidationCase::class)) {
+            return ['denied' => true, 'row' => null];
+        }
+
+        try {
+            $rows = app(FgReadiness::class)->build($user, ['q' => $fgCode])['rows'];
+        } catch (Throwable) {
+            return ['denied' => false, 'row' => null];
+        }
+
+        foreach ($rows as $r) {
+            if ((string) $r['fg_code'] === trim($fgCode)) {
+                return ['denied' => false, 'row' => [
+                    'fg_code' => (string) $r['fg_code'],
+                    'name' => (string) $r['name'],
+                    'pie' => $r['pie']['state'],
+                    'trial' => $r['trial']['state'],
+                    'im' => $r['im']['state'],
+                    'ipc' => $r['ipc']['state'],
+                    'ipc_fail' => (int) $r['ipc']['fail'],
+                    'ipc_review' => (int) $r['ipc']['review'],
+                    'loops_open' => (int) $r['loops_open'],
+                ]];
+            }
+        }
+
+        return ['denied' => false, 'row' => null];
     }
 }
