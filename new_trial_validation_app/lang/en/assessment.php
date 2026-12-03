@@ -22,12 +22,11 @@ return [
 
     'form' => [
         'sku_name' => 'SKU name (from validation meeting)',
-        'sku_name_hint' => 'Enter the SKU name agreed in the validation meeting. If the product already exists in the master, its old name is kept.',
+        'sku_name_hint' => 'Filled from the chosen FG name; edit it to match the validation meeting.',
         'fg' => 'FG (central master)',
         'fg_hint' => 'Required for Medium / High risk, optional for Low.',
         'fg_search' => 'Search FG code or name',
         'fg_change' => 'Change',
-        'fg_auto_missing' => 'The FG code of this SKU (:code) is not in the central master yet. Search another FG or add it in Master Data.',
         'fg_verified' => 'Verified',
         'fg_unverified' => 'Not verified',
         'bulk_codes' => 'Bulk Code (linked to the FG)',

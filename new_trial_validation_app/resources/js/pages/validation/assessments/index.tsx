@@ -145,7 +145,6 @@ function AssessmentDialog({
     source,
     open,
     onOpenChange,
-    products,
     masterOptions,
     caseTypes,
     riskLevels,
@@ -155,18 +154,19 @@ function AssessmentDialog({
     source: AssessmentSource | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    products: PageProps['products'];
     masterOptions: PageProps['masterOptions'];
     caseTypes: string[];
     riskLevels: string[];
 }) {
     const { t } = useTranslation();
-    const [productId, setProductId] = useState(
-        editing?.product_id
-            ? String(editing.product_id)
-            : forCase?.product_id
-              ? String(forCase.product_id)
-              : '',
+    // The product follows the FG on the server; an existing one is only kept
+    // while the FG is left as it was (editing / completing a Case).
+    const productId = String(editing?.product_id ?? forCase?.product_id ?? '');
+    const [skuName, setSkuName] = useState(
+        editing?.sku_name ??
+            editing?.product_name ??
+            source?.values.sku_name ??
+            '',
     );
     const [packaging, setPackaging] = useState(
         editing?.packaging_type ?? source?.values.packaging_type ?? '',
@@ -181,7 +181,6 @@ function AssessmentDialog({
     const [fgVerified, setFgVerified] = useState<boolean | null>(
         editing?.fg_verified ?? null,
     );
-    const [fgMissingCode, setFgMissingCode] = useState<string | null>(null);
     const [bulkCodes, setBulkCodes] = useState<string[]>(
         editing?.bulk_codes ?? [],
     );
@@ -213,47 +212,13 @@ function AssessmentDialog({
             .catch(() => undefined);
     }, [fgCode]);
 
-    // Picking a SKU fills the FG (and its linked bulk / PM) when the SKU's
-    // finish good code exists in the central master; otherwise the FG is left
-    // empty with a short hint. Never runs on open, only when the SKU changes.
-    function pickProduct(id: string) {
-        setProductId(id);
-        setFgMissingCode(null);
-
-        const product = products.find((p) => String(p.id) === id);
-
-        if (!product) {
-            return;
-        }
-
-        const code = product.finish_good_code?.trim() ?? '';
-
-        if (code === '') {
-            pickFg(null);
-
-            return;
-        }
-
-        fetch(ValidationFase3Controller.fgDetail(code).url, {
-            headers: { Accept: 'application/json' },
-        })
-            .then((r) => (r.ok ? r.json() : null))
-            .then((d: FgDetail | null) => {
-                if (d) {
-                    pickFg(d);
-                    setLinkedBulks(d.bulks);
-                    setLinkedPms(d.pms);
-                } else {
-                    pickFg(null);
-                    setFgMissingCode(code);
-                }
-            })
-            .catch(() => undefined);
-    }
-
     function pickFg(fg: FgOption | null) {
-        setFgMissingCode(null);
         setFgCode(fg?.fg_code ?? '');
+
+        if (fg && skuName.trim() === '') {
+            setSkuName(fg.name);
+        }
+
         setFgLabel(fg?.name ?? null);
         setFgVerified(fg ? fg.is_verified : null);
         setBulkCodes([]);
@@ -261,6 +226,10 @@ function AssessmentDialog({
         setLinkedBulks([]);
         setLinkedPms([]);
     }
+
+    const keepProduct =
+        productId !== '' &&
+        (fgCode === '' || fgCode === (editing?.fg_code ?? ''));
 
     const formProps = editing
         ? ValidationAssessmentController.update.form(editing.id)
@@ -318,11 +287,13 @@ function AssessmentDialog({
                                     errors.from_improvement_id
                                 }
                             />
-                            <input
-                                type="hidden"
-                                name="product_id"
-                                value={productId}
-                            />
+                            {keepProduct && (
+                                <input
+                                    type="hidden"
+                                    name="product_id"
+                                    value={productId}
+                                />
+                            )}
                             <input
                                 type="hidden"
                                 name="packaging_type"
@@ -406,46 +377,6 @@ function AssessmentDialog({
                                     </div>
                                 )}
 
-                                <div className="grid min-w-0 gap-2">
-                                    <Label>
-                                        {t('assessment.form.product')}
-                                    </Label>
-                                    <Combobox
-                                        options={[
-                                            {
-                                                value: '',
-                                                label: t(
-                                                    'assessment.form.product_none',
-                                                ),
-                                            },
-                                            ...products.map((p) => ({
-                                                value: String(p.id),
-                                                label: `${p.product_name} (${p.finish_good_code})`,
-                                            })),
-                                        ]}
-                                        value={productId}
-                                        onChange={pickProduct}
-                                        aria-invalid={Boolean(
-                                            errors.product_id,
-                                        )}
-                                    />
-                                    <InputError message={errors.product_id} />
-                                    <a
-                                        href={
-                                            masterDataIndex({
-                                                query: { tab: 'fg', create: 1 },
-                                            }).url
-                                        }
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="text-xs text-primary underline-offset-4 hover:underline"
-                                    >
-                                        {t(
-                                            'central_master.add_from_assessment',
-                                        )}
-                                    </a>
-                                </div>
-
                                 <div className="grid min-w-0 gap-2 sm:col-span-2">
                                     <Label>
                                         {t('assessment.form.fg')}{' '}
@@ -466,33 +397,33 @@ function AssessmentDialog({
                                     <p className="text-xs text-muted-foreground">
                                         {t('assessment.form.fg_hint')}
                                     </p>
-                                    {fgMissingCode !== null && (
-                                        <p className="text-xs text-amber-700 dark:text-amber-400">
-                                            {t(
-                                                'assessment.form.fg_auto_missing',
-                                                {
-                                                    code: fgMissingCode,
-                                                },
-                                            )}
-                                        </p>
-                                    )}
+                                    <a
+                                        href={
+                                            masterDataIndex({
+                                                query: { tab: 'fg', create: 1 },
+                                            }).url
+                                        }
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="text-xs text-primary underline-offset-4 hover:underline"
+                                    >
+                                        {t(
+                                            'central_master.add_from_assessment',
+                                        )}
+                                    </a>
                                     <InputError message={errors.fg_code} />
                                 </div>
 
-                                <div
-                                    className={`grid gap-2 sm:col-span-2 ${productId !== '' ? 'hidden' : ''}`}
-                                >
+                                <div className="grid gap-2 sm:col-span-2">
                                     <Label htmlFor="sku_name">
                                         {t('assessment.form.sku_name')}
                                     </Label>
                                     <Input
                                         id="sku_name"
                                         name="sku_name"
-                                        defaultValue={
-                                            editing?.sku_name ??
-                                            editing?.product_name ??
-                                            source?.values.sku_name ??
-                                            ''
+                                        value={skuName}
+                                        onChange={(e) =>
+                                            setSkuName(e.target.value)
                                         }
                                     />
                                     <p className="text-xs text-muted-foreground">
@@ -692,18 +623,6 @@ function AssessmentDialog({
                                     />
                                 </div>
 
-                                <div className="grid gap-2">
-                                    <Label htmlFor="qco_no">
-                                        {t('assessment.form.qco_no')}
-                                    </Label>
-                                    <Input
-                                        id="qco_no"
-                                        disabled
-                                        value={t('assessment.coming_soon')}
-                                        readOnly
-                                    />
-                                </div>
-
                                 <div className="grid min-w-0 gap-2">
                                     <Label>
                                         {t('assessment.form.bulk_codes')}
@@ -781,7 +700,6 @@ function AssessmentDialog({
 export default function AssessmentsIndex({
     assessments,
     filters,
-    products,
     masterOptions,
     caseTypes,
     riskLevels,
@@ -1124,7 +1042,6 @@ export default function AssessmentsIndex({
                             setDialog(null);
                         }
                     }}
-                    products={products}
                     masterOptions={masterOptions}
                     caseTypes={caseTypes}
                     riskLevels={riskLevels}

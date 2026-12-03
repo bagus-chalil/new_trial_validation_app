@@ -22,12 +22,11 @@ return [
 
     'form' => [
         'sku_name' => 'SKU 이름 (검증 회의 기준)',
-        'sku_name_hint' => '검증 회의에서 정한 SKU 이름을 입력하세요. 마스터에 이미 있는 제품이면 기존 이름을 사용합니다.',
+        'sku_name_hint' => '선택한 FG 이름으로 자동 입력됩니다. 밸리데이션 미팅 결과에 맞게 수정하세요.',
         'fg' => 'FG (중앙 마스터)',
         'fg_hint' => '리스크 Medium / High 는 필수이며 Low 는 비워도 됩니다.',
         'fg_search' => 'FG 코드 또는 이름 검색',
         'fg_change' => '변경',
-        'fg_auto_missing' => '이 SKU의 FG 코드(:code)가 아직 중앙 마스터에 없습니다. 다른 FG를 검색하거나 마스터 데이터에서 추가하세요.',
         'fg_verified' => '확인됨',
         'fg_unverified' => '미확인',
         'bulk_codes' => '벌크 코드 (FG에 연결됨)',
