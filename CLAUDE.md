@@ -16,9 +16,9 @@ The local MySQL used to collect one throwaway copy per work stage. Since 2026-12
 | `ipc_system` | The single local regression DB for `ipc_app/` (57 tables, 917 batches). `DB_DATABASE` in its `.env`, and the read-only `ipc_system` connection of the Trial Validation app. |
 | `trial_validation_system_prod` | The user's prod import. Source for copies, never written. |
 | `ipc_system_testing` | The only DB `ipc_app` tests may target. |
-| `project_tracker` | Source DB of `projects:import-legacy`. |
+| `project_tracker_prod` | Source DB of `projects:import-legacy` (`PT_DB_DATABASE`), loaded from the 3 Dec 2026 tracker prod dump. |
 
-**Old names in these docs are retired aliases.** `trial_validation_system_v2t1`..`v2t9`, `_v2tm`, `_fase5`/`_fase6`/`_fase7`, `ipc_system_v2t7`/`_v2tm` and `project_tracker_fresh` are historical records of where a past stage was verified; those DBs no longer exist. `new_trial_validation_system` is the former `v2t9` and `ipc_system` the former `v2t7`. The Projects rehearsal data that lived in `_fase5` (46 projects) was dropped with it; reload it with `projects:import-legacy` (dry-run first) when needed. Verify new work on a fresh copy of these DBs, never by writing to `trial_validation_system_prod`.
+**Old names in these docs are retired aliases.** `trial_validation_system_v2t1`..`v2t9`, `_v2tm`, `_fase5`/`_fase6`/`_fase7`, `ipc_system_v2t7`/`_v2tm` and `project_tracker_fresh` are historical records of where a past stage was verified; those DBs no longer exist. `new_trial_validation_system` is the former `v2t9` and `ipc_system` the former `v2t7`. On 2026-12-03 both regression DBs were rebuilt from fresh prod copies (`trial_validation_system_prod` / `ipc_system_prod`, 409 trials / 1,283 batches), the v2.0 migrations and post-migration commands were run on them, and the 3 Dec tracker prod dump was imported (54 projects; its 256 physical files still need the old app's `storage/files` zip, then re-run the import). Verify new work on a fresh copy of these DBs, never by writing to `trial_validation_system_prod`.
 
 ## Repository layout
 
