@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Projects\LinkProjectStageTrial;
 use App\Actions\Trials\CreateTrial;
 use App\Actions\Trials\UpdateTrial;
+use App\Actions\Validation\EnsureCaseForTrial;
 use App\Http\Requests\Trials\StoreTrialRequest;
 use App\Http\Requests\Trials\UpdateTrialRequest;
 use App\Models\MasterOption;
@@ -13,11 +14,16 @@ use App\Models\Project;
 use App\Models\ProjectStage;
 use App\Models\Trial;
 use App\Models\User;
+use App\Models\ValidationCase;
+use App\Models\ValidationTrialMeta;
+use App\Services\Validation\CaseTrialPrefill;
+use App\Services\Validation\TrialDeleteState;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -121,10 +127,26 @@ class TrialController extends Controller
             ];
         }
 
+        // Trial Validation v2.0 Tahap 2: "Buat Trial dari Case" pre-fills from
+        // the Case and its Assessment; the new trial joins that Case on save.
+        $caseRef = null;
+        if ($projectStage === null && $request->filled('case') && Schema::hasTable('vd_cases')) {
+            $case = ValidationCase::query()->whereNull('deleted_at')->find((int) $request->query('case'));
+            if ($case === null) {
+                Inertia::flash('toast', ['type' => 'error', 'message' => __('assessment.trial_from_case.not_found')]);
+
+                return back();
+            }
+
+            $caseRef = ['id' => $case->id, 'case_no' => $case->case_no];
+            $prefill = app(CaseTrialPrefill::class)->build($case);
+        }
+
         return Inertia::render('trials/form', [
             'mode' => 'create',
             'trial' => null,
             'projectStage' => $projectStage,
+            'caseRef' => $caseRef,
             'prefill' => $prefill,
             ...$this->formOptions(),
         ]);
@@ -134,7 +156,8 @@ class TrialController extends Controller
     {
         $data = $request->validated();
         $stageId = $data['project_stage_id'] ?? null;
-        unset($data['project_stage_id']);
+        $caseId = $data['case_id'] ?? null;
+        unset($data['project_stage_id'], $data['case_id']);
         $user = $request->user();
 
         if ($stageId === null) {
@@ -150,6 +173,18 @@ class TrialController extends Controller
 
                 return $trial;
             });
+        }
+
+        // The trial joins its Case as the next attempt (never blocks the trial flow).
+        if ($caseId !== null && Schema::hasTable('vd_cases')) {
+            $case = ValidationCase::query()->whereNull('deleted_at')->find((int) $caseId);
+            if ($case !== null) {
+                try {
+                    app(EnsureCaseForTrial::class)->linkTo($trial, $case, $user->id);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('messages.toast.trial_created')]);
@@ -184,6 +219,11 @@ class TrialController extends Controller
         $trial = Trial::whereNull('deleted_at')->withCount('attachments')->findOrFail($trial);
 
         Gate::authorize('update', $trial);
+
+        // Trial Validation v2.0 side-table dates (vd_trial_meta), shown on the form.
+        $meta = Schema::hasTable('vd_trial_meta') ? ValidationTrialMeta::query()->where('trial_id', $trial->id)->first() : null;
+        $trial->setAttribute('pm_ready_date', $meta ? $meta->pm_ready_date?->toDateString() : null);
+        $trial->setAttribute('bulk_ready_date', $meta ? $meta->bulk_ready_date?->toDateString() : null);
 
         return Inertia::render('trials/form', [
             'mode' => 'edit',
@@ -273,6 +313,7 @@ class TrialController extends Controller
             $trial->setAttribute('can_delete', Gate::forUser($user)->allows('delete', $trial));
             $trial->setAttribute('can_archive', Gate::forUser($user)->allows('archive', $trial));
         });
+        TrialDeleteState::decorate($trials->getCollection(), $user);
 
         $option = fn (string $type) => MasterOption::query()
             ->where('type', $type)

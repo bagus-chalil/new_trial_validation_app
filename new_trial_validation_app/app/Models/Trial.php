@@ -654,6 +654,89 @@ class Trial extends Model
     }
 
     /**
+     * Trials created over time per SKU (finish_good_code, falling back to the
+     * product name), same bucketing as trendByMonth(). The top $top SKUs by
+     * volume each get a series; everything else folds into one "other"
+     * series (key `__other`), so the chart never needs more colours than
+     * the validated categorical palette offers.
+     *
+     * @param  array{from: string, to: string}|null  $period
+     * @return array{series: list<array{key: string, label: string}>, rows: list<array<string, int|string>>}
+     */
+    public static function createdBySku(User $user, int $top = 3, ?array $period = null, int $months = 6): array
+    {
+        if ($period === null) {
+            $start = Carbon::now()->startOfMonth()->subMonths($months - 1);
+            $end = Carbon::now()->endOfMonth();
+        } else {
+            $start = Carbon::parse($period['from'])->startOfDay();
+            $end = Carbon::parse($period['to'])->endOfDay();
+        }
+        $start = $start->toImmutable();
+        $end = $end->toImmutable();
+
+        $daily = $period !== null && $start->diffInDays($end) <= 62;
+        $format = $daily ? 'Y-m-d' : 'Y-m';
+
+        $trials = static::query()->visibleTo($user)
+            ->where('trials_header.created_at', '>=', $start)
+            ->where('trials_header.created_at', '<=', $end)
+            ->get(['trials_header.created_at', 'trials_header.finish_good_code', 'trials_header.product_name']);
+
+        $perSku = [];
+        $labels = [];
+        $totals = [];
+        foreach ($trials as $trial) {
+            $key = trim((string) ($trial->finish_good_code ?: $trial->product_name));
+            if ($key === '') {
+                $key = '-';
+            }
+            $labels[$key] ??= trim((string) $trial->product_name) !== '' ? $trial->product_name : $key;
+            $totals[$key] = ($totals[$key] ?? 0) + 1;
+            $bucket = Carbon::parse($trial->created_at)->format($format);
+            $perSku[$bucket][$key] = ($perSku[$bucket][$key] ?? 0) + 1;
+        }
+
+        arsort($totals);
+        $topKeys = array_slice(array_keys($totals), 0, $top);
+
+        // Alias keys (sku0, sku1...) instead of the raw SKU: the chart turns
+        // each key into a CSS variable name, which codes with spaces or dots
+        // would break.
+        $alias = [];
+        $series = [];
+        foreach ($topKeys as $i => $key) {
+            $alias[$key] = 'sku'.$i;
+            $series[] = ['key' => 'sku'.$i, 'label' => $labels[$key] === $key ? $key : $key.' - '.$labels[$key]];
+        }
+        if (count($totals) > count($topKeys)) {
+            $series[] = ['key' => '__other', 'label' => '__other'];
+        }
+
+        $rows = [];
+        $cursor = $daily ? $start->startOfDay() : $start->startOfMonth();
+        while ($cursor <= $end) {
+            $bucket = $cursor->format($format);
+            $row = ['period' => $bucket];
+            $other = 0;
+            foreach ($perSku[$bucket] ?? [] as $key => $count) {
+                if (in_array($key, $topKeys, true)) {
+                    $row[$alias[$key]] = $count;
+                } else {
+                    $other += $count;
+                }
+            }
+            foreach ($series as $serie) {
+                $row[$serie['key']] ??= $serie['key'] === '__other' ? $other : 0;
+            }
+            $rows[] = $row;
+            $cursor = $daily ? $cursor->addDay() : $cursor->addMonth();
+        }
+
+        return ['series' => $series, 'rows' => $rows];
+    }
+
+    /**
      * Trial count per product_type, scoped by visibleTo($user), top $top
      * types by count with everything past that bucketed into one "Lainnya"
      * row so a long tail of one-off product types doesn't blow up the chart.

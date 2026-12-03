@@ -6,6 +6,12 @@ import {
     Bell,
     Bot,
     BriefcaseBusiness,
+    CalendarDays,
+    Grid3x3,
+    ListChecks,
+    FileText,
+    Hash,
+    ClipboardList,
     FolderKanban,
     Lightbulb,
     Receipt,
@@ -14,10 +20,12 @@ import {
     ClipboardCheck,
     FlaskConical,
     History,
-    Hourglass,
+    FileCheck,
     KeyRound,
     LayoutGrid,
     ListTree,
+    Database,
+    Factory,
     Package,
     Printer,
     Route as RouteIcon,
@@ -46,6 +54,7 @@ import { index as activityLogsIndex } from '@/routes/admin/activity-logs';
 import { index as archiveIndex } from '@/routes/admin/archive';
 import { index as botQuestionsIndex } from '@/routes/admin/bot-questions';
 import { index as laneConfigurationIndex } from '@/routes/admin/lane-configuration';
+import { index as machinesIndex } from '@/routes/admin/machines';
 import { index as mastersIndex } from '@/routes/admin/masters';
 import { index as notificationsIndex } from '@/routes/admin/notifications';
 import { index as parametersIndex } from '@/routes/admin/parameters';
@@ -53,6 +62,8 @@ import { index as productsIndex } from '@/routes/admin/products';
 import { index as trashIndex } from '@/routes/admin/trash';
 import { index as usersIndex } from '@/routes/admin/users';
 import { index as approvalsIndex } from '@/routes/approvals';
+import { index as journeyIndex } from '@/routes/journey';
+import { index as centralMasterIndex } from '@/routes/master-data';
 import { index as monitoringIndex } from '@/routes/monitoring';
 import { index as projectsIndex } from '@/routes/projects';
 import { index as improvementsIndex } from '@/routes/projects/improvements';
@@ -61,6 +72,13 @@ import { index as toolingsIndex } from '@/routes/projects/toolings';
 import { index as reportsIndex } from '@/routes/reports';
 import { index as reviewsIndex } from '@/routes/reviews';
 import { index as trialsIndex } from '@/routes/trials';
+import { index as assessmentsIndex } from '@/routes/validation/assessments';
+import { index as imIndex } from '@/routes/validation/im';
+import { index as imMastersIndex } from '@/routes/validation/im-masters';
+import { index as improveNextIndex } from '@/routes/validation/improve-next';
+import { index as plansIndex } from '@/routes/validation/plans';
+import { index as qcoIndex } from '@/routes/validation/qco';
+import { index as readinessIndex } from '@/routes/validation/readiness';
 import type { Auth, NavGroup } from '@/types';
 
 export function AppSidebar() {
@@ -92,24 +110,73 @@ export function AppSidebar() {
                     icon: LayoutGrid,
                 },
                 {
-                    title: t('common.nav.monitoring'),
-                    href: monitoringIndex(),
-                    icon: Hourglass,
-                },
-            ],
-        },
-        {
-            label: t('common.nav.trials'),
-            items: [
-                {
                     title: t('common.nav.my_work'),
                     href: '/my-work',
                     icon: BriefcaseBusiness,
                 },
                 {
-                    title: t('common.nav.tracking'),
-                    href: trialsIndex('tracking'),
+                    title: t('common.nav.journey'),
+                    href: journeyIndex(),
+                    icon: RouteIcon,
+                    activePattern: /^\/journey(\/|$)/,
+                },
+                {
+                    title: t('common.nav.readiness'),
+                    href: readinessIndex(),
+                    icon: Grid3x3,
+                    activePattern: /^\/validation\/readiness(\/|$)/,
+                },
+            ],
+        },
+        {
+            label: t('common.nav.validation'),
+            items: [
+                {
+                    title: t('common.nav.assessment'),
+                    href: assessmentsIndex(),
+                    icon: ClipboardList,
+                    activePattern: /^\/validation\/assessments(\/|$)/,
+                },
+                {
+                    title: t('common.nav.validation_plan'),
+                    href: plansIndex(),
+                    icon: CalendarDays,
+                    activePattern: /^\/validation\/plans(\/|$)/,
+                },
+                {
+                    title: t('common.nav.improve_next'),
+                    href: improveNextIndex(),
+                    icon: ListChecks,
+                    activePattern: /^\/validation\/improve-next(\/|$)/,
+                },
+                {
+                    title: t('common.nav.approved'),
+                    href: trialsIndex('approved'),
+                    trialStatuses: ['Approved'],
+                    icon: CheckCircle2,
+                },
+                {
+                    title: t('common.nav.rejected'),
+                    href: trialsIndex('rejected'),
+                    trialStatuses: ['Rejected'],
+                    icon: XCircle,
+                },
+                {
+                    title: t('common.nav.reports'),
+                    href: reportsIndex(),
+                    icon: Printer,
+                },
+            ],
+        },
+        {
+            label: t('common.nav.fillpack'),
+            items: [
+                {
+                    // One page, two tabs: All Trial + Process Tracking.
+                    title: t('common.nav.trials_page'),
+                    href: monitoringIndex(),
                     icon: Search,
+                    activePattern: /^\/(monitoring|trials\/tracking)(\/|$)/,
                 },
                 ...(canReviewTrials
                     ? [
@@ -138,19 +205,37 @@ export function AppSidebar() {
             ],
         },
         {
-            label: t('common.nav.results'),
+            label: t('common.nav.mixing'),
             items: [
                 {
-                    title: t('common.nav.approved'),
-                    href: trialsIndex('approved'),
-                    trialStatuses: ['Approved'],
-                    icon: CheckCircle2,
+                    title: t('mixing.nav'),
+                    href: '/mixings',
+                    icon: FlaskConical,
+                    activePattern: /^\/mixings(\/|$)/,
+                },
+            ],
+        },
+        {
+            label: t('common.nav.numbering'),
+            items: [
+                {
+                    title: t('numbers.nav.qco'),
+                    href: qcoIndex(),
+                    icon: Hash,
+                    activePattern: /^\/validation\/qco(\/|$)/,
                 },
                 {
-                    title: t('common.nav.rejected'),
-                    href: trialsIndex('rejected'),
-                    trialStatuses: ['Rejected'],
-                    icon: XCircle,
+                    title: t('numbers.nav.im'),
+                    href: imIndex(),
+                    icon: FileText,
+                    activePattern: /^\/validation\/im(\/|$)/,
+                },
+                {
+                    title: t('im_master.nav'),
+                    href: imMastersIndex(),
+                    icon: FileCheck,
+                    activePattern:
+                        /^\/validation\/im-(masters|revisions)(\/|$)/,
                 },
             ],
         },
@@ -195,36 +280,40 @@ export function AppSidebar() {
             ],
         },
         {
-            label: t('common.nav.report'),
+            label: t('common.nav.master_data'),
             items: [
                 {
-                    title: t('common.nav.reports'),
-                    href: reportsIndex(),
-                    icon: Printer,
+                    title: t('common.nav.central_master'),
+                    href: centralMasterIndex(),
+                    icon: Database,
+                    activePattern: /^\/master-data(\/|$)/,
                 },
+                ...(canManageTemplates
+                    ? [
+                          {
+                              title: t('common.nav.machines'),
+                              href: machinesIndex(),
+                              icon: Factory,
+                              activePattern: /^\/admin\/machines(\/|$)/,
+                          },
+                          {
+                              title: t('common.nav.products'),
+                              href: productsIndex(),
+                              icon: Package,
+                          },
+                          {
+                              title: t('common.nav.parameters'),
+                              href: parametersIndex(),
+                              icon: FlaskConical,
+                          },
+                          {
+                              title: t('common.nav.masters'),
+                              href: mastersIndex(),
+                              icon: ListTree,
+                          },
+                      ]
+                    : []),
             ],
-        },
-        {
-            label: t('common.nav.master_data'),
-            items: canManageTemplates
-                ? [
-                      {
-                          title: t('common.nav.products'),
-                          href: productsIndex(),
-                          icon: Package,
-                      },
-                      {
-                          title: t('common.nav.parameters'),
-                          href: parametersIndex(),
-                          icon: FlaskConical,
-                      },
-                      {
-                          title: t('common.nav.masters'),
-                          href: mastersIndex(),
-                          icon: ListTree,
-                      },
-                  ]
-                : [],
         },
         {
             label: t('common.nav.user_management'),

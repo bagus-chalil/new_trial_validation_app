@@ -28,6 +28,7 @@ type Item = {
     decision: string;
     submitted_by_name: string;
     submitted_at: string | null;
+    number?: string | null;
     project_id: number | null;
 };
 
@@ -37,6 +38,12 @@ type PageProps = {
     filters: { q: string };
     defaults: { department: string };
     can: { create: boolean };
+    prefill?: {
+        title: string;
+        issue: string;
+        background: string;
+        case_id: number | null;
+    } | null;
 };
 
 export default function ImprovementBoard({
@@ -45,10 +52,11 @@ export default function ImprovementBoard({
     filters,
     defaults,
     can,
+    prefill = null,
 }: PageProps) {
     const { t } = useTranslation();
     const [q, setQ] = useState(filters.q);
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(prefill !== null && can.create);
     const url = improvementsIndex().url;
 
     function submit(e: FormEvent) {
@@ -124,6 +132,11 @@ export default function ImprovementBoard({
                                                 className="block space-y-1.5 rounded-md border p-3 text-sm transition-colors hover:bg-muted/50"
                                             >
                                                 <div className="font-medium">
+                                                    {item.number && (
+                                                        <span className="mr-2 text-xs text-muted-foreground">
+                                                            {item.number}
+                                                        </span>
+                                                    )}
                                                     {item.title}
                                                 </div>
                                                 <div className="text-xs text-muted-foreground">
@@ -165,6 +178,7 @@ export default function ImprovementBoard({
                     onOpenChange={setOpen}
                     item={null}
                     defaultDepartment={defaults.department}
+                    prefill={prefill}
                 />
             )}
         </>

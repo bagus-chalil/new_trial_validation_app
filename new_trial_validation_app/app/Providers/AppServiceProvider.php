@@ -2,11 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\ImSignoff;
 use App\Models\LineConfigurationLane;
 use App\Models\User;
+use App\Policies\ImRevisionPolicy;
 use App\Services\Pdf\BrowsershotPdfRenderer;
 use App\Services\Pdf\PdfRenderer;
 use App\Services\Projects\ToolingWorkflow;
+use App\Services\Validation\ValidationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -71,6 +74,7 @@ class AppServiceProvider extends ServiceProvider
         // previous isAdmin() || role==='Staff', just correct for a user
         // whose app_role diverges from the legacy-shared `role` column.
         Gate::define('manage-master', fn (User $user) => $user->isStaff());
+        Gate::define('manage-machines', fn (User $user) => $user->isStaff());
         Gate::define('manage-parameters', fn (User $user) => $user->isStaff());
         Gate::define('view-products-template', fn (User $user) => $user->isStaff());
         Gate::define('manage-templates', fn (User $user) => $user->isStaff());
@@ -96,7 +100,11 @@ class AppServiceProvider extends ServiceProvider
         // such as stage templates). Per-project/improvement rules live in
         // ProjectPolicy / ImprovementPolicy.
         Gate::define('manage-projects', fn (User $user) => $user->isAdmin());
+        // IM master (Tahap 6): the sign-off row is authorised by the same policy as its revision.
+        Gate::policy(ImSignoff::class, ImRevisionPolicy::class);
         // Finance (Quotation & PO): Admin and PIE/PI only (decision 2026-11-25).
+        // Central FG / Bulk / PM master (Tahap M): PIE and Admin edit, everybody logged in reads.
+        Gate::define('manage-master-data', fn (User $user) => ValidationRoles::isPie($user));
         Gate::define('access-finance', fn (User $user) => $user->isAdmin() || ToolingWorkflow::hasRole($user, 'pi'));
         Gate::define('manage-line-configuration-report', fn (User $user) => $user->isAdmin()
             || LineConfigurationLane::userEligibleForStage($user, 'approved_pie'));

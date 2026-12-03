@@ -19,6 +19,7 @@ use App\Models\ValidationParameter;
 use App\Services\Ai\TrialSummaryBuilder;
 use App\Services\Pdf\ExportFormat;
 use App\Services\Pdf\PdfService;
+use App\Services\Validation\CaseToolingCodes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -244,6 +245,7 @@ class TrialReportController extends Controller
             ])->values(),
             'approvalBlockedNote' => $approvalBlockedNote,
             'reviewCompletedNote' => $reviewCompletedNote,
+            'toolingCodes' => CaseToolingCodes::forTrial($trial->id),
             'lineConfigurationReport' => $lineConfigurationReport,
             // Combines the general PROD-reviewer/Admin gate with two further
             // narrowings: (1) once a report already has a recorded drafter

@@ -11,9 +11,13 @@ use App\Models\TrialReview;
 use App\Models\User;
 use App\Services\Projects\ProjectDashboard;
 use App\Services\Projects\ToolingWorkflow;
+use App\Services\Validation\CaseJourney;
+use App\Services\Validation\DashboardValidationOverview;
+use App\Services\Validation\TrialDeleteState;
 use App\Support\ToolingOptions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -55,6 +59,7 @@ class DashboardController extends Controller
             $trial->setAttribute('can_delete', Gate::forUser($user)->allows('delete', $trial));
             $trial->setAttribute('can_archive', Gate::forUser($user)->allows('archive', $trial));
         });
+        TrialDeleteState::decorate($trials->getCollection(), $user);
 
         $period = $this->overviewPeriod($request);
 
@@ -73,6 +78,7 @@ class DashboardController extends Controller
         $overview = [
             'headline' => Trial::approvalHealth($user, $summary, $period),
             'trend' => Trial::trendByMonth($user, period: $period),
+            'skuTrend' => Trial::createdBySku($user, 3, $period),
             'statusBreakdown' => [
                 ['status' => 'Draft', 'count' => $summary['draft']],
                 ['status' => 'In Review', 'count' => $summary['in_review']],
@@ -86,7 +92,16 @@ class DashboardController extends Controller
             'departmentPending' => Trial::pendingReviewsByDepartment($user, $period),
         ];
 
+        $leadTime = Schema::hasTable('vd_case_links') && Schema::hasTable('vd_trial_meta')
+            ? CaseJourney::realizedLeadTimeKpi($period)
+            : null;
+
         return Inertia::render('dashboard', [
+            'validationOverview' => DashboardValidationOverview::build($user, $period),
+            // Last dashboard tab: ?tab= first, then the dashboard_tab cookie (set by the page), else Fillpack.
+            'initialTab' => collect([$request->query('tab'), $request->cookie('dashboard_tab')])
+                ->first(fn ($t) => in_array($t, ['project', 'fillpack', 'mixing'], true), 'fillpack'),
+            'leadTime' => $leadTime,
             'trials' => $trials,
             'filters' => $filters,
             'productTypes' => $productTypes,

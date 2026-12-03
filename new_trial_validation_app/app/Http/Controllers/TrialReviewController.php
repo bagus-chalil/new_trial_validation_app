@@ -8,6 +8,7 @@ use App\Http\Requests\Trials\SubmitTrialForReviewRequest;
 use App\Models\Trial;
 use App\Models\TrialReview;
 use App\Models\User;
+use App\Services\Validation\CaseToolingCodes;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -63,6 +64,7 @@ class TrialReviewController extends Controller
 
         return Inertia::render('trials/review', [
             'trial' => $trial,
+            'toolingCodes' => CaseToolingCodes::forTrial($trial->id),
             'reviewerDepartments' => $reviewerDepartments,
             'reviewersByDepartment' => $reviewersByDepartment,
             'reviews' => $reviews->map(fn (TrialReview $r) => [

@@ -41,6 +41,7 @@ return [
         'validation_date' => 'Tanggal Validasi',
         'risk_level' => 'Tingkat Risiko',
         'machine_used' => 'Mesin yang Digunakan',
+        'tooling_codes' => 'Kode Check Tooling',
         'created_by' => 'Dibuat Oleh',
         'estimate_qty' => 'Estimasi Qty',
         'approval_status' => 'Status Approval',

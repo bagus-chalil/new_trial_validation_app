@@ -1,0 +1,184 @@
+<?php
+
+use App\Actions\Trials\EnsureLineConfigurationDraft;
+use App\Models\Improvement;
+use App\Models\Product;
+use App\Models\Tooling;
+use App\Models\Trial;
+use App\Models\TrialDeleteRequest;
+use App\Models\TrialLineConfigurationReport;
+use App\Models\User;
+use App\Models\ValidationCase;
+use App\Models\ValidationCaseLink;
+use App\Services\Validation\CaseToolingCodes;
+use Illuminate\Support\Facades\DB;
+
+/*
+ * Trial Validation v2.0 Tahap 8b, round 2: Line Configuration auto draft +
+ * status list, Check Tooling code, "Pending delete" (D5), Improvement
+ * evaluation UI data and "Buat Improvement" prefill.
+ */
+
+function r2Trial(string $status = 'In Review', string $category = 'Trial NPD base on sales forecast', string $owner = 'r2owner@local.test'): Trial
+{
+    $product = Product::create(['product_name' => 'R2 Cream '.uniqid(), 'finish_good_code' => 'FG-R2']);
+    $product->is_active = true;
+    $product->save();
+
+    $trial = Trial::create([
+        'trial_code' => 'TRIAL-R2-'.uniqid(),
+        'product_id' => $product->id,
+        'product_name' => $product->product_name,
+        'finish_good_code' => 'FG-R2',
+        'product_type' => 'Tube',
+        'validation_category' => $category,
+        'progress_status' => $status,
+        'current_step' => 'Review',
+        'created_by' => $owner,
+        'validation_date' => '2026-11-20',
+        'batch_number' => 'B1',
+        'bulk_code' => 'BC1',
+        'support_team' => 'QA',
+        'initiated_person_team' => 'Someone',
+        'reason' => 'Testing',
+        'bom' => 'BOM',
+        'revision_no' => 0,
+    ]);
+
+    test()->artisan('validation:backfill-cases')->assertSuccessful();
+
+    return $trial;
+}
+
+test('an NPD trial gets an empty draft Line Configuration report once, other kinds do not', function () {
+    $npd = r2Trial();
+    $improvement = r2Trial('In Review', 'Validation');
+
+    $draft = (new EnsureLineConfigurationDraft)($npd);
+    expect($draft)->not->toBeNull()
+        ->and($draft->submitted_at)->toBeNull()
+        ->and($draft->trial_id)->toBe($npd->id);
+
+    // Second call never touches an existing report.
+    expect((new EnsureLineConfigurationDraft)($npd))->toBeNull()
+        ->and(TrialLineConfigurationReport::where('trial_id', $npd->id)->count())->toBe(1);
+
+    expect((new EnsureLineConfigurationDraft)($improvement))->toBeNull();
+});
+
+test('the Line Configuration list filters by status and shows the Check Tooling code', function () {
+    $viewer = User::factory()->create(['role' => 'Admin', 'department' => 'PIE']);
+    $draftTrial = r2Trial();
+    $doneTrial = r2Trial();
+    (new EnsureLineConfigurationDraft)($draftTrial);
+    TrialLineConfigurationReport::create([
+        'trial_id' => $doneTrial->id, 'version' => 1, 'submitted_at' => now(),
+        'checked_prod' => true, 'approved_pie' => true,
+    ]);
+
+    $case = ValidationCase::query()->whereIn('id', ValidationCaseLink::where('kind', 'trial')->where('ref_id', $draftTrial->id)->pluck('case_id'))->firstOrFail();
+    $tooling = Tooling::create(['npd_no' => 'TLG-2026-001', 'product_name' => 'X']);
+    ValidationCaseLink::create(['case_id' => $case->id, 'kind' => 'tooling', 'ref_id' => $tooling->id, 'ref_key' => (string) $tooling->id]);
+
+    expect(CaseToolingCodes::forTrial($draftTrial->id))->toBe(['TLG-2026-001']);
+
+    $this->actingAs($viewer)->get(route('validation.line-configuration.index', ['status' => 'draft']))
+        ->assertOk()
+        ->assertInertia(fn ($p) => $p->has('rows', 1)
+            ->where('rows.0.trial_id', $draftTrial->id)
+            ->where('rows.0.status', 'draft')
+            ->where('rows.0.tooling_codes.0', 'TLG-2026-001')
+            ->where('counts.done', 1));
+
+    $this->actingAs($viewer)->get(route('validation.line-configuration.index', ['status' => 'done']))
+        ->assertInertia(fn ($p) => $p->has('rows', 1)->where('rows.0.trial_id', $doneTrial->id));
+});
+
+test('deleting a non-draft trial needs approval and shows Pending delete', function () {
+    $owner = User::factory()->create(['role' => 'Staff', 'department' => 'PIE', 'email' => 'r2owner@local.test']);
+    $admin = User::factory()->create(['role' => 'Admin', 'department' => 'PIE']);
+    $trial = r2Trial('In Review');
+
+    // Direct delete stays impossible for the owner once past Draft.
+    $this->actingAs($owner)->delete(route('trials.destroy', $trial))->assertForbidden();
+
+    $this->actingAs($owner)->post(route('trials.delete-request.store', $trial), [])->assertSessionHasErrors('reason');
+    $this->actingAs($owner)->post(route('trials.delete-request.store', $trial), ['reason' => 'Salah input'])->assertRedirect();
+    expect(TrialDeleteRequest::where('trial_id', $trial->id)->where('status', 'Pending')->count())->toBe(1);
+
+    // One pending request at a time, and the owner cannot decide it.
+    $this->actingAs($owner)->post(route('trials.delete-request.store', $trial), ['reason' => 'lagi'])->assertForbidden();
+    $this->actingAs($owner)->post(route('trials.delete-request.approve', $trial))->assertForbidden();
+
+    $this->actingAs($admin)->get(route('trials.index', 'tracking'))
+        ->assertInertia(fn ($p) => $p->where('trials.data.0.pending_delete', true)->where('trials.data.0.can_decide_delete', true));
+
+    $this->actingAs($admin)->post(route('trials.delete-request.approve', $trial))->assertRedirect();
+    expect($trial->fresh()->deleted_at)->not->toBeNull()
+        ->and(TrialDeleteRequest::where('trial_id', $trial->id)->value('status'))->toBe('Approved');
+});
+
+test('a rejected delete request leaves the trial untouched and a Draft is not requestable', function () {
+    $owner = User::factory()->create(['role' => 'Staff', 'department' => 'PIE', 'email' => 'r2owner@local.test']);
+    $admin = User::factory()->create(['role' => 'Admin', 'department' => 'PIE']);
+    $trial = r2Trial('In Review');
+    $draft = r2Trial('Draft');
+
+    $this->actingAs($owner)->post(route('trials.delete-request.store', $draft), ['reason' => 'x'])->assertForbidden();
+
+    $this->actingAs($owner)->post(route('trials.delete-request.store', $trial), ['reason' => 'x'])->assertRedirect();
+    $this->actingAs($admin)->post(route('trials.delete-request.reject', $trial))->assertRedirect();
+
+    expect($trial->fresh()->deleted_at)->toBeNull()
+        ->and(TrialDeleteRequest::where('trial_id', $trial->id)->value('status'))->toBe('Rejected');
+
+    // After a rejection the owner may ask again.
+    $this->actingAs($owner)->post(route('trials.delete-request.store', $trial), ['reason' => 'again'])->assertRedirect();
+});
+
+test('the improvement board prefills from a trial and the show page carries the evaluation', function () {
+    $pie = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
+    $trial = r2Trial('Approved');
+    $pie->forceFill(['role' => 'Admin'])->save();
+
+    $this->actingAs($pie)->get(route('projects.improvements.index', ['from_trial' => $trial->id]))
+        ->assertOk()
+        ->assertInertia(fn ($p) => $p->where('prefill.title', 'Improvement '.$trial->product_name)
+            ->where('prefill.case_id', fn ($id) => is_int($id)));
+
+    $this->actingAs($pie)->get(route('projects.improvements.index'))
+        ->assertInertia(fn ($p) => $p->where('prefill', null));
+
+    $improvement = Improvement::create([
+        'title' => 'Imp', 'department' => 'PIE', 'type' => 'Quality', 'issue' => 'i', 'status' => 'Baru',
+        'submitted_by_user_id' => $pie->id, 'submitted_by_name' => $pie->name,
+    ]);
+    $this->actingAs($pie)->put(route('validation.improvements.evaluation', $improvement), ['aspects' => [
+        'quality' => ['before_condition' => '2% reject', 'after_condition' => '0.5% reject', 'trial_date' => '2026-11-25'],
+    ]])->assertRedirect();
+
+    $this->actingAs($pie)->get(route('projects.improvements.show', $improvement))
+        ->assertInertia(fn ($p) => $p->where('evaluations.quality.before_condition', '2% reject')
+            ->where('evaluations.quality.trial_date', '2026-11-25'));
+});
+
+test('the dashboard remembers the tab in a cookie and the Mixing tab counts Mixing v2 records', function () {
+    $user = User::factory()->create(['role' => 'Admin', 'department' => 'PIE']);
+
+    DB::table('vd_mixings')->insert([
+        'mixing_code' => 'MIX-R2-1', 'product_name' => 'Mix R2', 'product_type' => 'Mixing',
+        'progress_status' => 'In Review', 'current_step' => 'Review', 'created_by' => 'x@local.test',
+        'mixing_machine' => 'Mixer 1', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $this->actingAs($user)->get(route('dashboard'))
+        ->assertInertia(fn ($p) => $p->where('initialTab', 'fillpack')
+            ->where('validationOverview.mixing.in_review', 1)
+            ->where('validationOverview.mixing.machines.0.label', 'Mixer 1'));
+
+    $this->actingAs($user)->withUnencryptedCookie('dashboard_tab', 'mixing')->get(route('dashboard'))
+        ->assertInertia(fn ($p) => $p->where('initialTab', 'mixing'));
+
+    $this->actingAs($user)->withUnencryptedCookie('dashboard_tab', 'mixing')->get(route('dashboard', ['tab' => 'project']))
+        ->assertInertia(fn ($p) => $p->where('initialTab', 'project'));
+});

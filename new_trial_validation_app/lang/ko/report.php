@@ -41,6 +41,7 @@ return [
         'validation_date' => '검증일',
         'risk_level' => '위험 수준',
         'machine_used' => '사용 설비',
+        'tooling_codes' => '툴링 점검 코드',
         'created_by' => '작성자',
         'estimate_qty' => '예상 수량',
         'approval_status' => '승인 상태',

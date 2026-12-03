@@ -4,6 +4,7 @@ import { BatchNavList } from '@/components/ipc/batch-nav-list';
 import { CameraCaptureDialog } from '@/components/ipc/camera-capture-dialog';
 import { ChipToggleGroup } from '@/components/ipc/chip-toggle-group';
 import { GuidedLabel as Label } from '@/components/ipc/guided-label';
+import { ImMasterCard, type ImCheck } from '@/components/ipc/im-master-card';
 import { PhotoLightbox } from '@/components/ipc/photo-lightbox';
 import { ShelfLifeInput } from '@/components/ipc/shelf-life-input';
 import { StartupAiCard, type Status as StartupAiStatus } from '@/components/ipc/startup-ai-card';
@@ -128,6 +129,7 @@ export default function StartupCheckEdit({
     photoUrls,
     startupInspectionComplete,
     visionAiEnabled,
+    imCheck,
 }: {
     batch: Batch;
     startupCheck: StartupCheckData | null;
@@ -140,6 +142,7 @@ export default function StartupCheckEdit({
     photoUrls: Record<string, string | null | { id: number; url: string }[]>;
     startupInspectionComplete: boolean;
     visionAiEnabled: boolean;
+    imCheck: ImCheck;
 }) {
     const { props } = usePage<SharedData>();
     const recentBatches = (props.recentBatches ?? []) as RecentBatch[];
@@ -940,6 +943,7 @@ export default function StartupCheckEdit({
                                                                 : undefined)
                                                         }
                                                     />
+                                                    <ImMasterCard imCheck={imCheck} typed={data.im_document_number} />
                                                 </div>
                                             )}
                                             {key === 'date_bulk' && (

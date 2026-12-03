@@ -46,6 +46,8 @@ return [
     // Token must match INTERNAL_API_TOKEN there; an empty token makes the report say the status is unavailable.
     'trial_app' => [
         'url' => env('TRIAL_API_URL', 'http://127.0.0.1:9001'),
+        // Browser-facing base URL of new_trial_validation_app (Master Line links to its Machine Master). Empty = no link.
+        'public_url' => env('TRIAL_APP_PUBLIC_URL'),
         'token' => env('TRIAL_API_TOKEN'),
         'timeout' => (int) env('TRIAL_API_TIMEOUT', 3),
         'cache_seconds' => (int) env('TRIAL_API_CACHE_SECONDS', 15),

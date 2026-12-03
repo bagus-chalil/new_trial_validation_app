@@ -7,17 +7,27 @@ use App\Actions\Improvements\ConvertImprovementToProject;
 use App\Actions\Improvements\DeleteImprovement;
 use App\Actions\Improvements\ReviewImprovement;
 use App\Actions\Improvements\SaveImprovement;
+use App\Actions\Validation\AssignImprovementNumber;
+use App\Actions\Validation\LinkCaseImprovement;
 use App\Http\Requests\Improvements\ReviewImprovementRequest;
 use App\Http\Requests\Improvements\SaveImprovementRequest;
 use App\Models\ActivityLog;
 use App\Models\Improvement;
 use App\Models\ImprovementFile;
+use App\Models\Trial;
+use App\Models\User;
+use App\Models\ValidationCase;
+use App\Models\ValidationCaseLink;
+use App\Models\ValidationClientDecision;
+use App\Models\ValidationImprovementEvaluation;
 use App\Policies\ImprovementPolicy;
+use App\Services\Validation\ValidationRoles;
 use App\Support\ProjectOptions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 use InvalidArgumentException;
@@ -52,18 +62,22 @@ class ImprovementController extends Controller
             ->limit(300)
             ->get();
 
+        $numbers = AssignImprovementNumber::numbersFor($items->pluck('id'));
+
         return Inertia::render('improvements/index', [
-            'items' => $items->map(fn (Improvement $i) => $this->summary($i))->values(),
+            'items' => $items->map(fn (Improvement $i) => $this->summary($i) + ['number' => $numbers[$i->id] ?? null])->values(),
             'statuses' => Improvement::STATUSES,
             'filters' => ['q' => $q],
             'defaults' => ['department' => (string) $user->department],
             'can' => ['create' => $user->can('create', Improvement::class)],
+            'prefill' => $this->prefillFromTrial((int) $request->query('from_trial', 0), $user),
         ]);
     }
 
     public function store(SaveImprovementRequest $request, SaveImprovement $action): RedirectResponse
     {
         $improvement = $action(null, $request->validated(), $request->user());
+        $this->linkToCase($improvement, (int) $request->input('case_id', 0), $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('improvements.toast.submitted')]);
 
@@ -94,6 +108,7 @@ class ImprovementController extends Controller
         return Inertia::render('improvements/show', [
             'improvement' => [
                 ...$this->summary($improvement),
+                'number' => AssignImprovementNumber::numbersFor([$improvement->id])[$improvement->id] ?? null,
                 'background' => $improvement->background,
                 'purpose' => $improvement->purpose,
                 'goals' => $improvement->goals,
@@ -118,6 +133,14 @@ class ImprovementController extends Controller
                     ->values(),
             ],
             'project' => $project ? ['id' => $project->id, 'name' => $project->name, 'code' => $project->code] : null,
+            'validationCase' => $this->linkedCase($improvement),
+            'evaluations' => ValidationImprovementEvaluation::query()->where('improvement_id', $improvement->id)->get()
+                ->mapWithKeys(fn ($e) => [$e->aspect => [
+                    'before_condition' => (string) $e->before_condition,
+                    'improvement' => (string) $e->improvement,
+                    'after_condition' => (string) $e->after_condition,
+                    'trial_date' => $e->trial_date?->toDateString(),
+                ]])->all(),
             'files' => $files->map(fn (ImprovementFile $f) => [
                 'id' => $f->id,
                 'file_name' => $f->file_name,
@@ -240,6 +263,27 @@ class ImprovementController extends Controller
     }
 
     /**
+     * The v2.0 Case this Improvement is tied to, if any.
+     *
+     * @return array{id: int, case_no: string}|null
+     */
+    private function linkedCase(Improvement $improvement): ?array
+    {
+        if (! Schema::hasTable('vd_case_links')) {
+            return null;
+        }
+
+        $caseId = ValidationCaseLink::query()
+            ->where('kind', 'improvement')
+            ->where('ref_key', (string) $improvement->id)
+            ->value('case_id');
+
+        $case = $caseId === null ? null : ValidationCase::query()->whereNull('deleted_at')->where('id', $caseId)->first();
+
+        return $case === null ? null : ['id' => $case->id, 'case_no' => $case->case_no];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function summary(Improvement $i): array
@@ -319,5 +363,50 @@ class ImprovementController extends Controller
         }
 
         return $out;
+    }
+
+    /**
+     * "Buat Improvement" from the Improve Next Batch list: opens the create
+     * dialog pre-filled with the trial's data (Tahap 8b).
+     *
+     * @return array{title: string, issue: string, background: string, case_id: int|null}|null
+     */
+    private function prefillFromTrial(int $trialId, User $user): ?array
+    {
+        if ($trialId <= 0 || ! $user->can('create', Improvement::class)) {
+            return null;
+        }
+
+        $trial = Trial::query()->whereNull('deleted_at')->find($trialId);
+        if ($trial === null || ! Gate::forUser($user)->allows('view', $trial)) {
+            return null;
+        }
+
+        $caseId = Schema::hasTable('vd_case_links')
+            ? ValidationCaseLink::query()->where('kind', 'trial')->where('ref_id', $trial->id)->value('case_id')
+            : null;
+        $note = Schema::hasTable('vd_trial_client_decisions')
+            ? ValidationClientDecision::query()->where('trial_id', $trial->id)->value('note')
+            : null;
+
+        return [
+            'title' => trim('Improvement '.$trial->product_name),
+            'issue' => trim((string) $note),
+            'background' => "Dari trial {$trial->trial_code} ({$trial->product_name}, FG {$trial->finish_good_code}).",
+            'case_id' => $caseId === null ? null : (int) $caseId,
+        ];
+    }
+
+    /** Ties a freshly submitted Improvement to the Case it came from (PIE/Admin only, like the Journey link). */
+    private function linkToCase(Improvement $improvement, int $caseId, User $user): void
+    {
+        if ($caseId <= 0 || ! ValidationRoles::isPie($user)) {
+            return;
+        }
+
+        $case = ValidationCase::query()->whereNull('deleted_at')->find($caseId);
+        if ($case !== null) {
+            app(LinkCaseImprovement::class)->link($case, $improvement, $user);
+        }
     }
 }

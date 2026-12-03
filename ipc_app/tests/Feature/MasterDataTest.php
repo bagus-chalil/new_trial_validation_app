@@ -8,11 +8,26 @@ use App\Models\MasterProductBulkCode;
 use App\Models\MasterTestType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class MasterDataTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Product / bulk writes go through to the central master; here it accepts everything and its
+        // md_* tables are not readable (default connection has none), so the local copy mirrors the write.
+        config([
+            'database.machine_master_connection' => config('database.default'),
+            'services.trial_app.token' => 'test-token',
+            'services.trial_app.url' => 'http://central.test',
+        ]);
+        Http::fake(['central.test/*' => Http::response(['fg_code' => 'X', 'action' => 'update'])]);
+    }
 
     // --- Master Line ---
 
@@ -33,42 +48,16 @@ class MasterDataTest extends TestCase
             ->assertInertia(fn ($page) => $page->component('masters/lines/index')->has('lines.data', 1));
     }
 
-    public function test_line_can_be_created(): void
-    {
-        $this->actingAs(User::factory()->admin()->create())
-            ->post('/masters/lines', ['category' => 'Filling', 'area' => 'Filling Room', 'code' => 'FL 01', 'name' => 'Filling 01', 'is_active' => true])
-            ->assertRedirect();
-
-        $this->assertDatabaseHas('master_lines', ['code' => 'FL 01', 'name' => 'Filling 01']);
-    }
-
-    public function test_line_can_be_updated_by_id(): void
+    public function test_lines_can_no_longer_be_created_updated_or_deleted_in_ipc(): void
     {
         $line = MasterLine::create(['category' => 'Packing', 'area' => 'Make Up', 'code' => 'MU 01', 'name' => 'Make Up 01', 'is_active' => true]);
+        $admin = User::factory()->admin()->create();
 
-        $this->actingAs(User::factory()->admin()->create())
-            ->post('/masters/lines', ['id' => $line->id, 'category' => 'Packing', 'area' => 'Make Up', 'code' => 'MU 01', 'name' => 'Renamed', 'is_active' => false])
-            ->assertRedirect();
-
-        $this->assertDatabaseHas('master_lines', ['id' => $line->id, 'name' => 'Renamed', 'is_active' => false]);
-    }
-
-    public function test_line_can_be_soft_deleted(): void
-    {
-        $line = MasterLine::create(['category' => 'Packing', 'area' => 'Make Up', 'code' => 'MU 01', 'name' => 'Make Up 01', 'is_active' => true]);
-        $user = User::factory()->admin()->create();
-
-        $this->actingAs($user)->delete("/masters/lines/{$line->id}")->assertRedirect();
-
-        $this->assertSoftDeleted('master_lines', ['id' => $line->id]);
-        $this->assertDatabaseHas('master_lines', ['id' => $line->id, 'deleted_by' => $user->id]);
-    }
-
-    public function test_line_requires_all_fields(): void
-    {
-        $this->actingAs(User::factory()->admin()->create())
-            ->post('/masters/lines', [])
-            ->assertSessionHasErrors(['category', 'area', 'code', 'name']);
+        // Maintained in the Machine Master since v2.0 Tahap 7a: the old write routes are gone.
+        $this->actingAs($admin)->post('/masters/lines', ['category' => 'Filling', 'area' => 'X', 'code' => 'FL 01', 'name' => 'F'])->assertClientError();
+        $this->actingAs($admin)->delete("/masters/lines/{$line->id}")->assertClientError();
+        $this->assertDatabaseCount('master_lines', 1);
+        $this->assertNotSoftDeleted('master_lines', ['id' => $line->id]);
     }
 
     // --- Master Product + Bulk Codes ---
@@ -141,14 +130,14 @@ class MasterDataTest extends TestCase
             ->assertSessionHasErrors('fg_code');
     }
 
-    public function test_product_can_be_soft_deleted(): void
+    public function test_product_is_deactivated_not_deleted(): void
     {
         $product = MasterProduct::create(['fg_code' => 'FG-1', 'product_name' => 'Product 1', 'is_active' => true]);
         $user = User::factory()->admin()->create();
 
         $this->actingAs($user)->delete("/masters/products/{$product->id}")->assertRedirect();
 
-        $this->assertSoftDeleted('master_products', ['id' => $product->id]);
+        $this->assertDatabaseHas('master_products', ['id' => $product->id, 'is_active' => false, 'deleted_at' => null]);
     }
 
     public function test_bulk_code_can_be_added_to_a_product(): void
@@ -243,16 +232,6 @@ class MasterDataTest extends TestCase
     {
         $this->actingAs(User::factory()->admin()->create())
             ->get('/masters/products/template')
-            ->assertOk()
-            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    }
-
-    // --- Master Line template + import ---
-
-    public function test_lines_template_can_be_downloaded(): void
-    {
-        $this->actingAs(User::factory()->admin()->create())
-            ->get('/masters/lines/template')
             ->assertOk()
             ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     }

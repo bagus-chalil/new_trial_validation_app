@@ -12,6 +12,9 @@ class MasterImport extends Model
 
     public const TYPES = [self::TYPE_PRODUCTS, self::TYPE_LINES];
 
+    /** Lines are maintained in the Machine Master since v2.0 Tahap 7a: only products can still be uploaded. */
+    public const UPLOADABLE_TYPES = [self::TYPE_PRODUCTS];
+
     public const STATUS_QUEUED = 'queued';
 
     public const STATUS_VALIDATING = 'validating';

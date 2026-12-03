@@ -61,6 +61,7 @@ type ReviewerOption = {
 type PageProps = {
     trial: TrialData;
     reviewerDepartments: string[];
+    toolingCodes: string[];
     reviewersByDepartment: Record<string, ReviewerOption[]>;
     reviews: ReviewItem[];
     approvers: ApproverOption[];
@@ -78,6 +79,7 @@ const REVIEW_STATUS_KEYS: Record<string, string> = {
 export default function TrialReview({
     trial,
     reviewerDepartments,
+    toolingCodes,
     reviewersByDepartment,
     reviews,
     approvers,
@@ -145,6 +147,15 @@ export default function TrialReview({
                 </div>
 
                 <TrialWizardSteps currentStep={6} trial={trial} />
+
+                {toolingCodes.length > 0 && (
+                    <p className="text-sm text-muted-foreground">
+                        {t('report.info.tooling_codes')}:{' '}
+                        <span className="font-medium text-foreground">
+                            {toolingCodes.join(', ')}
+                        </span>
+                    </p>
+                )}
 
                 {alreadySubmitted && (
                     <Card>

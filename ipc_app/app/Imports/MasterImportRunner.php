@@ -128,6 +128,9 @@ class MasterImportRunner
 
         $import->update(['status' => MasterImport::STATUS_COMMITTING, 'committed_at' => now(), 'processed_rows' => 0]);
         $processor = self::processorFor($import->type);
+        if ($processor instanceof MasterProductsImportProcessor) {
+            $processor->actAs((string) ($import->user?->name ?? 'Import Excel IPC'));
+        }
 
         try {
             // Re-plan against the DB as it is *now*: something may have changed since validation.

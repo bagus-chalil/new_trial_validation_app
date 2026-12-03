@@ -9,6 +9,7 @@ use App\Models\IpcAttachment;
 use App\Models\IpcBatch;
 use App\Models\MasterLine;
 use App\Models\StartupCheck;
+use App\Services\CentralMaster\ImDirectory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -49,6 +50,7 @@ class StartupCheckController extends Controller
 
         return Inertia::render('startup-check/edit', [
             'batch' => $batch,
+            'imCheck' => ImDirectory::panelFor($batch),
             'startupCheck' => $batch->startupCheck,
             'isReadOnly' => ! Gate::allows('update', $batch) || (bool) $batch->startupCheck?->completed_at,
             'startupInspectionComplete' => (bool) $batch->startupInspection?->completed_at,

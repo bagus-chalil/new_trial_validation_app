@@ -136,4 +136,15 @@ return [
     'errors' => [
         'already_final' => 'Improvement ini sudah final (selesai/ditolak).',
     ],
+    'evaluation' => [
+        'title' => 'Evaluasi sebelum / sesudah',
+        'hint' => 'Kualitas dan produktivitas, dinilai sebelum dibanding sesudah improvement.',
+        'aspect_quality' => 'Kualitas',
+        'aspect_productivity' => 'Produktivitas',
+        'before_condition' => 'Kondisi sebelum',
+        'improvement' => 'Improvement',
+        'after_condition' => 'Kondisi sesudah',
+        'trial_date' => 'Tanggal trial',
+        'save' => 'Simpan evaluasi',
+    ],
 ];

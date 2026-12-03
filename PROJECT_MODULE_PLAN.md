@@ -1,5 +1,7 @@
 # PROJECT_MODULE_PLAN.md — Melebur Project Tracking PIE ke `new_trial_validation_app/`
 
+> **Nama DB lokal (2026-12-03):** `trial_validation_system_fase4`..`fase7` dan `project_tracker_fresh` sudah dihapus; data rehearsal Projects ikut hilang dan bisa dimuat ulang dengan `projects:import-legacy` dari `project_tracker`. Lihat `CLAUDE.md` root.
+
 Dokumen kerja untuk penggabungan **Project-Tracking-PIE-Team** (PHP polos, DB `project_tracker`) menjadi modul **Projects** di `new_trial_validation_app/` (Laravel + Inertia React). Dibuat 2026-11-17 dari kajian di sesi sebelumnya. Dokumen ini adalah sumber kebenaran untuk urutan kerja; **update dokumen ini di akhir setiap fase**.
 
 Bahasa percakapan dengan user: Bahasa Indonesia. Kode, identifier, komentar, dan commit message: English.

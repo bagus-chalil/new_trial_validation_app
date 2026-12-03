@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { IpcShell } from '@/layouts/ipc-shell';
 import { RETURN_TO_PARAM, returnToFromUrl } from '@/lib/return-to';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, CalendarClock, Package, Pencil, Plus, Tags, Trash2 } from 'lucide-react';
+import { ArrowLeft, CalendarClock, ExternalLink, Package, Pencil, Plus, RefreshCw, Tags, Trash2 } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 
 interface BulkCode {
@@ -157,10 +157,12 @@ export default function MasterProductsIndex({
     products,
     filters,
     bulkCodeCounts,
+    centralMasterUrl,
 }: {
     products: Paginated<MasterProduct>;
     filters: { q?: string; bulk?: string };
     bulkCodeCounts: Record<BulkFilter, number>;
+    centralMasterUrl?: string | null;
 }) {
     const bulkFilter: BulkFilter = filters.bulk === 'with' || filters.bulk === 'without' ? filters.bulk : 'all';
     // Set when another page (e.g. Batch Baru) sent the user here to fix something; kept across
@@ -207,7 +209,7 @@ export default function MasterProductsIndex({
     };
 
     const destroy = (product: MasterProduct) => {
-        if (!confirm(`Hapus produk "${product.product_name}"? Bulk code terkait juga akan terhapus.`)) return;
+        if (!confirm(`Nonaktifkan produk "${product.product_name}" di master pusat? Batch lama tetap utuh.`)) return;
         router.delete(route('master-products.destroy', product.id));
     };
 
@@ -231,6 +233,34 @@ export default function MasterProductsIndex({
                     placeholder="Cari FG code / nama produk / bulk code..."
                     extraParams={keptParams}
                 />
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-[13px] text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
+                    <span>
+                        Sumber: <strong>master pusat</strong> (FG code, nama, status, bulk code). Perubahan di sini disimpan ke master pusat; shelf
+                        life dan formula coding tetap milik IPC. Sinkron otomatis tiap 10 menit.
+                    </span>
+                    <span className="flex items-center gap-3">
+                        {centralMasterUrl && (
+                            <a
+                                href={centralMasterUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="flex items-center gap-1 font-semibold underline underline-offset-2"
+                            >
+                                <ExternalLink className="size-3.5" />
+                                Buka Master Pusat
+                            </a>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => router.post(route('master-products.sync'), {}, { preserveScroll: true })}
+                            className="flex items-center gap-1 font-semibold underline underline-offset-2"
+                        >
+                            <RefreshCw className="size-3.5" />
+                            Sinkronkan sekarang
+                        </button>
+                    </span>
+                </div>
 
                 {returnTo && (
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-[13px] text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200">
@@ -297,7 +327,15 @@ export default function MasterProductsIndex({
                                     <Button type="button" variant="outline" size="icon" className="size-10" onClick={() => openEdit(product)}>
                                         <Pencil className="size-4" />
                                     </Button>
-                                    <Button type="button" variant="outline" size="icon" className="size-10" onClick={() => destroy(product)}>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="icon"
+                                        className="size-10"
+                                        title="Nonaktifkan"
+                                        aria-label="Nonaktifkan"
+                                        onClick={() => destroy(product)}
+                                    >
                                         <Trash2 className="text-destructive size-4" />
                                     </Button>
                                 </div>
@@ -337,7 +375,16 @@ export default function MasterProductsIndex({
                     <form onSubmit={submit} className="space-y-4">
                         <div className="grid gap-2">
                             <Label htmlFor="fg_code">FG Code</Label>
-                            <Input id="fg_code" value={data.fg_code} onChange={(e) => setData('fg_code', e.target.value)} />
+                            <Input
+                                id="fg_code"
+                                value={data.fg_code}
+                                readOnly={data.id !== null && data.id !== undefined}
+                                className={data.id ? 'bg-muted' : undefined}
+                                onChange={(e) => setData('fg_code', e.target.value)}
+                            />
+                            {data.id ? (
+                                <p className="text-muted-foreground text-[11.5px]">Kode FG tidak dapat diubah (kunci di master pusat).</p>
+                            ) : null}
                             <InputError message={errors.fg_code} />
                         </div>
                         <div className="grid gap-2">

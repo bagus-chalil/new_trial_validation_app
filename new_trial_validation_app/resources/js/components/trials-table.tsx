@@ -8,6 +8,7 @@ import {
 import { useMemo } from 'react';
 import TrialArchiveController from '@/actions/App/Http/Controllers/Admin/TrialArchiveController';
 import TrialController from '@/actions/App/Http/Controllers/TrialController';
+import TrialDeleteRequestController from '@/actions/App/Http/Controllers/TrialDeleteRequestController';
 import TrialReportController from '@/actions/App/Http/Controllers/TrialReportController';
 import { PaginationFooter } from '@/components/pagination-footer';
 import { RowActionsMenu } from '@/components/row-actions-menu';
@@ -24,6 +25,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
 import type { TranslateFn } from '@/hooks/use-translation';
 import {
@@ -48,6 +50,9 @@ export type TrialRow = {
     can_edit: boolean;
     can_delete: boolean;
     can_archive: boolean;
+    pending_delete?: boolean;
+    can_request_delete?: boolean;
+    can_decide_delete?: boolean;
     is_legacy?: boolean;
 };
 
@@ -113,15 +118,25 @@ function buildColumns(
         columnHelper.accessor('progress_status', {
             header: t('trials.table.status'),
             cell: (info) => (
-                <Badge
-                    variant="outline"
-                    className={trialStatusBadgeClassName(
-                        info.getValue(),
-                        info.row.original.final_decision,
+                <>
+                    <Badge
+                        variant="outline"
+                        className={trialStatusBadgeClassName(
+                            info.getValue(),
+                            info.row.original.final_decision,
+                        )}
+                    >
+                        {trialStatusLabel(t, info.getValue())}
+                    </Badge>
+                    {info.row.original.pending_delete && (
+                        <Badge
+                            variant="outline"
+                            className="ml-1 border-red-300 text-red-700"
+                        >
+                            {t('trials.table.delete_pending')}
+                        </Badge>
                     )}
-                >
-                    {trialStatusLabel(t, info.getValue())}
-                </Badge>
+                </>
             ),
         }),
         columnHelper.accessor('current_step', {
@@ -175,6 +190,73 @@ function buildColumns(
                             ),
                         },
                     });
+                }
+
+                if (trial.can_request_delete) {
+                    actions.push({
+                        key: 'request-delete',
+                        label: t('trials.table.delete_req'),
+                        destructive: true,
+                        separator: actions.length > 0,
+                        confirm: {
+                            title: t('trials.table.delete_req_title'),
+                            description: t('trials.table.delete_req_desc', {
+                                code: trial.trial_code,
+                            }),
+                            confirmLabel: t('trials.table.delete_req'),
+                            formProps: TrialDeleteRequestController.store.form(
+                                trial.id,
+                            ),
+                            children: () => (
+                                <Textarea
+                                    name="reason"
+                                    required
+                                    maxLength={500}
+                                    placeholder={t(
+                                        'trials.table.delete_reason',
+                                    )}
+                                />
+                            ),
+                        },
+                    });
+                }
+
+                if (trial.can_decide_delete) {
+                    actions.push(
+                        {
+                            key: 'approve-delete',
+                            label: t('trials.table.delete_approve'),
+                            destructive: true,
+                            separator: actions.length > 0,
+                            confirm: {
+                                title: t('trials.table.delete_ap_title'),
+                                description: t('trials.table.delete_ap_desc', {
+                                    code: trial.trial_code,
+                                }),
+                                confirmLabel: t('trials.table.delete_approve'),
+                                formProps:
+                                    TrialDeleteRequestController.approve.form(
+                                        trial.id,
+                                    ),
+                            },
+                        },
+                        {
+                            key: 'reject-delete',
+                            label: t('trials.table.delete_reject'),
+                            confirm: {
+                                title: t('trials.table.delete_rj_title'),
+                                description: t('trials.table.delete_rj_desc', {
+                                    code: trial.trial_code,
+                                }),
+                                confirmLabel: t('trials.table.delete_reject'),
+                                confirmVariant: 'default',
+                                formProps:
+                                    TrialDeleteRequestController.reject.form(
+                                        trial.id,
+                                    ),
+                            },
+                        },
+                    );
                 }
 
                 if (trial.can_delete) {

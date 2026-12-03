@@ -2,6 +2,7 @@
 
 namespace App\Actions\Approvals;
 
+use App\Actions\ImRules\RefreshBatchImRules;
 use App\Models\FillingCheckRevision;
 use App\Models\FillingCheckSample;
 use App\Models\FinishedCheckRevision;
@@ -97,6 +98,9 @@ class CorrectCheckRound
                 'after_data' => self::snapshot($batch->fresh(), $stage, $no),
             ]);
         });
+
+        // A corrected Filling round can change the IM weight outcome.
+        app(RefreshBatchImRules::class)->handle($batch, $user);
     }
 
     private function correctFilling(IpcBatch $batch, int $no, array $data): void

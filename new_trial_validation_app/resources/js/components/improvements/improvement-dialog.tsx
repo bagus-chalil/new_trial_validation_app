@@ -56,11 +56,18 @@ export function ImprovementDialog({
     onOpenChange,
     item,
     defaultDepartment,
+    prefill,
 }: {
     readonly open: boolean;
     readonly onOpenChange: (open: boolean) => void;
     readonly item: ImprovementFormValues | null;
     readonly defaultDepartment?: string;
+    readonly prefill?: {
+        title: string;
+        issue: string;
+        background: string;
+        case_id: number | null;
+    } | null;
 }) {
     const { t } = useTranslation();
     const formProps = item
@@ -87,6 +94,13 @@ export function ImprovementDialog({
                 >
                     {({ processing, errors }) => (
                         <>
+                            {!item && prefill?.case_id && (
+                                <input
+                                    type="hidden"
+                                    name="case_id"
+                                    value={prefill.case_id}
+                                />
+                            )}
                             <Field
                                 label={t('improvements.fields.title')}
                                 error={errors.title}
@@ -94,7 +108,9 @@ export function ImprovementDialog({
                                 <Input
                                     name="title"
                                     required
-                                    defaultValue={item?.title ?? ''}
+                                    defaultValue={
+                                        item?.title ?? prefill?.title ?? ''
+                                    }
                                 />
                             </Field>
                             <div className="grid gap-4 sm:grid-cols-2">
@@ -129,7 +145,9 @@ export function ImprovementDialog({
                                     name="issue"
                                     rows={3}
                                     required
-                                    defaultValue={item?.issue ?? ''}
+                                    defaultValue={
+                                        item?.issue ?? prefill?.issue ?? ''
+                                    }
                                 />
                             </Field>
                             <Field
@@ -139,7 +157,11 @@ export function ImprovementDialog({
                                 <Textarea
                                     name="background"
                                     rows={3}
-                                    defaultValue={item?.background ?? ''}
+                                    defaultValue={
+                                        item?.background ??
+                                        prefill?.background ??
+                                        ''
+                                    }
                                 />
                             </Field>
                             <div className="grid gap-4 sm:grid-cols-2">

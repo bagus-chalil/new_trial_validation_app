@@ -153,6 +153,7 @@ type PageProps = {
     reviewCompletedNote: string | null;
     lineConfigurationReport: LineConfigurationReportData;
     canEditLineConfigurationReport: boolean;
+    toolingCodes: string[];
     lineConfigurationReportLocked: boolean;
     lineConfigurationReturnNote: LineConfigurationReturnNote;
     lineConfigurationReportVersions: LineConfigurationReportVersion[];
@@ -245,6 +246,7 @@ export default function TrialReport({
     reviewCompletedNote,
     lineConfigurationReport,
     canEditLineConfigurationReport,
+    toolingCodes,
     lineConfigurationReportLocked,
     lineConfigurationReturnNote,
     lineConfigurationReportVersions,
@@ -520,6 +522,10 @@ export default function TrialReport({
                                 [
                                     'machine_used',
                                     (trial.machine_used ?? []).join(', '),
+                                ],
+                                [
+                                    'tooling_codes',
+                                    (toolingCodes ?? []).join(', '),
                                 ],
                                 ['created_by', trial.created_by ?? '-'],
                                 ['estimate_qty', trial.estimate_qty ?? '-'],

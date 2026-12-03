@@ -5,6 +5,7 @@ import type { ActiveFilterChip } from '@/components/filter-bar';
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import { PaginationFooter } from '@/components/pagination-footer';
+import { TrialsTabs } from '@/components/trials-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -150,6 +151,7 @@ export default function MonitoringIndex({
             <Head title={t('monitoring.title')} />
 
             <div className="space-y-6 p-4">
+                <TrialsTabs active="all" />
                 <Heading
                     title={t('monitoring.title')}
                     description={t('monitoring.description')}

@@ -1,0 +1,346 @@
+<?php
+
+use App\Actions\MasterData\SaveFinishedGood;
+use App\Actions\Validation\ImportFgMappings;
+use App\Models\FgMapping;
+use App\Models\MdBulk;
+use App\Models\MdChangeLog;
+use App\Models\MdFinishedGood;
+use App\Models\MdPackagingMaterial;
+use App\Models\Product;
+use App\Models\User;
+use App\Services\MasterData\MasterActor;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/*
+ * Trial Validation v2.0 Tahap M: central FG / Bulk / Packaging Material master
+ * (md_* tables), its page, the iERP / PM imports, the seeding from IPC and the
+ * internal API IPC writes through. ipc_system is faked as in-memory sqlite.
+ */
+
+function mdUser(string $department = 'Production', string $role = 'Staff'): User
+{
+    return User::factory()->create(['role' => $role, 'department' => $department]);
+}
+
+function mdPie(): User
+{
+    return mdUser('PIE');
+}
+
+function mdSaveFg(string $code, string $name, array $extra = []): MdFinishedGood
+{
+    return app(SaveFinishedGood::class)(['fg_code' => $code, 'name' => $name] + $extra, MasterActor::fromUser(mdPie()))['fg'];
+}
+
+function mdFakeIpc(array $products, array $bulks = []): void
+{
+    config(['database.connections.ipc_system' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => false]]);
+    DB::purge('ipc_system');
+
+    Schema::connection('ipc_system')->create('master_products', function ($t) {
+        $t->id();
+        $t->string('fg_code');
+        $t->string('product_name');
+        $t->boolean('is_active')->default(true);
+        $t->timestamp('deleted_at')->nullable();
+    });
+    Schema::connection('ipc_system')->create('master_product_bulk_codes', function ($t) {
+        $t->id();
+        $t->unsignedBigInteger('master_product_id');
+        $t->string('bulk_code');
+        $t->boolean('is_active')->default(true);
+        $t->timestamp('deleted_at')->nullable();
+    });
+
+    foreach ($products as $p) {
+        DB::connection('ipc_system')->table('master_products')->insert($p);
+    }
+    foreach ($bulks as $b) {
+        DB::connection('ipc_system')->table('master_product_bulk_codes')->insert($b);
+    }
+}
+
+function mdInternal(array $body, string $path = 'finished-goods', array $headers = ['X-Internal-Token' => 'secret-token'])
+{
+    config(['services.internal_api.token' => 'secret-token', 'services.internal_api.allowed_ips' => '127.0.0.1']);
+
+    return test()->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])->postJson('/api/internal/master-data/'.$path, $body, $headers);
+}
+
+// ---------------------------------------------------------------- page + gate
+
+test('everybody logged in reads the page, only PIE and Admin write', function () {
+    mdSaveFg('FG100', 'Serum Tube');
+
+    $viewer = mdUser('Production');
+    $this->actingAs($viewer)->get(route('master-data.index'))->assertOk()
+        ->assertInertia(fn ($p) => $p->component('master-data/index')->where('can.manage', false)->where('items.total', 1));
+
+    $this->actingAs($viewer)->post(route('master-data.fg.store'), ['fg_code' => 'FG200', 'name' => 'X'])->assertForbidden();
+    expect(MdFinishedGood::query()->where('fg_code', 'FG200')->exists())->toBeFalse();
+
+    $this->actingAs(mdPie())->get(route('master-data.index'))->assertInertia(fn ($p) => $p->where('can.manage', true));
+    $this->actingAs(mdUser('Production', 'Admin'))->post(route('master-data.fg.store'), ['fg_code' => 'FG201', 'name' => 'Y'])->assertRedirect();
+    expect(MdFinishedGood::query()->where('fg_code', 'FG201')->exists())->toBeTrue();
+});
+
+test('the FG tab searches by code, name and bulk code', function () {
+    mdSaveFg('FG100', 'Serum Tube', ['bulk_codes' => ['B-777']]);
+    mdSaveFg('FG101', 'Toner Bottle');
+
+    $pie = mdPie();
+    $this->actingAs($pie)->get(route('master-data.index', ['q' => 'B-777']))
+        ->assertInertia(fn ($p) => $p->where('items.total', 1)->where('items.data.0.fg_code', 'FG100'));
+    $this->actingAs($pie)->get(route('master-data.index', ['q' => 'toner']))
+        ->assertInertia(fn ($p) => $p->where('items.total', 1)->where('items.data.0.fg_code', 'FG101'));
+});
+
+// ------------------------------------------------------------------- FG save
+
+test('creating an FG normalises the code, links bulks and PMs, and writes one change log', function () {
+    MdPackagingMaterial::create(['pm_code' => 'PM1', 'name' => 'Tube 30ml']);
+
+    $this->actingAs(mdPie())->post(route('master-data.fg.store'), [
+        'fg_code' => ' fg300 ', 'name' => 'Serum', 'brand_customer' => 'ESQA',
+        'bulk_codes' => 'bulk1, BULK2 bulk1', 'pm_codes' => ['PM1'],
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    $fg = MdFinishedGood::query()->where('fg_code', 'FG300')->firstOrFail();
+    expect($fg->brand_customer)->toBe('ESQA')
+        ->and($fg->is_verified)->toBeFalse()
+        ->and($fg->source)->toBe('manual')
+        ->and(DB::table('md_fg_bulks')->where('fg_code', 'FG300')->orderBy('bulk_code')->pluck('is_primary', 'bulk_code')->map(fn ($v) => (bool) $v)->all())
+        ->toBe(['BULK1' => true, 'BULK2' => false])
+        ->and(DB::table('md_fg_packaging_materials')->where('fg_code', 'FG300')->pluck('pm_code')->all())->toBe(['PM1'])
+        ->and(MdBulk::query()->whereIn('bulk_code', ['BULK1', 'BULK2'])->count())->toBe(2)
+        ->and(MdChangeLog::query()->where('entity', 'finished_good')->where('entity_key', 'FG300')->where('action', 'create')->count())->toBe(1);
+});
+
+test('a duplicate code, a dummy code and an unknown PM are rejected', function () {
+    mdSaveFg('FG400', 'Existing');
+    $pie = mdPie();
+
+    $this->actingAs($pie)->post(route('master-data.fg.store'), ['fg_code' => 'fg400', 'name' => 'Again'])->assertSessionHasErrors('fg_code');
+    $this->actingAs($pie)->post(route('master-data.fg.store'), ['fg_code' => 'FG-0001', 'name' => 'Dummy'])->assertSessionHasErrors('fg_code');
+    $this->actingAs($pie)->post(route('master-data.fg.store'), ['fg_code' => 'FG401', 'name' => 'N', 'pm_codes' => ['NOPE']])->assertSessionHasErrors('pm_codes.0');
+
+    expect(MdFinishedGood::query()->count())->toBe(1);
+});
+
+test('editing keeps the code locked and replaces the link lists', function () {
+    $fg = mdSaveFg('FG500', 'Old name', ['bulk_codes' => ['A1', 'A2']]);
+    $pie = mdPie();
+
+    $this->actingAs($pie)->post(route('master-data.fg.store'), ['id' => $fg->id, 'fg_code' => 'FG501', 'name' => 'Hijack'])->assertSessionHasErrors('fg_code');
+
+    $this->actingAs($pie)->post(route('master-data.fg.store'), ['id' => $fg->id, 'fg_code' => 'FG500', 'name' => 'New name', 'bulk_codes' => 'A2 A3', 'primary_bulk_code' => 'A3'])
+        ->assertSessionHasNoErrors();
+
+    expect($fg->fresh()->name)->toBe('New name')
+        ->and(DB::table('md_fg_bulks')->where('fg_code', 'FG500')->orderBy('bulk_code')->pluck('is_primary', 'bulk_code')->map(fn ($v) => (bool) $v)->all())
+        ->toBe(['A2' => false, 'A3' => true])
+        ->and(MdChangeLog::query()->where('entity_key', 'FG500')->where('action', 'update')->count())->toBe(1);
+});
+
+test('saving the same values again logs nothing and an absent link key leaves the links alone', function () {
+    mdSaveFg('FG600', 'Same', ['bulk_codes' => ['Z1']]);
+    $before = MdChangeLog::query()->count();
+
+    $result = app(SaveFinishedGood::class)(['fg_code' => 'FG600', 'name' => 'Same'], MasterActor::ipc('Budi'));
+
+    expect($result['action'])->toBe('unchanged')
+        ->and(MdChangeLog::query()->count())->toBe($before)
+        ->and(DB::table('md_fg_bulks')->where('fg_code', 'FG600')->count())->toBe(1);
+});
+
+test('a code on the official iERP list is verified automatically', function () {
+    FgMapping::create(['fg_code' => 'FG700', 'item_name' => 'Official', 'source' => 'import']);
+
+    expect(mdSaveFg('FG700', 'Serum')->is_verified)->toBeTrue()
+        ->and(mdSaveFg('FG701', 'Other')->is_verified)->toBeFalse();
+});
+
+test('toggle-active deactivates and reactivates without deleting', function () {
+    $fg = mdSaveFg('FG800', 'Toggle');
+    $pie = mdPie();
+
+    $this->actingAs($pie)->post(route('master-data.toggle-active', ['entity' => 'fg', 'id' => $fg->id]))->assertRedirect();
+    expect($fg->fresh()->is_active)->toBeFalse();
+
+    $this->actingAs($pie)->post(route('master-data.toggle-active', ['entity' => 'fg', 'id' => $fg->id]))->assertRedirect();
+    expect($fg->fresh()->is_active)->toBeTrue();
+
+    $this->actingAs(mdUser('Production'))->post(route('master-data.toggle-active', ['entity' => 'fg', 'id' => $fg->id]))->assertForbidden();
+});
+
+test('bulk and PM rows can be created and edited from their tabs', function () {
+    $pie = mdPie();
+
+    $this->actingAs($pie)->post(route('master-data.bulk.store'), ['bulk_code' => 'b900', 'name' => 'Bulk A'])->assertSessionHasNoErrors();
+    $this->actingAs($pie)->post(route('master-data.pm.store'), ['pm_code' => 'pm900', 'name' => 'Cap', 'pm_type' => 'primary', 'supplier' => 'Acme', 'uom' => 'pcs'])->assertSessionHasNoErrors();
+    $this->actingAs($pie)->post(route('master-data.pm.store'), ['pm_code' => 'pm901', 'name' => 'Bad', 'pm_type' => 'weird'])->assertSessionHasErrors('pm_type');
+
+    $pm = MdPackagingMaterial::query()->where('pm_code', 'PM900')->firstOrFail();
+    expect(MdBulk::query()->where('bulk_code', 'B900')->exists())->toBeTrue()
+        ->and($pm->supplier)->toBe('Acme');
+
+    $this->actingAs($pie)->post(route('master-data.pm.store'), ['id' => $pm->id, 'pm_code' => 'PM900', 'name' => 'Cap v2'])->assertSessionHasNoErrors();
+    expect($pm->fresh()->name)->toBe('Cap v2');
+});
+
+// ---------------------------------------------------------------- seeding
+
+test('seeding from IPC dry-runs, applies, is idempotent, skips dummies and reports name conflicts without touching IPC', function () {
+    mdFakeIpc(
+        [
+            ['id' => 1, 'fg_code' => 'FG-0001', 'product_name' => 'Sample Product A'],
+            ['id' => 2, 'fg_code' => '601001', 'product_name' => 'Serum Tube Full Name V2'],
+            ['id' => 3, 'fg_code' => '601002', 'product_name' => 'Kit Set', 'is_active' => false],
+            ['id' => 4, 'fg_code' => '601003', 'product_name' => 'Deleted', 'deleted_at' => now()],
+        ],
+        [
+            ['master_product_id' => 2, 'bulk_code' => 'B1'],
+            ['master_product_id' => 3, 'bulk_code' => 'B1'],
+            ['master_product_id' => 3, 'bulk_code' => 'B2'],
+            ['master_product_id' => 3, 'bulk_code' => 'B3', 'is_active' => false],
+        ],
+    );
+    Product::create(['product_name' => 'Serum Tube', 'finish_good_code' => '601001']);
+    $before = DB::connection('ipc_system')->table('master_products')->get()->toJson();
+    $report = storage_path('app/test-seed-conflicts.csv');
+    @unlink($report);
+
+    $this->artisan('master:seed-from-ipc', ['--report' => $report])->assertSuccessful();
+    expect(MdFinishedGood::query()->count())->toBe(0);
+
+    $this->artisan('master:seed-from-ipc', ['--apply' => true, '--report' => $report])->assertSuccessful();
+
+    expect(MdFinishedGood::query()->count())->toBe(2)
+        ->and(MdFinishedGood::query()->where('fg_code', 'FG-0001')->exists())->toBeFalse('dummy codes are not seeded')
+        ->and(MdFinishedGood::query()->where('fg_code', '601002')->value('is_active'))->toBeFalse()
+        ->and(MdBulk::query()->count())->toBe(2)
+        ->and(DB::table('md_fg_bulks')->where('fg_code', '601002')->count())->toBe(2)
+        ->and(DB::table('md_fg_bulks')->where('bulk_code', 'B1')->count())->toBe(2)
+        ->and(file_get_contents($report))->toContain('601001')->toContain('Serum Tube Full Name V2')
+        ->and(DB::connection('ipc_system')->table('master_products')->get()->toJson())->toBe($before);
+
+    $logs = MdChangeLog::query()->count();
+    $this->artisan('master:seed-from-ipc', ['--apply' => true, '--report' => $report])->assertSuccessful();
+    expect(MdFinishedGood::query()->count())->toBe(2)->and(MdChangeLog::query()->count())->toBe($logs);
+
+    @unlink($report);
+});
+
+// ------------------------------------------------------------ iERP + PM import
+
+test('the iERP FG import creates missing master FGs and verifies existing ones without renaming them', function () {
+    mdSaveFg('FG900', 'Name kept in master');
+
+    $file = tempnam(sys_get_temp_dir(), 'ierp').'.csv';
+    file_put_contents($file, "fg_code,item_name,effective_date\nFG900,Official Name,2026-01-01\nFG901,Brand New Official,2026-02-01\nFG-0001,Dummy,2026-03-01\nTWO CODES,Bad,2026-03-01\n");
+
+    app(ImportFgMappings::class)($file);
+
+    $existing = MdFinishedGood::query()->where('fg_code', 'FG900')->firstOrFail();
+    $created = MdFinishedGood::query()->where('fg_code', 'FG901')->firstOrFail();
+    expect($existing->name)->toBe('Name kept in master')
+        ->and($existing->is_verified)->toBeTrue()
+        ->and($created->name)->toBe('Brand New Official')
+        ->and($created->source)->toBe('ierp')
+        ->and($created->is_verified)->toBeTrue()
+        ->and(MdFinishedGood::query()->count())->toBe(2)
+        ->and(FgMapping::query()->count())->toBe(4);
+
+    unlink($file);
+});
+
+test('the PM import is idempotent, validates types and links PMs to FGs', function () {
+    mdSaveFg('FG910', 'Linked FG');
+    $file = tempnam(sys_get_temp_dir(), 'pm').'.csv';
+    file_put_contents($file, "pm_code,name,pm_type,supplier,uom,description,fg_code\nPM-1,Tube 30ml,Primary,Acme,pcs,White,FG910\nPM-2,Carton,Secondary,,box,,NOFG\n,No code,primary,,,,\n");
+
+    $this->artisan('master:import-pm', ['file' => $file, '--dry-run' => true])->assertSuccessful();
+    expect(MdPackagingMaterial::query()->count())->toBe(0);
+
+    $this->artisan('master:import-pm', ['file' => $file])->assertSuccessful();
+    expect(MdPackagingMaterial::query()->count())->toBe(2)
+        ->and(MdPackagingMaterial::query()->where('pm_code', 'PM-1')->value('pm_type'))->toBe('primary')
+        ->and(DB::table('md_fg_packaging_materials')->where('fg_code', 'FG910')->pluck('pm_code')->all())->toBe(['PM-1']);
+
+    $logs = MdChangeLog::query()->count();
+    $this->artisan('master:import-pm', ['file' => $file])->assertSuccessful();
+    expect(MdChangeLog::query()->count())->toBe($logs)
+        ->and(DB::table('md_fg_packaging_materials')->count())->toBe(1);
+
+    unlink($file);
+});
+
+// ------------------------------------------------------------ internal API
+
+test('the internal API needs the token and the allowed IP', function () {
+    mdInternal(['fg_code' => 'FG1', 'name' => 'X'], headers: [])->assertUnauthorized();
+    mdInternal(['fg_code' => 'FG1', 'name' => 'X'], headers: ['X-Internal-Token' => 'nope'])->assertUnauthorized();
+
+    config(['services.internal_api.allowed_ips' => '10.0.0.1']);
+    test()->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])
+        ->postJson('/api/internal/master-data/finished-goods', ['fg_code' => 'FG1', 'name' => 'X'], ['X-Internal-Token' => 'secret-token'])
+        ->assertForbidden();
+
+    expect(MdFinishedGood::query()->count())->toBe(0);
+});
+
+test('IPC upserts an FG with its bulks and the change is logged as coming from IPC', function () {
+    mdInternal(['actor' => 'Budi QC', 'fg_code' => 'fg1000', 'name' => 'IPC product', 'bulk_codes' => ['b1', 'b2']])
+        ->assertOk()->assertJson(['fg_code' => 'FG1000', 'action' => 'create']);
+
+    $fg = MdFinishedGood::query()->where('fg_code', 'FG1000')->firstOrFail();
+    $log = MdChangeLog::query()->where('entity', 'finished_good')->where('entity_key', 'FG1000')->firstOrFail();
+    expect($fg->source)->toBe('ipc_app')
+        ->and($fg->created_by_name)->toBe('Budi QC')
+        ->and($log->source_app)->toBe('ipc')
+        ->and($log->actor_name)->toBe('Budi QC')
+        ->and(DB::table('md_fg_bulks')->where('fg_code', 'FG1000')->count())->toBe(2);
+
+    mdInternal(['actor' => 'Budi QC', 'fg_code' => 'FG1000', 'name' => 'IPC product'])->assertOk()->assertJson(['action' => 'unchanged']);
+});
+
+test('the internal API cannot set brand, PM links or dummy codes', function () {
+    MdPackagingMaterial::create(['pm_code' => 'PM1', 'name' => 'Tube']);
+
+    mdInternal(['actor' => 'IPC', 'fg_code' => 'FG1100', 'name' => 'X', 'brand_customer' => 'Hacked', 'pm_codes' => ['PM1']])->assertOk();
+    $fg = MdFinishedGood::query()->where('fg_code', 'FG1100')->firstOrFail();
+    expect($fg->brand_customer)->toBeNull()
+        ->and(DB::table('md_fg_packaging_materials')->count())->toBe(0);
+
+    mdInternal(['actor' => 'IPC', 'fg_code' => 'FG-0001', 'name' => 'Dummy'])->assertStatus(422);
+    mdInternal(['actor' => 'IPC', 'fg_code' => 'BAD CODE', 'name' => 'Spaces'])->assertStatus(422);
+});
+
+test('the batch endpoint saves valid rows, reports bad ones per row and caps the size', function () {
+    $response = mdInternal(['actor' => 'Import', 'rows' => [
+        ['fg_code' => 'FG1200', 'name' => 'One', 'bulk_codes' => ['B1']],
+        ['fg_code' => 'FG1201', 'name' => ''],
+        ['fg_code' => 'FG1202', 'name' => 'Three'],
+    ]], 'finished-goods/batch')->assertOk();
+
+    expect($response->json('created'))->toBe(2)
+        ->and($response->json('errors'))->toHaveCount(1)
+        ->and($response->json('errors.0.row'))->toBe(1)
+        ->and(MdFinishedGood::query()->count())->toBe(2);
+
+    mdInternal(['rows' => []], 'finished-goods/batch')->assertStatus(422);
+    mdInternal(['rows' => array_fill(0, 501, ['fg_code' => 'X', 'name' => 'X'])], 'finished-goods/batch')->assertStatus(422);
+});
+
+test('the internal API adds and removes single bulk codes without replacing the whole list', function () {
+    mdInternal(['actor' => 'Budi', 'fg_code' => 'FG1300', 'name' => 'Inc', 'bulk_codes' => ['B1', 'B2'], 'primary_bulk_code' => 'B2'])->assertOk();
+
+    mdInternal(['actor' => 'Budi', 'fg_code' => 'FG1300', 'name' => 'Inc', 'add_bulk_codes' => ['b3']])->assertOk();
+    expect(DB::table('md_fg_bulks')->where('fg_code', 'FG1300')->orderBy('bulk_code')->pluck('is_primary', 'bulk_code')->map(fn ($v) => (bool) $v)->all())
+        ->toBe(['B1' => false, 'B2' => true, 'B3' => false]);
+
+    mdInternal(['actor' => 'Budi', 'fg_code' => 'FG1300', 'name' => 'Inc', 'remove_bulk_codes' => ['B1', 'B2']])->assertOk();
+    expect(DB::table('md_fg_bulks')->where('fg_code', 'FG1300')->pluck('bulk_code')->all())->toBe(['B3']);
+});

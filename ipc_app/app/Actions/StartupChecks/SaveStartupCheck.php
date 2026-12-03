@@ -3,6 +3,7 @@
 namespace App\Actions\StartupChecks;
 
 use App\Actions\Approvals\RequestApprovalRevision;
+use App\Actions\ImRules\RefreshBatchImRules;
 use App\Actions\Vision\RecordStartupAiFeedback;
 use App\Models\IpcBatch;
 use App\Models\IpcRoundCorrection;
@@ -92,6 +93,9 @@ class SaveStartupCheck
                 'corrected_at' => now(),
                 'after_data' => RequestApprovalRevision::startupSnapshot($batch->fresh()),
             ]));
+
+        // Pin the effective IM to this batch (first save only) and compute the IM rule outcomes.
+        app(RefreshBatchImRules::class)->handle($batch->fresh(), $user, capture: true);
 
         // Measurement only (AI read vs final value). Must never break or delay the operator's save.
         try {

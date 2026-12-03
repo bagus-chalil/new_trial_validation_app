@@ -4,6 +4,7 @@ namespace App\Imports;
 
 use App\Models\MasterProduct;
 use App\Models\MasterProductBulkCode;
+use App\Services\CentralMaster\CentralMasterClient;
 
 /**
  * Master Produk import: one row per (FG Code, Nama Produk, Bulk Code[, Shelf Life]).
@@ -21,6 +22,14 @@ class MasterProductsImportProcessor implements MasterImportProcessor
     private const SHELF_LIFE_MIN = 1;
 
     private const SHELF_LIFE_MAX = 120;
+
+    private string $actor = 'Import Excel IPC';
+
+    /** Name recorded in the central change log (the IPC user who committed the import). */
+    public function actAs(string $name): void
+    {
+        $this->actor = $name;
+    }
 
     public function label(): string
     {
@@ -113,6 +122,15 @@ class MasterProductsImportProcessor implements MasterImportProcessor
 
     public function apply(ImportPlan $plan, callable $progress): array
     {
+        // Central master first (identity + bulk codes, additive per FG, batches of 500). Any failure throws
+        // and the runner rolls the whole import back, so nothing is half-saved. Rows the centre rejects
+        // (e.g. a code with spaces) stay local only and show up as orphans in products:sync-central-master.
+        (new CentralMasterClient)->saveBatch(array_map(fn (array $op) => array_filter([
+            'fg_code' => $op['fg_code'],
+            'name' => $op['name'],
+            'add_bulk_codes' => array_column($op['bulk_codes'], 'bulk_code'),
+        ], fn ($v) => $v !== []), $plan->operations), $this->actor);
+
         $result = array_fill_keys(array_keys($plan->preview), 0);
         $result['skipped_duplicates'] = $plan->preview['skipped_duplicates'] ?? 0;
         $total = count($plan->operations);
