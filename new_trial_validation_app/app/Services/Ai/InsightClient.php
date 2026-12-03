@@ -17,6 +17,8 @@ class InsightClient
 {
     public const KIND_TRIAL_SUMMARY = 'trial_summary';
 
+    public const KIND_QUALITY_OVERVIEW = 'quality_overview';
+
     public const ERR_UNREACHABLE = 'unreachable';
 
     public const ERR_OUTDATED = 'outdated';

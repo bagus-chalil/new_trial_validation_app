@@ -12,6 +12,7 @@ use App\Http\Controllers\ValidationImMasterController;
 use App\Http\Controllers\ValidationImRevisionController;
 use App\Http\Controllers\ValidationJourneyController;
 use App\Http\Controllers\ValidationLineConfigurationController;
+use App\Http\Controllers\ValidationOverviewController;
 use App\Http\Controllers\ValidationPlanController;
 use App\Http\Controllers\ValidationQcoController;
 use App\Http\Controllers\ValidationReadinessController;
@@ -63,6 +64,9 @@ Route::middleware(['auth', 'verified'])->prefix('validation')->as('validation.')
 
     // Tahap 9: product readiness matrix per FG (PIE / Trial / IM / IPC).
     Route::get('readiness', [ValidationReadinessController::class, 'index'])->name('readiness.index');
+    Route::get('overview', [ValidationOverviewController::class, 'index'])->name('overview.index');
+    Route::post('overview/summary', [ValidationOverviewController::class, 'summary'])
+        ->middleware('throttle:6,1')->name('overview.summary');
 
     Route::get('line-configuration', [ValidationLineConfigurationController::class, 'index'])->name('line-configuration.index');
 

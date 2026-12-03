@@ -22,6 +22,7 @@ return [
         'monitoring' => 'All Trials',
         'journey' => 'Product Journey',
         'readiness' => 'Product Readiness',
+        'quality_overview' => 'Quality Overview',
         'assessment' => 'Validation Assessment',
         'validation_plan' => 'Validation Plan',
         'improve_next' => 'Improve Next Batch',

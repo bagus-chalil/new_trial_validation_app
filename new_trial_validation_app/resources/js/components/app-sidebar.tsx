@@ -32,6 +32,7 @@ import {
     Route as RouteIcon,
     Search,
     Trash2,
+    Sparkles,
     Users,
     Wrench,
     XCircle,
@@ -79,6 +80,7 @@ import { index as imIndex } from '@/routes/validation/im';
 import { index as imMastersIndex } from '@/routes/validation/im-masters';
 import { index as improveNextIndex } from '@/routes/validation/improve-next';
 import { index as lineConfigReportsIndex } from '@/routes/validation/line-configuration';
+import { index as overviewIndex } from '@/routes/validation/overview';
 import { index as plansIndex } from '@/routes/validation/plans';
 import { index as qcoIndex } from '@/routes/validation/qco';
 import { index as readinessIndex } from '@/routes/validation/readiness';
@@ -122,6 +124,12 @@ export function AppSidebar() {
                     href: journeyIndex(),
                     icon: RouteIcon,
                     activePattern: /^\/journey(\/|$)/,
+                },
+                {
+                    title: t('common.nav.quality_overview'),
+                    href: overviewIndex(),
+                    icon: Sparkles,
+                    activePattern: /^\/validation\/overview(\/|$)/,
                 },
                 {
                     title: t('common.nav.readiness'),
