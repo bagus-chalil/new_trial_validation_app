@@ -139,6 +139,8 @@ return [
         'try_asking' => 'Coba tanyakan:',
         'greeting' => 'Halo! Tanyakan tugas Anda, status trial, atau trial yang tertahan.',
         'open_trial' => 'Buka trial',
+        'ai_interpreted' => 'Ditafsirkan AI',
+        'ai_interpreted_hint' => 'Pertanyaan ini tidak cocok dengan aturan bot, jadi AI memilih jenis pertanyaan yang paling mendekati. Datanya tetap dari sistem, bukan karangan AI.',
     ],
 
     'confidence' => [

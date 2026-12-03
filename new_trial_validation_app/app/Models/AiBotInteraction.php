@@ -15,12 +15,13 @@ use Illuminate\Support\Carbon;
  * @property string $question
  * @property string|null $intent
  * @property bool $matched
+ * @property string|null $routed_intent intent the LLM router picked for an unmatched question (null = none/not asked)
  * @property string|null $answer_summary
  * @property int|null $feedback
  * @property Carbon|null $feedback_at
  * @property Carbon|null $created_at
  */
-#[Fillable(['user_ref', 'locale', 'question', 'intent', 'matched', 'answer_summary', 'feedback', 'feedback_at', 'from_id'])]
+#[Fillable(['user_ref', 'locale', 'question', 'intent', 'matched', 'answer_summary', 'feedback', 'feedback_at', 'from_id', 'routed_intent'])]
 class AiBotInteraction extends Model
 {
     protected $table = 'ai_bot_interactions';

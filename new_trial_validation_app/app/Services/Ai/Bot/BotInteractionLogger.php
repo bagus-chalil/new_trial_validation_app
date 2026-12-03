@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
  */
 class BotInteractionLogger
 {
-    public function record(User $user, string $question, ?string $intent, ?string $answerSummary, string $locale, ?int $fromId = null): AiBotInteraction
+    public function record(User $user, string $question, ?string $intent, ?string $answerSummary, string $locale, ?int $fromId = null, ?string $routedIntent = null): AiBotInteraction
     {
         $userRef = Anonymizer::make()->person($user->email);
         $question = Str::limit(trim($question), 500, '');
@@ -40,6 +40,7 @@ class BotInteractionLogger
             'question' => $question,
             'intent' => $intent,
             'matched' => $intent !== null,
+            'routed_intent' => $routedIntent,
             'answer_summary' => $answerSummary === null ? null : Str::limit($answerSummary, 500, ''),
         ]);
     }

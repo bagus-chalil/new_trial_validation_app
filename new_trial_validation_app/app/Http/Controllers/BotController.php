@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Ai\Bot\AliasSuggester;
 use App\Services\Ai\Bot\BotAnswerComposer;
 use App\Services\Ai\Bot\BotInteractionLogger;
+use App\Services\Ai\Bot\BotLlmRouter;
 use App\Services\Ai\Bot\IntentRecognizer;
 use App\Services\Ai\Bot\TrialBotTools;
 use Illuminate\Http\JsonResponse;
@@ -29,6 +30,7 @@ class BotController extends Controller
         BotAnswerComposer $composer,
         BotInteractionLogger $logger,
         AliasSuggester $suggester,
+        BotLlmRouter $llmRouter,
     ): JsonResponse {
         /** @var User $user */
         $user = $request->user();
@@ -46,6 +48,16 @@ class BotController extends Controller
         $intent = $recognized['intent'];
         $params = $recognized['params'];
 
+        // Second layer: a closed-list LLM pick (validated again) for what the rules could not place.
+        $routedIntent = null;
+        if ($intent === IntentRecognizer::INTENT_UNKNOWN) {
+            $routed = $llmRouter->route($user, $question, $productTypes);
+            if ($routed !== null) {
+                $intent = $routedIntent = $routed['intent'];
+                $params = $routed['params'];
+            }
+        }
+
         if ($intent === IntentRecognizer::INTENT_UNKNOWN) {
             $params['did_you_mean'] = array_column($suggester->suggest($question, $custom), 'intent');
         }
@@ -55,15 +67,17 @@ class BotController extends Controller
         $interaction = $logger->record(
             $user,
             $question,
-            $intent === IntentRecognizer::INTENT_UNKNOWN ? null : $intent,
+            ($intent === IntentRecognizer::INTENT_UNKNOWN || $routedIntent !== null) ? null : $intent,
             $answer['text'],
             app()->getLocale(),
             $request->validated('from') === null ? null : (int) $request->validated('from'),
+            $routedIntent,
         );
 
         return response()->json([
             'id' => $interaction->id,
             'intent' => $intent,
+            'interpreted_by_ai' => $routedIntent !== null,
             'text' => $answer['text'],
             'trials' => $answer['trials'],
             'suggestions' => $answer['suggestions'],

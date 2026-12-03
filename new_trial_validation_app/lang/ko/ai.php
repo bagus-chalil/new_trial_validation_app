@@ -139,6 +139,8 @@ return [
         'try_asking' => '이렇게 물어보세요:',
         'greeting' => '안녕하세요! 업무, 트라이얼 상태, 지연된 트라이얼을 물어보세요.',
         'open_trial' => '트라이얼 열기',
+        'ai_interpreted' => 'AI가 해석함',
+        'ai_interpreted_hint' => '이 질문은 봇의 규칙과 맞지 않아 AI가 가장 가까운 질문 유형을 골랐습니다. 데이터는 AI가 아니라 시스템에서 가져옵니다.',
     ],
 
     'confidence' => [

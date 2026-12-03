@@ -54,4 +54,44 @@ class InsightClient
             default => ['ok' => true, 'text' => trim($text)],
         };
     }
+
+    /**
+     * Closed-list intent routing for the chatbot (`POST /api/insights/route`): the Vision Service picks
+     * one intent from `$intents` for a question the rules could not place and returns JSON, never a
+     * free answer. `intent` null = a miss.
+     *
+     * @param  list<array{name: string, description: string, params: list<string>}>  $intents
+     * @param  list<string>  $productTypes
+     * @return array{ok: true, intent: ?string, params: array<string, mixed>, confidence: float}|array{ok: false, code: string}
+     */
+    public function route(string $question, array $intents, array $productTypes = [], ?int $timeout = null): array
+    {
+        try {
+            $response = Http::baseUrl(rtrim((string) config('ai.insights.base_url'), '/'))
+                ->timeout($timeout ?? (int) config('ai.insights.timeout'))
+                ->connectTimeout((int) config('ai.insights.connect_timeout'))
+                ->acceptJson()
+                ->post('/api/insights/route', ['question' => $question, 'intents' => $intents, 'product_types' => $productTypes]);
+        } catch (ConnectionException) {
+            return ['ok' => false, 'code' => self::ERR_UNREACHABLE];
+        }
+
+        if (in_array($response->status(), [404, 405], true)) {
+            return ['ok' => false, 'code' => self::ERR_OUTDATED];
+        }
+
+        $intent = $response->json('intent');
+        $params = $response->json('params');
+
+        if (! $response->successful() || $response->json('status') !== 'OK' || ($intent !== null && ! is_string($intent))) {
+            return ['ok' => false, 'code' => self::ERR_FAILED];
+        }
+
+        return [
+            'ok' => true,
+            'intent' => $intent,
+            'params' => is_array($params) ? $params : [],
+            'confidence' => (float) $response->json('confidence', 0),
+        ];
+    }
 }

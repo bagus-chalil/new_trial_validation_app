@@ -29,4 +29,19 @@ return [
         'timeout' => (int) env('VISION_LLM_TIMEOUT', 150),
         'connect_timeout' => (int) env('VISION_CONNECT_TIMEOUT', 5),
     ],
+
+    /*
+    | Bot: when the rule-based recognizer returns `unknown`, ask the Vision Service to pick ONE intent
+    | from a closed list (POST /api/insights/route). Only active when `insights.enabled` is also on.
+    | The app validates the pick again and runs its own read-only tool; a miss falls back to
+    | "did you mean". `min_confidence` below this = miss.
+    */
+    'bot_route' => [
+        'enabled' => (bool) env('BOT_LLM_ROUTE_ENABLED', true),
+        'min_confidence' => (float) env('BOT_LLM_ROUTE_MIN_CONFIDENCE', 0.6),
+        'per_minute' => (int) env('BOT_LLM_ROUTE_PER_MINUTE', 6),
+        'cache_seconds' => (int) env('BOT_LLM_ROUTE_CACHE_SECONDS', 3600),
+        'lock_wait_seconds' => (int) env('BOT_LLM_ROUTE_LOCK_WAIT', 8),
+        'timeout' => (int) env('BOT_LLM_ROUTE_TIMEOUT', 40),
+    ],
 ];

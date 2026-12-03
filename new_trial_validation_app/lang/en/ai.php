@@ -139,6 +139,8 @@ return [
         'try_asking' => 'Try asking:',
         'greeting' => 'Hi! Ask me about your tasks, trial status, or stuck trials.',
         'open_trial' => 'Open trial',
+        'ai_interpreted' => 'Interpreted by AI',
+        'ai_interpreted_hint' => 'This question did not match the bot’s rules, so AI picked the closest question type. The data still comes from the system, not from the AI.',
     ],
 
     'confidence' => [

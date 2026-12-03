@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 type BotReply = {
     id: number;
     intent: string;
+    interpreted_by_ai?: boolean;
     text: string;
     trials: { id: number; trial_code: string }[];
     suggestions: string[];
@@ -214,6 +215,15 @@ export function BotWidget() {
                             <p className="rounded-lg bg-muted px-3 py-2 whitespace-pre-line">
                                 {reply.text}
                             </p>
+
+                            {reply.interpreted_by_ai && (
+                                <p
+                                    className="px-1 text-[11px] text-muted-foreground"
+                                    title={t('ai.widget.ai_interpreted_hint')}
+                                >
+                                    {t('ai.widget.ai_interpreted')}
+                                </p>
+                            )}
 
                             {reply.trials.length > 0 && (
                                 <ul className="flex flex-wrap gap-1.5">
