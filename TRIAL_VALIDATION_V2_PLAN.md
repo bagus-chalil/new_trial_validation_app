@@ -526,6 +526,17 @@ Hanya `new_trial_validation_app/` yang berubah (`ipc_app/` tidak disentuh). Kepu
 - Server dev/prod perlu: migrasi `2026_12_08_000001` (pipeline), semua migrasi v2.0 + `md_*` yang belum jalan, baca ke `ipc_system` (`IPC_DB_*`), dan `fonts-noto-cjk` untuk PDF Korea. Dokumen UAT sudah dibuat 2026-12-02 (lihat 8.43).
 - Brief: FSD dan development authorization masih pending; gerbang "GO terpisah untuk development, UAT, deployment" belum.
 
+### 8.44 Hasil rehearsal lokal 2026-12-03 dan pembersihan (belum di-commit)
+
+Dua DB regresi lokal (`new_trial_validation_system`, `ipc_system`) dibangun ulang dari salinan prod terbaru; semua migrasi v2.0 dan perintah pasca-migrasi dijalankan di sana, server dev/prod tidak disentuh. Lanjutan sesi yang sama:
+
+- **Line IPC terhubung 47/47.** `MC (manual)` (3 batch) dan `MC (auto)` (17 batch) tidak bisa dinormalisasi dan Master Mesin hanya punya `MS-01` ("Mascara Line 1", To be verified, tanpa area). Keduanya didaftarkan sebagai line baru `MC-MANUAL` / `MC-AUTO` (Make Up, peran Filling, To be verified, catatan "mungkin sama dengan MS-01") lalu `master_lines.machine_line_code` IPC id 15/16 ditautkan; `lines:sync-machine-master` ok 47, 0 belum terhubung. Maintainer perlu memverifikasi/menggabungkan dengan MS-01.
+- **Template input** untuk data tanpa sumber: `deploy/templates/{pm-import,ierp-fg-list,fg-batch-import}-template.csv` (hanya baris kepala) + format di `deploy/V2_DEPLOY_PLAN.md` 3e. Parsing dibuktikan dengan dry-run (file kosong 0 baris, satu baris contoh dari luar repo 1 baris, tanpa tulis). `md_packaging_materials` tetap kosong sampai ada file PM nyata. UI unggah ditunda (kandidat v2.1).
+- **Kecepatan `/validation/readiness`** (8.706 FG): dingin 526 ms termasuk boot, hangat sekitar 213 ms, 200; target < 1 detik tercapai, tidak ada perubahan kode/indeks.
+- **Produk IPC di luar master pusat**: dua kode berawalan karakter tak terlihat U+2060 (`667502002`, `667501002`, 2 batch masing-masing) dibersihkan di `ipc_system` lalu `master:seed-from-ipc --apply` menambahkan 2 FG (master 8.706) dan `products:sync-central-master` melaporkan ok 8.706. Sisa orphan: `FG-0001` (11 batch) dan `FG-0002` (4 batch), produk contoh/dummy yang sengaja tidak masuk master; dibiarkan. `FG-TEST-1` sudah soft-deleted. Di dev/prod, pembersihan U+2060 harus diulang lewat SQL sebelum seed.
+- **161 selisih nama FG** (`master-seed-conflicts-*.csv`, semuanya melawan `products` Trial): 4 identik setelah kode/kurung dibuang, 111 salah satu nama memuat yang lain (IPC menambah kode produk atau pasar), sisanya berbeda nyata dan perlu ditinjau PIE. Tidak ada nama IPC yang diubah.
+- **Belum dikerjakan:** file fisik Project Tracker (zip storage_files.zip di folder Downloads tidak ditemukan; 256 file masih `is_missing`).
+
 ## 9. Prompt siap pakai
 
 **8.43 Dokumen rilis v2.0 (2026-12-02, belum di-commit)**

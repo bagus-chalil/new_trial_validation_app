@@ -123,6 +123,25 @@ Catat angka **sebelum** dan **sesudah**; selisih harus bisa dijelaskan.
 Query cepat: `SELECT COUNT(*) FROM trials_header WHERE deleted_at IS NULL;`, `SELECT COUNT(*) FROM vd_cases;`,
 `SELECT COUNT(*) FROM md_finished_goods;` (nama tabel dikonfirmasi dari migrasi sebelum dijalankan).
 
+## 4a. Catatan rehearsal lokal 2026-12-03 (bukti, bukan eksekusi server)
+
+Dijalankan di dua DB regresi lokal yang dibangun ulang dari salinan prod (409 trial, 1.283 batch IPC); server dev/prod tidak disentuh.
+
+| Cek | Hasil lokal |
+|-----|-------------|
+| Trial aktif / tanpa Case | 409 trial (357 aktif); 325 Case, 0 Trial tanpa Case |
+| Batch IPC | 1.283, sama sebelum dan sesudah |
+| `md_finished_goods` | 8.706 (8.704 dari IPC + 2 FG berkode kotor yang sudah dibersihkan) |
+| Line IPC terhubung ke Master Mesin | 47 dari 47 (45 otomatis + `MC-MANUAL`/`MC-AUTO` manual) |
+| Proyek Tracker | 54 proyek, 318 stage, 31 toolings, 7 improvement; impor ulang idempoten |
+| `/validation/readiness` | 200, dingin 526 ms, hangat sekitar 213 ms |
+| Selisih nama FG | 161, hanya laporan CSV |
+
+Langkah tambahan yang harus diulang di server karena data prod mengandungnya:
+1. Hapus karakter U+2060 di depan `fg_code` IPC (`667502002`, `667501002`) sebelum `master:seed-from-ipc --apply`.
+2. Daftarkan `MC-MANUAL` / `MC-AUTO` di Master Mesin, tautkan `master_lines` IPC `MC (manual)` / `MC (auto)` ke keduanya, lalu `lines:sync-machine-master --apply`.
+3. `FG-0001`/`FG-0002` (produk contoh IPC, 15 batch) sengaja tidak ada di master pusat; `products:sync-central-master` melaporkannya sebagai orphan.
+
 ## 5. Verifikasi fungsional minimum (pasca-deploy, dengan akun nyata)
 
 1. Login tiap peran: PIE, QA, PRNI/RNI, PPIC, Admin, Viewer. Sidebar sesuai peran.

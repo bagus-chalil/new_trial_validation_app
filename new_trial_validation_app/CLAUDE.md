@@ -2,6 +2,8 @@
 
 > Local DB names: only `new_trial_validation_system` and `ipc_system` remain (plus `trial_validation_system_prod`, `ipc_system_testing`, `project_tracker`). Older stage-copy names in this file (`..._v2t*`, `..._fase*`, `ipc_system_v2t7`, `ipc_system_v2tm`) are retired historical aliases; see root `CLAUDE.md` -> "Local MySQL databases".
 
+**Sidebar (2026-12-03):** the Validation group has a "Line Configuration" item (`validation.line-configuration.index`, label key `common.nav.line_config_reports`); the Super Admin lane screen label is now "Lane Configuration" (`common.nav.line_configuration`). Blank input templates for `master:import-pm`, `validation:import-fg` and ipc_app's `fg-batches:import` are in `../deploy/templates/`.
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 This is the **new** Laravel app replacing the legacy PHP app at the repo root (`../`). See `../CLAUDE.md` and `../MIGRATION_PLAN.md` for the overall migration plan, phase checklist, and SSO bridge design — this file only covers commands/architecture local to this Laravel codebase.
