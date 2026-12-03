@@ -6,6 +6,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Default to Bahasa Indonesia when talking to the user in this repository**, regardless of what language the surrounding code/docs/commit messages are in. Switch to English only if the user writes in English or explicitly asks for it. Code, identifiers, comments, and commit messages stay in English as usual — this only affects conversational replies to the user.
 
+## Local MySQL databases (consolidated 2026-12-03)
+
+The local MySQL used to collect one throwaway copy per work stage. Since 2026-12-03 it holds only these (everything else was dropped):
+
+| Database | Role |
+|---|---|
+| `new_trial_validation_system` | The single local regression DB for `new_trial_validation_app/` (89 tables, v2.0 schema). `DB_DATABASE` in its `.env`, and `MACHINE_MASTER_DB_DATABASE` in `ipc_app/.env`. |
+| `ipc_system` | The single local regression DB for `ipc_app/` (57 tables, 917 batches). `DB_DATABASE` in its `.env`, and the read-only `ipc_system` connection of the Trial Validation app. |
+| `trial_validation_system_prod` | The user's prod import. Source for copies, never written. |
+| `ipc_system_testing` | The only DB `ipc_app` tests may target. |
+| `project_tracker` | Source DB of `projects:import-legacy`. |
+
+**Old names in these docs are retired aliases.** `trial_validation_system_v2t1`..`v2t9`, `_v2tm`, `_fase5`/`_fase6`/`_fase7`, `ipc_system_v2t7`/`_v2tm` and `project_tracker_fresh` are historical records of where a past stage was verified; those DBs no longer exist. `new_trial_validation_system` is the former `v2t9` and `ipc_system` the former `v2t7`. The Projects rehearsal data that lived in `_fase5` (46 projects) was dropped with it; reload it with `projects:import-legacy` (dry-run first) when needed. Verify new work on a fresh copy of these DBs, never by writing to `trial_validation_system_prod`.
+
 ## Repository layout
 
 This repo currently contains **three applications, plus a small portal chooser**:

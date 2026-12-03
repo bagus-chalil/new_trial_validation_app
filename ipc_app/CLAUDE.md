@@ -1,5 +1,7 @@
 # CLAUDE.md — ipc_app
 
+> Local DB names: only `new_trial_validation_system` and `ipc_system` remain (plus `trial_validation_system_prod`, `ipc_system_testing`, `project_tracker`). Older stage-copy names in this file (`..._v2t*`, `..._fase*`, `ipc_system_v2t7`, `ipc_system_v2tm`) are retired historical aliases; see root `CLAUDE.md` -> "Local MySQL databases".
+
 This is **IPC** (In Process Control), a Laravel + Inertia.js (React) app scaffolded from `laravel/react-starter-kit` — the same pattern as `../new_trial_validation_app/`, but a **fully separate project**. It shares no code, no database, and no auth/session with `../new_trial_validation_app/` or the legacy app at the repo root; the only thing tying it to those apps is that all three run on the same machine, on the same MySQL instance (as separate databases), and are reachable from the shared `../portal/` chooser.
 
 Its predecessor is a Microsoft Power Apps/Dataverse app (a production quality-inspection tool: Startup Check → Filling → Packing → Finished Good → Approval → Print), not a MySQL app. That means **there is no legacy schema to stay compatible with** — unlike `new_trial_validation_app/`, which must match `trial_validation_system`'s existing `users` table (`password_hash`, no `email_verified_at`, etc.), this app's migrations are stock Laravel, unmodified. Do not port `Schema::hasTable()` shared-DB-skip guards or custom `users` columns from `new_trial_validation_app/` here — they exist there for reasons that don't apply to this app's own, exclusively-owned database.

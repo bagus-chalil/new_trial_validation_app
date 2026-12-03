@@ -1,7 +1,7 @@
 # Rencana migrasi dan rekonsiliasi Trial Validation v2.0 (dev lalu prod)
 
 Status: **RENCANA, belum dieksekusi.** Tidak ada langkah di sini yang sudah dijalankan di server dev/prod. Semua verifikasi
-sejauh ini hanya di salinan DB lokal (`trial_validation_system_v2t9`, `ipc_system_v2t7`). Dokumen pendamping:
+sejauh ini hanya di salinan DB lokal (`new_trial_validation_system`, `ipc_system`; sebelum 2026-12-03 bernama `trial_validation_system_v2t9` dan `ipc_system_v2t7`). Dokumen pendamping:
 `new_trial_validation_app/docs/qa/BA_UAT_Trial_Validation_v2.docx` (BA-UAT-TV-001) dan `TRIAL_VALIDATION_V2_PLAN.md`.
 
 **Aturan keras:** setiap langkah yang menulis ke server atau DB bersama hanya dijalankan atas perintah eksplisit pemilik.
