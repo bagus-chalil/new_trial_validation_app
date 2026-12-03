@@ -38,6 +38,11 @@ tanpa file `.env.<nama>`. Perubahan skema hanya additive (tabel baru dengan `Sch
    IPC `lines:sync-machine-master --apply` (per jam), `products:sync-central-master --apply` (tiap 10 menit).
 7. Queue worker IPC (import Excel, `README.md` §11) tetap berjalan; v2.0 tidak menambah worker baru.
 
+**Pelajaran dev 2026-12-03 (cek sebelum prod):**
+- Sebelum commit f61699c, rsync di `.gitlab-ci.yml` tidak pernah mengirim `new_trial_validation_app/config/database.php` (exclude tanpa jangkar ikut mencocokkannya). Pipeline tetap hijau karena Laravel memakai config bawaan framework. Gejala: kolom IPC "Tidak tersedia" dan log `Database connection [ipc_system] not configured`. Sudah diperbaiki; setelah pipeline prod, cek `ls config/database.php` di server.
+- Kolom IPC juga butuh `IPC_DB_*` di `.env` server (akun SELECT-only). Setelah mengubah `.env`/config: `sudo php artisan config:clear` dan restart php-fpm.
+- Commit yang hanya mengubah `.gitlab-ci.yml` hanya menjalankan job rsync (job `build_apps` dilewati oleh aturan `changes:`).
+
 ## 2. Urutan deploy (pipeline, bukan manual)
 
 Pipeline menjalankan `migrate --force`; semua migrasi di bawah additive dan idempoten (`hasTable` guard).
