@@ -37,6 +37,8 @@ test_new_trial_validation_app:
       changes:
         - new_trial_validation_app/**/*
 
+# NOTE: the /config/database.php and /config/sso.php excludes below are anchored on purpose. Unanchored they
+# also matched new_trial_validation_app/config/database.php, so that file never reached the server.
 .deploy_legacy:
   tags:
     - onprem-legacy
@@ -46,8 +48,8 @@ test_new_trial_validation_app:
       rsync -a --no-owner --no-group --no-times --delete-after
       --exclude='.git/'
       --exclude='.gitlab-ci.yml'
-      --exclude='config/database.php'
-      --exclude='config/sso.php'
+      --exclude='/config/database.php'
+      --exclude='/config/sso.php'
       --exclude='storage/sessions/'
       --exclude='public/uploads/'
       --exclude='portal/config.js'
