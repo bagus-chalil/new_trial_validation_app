@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -34,13 +35,19 @@ class LinkCaseImprovement
             throw ValidationException::withMessages(['improvement_id' => __('assessment.improvement.already_linked')]);
         }
 
-        $link = ValidationCaseLink::create([
-            'case_id' => $case->id,
-            'kind' => 'improvement',
-            'ref_id' => $improvement->id,
-            'ref_key' => (string) $improvement->id,
-            'linked_by' => $user->id,
-        ]);
+        // The unique (kind, ref_key) index is the real guard; a concurrent save
+        // that slips past the check above ends here, not in a 500.
+        try {
+            $link = ValidationCaseLink::create([
+                'case_id' => $case->id,
+                'kind' => 'improvement',
+                'ref_id' => $improvement->id,
+                'ref_key' => (string) $improvement->id,
+                'linked_by' => $user->id,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['improvement_id' => __('assessment.improvement.already_linked')]);
+        }
 
         if ($improvement->project_id !== null) {
             $this->inheritProject($case, (int) $improvement->project_id, $user->id);

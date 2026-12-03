@@ -7,6 +7,7 @@ use App\Models\Tooling;
 use App\Models\User;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -31,13 +32,19 @@ class LinkCaseTooling
             throw ValidationException::withMessages(['tooling_id' => __('assessment.tooling.already_linked')]);
         }
 
-        $link = ValidationCaseLink::create([
-            'case_id' => $case->id,
-            'kind' => 'tooling',
-            'ref_id' => $tooling->id,
-            'ref_key' => (string) $tooling->id,
-            'linked_by' => $user->id,
-        ]);
+        // The unique (kind, ref_key) index is the real guard; a concurrent save
+        // that slips past the check above ends here, not in a 500.
+        try {
+            $link = ValidationCaseLink::create([
+                'case_id' => $case->id,
+                'kind' => 'tooling',
+                'ref_id' => $tooling->id,
+                'ref_key' => (string) $tooling->id,
+                'linked_by' => $user->id,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['tooling_id' => __('assessment.tooling.already_linked')]);
+        }
 
         $this->log($user, 'LINK_TOOLING', $case, $tooling);
 

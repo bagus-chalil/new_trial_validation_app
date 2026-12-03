@@ -181,6 +181,7 @@ function AssessmentDialog({
     const [fgVerified, setFgVerified] = useState<boolean | null>(
         editing?.fg_verified ?? null,
     );
+    const [fgMissingCode, setFgMissingCode] = useState<string | null>(null);
     const [bulkCodes, setBulkCodes] = useState<string[]>(
         editing?.bulk_codes ?? [],
     );
@@ -212,7 +213,46 @@ function AssessmentDialog({
             .catch(() => undefined);
     }, [fgCode]);
 
+    // Picking a SKU fills the FG (and its linked bulk / PM) when the SKU's
+    // finish good code exists in the central master; otherwise the FG is left
+    // empty with a short hint. Never runs on open, only when the SKU changes.
+    function pickProduct(id: string) {
+        setProductId(id);
+        setFgMissingCode(null);
+
+        const product = products.find((p) => String(p.id) === id);
+
+        if (!product) {
+            return;
+        }
+
+        const code = product.finish_good_code?.trim() ?? '';
+
+        if (code === '') {
+            pickFg(null);
+
+            return;
+        }
+
+        fetch(ValidationFase3Controller.fgDetail(code).url, {
+            headers: { Accept: 'application/json' },
+        })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d: FgDetail | null) => {
+                if (d) {
+                    pickFg(d);
+                    setLinkedBulks(d.bulks);
+                    setLinkedPms(d.pms);
+                } else {
+                    pickFg(null);
+                    setFgMissingCode(code);
+                }
+            })
+            .catch(() => undefined);
+    }
+
     function pickFg(fg: FgOption | null) {
+        setFgMissingCode(null);
         setFgCode(fg?.fg_code ?? '');
         setFgLabel(fg?.name ?? null);
         setFgVerified(fg ? fg.is_verified : null);
@@ -384,7 +424,7 @@ function AssessmentDialog({
                                             })),
                                         ]}
                                         value={productId}
-                                        onChange={setProductId}
+                                        onChange={pickProduct}
                                         aria-invalid={Boolean(
                                             errors.product_id,
                                         )}
@@ -406,7 +446,42 @@ function AssessmentDialog({
                                     </a>
                                 </div>
 
-                                <div className="grid gap-2 sm:col-span-2">
+                                <div className="grid min-w-0 gap-2 sm:col-span-2">
+                                    <Label>
+                                        {t('assessment.form.fg')}{' '}
+                                        <FgVerifiedBadge
+                                            verified={fgVerified}
+                                        />
+                                    </Label>
+                                    <FgPicker
+                                        value={fgCode}
+                                        selectedLabel={fgLabel}
+                                        onChange={pickFg}
+                                        searchUrl={
+                                            ValidationFase3Controller.fgSearch()
+                                                .url
+                                        }
+                                        invalid={Boolean(errors.fg_code)}
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                        {t('assessment.form.fg_hint')}
+                                    </p>
+                                    {fgMissingCode !== null && (
+                                        <p className="text-xs text-amber-700 dark:text-amber-400">
+                                            {t(
+                                                'assessment.form.fg_auto_missing',
+                                                {
+                                                    code: fgMissingCode,
+                                                },
+                                            )}
+                                        </p>
+                                    )}
+                                    <InputError message={errors.fg_code} />
+                                </div>
+
+                                <div
+                                    className={`grid gap-2 sm:col-span-2 ${productId !== '' ? 'hidden' : ''}`}
+                                >
                                     <Label htmlFor="sku_name">
                                         {t('assessment.form.sku_name')}
                                     </Label>
@@ -627,29 +702,6 @@ function AssessmentDialog({
                                         value={t('assessment.coming_soon')}
                                         readOnly
                                     />
-                                </div>
-
-                                <div className="grid min-w-0 gap-2 sm:col-span-2">
-                                    <Label>
-                                        {t('assessment.form.fg')}{' '}
-                                        <FgVerifiedBadge
-                                            verified={fgVerified}
-                                        />
-                                    </Label>
-                                    <FgPicker
-                                        value={fgCode}
-                                        selectedLabel={fgLabel}
-                                        onChange={pickFg}
-                                        searchUrl={
-                                            ValidationFase3Controller.fgSearch()
-                                                .url
-                                        }
-                                        invalid={Boolean(errors.fg_code)}
-                                    />
-                                    <p className="text-xs text-muted-foreground">
-                                        {t('assessment.form.fg_hint')}
-                                    </p>
-                                    <InputError message={errors.fg_code} />
                                 </div>
 
                                 <div className="grid min-w-0 gap-2">

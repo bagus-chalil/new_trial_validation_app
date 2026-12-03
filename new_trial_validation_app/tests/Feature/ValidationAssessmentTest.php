@@ -2,6 +2,8 @@
 
 use App\Actions\Improvements\SaveImprovement;
 use App\Actions\Validation\AssignImprovementNumber;
+use App\Actions\Validation\LinkCaseImprovement;
+use App\Actions\Validation\LinkCaseTooling;
 use App\Models\Improvement;
 use App\Models\MasterOption;
 use App\Models\MdFinishedGood;
@@ -15,9 +17,11 @@ use App\Models\ValidationAssessmentItem;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
 use App\Models\ValidationPlan;
+use App\Services\Validation\CaseTrialPrefill;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /*
  * Trial Validation v2.0 Tahap 2: Validation Assessment register (creates the
@@ -535,4 +539,69 @@ test('an Assessment can start from an Improvement and links it to the new Case',
     $staff = vaUser('PRD');
     $this->actingAs($staff)->get(route('validation.assessments.index', ['from_improvement' => $improvement->id]))
         ->assertInertia(fn ($page) => $page->where('source', null));
+});
+
+function vaTooling(User $by, string $npdNo = 'TLG-002'): Tooling
+{
+    return Tooling::create([
+        'npd_no' => $npdNo, 'doc_code' => 'FR.PRNI.002.00', 'product_name' => 'Serum Tube 30ml', 'client_code' => 'Acme',
+        'packaging_type' => 'Tube', 'product_type' => 'Tube', 'quantity_po' => '5.000 pcs', 'recommended_machine' => 'Line A',
+        'risk_level' => 'High', 'status' => 'Draft', 'submitted_by_user_id' => $by->id,
+    ]);
+}
+
+test('a tooling or improvement can only belong to one Case, also when a save races past the check', function () {
+    $pie = vaUser('PIE');
+    $caseA = vaAssessment($pie)->case;
+    $caseB = vaAssessment($pie, ['product_id' => vaProduct('Other Tube', 'FG-B1')->id, 'fg_code' => vaFg('FG-B1')->fg_code])->case;
+    $tooling = vaTooling($pie);
+    $improvement = Improvement::create(['title' => 'Nozzle', 'issue' => 'Bocor', 'submitted_by_user_id' => $pie->id, 'status' => 'Baru', 'decision' => 'Pending']);
+
+    $linkTooling = app(LinkCaseTooling::class);
+    $linkImprovement = app(LinkCaseImprovement::class);
+
+    // Same Case again is idempotent; another Case is refused.
+    $linkTooling->link($caseA, $tooling, $pie);
+    $linkTooling->link($caseA, $tooling, $pie);
+    expect(fn () => $linkTooling->link($caseB, $tooling, $pie))->toThrow(ValidationException::class);
+    $linkImprovement->link($caseA, $improvement, $pie);
+    expect(fn () => $linkImprovement->link($caseB, $improvement, $pie))->toThrow(ValidationException::class);
+    expect(ValidationCaseLink::query()->where('kind', 'tooling')->where('ref_key', (string) $tooling->id)->count())->toBe(1);
+
+    // Race: a competing save inserts the link after our check but before our insert.
+    $tooling2 = vaTooling($pie, 'TLG-003');
+    $improvement2 = Improvement::create(['title' => 'Cap', 'issue' => 'Longgar', 'submitted_by_user_id' => $pie->id, 'status' => 'Baru', 'decision' => 'Pending']);
+    $racing = true;
+    ValidationCaseLink::creating(function (ValidationCaseLink $link) use ($caseA, &$racing) {
+        if ($racing && in_array($link->kind, ['tooling', 'improvement'], true) && (int) $link->case_id !== $caseA->id) {
+            DB::table('vd_case_links')->insert([
+                'case_id' => $caseA->id, 'kind' => $link->kind, 'ref_id' => $link->ref_id, 'ref_key' => $link->ref_key,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+    });
+
+    expect(fn () => $linkTooling->link($caseB, $tooling2, $pie))->toThrow(ValidationException::class);
+    expect(fn () => $linkImprovement->link($caseB, $improvement2, $pie))->toThrow(ValidationException::class);
+    expect(ValidationCaseLink::query()->where('kind', 'tooling')->where('ref_key', (string) $tooling2->id)->value('case_id'))->toBe($caseA->id);
+    $racing = false;
+});
+
+test('the trial reason does not repeat the Check Tooling number when the Assessment notes already name it', function () {
+    $pie = vaUser('PIE');
+    $assessment = vaAssessment($pie, ['notes' => 'Dari Check Tooling TLG-010, cek nozzle']);
+    $case = $assessment->case;
+    $prefill = app(CaseTrialPrefill::class);
+
+    // (c) no tooling linked: only the notes.
+    expect($prefill->build($case)['reason'])->toBe('Dari Check Tooling TLG-010, cek nozzle');
+
+    // (a) the notes already carry the number: still one line.
+    app(LinkCaseTooling::class)->link($case, vaTooling($pie, 'TLG-010'), $pie);
+    expect($prefill->build($case)['reason'])->toBe('Dari Check Tooling TLG-010, cek nozzle');
+
+    // (b) the notes do not carry it: the tooling line is added.
+    $assessment->notes = 'Catatan PIE';
+    $assessment->save();
+    expect($prefill->build($case->fresh())['reason'])->toBe("Catatan PIE\nCheck Tooling TLG-010");
 });
