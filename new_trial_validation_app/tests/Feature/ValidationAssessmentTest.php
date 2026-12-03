@@ -11,6 +11,7 @@ use App\Models\Tooling;
 use App\Models\Trial;
 use App\Models\User;
 use App\Models\ValidationAssessment;
+use App\Models\ValidationAssessmentItem;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
 use App\Models\ValidationPlan;
@@ -309,6 +310,24 @@ test('creating a trial from a Case pre-fills from the assessment and joins that 
             ->where('prefill.machine_used', ['Line A'])
             ->where('prefill.validation_category', 'Trial NPD base on sales forecast')
             ->where('prefill.pm_ready_date', null));
+
+    // The Assignment picker lists Cases that have an Assessment.
+    $this->actingAs($pie)->get(route('trials.create'))
+        ->assertInertia(fn ($page) => $page
+            ->where('caseOptions.0.value', (string) $case->id)
+            ->where('prefill', null));
+
+    // Bulk / PM codes and the notes of the Assessment flow into the trial form.
+    ValidationAssessmentItem::create(['assessment_id' => $assessment->id, 'kind' => 'bulk', 'code' => 'BLK-001']);
+    ValidationAssessmentItem::create(['assessment_id' => $assessment->id, 'kind' => 'pm', 'code' => 'PM-001']);
+    ValidationAssessmentItem::create(['assessment_id' => $assessment->id, 'kind' => 'pm', 'code' => 'PM-002']);
+    $assessment->update(['notes' => 'Client minta uji ulang']);
+
+    $this->actingAs($pie)->get(route('trials.create', ['case' => $case->id]))
+        ->assertInertia(fn ($page) => $page
+            ->where('prefill.bulk_code', 'BLK-001')
+            ->where('prefill.bom', 'PM-001, PM-002')
+            ->where('prefill.reason', 'Client minta uji ulang'));
 
     // An unknown Case sends the user back with an error toast, not a broken form.
     $this->actingAs($pie)->get(route('trials.create', ['case' => 99999]))->assertRedirect();

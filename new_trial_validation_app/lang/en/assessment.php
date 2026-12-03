@@ -137,6 +137,9 @@ return [
     ],
 
     'trial_from_case' => [
+        'picker_label' => 'Assignment (Case)',
+        'picker_hint' => 'Pick a Case to fill product, machine, bulk, PM and other data from its Assessment / Check Tooling.',
+        'picker_placeholder' => 'Pick a Case (optional)',
         'button' => 'Create Trial from Case',
         'banner' => 'This trial will become the next attempt of Case :case. Data is pre-filled from the Assessment.',
         'not_found' => 'Case not found.',

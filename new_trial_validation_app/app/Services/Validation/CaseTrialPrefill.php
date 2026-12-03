@@ -3,9 +3,13 @@
 namespace App\Services\Validation;
 
 use App\Models\MasterOption;
+use App\Models\MdFinishedGood;
+use App\Models\Tooling;
 use App\Models\ValidationAssessment;
 use App\Models\ValidationCase;
+use App\Models\ValidationCaseLink;
 use App\Support\ValidationCaseType;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Pre-fills the trial form from a Case and its Assessment (Tahap 2: "create
@@ -16,7 +20,7 @@ use App\Support\ValidationCaseType;
 class CaseTrialPrefill
 {
     /**
-     * @return array{product_id: int|null, machine_used: array<int, string>, validation_scope: array<int, string>, product_type: string|null, validation_category: string|null, risk_level: string|null, pm_ready_date: string|null, bulk_ready_date: string|null}
+     * @return array{product_id: int|null, machine_used: array<int, string>, validation_scope: array<int, string>, product_type: string|null, validation_category: string|null, risk_level: string|null, pm_ready_date: string|null, bulk_ready_date: string|null, bulk_code: string|null, bom: string|null, reason: string|null}
      */
     public function build(ValidationCase $case): array
     {
@@ -30,16 +34,87 @@ class CaseTrialPrefill
             ? []
             : $this->onlyActive('machine_used', preg_split('/[,;\n]+/', $assessment->recommended_machine) ?: []);
 
+        // Check Tooling linked to the Case fills what the Assessment left empty.
+        $tooling = $this->linkedTooling($case);
+
+        if ($machines === [] && $tooling !== null) {
+            $machines = $this->onlyActive('machine_used', preg_split('/[,;\n]+/', $tooling->recommended_machine) ?: []);
+        }
+
+        $productType = $assessment === null ? null : ($this->onlyActive('product_type', [$assessment->packaging_type])[0] ?? null);
+        if ($productType === null && $tooling !== null) {
+            $productType = $this->onlyActive('product_type', [$tooling->product_type, $tooling->packaging_type])[0] ?? null;
+        }
+
+        [$bulkCodes, $pmCodes] = $this->codes($assessment);
+
         return [
             'product_id' => $productId,
             'machine_used' => $machines,
             'validation_scope' => $assessment === null ? [] : $this->onlyActive('validation_scope', $assessment->validation_scope ?? []),
-            'product_type' => $assessment === null ? null : ($this->onlyActive('product_type', [$assessment->packaging_type])[0] ?? null),
+            'product_type' => $productType,
             'validation_category' => $this->category($case->case_type),
-            'risk_level' => $assessment?->risk_level,
+            'risk_level' => $assessment !== null ? $assessment->risk_level : $tooling?->risk_level,
             'pm_ready_date' => $assessment?->pm_na ? null : $assessment?->pm_received_date?->toDateString(),
             'bulk_ready_date' => $assessment?->bulk_na ? null : $assessment?->bulk_received_date?->toDateString(),
+            'bulk_code' => $bulkCodes === [] ? null : implode(', ', $bulkCodes),
+            'bom' => $pmCodes === [] ? null : implode(', ', $pmCodes),
+            'reason' => $this->reason($assessment, $tooling),
         ];
+    }
+
+    /** The newest live Check Tooling linked to the Case, if any. */
+    private function linkedTooling(ValidationCase $case): ?Tooling
+    {
+        if (! Schema::hasTable('pm_toolings')) {
+            return null;
+        }
+
+        $ids = ValidationCaseLink::query()->where('case_id', $case->id)->where('kind', 'tooling')->pluck('ref_id');
+
+        return $ids->isEmpty() ? null : Tooling::query()->whereNull('deleted_at')->whereIn('id', $ids)->orderByDesc('id')->first();
+    }
+
+    /**
+     * Bulk and PM codes typed on the Assessment; when none were typed, the ones
+     * the central master links to the Assessment's FG code.
+     *
+     * @return array{0: array<int, string>, 1: array<int, string>}
+     */
+    private function codes(?ValidationAssessment $assessment): array
+    {
+        if ($assessment === null) {
+            return [[], []];
+        }
+
+        $assessment->loadMissing(['items', 'extra']);
+        $bulk = $assessment->items->where('kind', 'bulk')->pluck('code')->map(fn ($c) => (string) $c)->values()->all();
+        $pm = $assessment->items->where('kind', 'pm')->pluck('code')->map(fn ($c) => (string) $c)->values()->all();
+
+        $fgCode = $assessment->extra?->fg_code;
+        if (($bulk === [] || $pm === []) && $fgCode) {
+            $fg = MdFinishedGood::query()->where('fg_code', $fgCode)->first();
+            if ($fg !== null) {
+                if ($bulk === []) {
+                    $bulk = $fg->bulks()->pluck('md_bulks.bulk_code')->map(fn ($c) => (string) $c)->values()->all();
+                }
+                if ($pm === []) {
+                    $pm = $fg->packagingMaterials()->pluck('md_packaging_materials.pm_code')->map(fn ($c) => (string) $c)->values()->all();
+                }
+            }
+        }
+
+        return [$bulk, $pm];
+    }
+
+    private function reason(?ValidationAssessment $assessment, ?Tooling $tooling): ?string
+    {
+        $parts = array_filter([
+            $assessment?->notes ? trim((string) $assessment->notes) : null,
+            $tooling?->npd_no ? 'Check Tooling '.$tooling->npd_no : null,
+        ]);
+
+        return $parts === [] ? null : implode("\n", $parts);
     }
 
     /** NPD Cases suggest the first active category with "NPD" in its name; others stay open. */

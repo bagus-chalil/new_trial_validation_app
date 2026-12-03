@@ -137,6 +137,9 @@ return [
     ],
 
     'trial_from_case' => [
+        'picker_label' => 'Assignment (Case)',
+        'picker_hint' => 'Pilih Case untuk mengisi produk, mesin, bulk, PM, dan data lain dari Assessment / Check Tooling.',
+        'picker_placeholder' => 'Pilih Case (opsional)',
         'button' => 'Buat Trial dari Case',
         'banner' => 'Trial ini akan menjadi percobaan berikutnya di Case :case. Data diisi dari Assessment.',
         'not_found' => 'Case tidak ditemukan.',

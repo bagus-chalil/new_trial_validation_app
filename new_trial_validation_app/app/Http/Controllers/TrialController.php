@@ -14,6 +14,7 @@ use App\Models\Project;
 use App\Models\ProjectStage;
 use App\Models\Trial;
 use App\Models\User;
+use App\Models\ValidationAssessment;
 use App\Models\ValidationCase;
 use App\Models\ValidationTrialMeta;
 use App\Services\Validation\CaseTrialPrefill;
@@ -148,8 +149,32 @@ class TrialController extends Controller
             'projectStage' => $projectStage,
             'caseRef' => $caseRef,
             'prefill' => $prefill,
+            'caseOptions' => $projectStage === null ? $this->caseOptions() : [],
             ...$this->formOptions(),
         ]);
+    }
+
+    /**
+     * Live Cases that already have an Assessment, newest first: the
+     * "Assignment" picker on the new-trial form.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    private function caseOptions(): array
+    {
+        if (! Schema::hasTable('vd_cases') || ! Schema::hasTable('vd_assessments')) {
+            return [];
+        }
+
+        return ValidationCase::query()
+            ->whereNull('deleted_at')
+            ->whereIn('id', ValidationAssessment::query()->whereNull('deleted_at')->select('case_id'))
+            ->orderByDesc('id')
+            ->limit(300)
+            ->get(['id', 'case_no', 'product_name'])
+            ->map(fn (ValidationCase $c) => ['value' => (string) $c->id, 'label' => trim($c->case_no.' · '.$c->product_name)])
+            ->values()
+            ->all();
     }
 
     public function store(StoreTrialRequest $request, CreateTrial $action, LinkProjectStageTrial $linker): RedirectResponse

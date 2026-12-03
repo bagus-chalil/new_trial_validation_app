@@ -1,4 +1,4 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import TrialController from '@/actions/App/Http/Controllers/TrialController';
 import { Combobox } from '@/components/combobox';
@@ -87,12 +87,27 @@ type PageProps = {
         risk_level?: string | null;
         pm_ready_date?: string | null;
         bulk_ready_date?: string | null;
+        bulk_code?: string | null;
+        bom?: string | null;
+        reason?: string | null;
     } | null;
     // Trial Validation v2.0 Tahap 2: set when opened from a Case.
     caseRef?: { id: number; case_no: string } | null;
+    caseOptions?: { value: string; label: string }[];
 };
 
-export default function TrialForm({
+// Re-mount the form body when another Assignment (Case) is picked, so every
+// field restarts from that Case's pre-fill.
+export default function TrialForm(props: PageProps) {
+    return (
+        <TrialFormBody
+            key={`${props.mode}-${props.caseRef?.id ?? 'none'}`}
+            {...props}
+        />
+    );
+}
+
+function TrialFormBody({
     mode,
     trial,
     products,
@@ -101,6 +116,7 @@ export default function TrialForm({
     projectStage = null,
     prefill = null,
     caseRef = null,
+    caseOptions = [],
 }: PageProps) {
     const { t } = useTranslation();
     const title =
@@ -152,6 +168,39 @@ export default function TrialForm({
                 </div>
 
                 <TrialWizardSteps currentStep={1} trial={trial} />
+
+                {mode === 'create' &&
+                    !projectStage &&
+                    caseOptions.length > 0 && (
+                        <Card>
+                            <CardContent className="grid gap-2 pt-6">
+                                <Label>
+                                    {t(
+                                        'assessment.trial_from_case.picker_label',
+                                    )}
+                                </Label>
+                                <Combobox
+                                    options={caseOptions}
+                                    value={caseRef ? String(caseRef.id) : ''}
+                                    onChange={(value) =>
+                                        router.get(
+                                            TrialController.create.url(),
+                                            value ? { case: value } : {},
+                                            { preserveScroll: true },
+                                        )
+                                    }
+                                    placeholder={t(
+                                        'assessment.trial_from_case.picker_placeholder',
+                                    )}
+                                />
+                                <p className="text-sm text-muted-foreground">
+                                    {t(
+                                        'assessment.trial_from_case.picker_hint',
+                                    )}
+                                </p>
+                            </CardContent>
+                        </Card>
+                    )}
 
                 {caseRef && (
                     <Alert>
@@ -579,7 +628,9 @@ export default function TrialForm({
                                             id="bulk_code"
                                             name="bulk_code"
                                             defaultValue={
-                                                trial?.bulk_code ?? ''
+                                                trial?.bulk_code ??
+                                                prefill?.bulk_code ??
+                                                ''
                                             }
                                             aria-invalid={Boolean(
                                                 errors.bulk_code,
@@ -649,7 +700,11 @@ export default function TrialForm({
                                         <Textarea
                                             id="reason"
                                             name="reason"
-                                            defaultValue={trial?.reason ?? ''}
+                                            defaultValue={
+                                                trial?.reason ??
+                                                prefill?.reason ??
+                                                ''
+                                            }
                                             aria-invalid={Boolean(
                                                 errors.reason,
                                             )}
@@ -664,7 +719,9 @@ export default function TrialForm({
                                         <Textarea
                                             id="bom"
                                             name="bom"
-                                            defaultValue={trial?.bom ?? ''}
+                                            defaultValue={
+                                                trial?.bom ?? prefill?.bom ?? ''
+                                            }
                                             aria-invalid={Boolean(errors.bom)}
                                         />
                                         <InputError message={errors.bom} />

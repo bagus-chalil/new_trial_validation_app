@@ -137,6 +137,9 @@ return [
     ],
 
     'trial_from_case' => [
+        'picker_label' => '할당 (Case)',
+        'picker_hint' => 'Case를 선택하면 Assessment / Check Tooling의 제품, 설비, 벌크, PM 등 데이터가 자동으로 채워집니다.',
+        'picker_placeholder' => 'Case 선택 (선택 사항)',
         'button' => 'Case에서 트라이얼 생성',
         'banner' => '이 트라이얼은 Case :case의 다음 시도가 됩니다. Assessment 정보로 미리 채워집니다.',
         'not_found' => 'Case를 찾을 수 없습니다.',
