@@ -71,7 +71,7 @@ export function CustomerBrandFields({
 
     return (
         <>
-            <div className="grid min-w-0 gap-2">
+            <div className="grid min-w-0 content-start gap-2">
                 <Label>
                     {t('customer_brand.customer')}
                     {required ? ' *' : ''}
@@ -106,7 +106,7 @@ export function CustomerBrandFields({
                     }
                 />
             </div>
-            <div className="grid min-w-0 gap-2">
+            <div className="grid min-w-0 content-start gap-2">
                 <Label>{t('customer_brand.brand')}</Label>
                 <Combobox
                     options={brandOptions}

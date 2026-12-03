@@ -323,7 +323,7 @@ export default function ToolingForm({
                                             {t('toolings.form.section_request')}
                                         </CardTitle>
                                     </CardHeader>
-                                    <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                    <CardContent className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
                                         <Field
                                             label={`${t('toolings.fields.npd_no')} *`}
                                             error={errors.npd_no}
