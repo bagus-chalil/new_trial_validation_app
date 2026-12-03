@@ -18,6 +18,7 @@ tanpa file `.env.<nama>`. Perubahan skema hanya additive (tabel baru dengan `Sch
 | G4 | Dev: 4 migrasi data `2026_11_19_*` (Ingyu Ko) masih Pending di DB dev; putuskan dengan pemilik apakah ikut berjalan sebelum v2.0 | Perlu keputusan |
 | G5 | K6: akun Viewer `@local.test` yang dapat menandatangani dibersihkan / dibatasi (khusus prod) | Open |
 | G6 | `ZipArchive` terpasang di PHP server (impor Excel/CSV, ExportLocaleTest) | Cek |
+| G7 | Push ke `development` memicu pipeline yang menjalankan `migrate --force` (termasuk 4 migrasi data Ingyu Ko bila masih Pending, lihat G4) | Pastikan G3 dan G4 beres sebelum push |
 
 ## 1. Prasyarat server (tanpa downtime, sebelum deploy kode)
 
@@ -41,7 +42,7 @@ tanpa file `.env.<nama>`. Perubahan skema hanya additive (tabel baru dengan `Sch
 
 Pipeline menjalankan `migrate --force`; semua migrasi di bawah additive dan idempoten (`hasTable` guard).
 
-### 2a. `new_trial_validation_app` (16 migrasi v2.0)
+### 2a. `new_trial_validation_app` (19 migrasi v2.0)
 
 | Migrasi | Isi |
 |---------|-----|
@@ -60,6 +61,9 @@ Pipeline menjalankan `migrate --force`; semua migrasi di bawah additive dan idem
 | `2026_12_06_000001` | tabel Fase 3 (keputusan klien, evaluasi improvement, dll) |
 | `2026_12_07_000001` | `vd_trial_delete_requests` |
 | `2026_12_08_000001` | `vd_feedback_loops` + steps |
+| `2026_12_09_000001` | `vd_mixings.type` + `risk` (nullable; baris lama tetap NULL) |
+| `2026_12_10_000001` | `md_customers` + `md_brands`, kolom `brand` di tabel IM/Assessment/QCO; menyalin `vd_im_brand_codes` ke `md_customers` |
+| `2026_12_10_000002` | `pm_toolings.client_name/brand`, `trial_line_configuration_reports.client_brand` |
 
 ### 2b. `ipc_app` (setelah 2a, karena IPC membaca DB Trial)
 
@@ -80,10 +84,17 @@ Semua perintah menulis ke DB bersama; jalankan **atas perintah eksplisit**. `--d
 2. `php artisan master:import-pm <file> --dry-run` lalu tanpa flag (bila file PM tersedia).
 3. `php artisan validation:import-fg <csv-iERP> --dry-run` lalu tanpa flag (mengisi/memverifikasi master FG).
 
+**3a-2. Customer dan Brand (baru 2026-12-03):**
+1. Siapkan file khusus: salin **hanya sheet `Client`** dari `Beautysycn_issue_tracke.xlsx` ke file baru. Jangan unggah file aslinya: sheet `User` berisi kata sandi bawaan dan file itu sengaja tidak di-commit.
+2. `php artisan master:import-customers <file> --dry-run` lalu tanpa flag. Acuan lokal: 444 customer unik (447 baris), 205 brand; idempoten, tidak menghapus.
+3. Jalankan **sebelum** UAT form IM / Assessment / QCO / Line Configuration / Check Tooling, karena dropdown Customer dibaca dari `md_customers` (kosong = dropdown kosong).
+
 **3b. Case dan nomor:**
 1. `php artisan validation:backfill-cases --dry-run` (laporkan jumlah Case; tidak menulis dan tidak menyentuh `trials_header`) lalu tanpa flag.
    Idempoten; `--refresh-defaults` hanya bila tanggal siap bawaan H-1 perlu dihitung ulang.
 2. `php artisan validation:number-improvements --dry-run` lalu tanpa flag (nomor `IMP-YYYY-NNN` untuk Improvement lama).
+
+**3b-2. Impor sheet `IN` (opsional, hanya dev, perlu keputusan aturan impor):** `php artisan validation:import-in-sheet <file> --dry-run`, tinjau, lalu `--apply --user=<email>`; `--rollback` membatalkan. Default baris "tidak perlu trial" dilewati. Perintah ini tidak ada di pipeline.
 
 **3c. IPC dan akses:**
 1. Jalankan GRANT SELECT pada `vd_*` dan `md_*` untuk akun `MACHINE_MASTER_DB_*` (prasyarat 1.5).
