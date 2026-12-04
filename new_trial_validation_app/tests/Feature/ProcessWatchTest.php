@@ -21,10 +21,10 @@ beforeEach(function () {
     DB::purge('ipc_system');
 });
 
-function watchLesson(string $metric, string $scope, float $typical, float $slow): void
+function watchLesson(string $metric, string $scope, float $typical, float $slow, string $kind = AiLesson::KIND_STEP_DURATION): void
 {
     AiLesson::create([
-        'kind' => AiLesson::KIND_STEP_DURATION,
+        'kind' => $kind,
         'scope_key' => $metric.'|'.$scope,
         'payload' => ['metric' => $metric, 'scope' => $scope, 'typical_hours' => $typical, 'slow_hours' => $slow, 'n' => 12],
         'sample_size' => 12, 'confidence' => 'sedang', 'status' => 'active', 'version' => 1, 'learned_at' => Carbon::now(),
@@ -171,4 +171,19 @@ test('the bot answers the process watch question from the same data, without nam
         ->and($answer['text'])->toContain('TRIAL-20260101-000000-WS13')->toContain('QAC')
         ->not->toContain('TRIAL-20260101-000000-WS14')->not->toContain('@')
         ->and($answer['text'])->toContain('1 trial macet');
+});
+
+test('with no cohort baseline for a stage it falls back to the legacy baseline, and the cohort one wins when both exist', function () {
+    watchLesson('review', 'QAC', 100, 200, AiLesson::KIND_STEP_DURATION_LEGACY);
+    watchLesson('review', 'RNI', 100, 200, AiLesson::KIND_STEP_DURATION_LEGACY);
+    watchLesson('review', 'RNI', 1, 10, AiLesson::KIND_STEP_DURATION);
+    watchTrial('TRIAL-20260101-000000-WS20', 'In Review', '300', ['QAC']);
+    $fresh = watchTrial('TRIAL-20260101-000000-WS21', 'In Review', '50', ['RNI']);
+
+    $watch = app(ProcessWatch::class)->build(watchAdmin());
+
+    $codes = array_column([...$watch['items'], ...$watch['stalled']['items']], 'trial_code');
+    expect($watch['baseline'])->toBeTrue()
+        ->and($codes)->toContain('TRIAL-20260101-000000-WS20') // legacy P90 200h, waited 300h
+        ->and($codes)->toContain($fresh->trial_code); // cohort P90 10h wins over legacy 200h
 });

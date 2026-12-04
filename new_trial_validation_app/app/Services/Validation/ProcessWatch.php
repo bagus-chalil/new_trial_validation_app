@@ -14,7 +14,7 @@ use Throwable;
 
 /**
  * Proactive watch (advisory only): a trial that is In Review / Ready for Approval and has waited longer
- * than the learned "slow" threshold (P90 of past cases, `step_duration` lessons) for the stage it is in.
+ * than the learned "slow" threshold (P90 of past cases, `step_duration` lessons, falling back to `step_duration_legacy` per stage) for the stage it is in.
  *
  * Read-only and rule-based. It never sends a notification, never changes a status and never recommends a
  * decision; it only lists what is unusually slow so a person can look. Visibility is the asking user's own
@@ -167,14 +167,21 @@ class ProcessWatch
         ];
     }
 
-    /** @return array<string, array{typical: float, slow: float}> metric|scope => hours */
+    /**
+     * Cohort baseline (`step_duration`) per metric|scope, falling back to the legacy baseline
+     * (`step_duration_legacy`) for any stage the cohort has no lesson for yet.
+     *
+     * @return array<string, array{typical: float, slow: float}> metric|scope => hours
+     */
     private function baseline(): array
     {
         try {
+            // legacy first so a cohort lesson for the same key overwrites it
             $lessons = AiLesson::query()
-                ->where('kind', AiLesson::KIND_STEP_DURATION)
+                ->whereIn('kind', [AiLesson::KIND_STEP_DURATION_LEGACY, AiLesson::KIND_STEP_DURATION])
                 ->where('status', AiLesson::STATUS_ACTIVE)
-                ->get();
+                ->get()
+                ->sortBy(fn (AiLesson $l) => $l->kind === AiLesson::KIND_STEP_DURATION ? 1 : 0);
         } catch (Throwable) {
             return [];
         }
