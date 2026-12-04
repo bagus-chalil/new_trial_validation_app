@@ -52,7 +52,29 @@ class IntentRecognizer
 
     public const INTENT_PROCESS_WATCH = 'process_watch';
 
+    /** Greetings, "test", thanks, goodbyes: answered instantly by rules, never sent to the LLM router. */
+    public const INTENT_SMALLTALK = 'smalltalk';
+
     public const INTENT_UNKNOWN = 'unknown';
+
+    /**
+     * Whole-message phrases only (after punctuation is stripped), so a real question that merely starts
+     * with "halo" still goes through the normal intents.
+     */
+    private const SMALLTALK = [
+        'greeting' => [
+            'halo', 'hai', 'hi', 'hello', 'hey', 'hei', 'pagi', 'siang', 'sore', 'malam', 'selamat pagi', 'selamat siang', 'selamat sore',
+            'selamat malam', 'assalamualaikum', 'assalamu alaikum', 'good morning', 'good afternoon', 'good evening',
+            '안녕', '안녕하세요', '하이',
+        ],
+        'test' => ['test', 'tes', 'testing', 'tesing', 'coba', 'cek', 'ping', 'p', '테스트', '시험'],
+        'thanks' => ['terima kasih', 'makasih', 'thanks', 'thank you', 'thx', 'terimakasih', 'trims', '감사합니다', '감사', '고마워요', '고맙습니다'],
+        'bye' => ['dadah', 'bye', 'sampai jumpa', 'sampai nanti', 'see you', 'goodbye', '안녕히 계세요', '안녕히 가세요'],
+        'ack' => ['ok', 'oke', 'okay', 'baik', 'siap', 'sip', 'mantap', 'sip sip', '알겠습니다', '네', '좋아요'],
+    ];
+
+    /** Words that may follow a smalltalk phrase without changing its meaning ("halo bot"). */
+    private const SMALLTALK_ADDRESS = ['bot', 'asisten', 'assistant', 'kak', 'min', 'admin', 'sayang', 'dong', 'ya', 'nih', 'banyak', 'ya bot'];
 
     private const HELP_WORDS = [
         'kamu bisa apa', 'bisa apa', 'bantuan', 'bantu saya', 'apa saja yang bisa', 'help', 'what can you do', 'what do you do',
@@ -206,6 +228,11 @@ class IntentRecognizer
 
         if ($text === '') {
             return $this->result(self::INTENT_UNKNOWN);
+        }
+
+        $smalltalk = $this->smalltalkKind($text);
+        if ($smalltalk !== null) {
+            return $this->result(self::INTENT_SMALLTALK, ['kind' => $smalltalk]);
         }
 
         // A concrete trial code beats everything else; the extra words only pick which question about that trial.
@@ -438,6 +465,34 @@ class IntentRecognizer
         $keyword = trim(implode(' ', $tokens), " \t\n\r\"'?.!");
 
         return mb_strlen($keyword) >= 2 ? mb_substr($keyword, 0, 60) : null;
+    }
+
+    /** The kind of smalltalk when the WHOLE message is a greeting/test/thanks/bye/ack, else null. */
+    private function smalltalkKind(string $text): ?string
+    {
+        $clean = trim(preg_replace('/\s+/u', ' ', preg_replace('/[^\p{L}\p{N}\s]/u', ' ', $text) ?? '') ?? '');
+
+        if ($clean === '' || mb_strlen($clean) > 40) {
+            return null;
+        }
+
+        // "terima kasih banyak", "halo bot": drop one trailing address word, then match the whole phrase.
+        $candidates = [$clean];
+        foreach (self::SMALLTALK_ADDRESS as $word) {
+            if (str_ends_with($clean, ' '.$word)) {
+                $candidates[] = trim(mb_substr($clean, 0, mb_strlen($clean) - mb_strlen($word) - 1));
+            }
+        }
+
+        foreach (self::SMALLTALK as $kind => $phrases) {
+            foreach ($candidates as $candidate) {
+                if (in_array($candidate, $phrases, true)) {
+                    return $kind;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

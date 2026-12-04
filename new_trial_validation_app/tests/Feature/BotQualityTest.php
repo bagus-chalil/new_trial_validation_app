@@ -50,7 +50,7 @@ test('fg readiness answers with the four states of a known FG', function () {
 
     expect($answer['intent'])->toBe('fg_readiness')
         ->and($answer['text'])->toContain('605705010')->toContain('Quality Cream 605705010')
-        ->toContain('PIE:')->toContain('Trial:')->toContain('IM:')->toContain('IPC:')
+        ->toContain(__('readiness.columns.pie').':')->toContain('Trial:')->toContain('IM:')->toContain('IPC:')
         ->and($answer['trials'])->toBe([]);
 });
 

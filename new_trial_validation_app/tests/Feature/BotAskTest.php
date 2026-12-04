@@ -3,6 +3,7 @@
 use App\Models\AiBotInteraction;
 use App\Models\Trial;
 use App\Models\User;
+use Illuminate\Support\Facades\Http;
 
 function askTrial(array $attributes = []): Trial
 {
@@ -93,4 +94,34 @@ test('rating rejects bad values, other users and guests', function () {
 
     auth()->logout();
     $this->postJson(route('bot.rate', $id), ['feedback' => 1])->assertUnauthorized();
+});
+
+test('smalltalk is answered warmly by rules, is not an unmatched question and never reaches the LLM router', function (string $message, string $kind) {
+    config(['ai.insights.enabled' => true, 'ai.bot_route.enabled' => true]);
+    Http::fake();
+    $user = User::factory()->create(['role' => 'Staff']);
+
+    $response = $this->actingAs($user)->postJson(route('bot.ask'), ['question' => $message])
+        ->assertOk()
+        ->assertJsonPath('intent', 'smalltalk')
+        ->assertJsonPath('interpreted_by_ai', false);
+
+    expect(trans('ai.answers.smalltalk.'.$kind))->toContain($response->json('text'));
+    expect(count($response->json('suggestions')))->toBe(in_array($kind, ['greeting', 'test'], true) ? 4 : 0);
+    Http::assertNothingSent();
+})->with([
+    ['test', 'test'],
+    ['Halo!', 'greeting'],
+    ['selamat pagi bot', 'greeting'],
+    ['terima kasih banyak', 'thanks'],
+    ['oke', 'ack'],
+    ['dadah', 'bye'],
+]);
+
+test('a real question that starts with a greeting is not swallowed by smalltalk', function () {
+    $user = User::factory()->create(['role' => 'Staff']);
+
+    $this->actingAs($user)->postJson(route('bot.ask'), ['question' => 'halo, tugas saya apa?'])
+        ->assertOk()
+        ->assertJsonPath('intent', 'my_queue');
 });

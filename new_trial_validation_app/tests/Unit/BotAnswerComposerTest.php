@@ -103,9 +103,9 @@ test('unknown questions get example suggestions, one per suggestable intent', fu
         ->and($answer['suggestions'])->toHaveCount(count((new IntentRecognizer)->suggestableIntents()))
         ->and($answer['trials'])->toBe([]);
 })->with([
-    ['id', 'belum mengerti'],
-    ['en', 'did not understand'],
-    ['ko', '이해하지 못했습니다'],
+    ['id', 'belum menangkap maksudnya'],
+    ['en', 'did not quite catch that'],
+    ['ko', '잘 모르겠어요'],
 ]);
 
 test('every answer renders in Korean without leaking raw translation keys', function () {

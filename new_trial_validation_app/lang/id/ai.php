@@ -148,11 +148,35 @@ return [
         ],
 
         'unknown' => [
-            'text' => 'Maaf, saya belum mengerti pertanyaan itu. Pertanyaan Anda sudah dicatat agar admin bisa mengajarkannya ke saya. Sementara itu, coba salah satu contoh berikut:',
+            'text' => 'Hmm, saya belum menangkap maksudnya. Saya paling paham soal trial, review, approval, dan siklus mutu. Pertanyaan tadi saya catat supaya admin bisa mengajari saya. Sementara itu, coba salah satu ini:',
         ],
 
         'unknown_did_you_mean' => [
-            'text' => 'Maaf, saya belum yakin maksud pertanyaan itu. Pertanyaan Anda sudah dicatat agar admin bisa mengajarkannya ke saya. Apakah maksud Anda salah satu ini?',
+            'text' => 'Hmm, saya belum yakin maksudnya. Pertanyaan tadi saya catat supaya admin bisa mengajari saya. Apakah maksud Anda salah satu ini?',
+        ],
+
+        'smalltalk' => [
+            'greeting' => [
+                'Halo! Saya asisten trial. Mau cek pekerjaan Anda, status trial, atau trial yang tertahan?',
+                'Hai! Ada yang bisa saya bantu soal trial hari ini?',
+                'Halo, senang bertemu Anda. Tanyakan saja soal trial, review, atau approval.',
+            ],
+            'test' => [
+                'Saya di sini dan siap membantu. Coba tanyakan salah satu ini:',
+                'Terdengar jelas! Silakan tanya soal trial, misalnya:',
+            ],
+            'thanks' => [
+                'Sama-sama! Kabari saya kalau ada yang ingin dicek lagi.',
+                'Senang bisa membantu. Tanya lagi kapan saja ya.',
+            ],
+            'bye' => [
+                'Sampai jumpa! Saya di sini kalau Anda butuh lagi.',
+                'Dadah, semoga lancar kerjanya!',
+            ],
+            'ack' => [
+                'Siap! Ada lagi yang mau dicek?',
+                'Oke. Kalau ada pertanyaan lain, tanya saja.',
+            ],
         ],
     ],
 

@@ -115,6 +115,9 @@ class BotController extends Controller
             'follow_ups' => $followUps->for($intent, $params, $answer['trials'], $hasData),
             'context' => $this->nextContext($intent, $params, $answer['trials'], $hasData, $context),
             'can_explain' => $canExplain,
+            'auto_explain' => $canExplain
+                && (bool) config('ai.bot_natural.auto')
+                && mb_strlen($answer['text']) <= (int) config('ai.bot_natural.auto_max_chars'),
         ]);
     }
 

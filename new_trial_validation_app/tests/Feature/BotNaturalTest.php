@@ -169,3 +169,21 @@ test('nothing is offered or sent when the feature is off, and help or unknown an
 
     Http::assertNothingSent();
 });
+
+test('auto_explain follows the auto flag and the answer length, and never applies to non-data answers', function () {
+    $user = User::factory()->create(['role' => 'Staff', 'email' => 'owner@local.test']);
+    naturalTrial('owner@local.test');
+    $ask = fn (string $q) => $this->actingAs($user)->postJson(route('bot.ask'), ['question' => $q]);
+
+    config(['ai.bot_natural.auto' => true, 'ai.bot_natural.auto_max_chars' => 700]);
+    $ask('status '.NATURAL_CODE)->assertOk()->assertJsonPath('can_explain', true)->assertJsonPath('auto_explain', true);
+
+    config(['ai.bot_natural.auto' => false]);
+    $ask('status '.NATURAL_CODE)->assertOk()->assertJsonPath('can_explain', true)->assertJsonPath('auto_explain', false);
+
+    config(['ai.bot_natural.auto' => true, 'ai.bot_natural.auto_max_chars' => 5]);
+    $ask('status '.NATURAL_CODE)->assertOk()->assertJsonPath('can_explain', true)->assertJsonPath('auto_explain', false);
+
+    config(['ai.bot_natural.auto_max_chars' => 700]);
+    $ask('halo')->assertOk()->assertJsonPath('can_explain', false)->assertJsonPath('auto_explain', false);
+});

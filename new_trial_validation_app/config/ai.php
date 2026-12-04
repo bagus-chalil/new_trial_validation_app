@@ -47,11 +47,17 @@ return [
 
     /*
     | Bot: "Jelaskan lebih natural". The facts of the rule-based answer are reworded as a conversational
-    | paragraph by the Vision Service (kind `bot_answer`). Only on a user's click, cached and throttled;
-    | off whenever `insights.enabled` is off. The template answer is always shown first.
+    | paragraph by the Vision Service (kind `bot_answer`), cached and throttled; off whenever
+    | `insights.enabled` is off. The template answer is always shown first.
+    |
+    | `auto` (BOT_NATURAL_AUTO): the widget asks for the reworded version by itself right after showing the
+    | template answer (no click), for answers up to `auto_max_chars`. It never delays the template answer; a
+    | failure, throttle or busy model is silent and leaves the manual button in place.
     */
     'bot_natural' => [
         'enabled' => (bool) env('BOT_NATURAL_ENABLED', true),
+        'auto' => (bool) env('BOT_NATURAL_AUTO', true),
+        'auto_max_chars' => (int) env('BOT_NATURAL_AUTO_MAX_CHARS', 700),
         'per_minute' => (int) env('BOT_NATURAL_PER_MINUTE', 6),
         'cache_seconds' => (int) env('BOT_NATURAL_CACHE_SECONDS', 1800),
         'lock_wait_seconds' => (int) env('BOT_NATURAL_LOCK_WAIT', 8),

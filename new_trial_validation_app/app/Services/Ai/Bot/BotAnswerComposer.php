@@ -4,6 +4,7 @@ namespace App\Services\Ai\Bot;
 
 use App\Services\Pdf\ExportFormat;
 use App\Services\Validation\QualityOverview;
+use Illuminate\Support\Arr;
 
 /**
  * Turns the plain data returned by TrialBotTools into a sentence in the
@@ -45,8 +46,32 @@ class BotAnswerComposer
             IntentRecognizer::INTENT_IPC_WITHOUT_IM => $this->ipcWithoutIm($data ?? []),
             IntentRecognizer::INTENT_FG_READINESS => $this->fgReadiness($data ?? [], $params),
             IntentRecognizer::INTENT_PROCESS_WATCH => $this->processWatch($data ?? []),
+            IntentRecognizer::INTENT_SMALLTALK => $this->smalltalk($params),
             default => $this->unknown($params),
         };
+    }
+
+    /**
+     * Greeting / test / thanks / bye / ack: a warm one-liner (one of a few variants so it does not sound
+     * canned). Greeting and test also get a few starter questions; thanks and bye stay clean.
+     *
+     * @param  array<string, mixed>  $params
+     * @return BotAnswer
+     */
+    private function smalltalk(array $params): array
+    {
+        $kind = is_string($params['kind'] ?? null) ? $params['kind'] : 'greeting';
+        $variants = trans('ai.answers.smalltalk.'.$kind);
+        $text = is_array($variants) && $variants !== [] ? (string) Arr::random($variants) : (string) __('ai.answers.help.text');
+
+        if (! in_array($kind, ['greeting', 'test'], true)) {
+            return $this->result($text);
+        }
+
+        return $this->withExamples($text, array_map(
+            fn (string $intent) => __('ai.examples.'.$intent),
+            [IntentRecognizer::INTENT_MY_QUEUE, IntentRecognizer::INTENT_SUMMARY, IntentRecognizer::INTENT_STUCK_TRIALS, IntentRecognizer::INTENT_PROCESS_WATCH],
+        ));
     }
 
     /**

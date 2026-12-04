@@ -148,11 +148,35 @@ return [
         ],
 
         'unknown' => [
-            'text' => 'Sorry, I did not understand that question yet. It has been recorded so an admin can teach it to me. Meanwhile, try one of these examples:',
+            'text' => 'Hmm, I did not quite catch that. I know the most about trials, reviews, approvals and the quality cycle. I noted your question so an admin can teach me. Meanwhile, try one of these:',
         ],
 
         'unknown_did_you_mean' => [
-            'text' => 'Sorry, I am not sure what you meant. Your question has been recorded so an admin can teach it to me. Did you mean one of these?',
+            'text' => 'Hmm, I am not sure what you meant. I noted your question so an admin can teach me. Did you mean one of these?',
+        ],
+
+        'smalltalk' => [
+            'greeting' => [
+                'Hello! I am the trial assistant. Want to check your work, a trial status, or trials that are stuck?',
+                'Hi! Anything about trials I can help with today?',
+                'Hello, nice to see you. Just ask about trials, reviews or approvals.',
+            ],
+            'test' => [
+                'I am here and ready to help. Try one of these:',
+                'Loud and clear! Ask me about trials, for example:',
+            ],
+            'thanks' => [
+                'You are welcome! Let me know if you want to check anything else.',
+                'Glad to help. Ask again anytime.',
+            ],
+            'bye' => [
+                'See you! I am here whenever you need me.',
+                'Bye, have a smooth day at work!',
+            ],
+            'ack' => [
+                'Got it! Anything else to check?',
+                'Okay. If you have another question, just ask.',
+            ],
         ],
     ],
 

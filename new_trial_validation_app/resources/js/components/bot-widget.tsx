@@ -17,6 +17,7 @@ type BotReply = {
     follow_ups?: FollowUp[];
     context?: BotContext;
     can_explain?: boolean;
+    auto_explain?: boolean;
 };
 
 type FollowUp =
@@ -145,6 +146,12 @@ export function BotWidget() {
                     explain: { status: 'idle' },
                 },
             ]);
+
+            // The template answer is already on screen; the AI wording arrives on its own when the server allows it.
+            if (reply.can_explain && reply.auto_explain) {
+                // user message sits at messages.length, this bot message right after it
+                void explain(messages.length + 1, reply.id, true);
+            }
         } catch {
             setMessages((m) => [
                 ...m,
@@ -163,8 +170,12 @@ export function BotWidget() {
         );
     }
 
-    async function explain(index: number, id: number) {
+    async function explain(index: number, id: number, auto = false) {
         setExplain(index, { status: 'loading' });
+
+        // An automatic attempt that fails stays quiet: back to the manual button, not an error line.
+        const failed = (message: string): Explain =>
+            auto ? { status: 'idle' } : { status: 'error', message };
 
         try {
             const result = await post<{
@@ -176,17 +187,10 @@ export function BotWidget() {
                 index,
                 result.ok && result.text
                     ? { status: 'done', text: result.text }
-                    : {
-                          status: 'error',
-                          message:
-                              result.error ?? t('ai.widget.explain_failed'),
-                      },
+                    : failed(result.error ?? t('ai.widget.explain_failed')),
             );
         } catch {
-            setExplain(index, {
-                status: 'error',
-                message: t('ai.widget.explain_failed'),
-            });
+            setExplain(index, failed(t('ai.widget.explain_failed')));
         }
     }
 
