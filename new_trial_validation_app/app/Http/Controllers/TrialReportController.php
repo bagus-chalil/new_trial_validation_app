@@ -734,6 +734,11 @@ class TrialReportController extends Controller
      */
     private function projectLinksFor(Trial $trial): array
     {
+        // Project pages are PIE/Admin only; hide the back-link from everybody else.
+        if (! Gate::allows('viewAny', Project::class)) {
+            return [];
+        }
+
         try {
             $stages = ProjectStage::query()->where('trial_id', $trial->id)->get();
         } catch (\Throwable) {

@@ -1,8 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { FolderPlus, Plus } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
-import { FilterBar } from '@/components/filter-bar';
+import { FilterBar, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import { ImprovementDialog } from '@/components/improvements/improvement-dialog';
 import { Badge } from '@/components/ui/badge';
@@ -11,9 +11,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslation } from '@/hooks/use-translation';
 import {
     improvementDecisionLabel,
+    improvementSourceClassName,
+    improvementSourceLabel,
     improvementStatusClassName,
     improvementStatusLabel,
 } from '@/lib/project';
+import { create as projectCreate } from '@/routes/projects';
 import {
     index as improvementsIndex,
     show,
@@ -24,6 +27,7 @@ type Item = {
     title: string;
     department: string;
     type: string;
+    source: string;
     status: string;
     decision: string;
     submitted_by_name: string;
@@ -35,37 +39,48 @@ type Item = {
 type PageProps = {
     items: Item[];
     statuses: string[];
-    filters: { q: string };
+    sources: string[];
+    filters: { q: string; source: string };
     defaults: { department: string };
-    can: { create: boolean };
+    options: { departments: string[]; types: string[] };
+    can: { create: boolean; create_project: boolean };
     prefill?: {
         title: string;
         issue: string;
         background: string;
-        case_id: number | null;
+        trial_id: number;
+        trial_code: string;
     } | null;
 };
 
 export default function ImprovementBoard({
     items,
     statuses,
+    sources,
     filters,
     defaults,
+    options,
     can,
     prefill = null,
 }: PageProps) {
     const { t } = useTranslation();
     const [q, setQ] = useState(filters.q);
+    const [source, setSource] = useState(filters.source);
     const [open, setOpen] = useState(prefill !== null && can.create);
     const url = improvementsIndex().url;
 
     function submit(e: FormEvent) {
         e.preventDefault();
-        router.get(url, { q }, { preserveState: true, replace: true });
+        router.get(
+            url,
+            { q, source: source || undefined },
+            { preserveState: true, replace: true },
+        );
     }
 
     function reset() {
         setQ('');
+        setSource('');
         router.get(url);
     }
 
@@ -79,12 +94,22 @@ export default function ImprovementBoard({
                         title={t('improvements.title')}
                         description={t('improvements.description')}
                     />
-                    {can.create && (
-                        <Button onClick={() => setOpen(true)}>
-                            <Plus />
-                            {t('improvements.new')}
-                        </Button>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                        {can.create_project && (
+                            <Button variant="outline" asChild>
+                                <Link href={projectCreate().url}>
+                                    <FolderPlus />
+                                    {t('improvements.new_project')}
+                                </Link>
+                            </Button>
+                        )}
+                        {can.create && (
+                            <Button onClick={() => setOpen(true)}>
+                                <Plus />
+                                {t('improvements.new')}
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 <FilterBar
@@ -93,8 +118,19 @@ export default function ImprovementBoard({
                     searchPlaceholder={t('improvements.search_placeholder')}
                     onSubmit={submit}
                     onReset={reset}
-                    hasActiveFilters={filters.q !== ''}
-                />
+                    hasActiveFilters={filters.q !== '' || filters.source !== ''}
+                >
+                    <FilterSelect
+                        label={t('improvements.source.label')}
+                        value={source}
+                        onChange={setSource}
+                        placeholder={t('improvements.source.all')}
+                        options={sources.map((s) => ({
+                            value: s,
+                            label: improvementSourceLabel(t, s),
+                        }))}
+                    />
+                </FilterBar>
 
                 {items.length === 0 ? (
                     <Card>
@@ -156,6 +192,17 @@ export default function ImprovementBoard({
                                                             item.decision,
                                                         )}
                                                     </Badge>
+                                                    <Badge
+                                                        variant="outline"
+                                                        className={improvementSourceClassName(
+                                                            item.source,
+                                                        )}
+                                                    >
+                                                        {improvementSourceLabel(
+                                                            t,
+                                                            item.source,
+                                                        )}
+                                                    </Badge>
                                                     {item.submitted_at && (
                                                         <span className="text-xs text-muted-foreground">
                                                             {item.submitted_at}
@@ -178,6 +225,7 @@ export default function ImprovementBoard({
                     onOpenChange={setOpen}
                     item={null}
                     defaultDepartment={defaults.department}
+                    options={options}
                     prefill={prefill}
                 />
             )}

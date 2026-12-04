@@ -16,11 +16,13 @@ test('manage-projects gate is admin only', function () {
         ->and(Gate::forUser(pmUser('Viewer'))->allows('manage-projects'))->toBeFalse();
 });
 
-test('project policy: staff change only their own projects, admin all, viewer none', function () {
-    $staff = pmUser('Staff');
-    $other = pmUser('Staff');
+test('project policy: only the PIE unit sees projects, PIE staff change their own, admin all, viewer none', function () {
+    $staff = pmUser('Staff', ['department' => 'PIE']);
+    $other = pmUser('Staff', ['department' => 'PIE']);
     $admin = pmUser('Admin');
-    $viewer = pmUser('Viewer');
+    $viewer = pmUser('Viewer', ['department' => 'PIE']);
+    $outsider = pmUser('Staff', ['department' => 'QAC']);
+    $outsiderLead = pmUser('Team Leader', ['department' => 'PROD']);
 
     $asPic = Project::create(['name' => 'A', 'pic_user_id' => $staff->id]);
     $asCreator = Project::create(['name' => 'B', 'created_by_user_id' => $staff->id]);
@@ -35,7 +37,13 @@ test('project policy: staff change only their own projects, admin all, viewer no
         ->and($admin->can('update', $foreign))->toBeTrue()
         ->and($staff->can('delete', $asPic))->toBeFalse()
         ->and($admin->can('delete', $asPic))->toBeTrue()
-        ->and($viewer->can('view', $foreign))->toBeTrue();
+        ->and($viewer->can('view', $foreign))->toBeTrue()
+        // Other departments never see or touch the portfolio, whatever their role.
+        ->and($outsider->can('viewAny', Project::class))->toBeFalse()
+        ->and($outsider->can('view', $asPic))->toBeFalse()
+        ->and($outsider->can('create', Project::class))->toBeFalse()
+        ->and($outsider->can('update', Project::create(['name' => 'D', 'pic_user_id' => $outsider->id])))->toBeFalse()
+        ->and($outsiderLead->can('viewAny', Project::class))->toBeFalse();
 });
 
 test('improvement policy: owners edit their own until review, PI reviews, viewers cannot submit', function () {

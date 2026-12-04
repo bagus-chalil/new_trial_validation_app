@@ -4,12 +4,17 @@ namespace App\Policies;
 
 use App\Models\Improvement;
 use App\Models\User;
+use App\Services\Validation\ValidationRoles;
 
 /**
- * Improvement board access. Default for open decisions K1/K2 in
- * PROJECT_MODULE_PLAN.md: every logged-in user except Viewer may submit an
- * improvement and sees/edits only their own; Admin/Staff see all; the
- * reviewer is department PI/PIE (or Admin).
+ * Improvement access. Three kinds (Improvement::SOURCES):
+ *  - self: PIE opens a Project directly; the mirror record here is read-only.
+ *  - other_department: any non-Viewer account outside PIE submits, PIE decides.
+ *  - trial: raised from a trial report by whoever may view that trial.
+ *
+ * Only the PIE unit (and Admin) sees every request; everybody else sees only
+ * their own. Only PIE/Admin decides, and never on their own submission (Admin
+ * excepted, so a lone administrator is never locked out).
  */
 class ImprovementPolicy
 {
@@ -21,7 +26,7 @@ class ImprovementPolicy
     /** Whether this user sees every improvement (else only their own). */
     public function seesAll(User $user): bool
     {
-        return $user->isStaff() || $this->isPiReviewer($user);
+        return ValidationRoles::inPieUnit($user);
     }
 
     public function view(User $user, Improvement $improvement): bool
@@ -34,16 +39,26 @@ class ImprovementPolicy
         return ! $user->isViewer();
     }
 
-    /** The submitter may edit their own improvement's content until PI has picked it up. */
+    /** The submitter may edit their own request's content until PIE has picked it up. */
     public function update(User $user, Improvement $improvement): bool
     {
-        return $this->isOwner($user, $improvement) && $improvement->status === 'Baru';
+        return $improvement->source !== Improvement::SOURCE_SELF
+            && $this->isOwner($user, $improvement)
+            && $improvement->status === 'Baru';
     }
 
-    /** Set status/decision/PI feedback, convert to a project. */
+    /** Set status/decision/PIE feedback, convert to a project, close or reject. */
     public function review(User $user, Improvement $improvement): bool
     {
-        return $user->isAdmin() || $this->isPiReviewer($user);
+        if (! ValidationRoles::isPie($user)) {
+            return false;
+        }
+
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return ! $this->isOwner($user, $improvement) || $improvement->source === Improvement::SOURCE_SELF;
     }
 
     public function delete(User $user, Improvement $improvement): bool
@@ -55,16 +70,5 @@ class ImprovementPolicy
     {
         return $improvement->submitted_by_user_id !== null
             && (int) $improvement->submitted_by_user_id === $user->id;
-    }
-
-    private function isPiReviewer(User $user): bool
-    {
-        foreach ([$user->department, $user->review_unit] as $value) {
-            if (in_array(strtoupper(trim((string) $value)), ['PI', 'PIE'], true)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

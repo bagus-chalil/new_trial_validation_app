@@ -12,6 +12,13 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
 
@@ -50,23 +57,69 @@ function Field({
     );
 }
 
+/**
+ * A dropdown fed by a master list. A value an old row already holds that is no
+ * longer in the master stays selectable so editing never silently drops it.
+ */
+function MasterSelect({
+    name,
+    values,
+    current,
+    placeholder,
+    required = false,
+}: {
+    readonly name: string;
+    readonly values: string[];
+    readonly current: string;
+    readonly placeholder: string;
+    readonly required?: boolean;
+}) {
+    const list =
+        current !== '' && !values.includes(current)
+            ? [current, ...values]
+            : values;
+
+    return (
+        <Select
+            name={name}
+            defaultValue={current || undefined}
+            required={required}
+        >
+            <SelectTrigger className="w-full">
+                <SelectValue placeholder={placeholder} />
+            </SelectTrigger>
+            <SelectContent>
+                {list.map((v) => (
+                    <SelectItem key={v} value={v}>
+                        {v}
+                    </SelectItem>
+                ))}
+            </SelectContent>
+        </Select>
+    );
+}
+
 /** Create (item = null) or edit dialog for an improvement. */
 export function ImprovementDialog({
     open,
     onOpenChange,
     item,
     defaultDepartment,
+    options,
     prefill,
 }: {
     readonly open: boolean;
     readonly onOpenChange: (open: boolean) => void;
     readonly item: ImprovementFormValues | null;
     readonly defaultDepartment?: string;
+    /** Masters: the department list (review teams) and the improvement types. */
+    readonly options: { departments: string[]; types: string[] };
     readonly prefill?: {
         title: string;
         issue: string;
         background: string;
-        case_id: number | null;
+        trial_id: number;
+        trial_code: string;
     } | null;
 }) {
     const { t } = useTranslation();
@@ -94,12 +147,19 @@ export function ImprovementDialog({
                 >
                     {({ processing, errors }) => (
                         <>
-                            {!item && prefill?.case_id && (
-                                <input
-                                    type="hidden"
-                                    name="case_id"
-                                    value={prefill.case_id}
-                                />
+                            {!item && prefill?.trial_id && (
+                                <>
+                                    <input
+                                        type="hidden"
+                                        name="from_trial"
+                                        value={prefill.trial_id}
+                                    />
+                                    <p className="rounded-md border border-teal-300 bg-teal-50 px-3 py-2 text-xs text-teal-800 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-200">
+                                        {t('improvements.source.from_trial', {
+                                            code: prefill.trial_code,
+                                        })}
+                                    </p>
+                                </>
                             )}
                             <Field
                                 label={t('improvements.fields.title')}
@@ -118,9 +178,14 @@ export function ImprovementDialog({
                                     label={t('improvements.fields.department')}
                                     error={errors.department}
                                 >
-                                    <Input
+                                    <MasterSelect
                                         name="department"
-                                        defaultValue={
+                                        required
+                                        placeholder={t(
+                                            'improvements.placeholder_department',
+                                        )}
+                                        values={options.departments}
+                                        current={
                                             item?.department ??
                                             defaultDepartment ??
                                             ''
@@ -131,9 +196,13 @@ export function ImprovementDialog({
                                     label={t('improvements.fields.type')}
                                     error={errors.type}
                                 >
-                                    <Input
+                                    <MasterSelect
                                         name="type"
-                                        defaultValue={item?.type ?? ''}
+                                        placeholder={t(
+                                            'improvements.placeholder_type',
+                                        )}
+                                        values={options.types}
+                                        current={item?.type ?? ''}
                                     />
                                 </Field>
                             </div>

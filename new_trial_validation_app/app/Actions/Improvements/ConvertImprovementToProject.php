@@ -31,13 +31,9 @@ class ConvertImprovementToProject
         }
 
         return DB::transaction(function () use ($improvement, $user) {
-            // PIC is the submitter when still an active user, else the converter.
+            // The PIE reviewer who approves owns the project: only the PIE unit
+            // can open projects, so the requesting department is never the PIC.
             $picId = $user->id;
-
-            if ($improvement->submitted_by_user_id
-                && User::query()->where('is_active', 1)->whereNull('deleted_at')->whereKey($improvement->submitted_by_user_id)->exists()) {
-                $picId = (int) $improvement->submitted_by_user_id;
-            }
 
             $description = collect([
                 __('improvements.fields.issue') => $improvement->issue,

@@ -89,6 +89,22 @@ export const improvementStatusLabel = (t: TranslateFn, status: string) =>
 export const improvementDecisionLabel = (t: TranslateFn, decision: string) =>
     translateOrRaw(t, `improvements.decision.${decision}`, decision);
 
+export type ImprovementSource = 'self' | 'other_department' | 'trial';
+
+export const improvementSourceLabel = (t: TranslateFn, source: string) =>
+    translateOrRaw(t, `improvements.source.${source}`, source);
+
+export const improvementSourceClassName = (source: string): string => {
+    switch (source) {
+        case 'self':
+            return 'border-violet-300 bg-violet-50 text-violet-800 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-200';
+        case 'trial':
+            return 'border-teal-300 bg-teal-50 text-teal-800 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-200';
+        default:
+            return 'border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-200';
+    }
+};
+
 export const improvementStatusClassName = (status: string): string => {
     switch (status) {
         case 'Disetujui':

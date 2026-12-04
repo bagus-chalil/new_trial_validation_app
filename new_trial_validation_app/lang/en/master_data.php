@@ -71,6 +71,7 @@ return [
             'machine_used' => 'Machine Used',
             'product_type' => 'Product Type',
             'attachment_category' => 'Attachment Category',
+            'improvement_type' => 'Improvement Type',
             'role_category' => 'Role Category',
             'reviewer_department' => 'Reviewer Department',
         ],

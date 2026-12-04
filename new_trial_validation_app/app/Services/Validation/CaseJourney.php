@@ -20,6 +20,7 @@ use App\Models\ValidationCaseLink;
 use App\Models\ValidationClientDecision;
 use App\Models\ValidationPlan;
 use App\Models\ValidationTrialMeta;
+use App\Policies\ImprovementPolicy;
 use App\Support\CaseCohort;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -123,9 +124,16 @@ class CaseJourney
             ->where('kind', 'improvement')
             ->pluck('ref_id');
         $improvementsTaken = ValidationCaseLink::query()->where('kind', 'improvement')->pluck('ref_id');
+        // Improvements of other departments stay private: only the PIE unit sees
+        // them all, everybody else just the ones they filed.
+        $viewer = auth()->user();
+        $seesAllImprovements = $viewer !== null && app(ImprovementPolicy::class)->seesAll($viewer);
+        $ownOnly = fn ($q) => $seesAllImprovements ? $q : $q->where('submitted_by_user_id', $viewer->id ?? 0);
+
         $linkedImprovements = Improvement::query()
             ->whereNull('deleted_at')
             ->whereIn('id', $improvementIds)
+            ->tap($ownOnly)
             ->get(['id', 'title', 'status', 'project_id']);
         $numbers = AssignImprovementNumber::numbersFor($linkedImprovements->pluck('id'));
 
@@ -169,12 +177,13 @@ class CaseJourney
                 'number' => $numbers[$i->id] ?? null,
                 'title' => $i->title,
                 'status' => $i->status,
-                'project_id' => $i->project_id,
+                'project_id' => Gate::allows('viewAny', Project::class) ? $i->project_id : null,
             ])->values()->all(),
             // Not yet tied to any Case: the pick list of the link dialog.
             'availableImprovements' => Improvement::query()
                 ->whereNull('deleted_at')
                 ->whereNotIn('id', $improvementsTaken)
+                ->tap($ownOnly)
                 ->orderByDesc('id')
                 ->limit(200)
                 ->get(['id', 'title'])
@@ -384,6 +393,11 @@ class CaseJourney
      */
     private function projects(ValidationCase $case): array
     {
+        // Projects belong to the PIE unit; the Journey shows them to nobody else.
+        if (! Gate::allows('viewAny', Project::class)) {
+            return [];
+        }
+
         $ids = ValidationCaseLink::query()
             ->where('case_id', $case->id)
             ->where('kind', 'project')

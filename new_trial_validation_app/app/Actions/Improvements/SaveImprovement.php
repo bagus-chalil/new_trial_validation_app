@@ -14,10 +14,11 @@ class SaveImprovement
 
     /**
      * @param  array<string, mixed>  $data  validated input from SaveImprovementRequest
+     * @param  array{source?: string, source_trial_id?: int|null}  $meta  decided by the server, never by the client (create only)
      */
-    public function __invoke(?Improvement $improvement, array $data, User $user): Improvement
+    public function __invoke(?Improvement $improvement, array $data, User $user, array $meta = []): Improvement
     {
-        return DB::transaction(function () use ($improvement, $data, $user) {
+        return DB::transaction(function () use ($improvement, $data, $user, $meta) {
             $links = collect(preg_split('/\R/', (string) ($data['links'] ?? '')) ?: [])
                 ->map(fn ($l) => trim((string) $l))
                 ->filter()
@@ -41,6 +42,8 @@ class SaveImprovement
             if (! $improvement) {
                 $improvement = new Improvement;
                 $improvement->fill($attributes + [
+                    'source' => $meta['source'] ?? Improvement::SOURCE_OTHER_DEPARTMENT,
+                    'source_trial_id' => $meta['source_trial_id'] ?? null,
                     'submitted_by_user_id' => $user->id,
                     'submitted_by_name' => $user->name,
                     'submitted_at' => Carbon::now(),

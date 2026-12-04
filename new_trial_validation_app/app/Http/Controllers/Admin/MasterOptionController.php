@@ -33,6 +33,7 @@ class MasterOptionController extends Controller
         'machine_used',
         'product_type',
         'attachment_category',
+        'improvement_type',
     ];
 
     public const PRIVILEGED_TYPES = [

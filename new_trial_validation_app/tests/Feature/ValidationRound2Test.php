@@ -144,7 +144,9 @@ test('the improvement board prefills from a trial and the show page carries the 
     $this->actingAs($pie)->get(route('projects.improvements.index', ['from_trial' => $trial->id]))
         ->assertOk()
         ->assertInertia(fn ($p) => $p->where('prefill.title', 'Improvement '.$trial->product_name)
-            ->where('prefill.case_id', fn ($id) => is_int($id)));
+            ->where('prefill.trial_id', $trial->id)
+            ->where('can.create', true)
+            ->where('prefill.trial_code', $trial->trial_code));
 
     $this->actingAs($pie)->get(route('projects.improvements.index'))
         ->assertInertia(fn ($p) => $p->where('prefill', null));
@@ -160,6 +162,37 @@ test('the improvement board prefills from a trial and the show page carries the 
     $this->actingAs($pie)->get(route('projects.improvements.show', $improvement))
         ->assertInertia(fn ($p) => $p->where('evaluations.quality.before_condition', '2% reject')
             ->where('evaluations.quality.trial_date', '2026-11-25'));
+});
+
+test('an improvement raised from a trial report is stamped as trial kind and tied to its Case on the server', function () {
+    $trial = r2Trial('Approved');
+    $caseId = ValidationCaseLink::query()->where('kind', 'trial')->where('ref_id', $trial->id)->value('case_id');
+    $requester = User::factory()->create(['role' => 'Staff', 'department' => 'PROD']);
+
+    // Any account that may view the trial can raise it, not only PIE.
+    $this->actingAs($requester)->get(route('projects.improvements.index', ['from_trial' => $trial->id]))
+        ->assertInertia(fn ($p) => $p->where('prefill.trial_id', $trial->id)->where('can.create', true));
+
+    $this->actingAs($requester)->post(route('projects.improvements.store'), [
+        'title' => 'From trial', 'department' => 'PROD', 'type' => 'Quality', 'issue' => 'Leaks at the seal', 'from_trial' => $trial->id,
+    ])->assertRedirect();
+
+    $improvement = Improvement::firstOrFail();
+    expect($improvement->source)->toBe('trial')
+        ->and($improvement->source_trial_id)->toBe($trial->id)
+        ->and($improvement->status)->toBe('Baru');
+    if ($caseId !== null) {
+        expect(ValidationCaseLink::query()->where('kind', 'improvement')->where('ref_key', (string) $improvement->id)->value('case_id'))->toBe($caseId);
+    }
+
+    // The detail page links back to the trial for someone who may open it.
+    $this->actingAs($requester)->get(route('projects.improvements.show', $improvement))
+        ->assertInertia(fn ($p) => $p->where('improvement.source', 'trial')->where('improvement.source_trial.id', $trial->id));
+
+    // A trial the requester cannot view is silently not a trial improvement.
+    $draft = r2Trial('Draft');
+    $this->actingAs($requester)->get(route('projects.improvements.index', ['from_trial' => $draft->id]))
+        ->assertInertia(fn ($p) => $p->where('prefill', null));
 });
 
 test('the dashboard remembers the tab in a cookie and the Mixing tab counts Mixing v2 records', function () {

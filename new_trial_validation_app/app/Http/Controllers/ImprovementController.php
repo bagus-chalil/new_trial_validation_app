@@ -14,6 +14,7 @@ use App\Http\Requests\Improvements\SaveImprovementRequest;
 use App\Models\ActivityLog;
 use App\Models\Improvement;
 use App\Models\ImprovementFile;
+use App\Models\Project;
 use App\Models\Trial;
 use App\Models\User;
 use App\Models\ValidationAssessment;
@@ -45,6 +46,8 @@ class ImprovementController extends Controller
 
         $user = $request->user();
         $q = trim((string) $request->query('q', ''));
+        $source = (string) $request->query('source', '');
+        $source = in_array($source, Improvement::SOURCES, true) ? $source : '';
 
         $query = Improvement::query()->whereNull('deleted_at');
 
@@ -53,6 +56,7 @@ class ImprovementController extends Controller
         }
 
         $items = $query
+            ->when($source !== '', fn ($w) => $w->where('source', $source))
             ->when($q !== '', function ($w) use ($q) {
                 $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q).'%';
                 $w->where(fn ($x) => $x->where('title', 'like', $like)
@@ -65,20 +69,51 @@ class ImprovementController extends Controller
 
         $numbers = AssignImprovementNumber::numbersFor($items->pluck('id'));
 
+        $prefill = $this->prefillFromTrial((int) $request->query('from_trial', 0), $user);
+        $isPie = ValidationRoles::isPie($user);
+
         return Inertia::render('improvements/index', [
             'items' => $items->map(fn (Improvement $i) => $this->summary($i) + ['number' => $numbers[$i->id] ?? null])->values(),
             'statuses' => Improvement::STATUSES,
-            'filters' => ['q' => $q],
-            'defaults' => ['department' => (string) $user->department],
-            'can' => ['create' => $user->can('create', Improvement::class)],
-            'prefill' => $this->prefillFromTrial((int) $request->query('from_trial', 0), $user),
+            'sources' => Improvement::SOURCES,
+            'filters' => ['q' => $q, 'source' => $source],
+            'defaults' => ['department' => $this->defaultDepartment($user)],
+            'options' => [
+                'departments' => SaveImprovementRequest::departments(),
+                'types' => SaveImprovementRequest::types(),
+            ],
+            // PIE/Admin open a Project (Self Improvement) instead of filing a request,
+            // except when raising one from a trial report.
+            'can' => [
+                'create' => $user->can('create', Improvement::class) && (! $isPie || $prefill !== null),
+                'create_project' => $user->can('create', Project::class),
+            ],
+            'prefill' => $prefill,
         ]);
     }
 
     public function store(SaveImprovementRequest $request, SaveImprovement $action): RedirectResponse
     {
-        $improvement = $action(null, $request->validated(), $request->user());
-        $this->linkToCase($improvement, (int) $request->input('case_id', 0), $request->user());
+        $user = $request->user();
+
+        // The kind is decided here, never taken from the client: a valid trial the
+        // submitter may view makes it a trial improvement, anything else a request
+        // from another department (which PIE/Admin file as a Project instead).
+        $trial = $this->trialFor((int) $request->input('from_trial', 0), $user);
+        $source = $trial !== null ? Improvement::SOURCE_TRIAL : Improvement::SOURCE_OTHER_DEPARTMENT;
+
+        if ($source === Improvement::SOURCE_OTHER_DEPARTMENT && ValidationRoles::isPie($user)) {
+            abort(403, __('improvements.errors.pie_use_project'));
+        }
+
+        $improvement = $action(null, $request->validated(), $user, [
+            'source' => $source,
+            'source_trial_id' => $trial?->id,
+        ]);
+
+        if ($trial !== null) {
+            $this->linkTrialCase($improvement, $trial, $user);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('improvements.toast.submitted')]);
 
@@ -110,6 +145,7 @@ class ImprovementController extends Controller
             'improvement' => [
                 ...$this->summary($improvement),
                 'number' => AssignImprovementNumber::numbersFor([$improvement->id])[$improvement->id] ?? null,
+                'source_trial' => $this->sourceTrial($improvement, $user),
                 'background' => $improvement->background,
                 'purpose' => $improvement->purpose,
                 'goals' => $improvement->goals,
@@ -133,7 +169,13 @@ class ImprovementController extends Controller
                     ->map(fn ($l) => ['title' => (string) ($l['title'] ?? ''), 'url' => (string) $l['url']])
                     ->values(),
             ],
-            'project' => $project ? ['id' => $project->id, 'name' => $project->name, 'code' => $project->code] : null,
+            'project' => $project ? [
+                'id' => $project->id,
+                'name' => $project->name,
+                'code' => $project->code,
+                // Only the PIE unit can open a project page.
+                'can_open' => Gate::forUser($user)->allows('viewAny', Project::class),
+            ] : null,
             'validationCase' => $this->linkedCase($improvement),
             'canCreateAssessment' => Schema::hasTable('vd_case_links') && $user->can('create', ValidationAssessment::class),
             'evaluations' => ValidationImprovementEvaluation::query()->where('improvement_id', $improvement->id)->get()
@@ -163,6 +205,8 @@ class ImprovementController extends Controller
             'options' => [
                 'statuses' => Improvement::STATUSES,
                 'decisions' => Improvement::DECISIONS,
+                'departments' => SaveImprovementRequest::departments(),
+                'types' => SaveImprovementRequest::types(),
             ],
             'can' => [
                 'update' => $user->can('update', $improvement),
@@ -295,6 +339,7 @@ class ImprovementController extends Controller
             'title' => $i->title,
             'department' => $i->department,
             'type' => $i->type,
+            'source' => $i->source ?: Improvement::SOURCE_OTHER_DEPARTMENT,
             'status' => $i->status,
             'decision' => $i->decision,
             'submitted_by_name' => $i->submitted_by_name,
@@ -371,7 +416,7 @@ class ImprovementController extends Controller
      * "Buat Improvement" from the Improve Next Batch list: opens the create
      * dialog pre-filled with the trial's data (Tahap 8b).
      *
-     * @return array{title: string, issue: string, background: string, case_id: int|null}|null
+     * @return array{title: string, issue: string, background: string, trial_id: int, trial_code: string}|null
      */
     private function prefillFromTrial(int $trialId, User $user): ?array
     {
@@ -379,14 +424,11 @@ class ImprovementController extends Controller
             return null;
         }
 
-        $trial = Trial::query()->whereNull('deleted_at')->find($trialId);
-        if ($trial === null || ! Gate::forUser($user)->allows('view', $trial)) {
+        $trial = $this->trialFor($trialId, $user);
+        if ($trial === null) {
             return null;
         }
 
-        $caseId = Schema::hasTable('vd_case_links')
-            ? ValidationCaseLink::query()->where('kind', 'trial')->where('ref_id', $trial->id)->value('case_id')
-            : null;
         $note = Schema::hasTable('vd_trial_client_decisions')
             ? ValidationClientDecision::query()->where('trial_id', $trial->id)->value('note')
             : null;
@@ -395,18 +437,60 @@ class ImprovementController extends Controller
             'title' => trim('Improvement '.$trial->product_name),
             'issue' => trim((string) $note),
             'background' => "Dari trial {$trial->trial_code} ({$trial->product_name}, FG {$trial->finish_good_code}).",
-            'case_id' => $caseId === null ? null : (int) $caseId,
+            'trial_id' => $trial->id,
+            'trial_code' => (string) $trial->trial_code,
         ];
     }
 
-    /** Ties a freshly submitted Improvement to the Case it came from (PIE/Admin only, like the Journey link). */
-    private function linkToCase(Improvement $improvement, int $caseId, User $user): void
+    /** The trial an improvement may be raised from: it must exist and the user must be allowed to view it. */
+    private function trialFor(int $trialId, User $user): ?Trial
     {
-        if ($caseId <= 0 || ! ValidationRoles::isPie($user)) {
+        if ($trialId <= 0 || ! $user->can('create', Improvement::class)) {
+            return null;
+        }
+
+        $trial = Trial::query()->whereNull('deleted_at')->find($trialId);
+
+        return $trial !== null && Gate::forUser($user)->allows('view', $trial) ? $trial : null;
+    }
+
+    /** Department field default: the user's own, but only when it is in the department master. */
+    private function defaultDepartment(User $user): string
+    {
+        $own = User::normalizeReviewDepartment($user->department);
+
+        return in_array($own, SaveImprovementRequest::departments(), true) ? $own : '';
+    }
+
+    /**
+     * The trial a trial-kind improvement came from, for a link on the detail
+     * page; null when the viewer may not open that trial (no leak).
+     *
+     * @return array{id: int, trial_code: string}|null
+     */
+    private function sourceTrial(Improvement $improvement, User $user): ?array
+    {
+        if ($improvement->source !== Improvement::SOURCE_TRIAL || ! $improvement->source_trial_id) {
+            return null;
+        }
+
+        $trial = Trial::query()->whereNull('deleted_at')->find($improvement->source_trial_id);
+
+        return $trial !== null && Gate::forUser($user)->allows('view', $trial)
+            ? ['id' => $trial->id, 'trial_code' => (string) $trial->trial_code]
+            : null;
+    }
+
+    /** Ties a trial improvement to the Case its trial belongs to (derived on the server, not sent by the client). */
+    private function linkTrialCase(Improvement $improvement, Trial $trial, User $user): void
+    {
+        if (! Schema::hasTable('vd_case_links')) {
             return;
         }
 
-        $case = ValidationCase::query()->whereNull('deleted_at')->find($caseId);
+        $caseId = ValidationCaseLink::query()->where('kind', 'trial')->where('ref_id', $trial->id)->value('case_id');
+        $case = $caseId === null ? null : ValidationCase::query()->whereNull('deleted_at')->where('id', $caseId)->first();
+
         if ($case !== null) {
             app(LinkCaseImprovement::class)->link($case, $improvement, $user);
         }

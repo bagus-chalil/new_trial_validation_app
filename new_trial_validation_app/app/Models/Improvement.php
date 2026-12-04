@@ -20,6 +20,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $submitted_by_user_id
  * @property string $status
  * @property string $decision
+ * @property string $source
+ * @property int|null $source_trial_id
  * @property int|null $project_id
  * @property Carbon|null $submitted_at
  * @property array<int, string>|null $links
@@ -38,6 +40,15 @@ class Improvement extends Model
     public const STATUSES = ['Baru', 'Review PI', 'Menunggu Data', 'Disetujui', 'Tidak Perlu Improvement', 'Selesai', 'Ditolak'];
 
     public const DECISIONS = ['Pending', 'To Project', 'Suggestion Only'];
+
+    /** self = PIE opened a Project directly; other_department = request PIE approves; trial = raised from a trial report. */
+    public const SOURCE_SELF = 'self';
+
+    public const SOURCE_OTHER_DEPARTMENT = 'other_department';
+
+    public const SOURCE_TRIAL = 'trial';
+
+    public const SOURCES = [self::SOURCE_SELF, self::SOURCE_OTHER_DEPARTMENT, self::SOURCE_TRIAL];
 
     protected $table = 'pm_improvements';
 

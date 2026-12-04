@@ -40,8 +40,8 @@ function stagePayload(array $overrides = []): array
 
 test('portfolio renders for any role and exposes create only to staff', function () {
     Project::create(['name' => 'A', 'status' => 'On Progress']);
-    $viewer = User::factory()->create(['role' => 'Viewer']);
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $viewer = User::factory()->create(['role' => 'Viewer', 'department' => 'PIE']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
 
     $this->actingAs($viewer)->get(route('projects.index'))
         ->assertOk()
@@ -58,7 +58,7 @@ test('portfolio filters by status and search and hides soft-deleted projects', f
     Project::create(['name' => 'Alpha machine', 'status' => 'On Progress', 'category' => 'Machine']);
     Project::create(['name' => 'Beta tooling', 'status' => 'Completed', 'category' => 'Tooling']);
     Project::create(['name' => 'Gone', 'status' => 'On Progress', 'deleted_at' => now()]);
-    $user = User::factory()->create(['role' => 'Staff']);
+    $user = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
 
     $this->actingAs($user)->get(route('projects.index', ['status' => 'Completed']))
         ->assertInertia(fn ($page) => $page->has('projects.data', 1)->where('projects.data.0.name', 'Beta tooling'));
@@ -76,7 +76,7 @@ test('attention card lists delayed, overdue and late-stage projects but not heal
     $overdue = Project::create(['name' => 'Overdue one', 'status' => 'On Progress', 'end_date' => now()->subDay()]);
     $late = Project::create(['name' => 'Late stage one', 'status' => 'On Progress', 'end_date' => now()->addMonth()]);
     ProjectStage::create(['project_id' => $late->id, 'name' => 'S', 'status' => 'On Progress', 'plan_end' => now()->subDays(3)]);
-    $user = User::factory()->create(['role' => 'Staff']);
+    $user = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
 
     $this->actingAs($user)->get(route('projects.index'))
         ->assertInertia(function ($page) {
@@ -86,7 +86,7 @@ test('attention card lists delayed, overdue and late-stage projects but not heal
 });
 
 test('staff creates a project, it is logged, and the creator can update it', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
 
     $response = $this->actingAs($staff)->post(route('projects.store'), projectPayload(['pic_user_id' => $staff->id]));
 
@@ -103,7 +103,7 @@ test('staff creates a project, it is logged, and the creator can update it', fun
 });
 
 test('project validation rejects bad status, inverted dates and unknown PIC', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
 
     $this->actingAs($staff)->post(route('projects.store'), projectPayload([
         'status' => 'Bogus',
@@ -117,9 +117,9 @@ test('project validation rejects bad status, inverted dates and unknown PIC', fu
 });
 
 test('viewers cannot create and staff cannot touch a project they neither own nor lead', function () {
-    $viewer = User::factory()->create(['role' => 'Viewer']);
-    $staff = User::factory()->create(['role' => 'Staff']);
-    $owner = User::factory()->create(['role' => 'Staff']);
+    $viewer = User::factory()->create(['role' => 'Viewer', 'department' => 'PIE']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
+    $owner = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     $project = Project::create(['name' => 'Foreign', 'pic_user_id' => $owner->id, 'created_by_user_id' => $owner->id]);
 
     $this->actingAs($viewer)->get(route('projects.create'))->assertForbidden();
@@ -135,7 +135,7 @@ test('viewers cannot create and staff cannot touch a project they neither own no
 });
 
 test('only admin can delete and it is a soft delete', function () {
-    $admin = User::factory()->create(['role' => 'Admin']);
+    $admin = User::factory()->create(['role' => 'Admin', 'department' => 'PIE']);
     $project = Project::create(['name' => 'Bye']);
 
     $this->actingAs($admin)->delete(route('projects.destroy', $project))->assertRedirect(route('projects.index'));
@@ -145,7 +145,7 @@ test('only admin can delete and it is a soft delete', function () {
 });
 
 test('stages: create, update, delete keep project progress in sync and detect validation type', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     $project = Project::create(['name' => 'P', 'pic_user_id' => $staff->id, 'progress' => 0]);
 
     $this->actingAs($staff)->post(route('projects.stages.store', $project), stagePayload(['name' => 'Trial Validasi', 'progress' => 100]))->assertRedirect();
@@ -168,7 +168,7 @@ test('stages: create, update, delete keep project progress in sync and detect va
 });
 
 test('stage validation: end before start, bad progress, wrong project', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     $project = Project::create(['name' => 'P', 'pic_user_id' => $staff->id]);
     $other = Project::create(['name' => 'Other', 'pic_user_id' => $staff->id]);
     $stage = ProjectStage::create(['project_id' => $other->id, 'name' => 'x']);
@@ -182,7 +182,7 @@ test('stage validation: end before start, bad progress, wrong project', function
 });
 
 test('milestones can be created, updated and deleted', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     $project = Project::create(['name' => 'P', 'pic_user_id' => $staff->id]);
 
     $this->actingAs($staff)->post(route('projects.milestones.store', $project), ['name' => 'FAT', 'status' => 'Pending', 'due_date' => '2026-06-01'])->assertRedirect();
@@ -233,8 +233,7 @@ test('Finance (quotations, quotation files and the project page sections) is Adm
     $this->actingAs($other)->post(route('projects.quotations.store', $project), $payload)->assertForbidden();
     $this->actingAs($other)->put(route('projects.quotations.update', [$project, $quotation]), $payload)->assertForbidden();
     $this->actingAs($other)->delete(route('projects.quotations.destroy', [$project, $quotation]))->assertForbidden();
-    $this->actingAs($other)->get(route('projects.show', $project))
-        ->assertInertia(fn ($page) => $page->has('quotations', 0)->has('purchaseOrders', 0)->where('can.finance', false));
+    $this->actingAs($other)->get(route('projects.show', $project))->assertForbidden();
 
     $this->actingAs($pie)->get(route('projects.quotations.index'))->assertOk();
     $this->actingAs($pie)->get(route('projects.show', $project))
@@ -243,7 +242,7 @@ test('Finance (quotations, quotation files and the project page sections) is Adm
 
 test('files: upload to project/stage/quotation, authorized download, delete removes the physical file', function () {
     $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
-    $viewer = User::factory()->create(['role' => 'Viewer']);
+    $viewer = User::factory()->create(['role' => 'Viewer', 'department' => 'PIE']);
     $project = Project::create(['name' => 'P', 'pic_user_id' => $staff->id]);
     $stage = ProjectStage::create(['project_id' => $project->id, 'name' => 'S']);
     $quotation = ProjectQuotation::create(['project_id' => $project->id, 'vendor_name' => 'V']);
@@ -293,7 +292,7 @@ test('replacing a quotation file removes the previous one', function () {
 });
 
 test('upload refuses script names, non-whitelisted types, mismatched content and foreign targets', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     $project = Project::create(['name' => 'P', 'pic_user_id' => $staff->id]);
     $other = Project::create(['name' => 'Other', 'pic_user_id' => $staff->id]);
     $foreignStage = ProjectStage::create(['project_id' => $other->id, 'name' => 'S']);
@@ -319,7 +318,7 @@ test('upload refuses script names, non-whitelisted types, mismatched content and
 });
 
 test('missing physical files return 404 instead of an error', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     $project = Project::create(['name' => 'P', 'pic_user_id' => $staff->id]);
     $file = ProjectFile::create(['project_id' => $project->id, 'file_name' => 'gone.pdf', 'mime_type' => 'application/pdf', 'stored_name' => 'gone.pdf', 'is_missing' => true]);
 
@@ -327,7 +326,7 @@ test('missing physical files return 404 instead of an error', function () {
 });
 
 test('detail page lists children and the project activity history', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     $this->actingAs($staff)->post(route('projects.store'), projectPayload(['pic_user_id' => $staff->id]));
     $project = Project::first();
     $this->actingAs($staff)->post(route('projects.stages.store', $project), stagePayload());

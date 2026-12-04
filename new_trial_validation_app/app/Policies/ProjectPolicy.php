@@ -4,27 +4,31 @@ namespace App\Policies;
 
 use App\Models\Project;
 use App\Models\User;
+use App\Services\Validation\ValidationRoles;
 
 /**
- * Projects module access (PROJECT_MODULE_PLAN.md section 4): Admin/Super Admin
- * manage everything, Staff may create and change projects they are PIC of or
- * created, Viewer (and every other role) reads only.
+ * Projects module access: only the PIE unit (and Admin) works with projects.
+ * Everybody else never sees the portfolio; other departments only see the
+ * Improvement requests they submitted themselves (ImprovementPolicy). Creating
+ * a Project, including a Self Improvement, needs a PIE/Admin account (a PIE
+ * Viewer may read but not change). Editing is limited to the project's PIC or
+ * creator, Admin can edit all.
  */
 class ProjectPolicy
 {
     public function viewAny(User $user): bool
     {
-        return true;
+        return ValidationRoles::inPieUnit($user);
     }
 
     public function view(User $user, Project $project): bool
     {
-        return true;
+        return ValidationRoles::inPieUnit($user);
     }
 
     public function create(User $user): bool
     {
-        return $user->isStaff();
+        return ValidationRoles::isPie($user);
     }
 
     public function update(User $user, Project $project): bool
@@ -33,7 +37,7 @@ class ProjectPolicy
             return true;
         }
 
-        return $user->isStaff()
+        return ValidationRoles::isPie($user)
             && ((int) $project->pic_user_id === $user->id || (int) $project->created_by_user_id === $user->id);
     }
 

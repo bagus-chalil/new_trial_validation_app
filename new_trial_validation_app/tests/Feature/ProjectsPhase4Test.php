@@ -103,7 +103,7 @@ function p4Trial(array $attributes = []): Trial
 }
 
 test('the project form stores machine and product links and the detail page shows them', function () {
-    $staff = User::factory()->role('Staff')->create();
+    $staff = User::factory()->role('Staff', 'PIE')->create();
     $machine = p4SeedOptions();
     $product = p4Product();
 
@@ -129,7 +129,7 @@ test('the project form stores machine and product links and the detail page show
 });
 
 test('a machine that is not a machine_used option is rejected', function () {
-    $staff = User::factory()->role('Staff')->create();
+    $staff = User::factory()->role('Staff', 'PIE')->create();
     p4SeedOptions();
     $notMachine = MasterOption::where('type', 'product_type')->firstOrFail();
 
@@ -143,7 +143,7 @@ test('a machine that is not a machine_used option is rejected', function () {
 });
 
 test('the trial form opened from a Validation stage is pre-filled from the project', function () {
-    $staff = User::factory()->role('Staff')->create();
+    $staff = User::factory()->role('Staff', 'PIE')->create();
     $machine = p4SeedOptions();
     $product = p4Product();
     $project = p4Project($staff, ['machine_option_id' => $machine->id, 'product_id' => $product->id]);
@@ -160,7 +160,7 @@ test('the trial form opened from a Validation stage is pre-filled from the proje
 });
 
 test('creating a draft trial from a stage links it and syncs the stage', function () {
-    $staff = User::factory()->role('Staff')->create();
+    $staff = User::factory()->role('Staff', 'PIE')->create();
     p4SeedOptions();
     $product = p4Product();
     $project = p4Project($staff);
@@ -181,8 +181,8 @@ test('creating a draft trial from a stage links it and syncs the stage', functio
 });
 
 test('a draft trial cannot be created from a General stage, an already linked stage, or a stranger\'s project', function () {
-    $staff = User::factory()->role('Staff')->create();
-    $stranger = User::factory()->role('Staff')->create();
+    $staff = User::factory()->role('Staff', 'PIE')->create();
+    $stranger = User::factory()->role('Staff', 'PIE')->create();
     p4SeedOptions();
     $product = p4Product();
     $project = p4Project($staff);
@@ -203,7 +203,7 @@ test('a draft trial cannot be created from a General stage, an already linked st
 });
 
 test('an existing trial can be linked and unlinked, and one trial only belongs to one stage', function () {
-    $staff = User::factory()->role('Staff')->create();
+    $staff = User::factory()->role('Staff', 'PIE')->create();
     $project = p4Project($staff);
     $stage = p4Stage($project);
     $other = p4Stage($project, ['name' => 'Trial 2']);
@@ -236,8 +236,8 @@ test('an existing trial can be linked and unlinked, and one trial only belongs t
 });
 
 test('a viewer cannot link a trial to a stage', function () {
-    $pic = User::factory()->role('Staff')->create();
-    $viewer = User::factory()->role('Viewer')->create();
+    $pic = User::factory()->role('Staff', 'PIE')->create();
+    $viewer = User::factory()->role('Viewer', 'PIE')->create();
     $project = p4Project($pic);
     $stage = p4Stage($project);
     $trial = p4Trial(['progress_status' => 'In Review']);
@@ -249,7 +249,7 @@ test('a viewer cannot link a trial to a stage', function () {
 });
 
 test('approving a linked trial completes the stage, recalculates the project and notifies the PIC', function () {
-    $pic = User::factory()->role('Staff')->create();
+    $pic = User::factory()->role('Staff', 'PIE')->create();
     $admin = User::factory()->role('Admin')->create();
     $project = p4Project($pic);
     $trial = p4Trial(['progress_status' => 'Ready for Approval', 'current_step' => 'Approval']);
@@ -272,7 +272,7 @@ test('approving a linked trial completes the stage, recalculates the project and
 });
 
 test('a rejected linked trial leaves the stage status alone', function () {
-    $pic = User::factory()->role('Staff')->create();
+    $pic = User::factory()->role('Staff', 'PIE')->create();
     $admin = User::factory()->role('Admin')->create();
     $project = p4Project($pic);
     $trial = p4Trial(['progress_status' => 'Ready for Approval', 'current_step' => 'Approval']);
@@ -305,7 +305,7 @@ test('the trial report links back to its project stage', function () {
 });
 
 test('projects:sync-trial-stages catches up on status changes made outside this app', function () {
-    $pic = User::factory()->role('Staff')->create();
+    $pic = User::factory()->role('Staff', 'PIE')->create();
     $project = p4Project($pic);
     $trial = p4Trial(['progress_status' => 'Draft']);
     $stage = p4Stage($project, ['trial_id' => $trial->id]);
@@ -322,7 +322,7 @@ test('projects:sync-trial-stages catches up on status changes made outside this 
 });
 
 test('a Completed stage cannot take a new trial until its status is changed (K4)', function () {
-    $staff = User::factory()->role('Staff')->create();
+    $staff = User::factory()->role('Staff', 'PIE')->create();
     p4SeedOptions();
     $product = p4Product();
     $project = p4Project($staff);

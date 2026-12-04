@@ -39,12 +39,15 @@ import { useTranslation } from '@/hooks/use-translation';
 import {
     formatBytes,
     improvementDecisionLabel,
+    improvementSourceClassName,
+    improvementSourceLabel,
     improvementStatusClassName,
     improvementStatusLabel,
 } from '@/lib/project';
 import { show as journeyShow } from '@/routes/journey';
 import { show as projectShow } from '@/routes/projects';
 import { index as improvementsIndex } from '@/routes/projects/improvements';
+import { show as trialReport } from '@/routes/trials/report';
 import { index as assessmentsIndex } from '@/routes/validation/assessments';
 
 type FeedbackEntry = {
@@ -61,6 +64,8 @@ type Improvement = {
     number?: string | null;
     department: string;
     type: string;
+    source: string;
+    source_trial: { id: number; trial_code: string } | null;
     status: string;
     decision: string;
     submitted_by_name: string;
@@ -105,13 +110,23 @@ type LogItem = {
 
 type PageProps = {
     improvement: Improvement;
-    project: { id: number; name: string; code: string } | null;
+    project: {
+        id: number;
+        name: string;
+        code: string;
+        can_open: boolean;
+    } | null;
     validationCase?: { id: number; case_no: string } | null;
     canCreateAssessment?: boolean;
     evaluations?: Record<string, EvaluationAspect>;
     files: FileItem[];
     logs: LogItem[];
-    options: { statuses: string[]; decisions: string[] };
+    options: {
+        statuses: string[];
+        decisions: string[];
+        departments: string[];
+        types: string[];
+    };
     can: {
         update: boolean;
         review: boolean;
@@ -438,6 +453,25 @@ export default function ImprovementShow({
                             >
                                 {improvementStatusLabel(t, improvement.status)}
                             </Badge>
+                            <Badge
+                                variant="outline"
+                                className={improvementSourceClassName(
+                                    improvement.source,
+                                )}
+                            >
+                                {improvementSourceLabel(t, improvement.source)}
+                            </Badge>
+                            {improvement.source_trial && (
+                                <Link
+                                    href={
+                                        trialReport(improvement.source_trial.id)
+                                            .url
+                                    }
+                                    className="text-xs underline underline-offset-2"
+                                >
+                                    {improvement.source_trial.trial_code}
+                                </Link>
+                            )}
                             <Badge variant="outline">
                                 {improvementDecisionLabel(
                                     t,
@@ -615,14 +649,22 @@ export default function ImprovementShow({
                     <Alert>
                         <AlertDescription>
                             {t('improvements.show.project_link')}:{' '}
-                            <Link
-                                href={projectShow(project.id).url}
-                                className="font-medium underline underline-offset-2"
-                            >
-                                {project.code
-                                    ? `${project.code} · ${project.name}`
-                                    : project.name}
-                            </Link>
+                            {project.can_open ? (
+                                <Link
+                                    href={projectShow(project.id).url}
+                                    className="font-medium underline underline-offset-2"
+                                >
+                                    {project.code
+                                        ? `${project.code} · ${project.name}`
+                                        : project.name}
+                                </Link>
+                            ) : (
+                                <span className="font-medium">
+                                    {project.code
+                                        ? `${project.code} · ${project.name}`
+                                        : project.name}
+                                </span>
+                            )}
                         </AlertDescription>
                     </Alert>
                 )}
@@ -1228,6 +1270,7 @@ export default function ImprovementShow({
                     open={editing}
                     onOpenChange={setEditing}
                     item={improvement}
+                    options={options}
                 />
             )}
         </>

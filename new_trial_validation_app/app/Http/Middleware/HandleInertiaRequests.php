@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ImpersonationController;
 use App\Models\User;
 use App\Services\Localization\Locales;
 use App\Services\Projects\ToolingWorkflow;
+use App\Services\Validation\ValidationRoles;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -67,6 +68,7 @@ class HandleInertiaRequests extends Middleware
             'canManageMasterData' => $request->user()?->can('manage-master-data') ?? false,
             'canApproveTrials' => $request->user()?->canApproveTrials() ?? false,
             'canAccessFinance' => $request->user()?->can('access-finance') ?? false,
+            'canViewProjects' => $request->user() !== null && ValidationRoles::inPieUnit($request->user()),
             'canViewToolings' => $request->user() !== null && ToolingWorkflow::canSeeAll($request->user()),
             'locale' => app()->getLocale(),
             'translations' => fn () => Locales::frontendStrings(app()->getLocale()),

@@ -20,6 +20,26 @@ final class ValidationRoles
         return $user->isAdmin() || ToolingWorkflow::hasRole($user, 'pi');
     }
 
+    /**
+     * Member of the PIE unit (department or review unit PI/PIE), any role incl.
+     * Viewer, or Admin. Decides who may SEE the Projects module; changing
+     * anything still needs isPie() (no Viewer).
+     */
+    public static function inPieUnit(User $user): bool
+    {
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        foreach ([$user->department, $user->review_unit] as $value) {
+            if (in_array(strtoupper(trim((string) $value)), ['PI', 'PIE'], true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** PPIC sees the weekly requests and confirms them. */
     public static function isPpic(User $user): bool
     {

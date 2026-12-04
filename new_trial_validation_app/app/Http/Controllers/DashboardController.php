@@ -247,6 +247,8 @@ class DashboardController extends Controller
         // Projects module: own active projects and own/pending improvements.
         $ownProjectQuery = Project::query()
             ->whereNull('deleted_at')
+            // Only the PIE unit works with projects; everybody else gets an empty list.
+            ->when(! Gate::forUser($user)->allows('viewAny', Project::class), fn ($q) => $q->whereRaw('1 = 0'))
             ->where('status', '!=', 'Completed')
             ->where(fn ($q) => $q->where('pic_user_id', $user->id)->orWhere('created_by_user_id', $user->id));
         $myProjectsTotal = (clone $ownProjectQuery)->count();

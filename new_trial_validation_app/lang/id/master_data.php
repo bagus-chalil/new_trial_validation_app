@@ -71,6 +71,7 @@ return [
             'machine_used' => 'Mesin yang Digunakan',
             'product_type' => 'Tipe Produk',
             'attachment_category' => 'Kategori Lampiran',
+            'improvement_type' => 'Jenis Improvement',
             'role_category' => 'Kategori Role',
             'reviewer_department' => 'Departemen Reviewer',
         ],

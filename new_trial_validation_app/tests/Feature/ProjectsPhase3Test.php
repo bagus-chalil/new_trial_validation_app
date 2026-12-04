@@ -19,7 +19,7 @@ function improvementPayload(array $overrides = []): array
     return array_merge([
         'title' => 'Reduce changeover time',
         'department' => 'PROD',
-        'type' => 'Process',
+        'type' => 'Quality',
         'issue' => 'Changeover takes 90 minutes.',
         'background' => 'Manual cleaning.',
         'links' => "https://example.test/a\nhttps://example.test/b\n",
@@ -32,7 +32,7 @@ function piUser(): User
 }
 
 test('gantt renders stages and milestones and filters by project and status', function () {
-    $user = User::factory()->create(['role' => 'Viewer']);
+    $user = User::factory()->create(['role' => 'Viewer', 'department' => 'PIE']);
     $a = Project::create(['name' => 'Alpha', 'status' => 'On Progress', 'pic_name' => 'Zahra', 'start_date' => '2026-01-01', 'end_date' => '2026-06-30']);
     $b = Project::create(['name' => 'Beta', 'status' => 'Completed', 'pic_name' => 'Rozy']);
     ProjectStage::create(['project_id' => $a->id, 'name' => 'Design', 'status' => 'On Progress', 'plan_start' => '2026-01-01', 'plan_end' => '2026-02-01', 'progress' => 40, 'is_parallel' => true]);
@@ -65,7 +65,7 @@ test('gantt renders stages and milestones and filters by project and status', fu
 });
 
 test('gantt can group projects by category and lists the categories', function () {
-    $user = User::factory()->create(['role' => 'Viewer']);
+    $user = User::factory()->create(['role' => 'Viewer', 'department' => 'PIE']);
     Project::create(['name' => 'P1', 'status' => 'On Progress', 'category' => 'Quality', 'start_date' => '2026-01-01']);
     Project::create(['name' => 'P2', 'status' => 'On Progress', 'category' => 'Improvement', 'start_date' => '2026-02-01']);
     Project::create(['name' => 'P3', 'status' => 'On Progress', 'category' => 'Quality', 'start_date' => '2026-03-01']);
@@ -92,12 +92,108 @@ test('any non-viewer submits an improvement and a viewer cannot', function () {
         ->and($improvement->links)->toBe(['https://example.test/a', 'https://example.test/b']);
     expect(ActivityLog::where('module', 'IMPROVEMENT')->where('action', 'CREATE')->count())->toBe(1);
 
-    $viewer = User::factory()->create(['role' => 'Viewer']);
+    $viewer = User::factory()->create(['role' => 'Viewer', 'department' => 'PIE']);
     $this->actingAs($viewer)->post(route('projects.improvements.store'), improvementPayload())->assertForbidden();
     expect(Improvement::count())->toBe(1);
 
     $this->actingAs($contributor)->post(route('projects.improvements.store'), ['title' => ''])
         ->assertSessionHasErrors(['title', 'issue']);
+});
+
+test('PIE and Admin file a Self Improvement as a Project and never as a request', function () {
+    $pie = piUser();
+
+    // The request form is for other departments; PIE is turned away with a hint.
+    $this->actingAs($pie)->post(route('projects.improvements.store'), improvementPayload())->assertForbidden();
+    expect(Improvement::count())->toBe(0);
+
+    $this->actingAs($pie)->post(route('projects.store'), [
+        'name' => 'Faster changeover',
+        'category' => 'Improvement',
+        'status' => 'Not Started',
+        'priority' => 'Medium',
+        'pic_user_id' => $pie->id,
+    ])->assertRedirect();
+
+    $project = Project::firstOrFail();
+    $mirror = Improvement::firstOrFail();
+    expect($mirror->source)->toBe('self')
+        ->and($mirror->project_id)->toBe($project->id)
+        ->and($mirror->status)->toBe('Disetujui')
+        ->and($mirror->decision)->toBe('To Project')
+        ->and($mirror->submitted_by_user_id)->toBe($pie->id);
+
+    // Saving the project again never writes a second mirror.
+    $this->actingAs($pie)->put(route('projects.update', $project), [
+        'name' => 'Faster changeover v2', 'category' => 'Improvement', 'status' => 'On Progress',
+        'priority' => 'High', 'pic_user_id' => $pie->id,
+    ])->assertRedirect();
+    expect(Improvement::count())->toBe(1);
+
+    // A normal project (other category) leaves the improvement list alone.
+    $this->actingAs($pie)->post(route('projects.store'), [
+        'name' => 'New line', 'category' => 'Machine', 'status' => 'Not Started', 'priority' => 'Low', 'pic_user_id' => $pie->id,
+    ])->assertRedirect();
+    expect(Improvement::count())->toBe(1);
+
+    // Nobody outside PIE can open a project, so nobody outside PIE can create one either.
+    $outsider = User::factory()->create(['role' => 'Staff', 'department' => 'PROD']);
+    $this->actingAs($outsider)->post(route('projects.store'), [
+        'name' => 'Sneaky', 'category' => 'Improvement', 'status' => 'Not Started', 'priority' => 'Low', 'pic_user_id' => $outsider->id,
+    ])->assertForbidden();
+    $this->actingAs($outsider)->get(route('projects.index'))->assertForbidden();
+    $this->actingAs($outsider)->get(route('projects.show', $project))->assertForbidden();
+    $this->actingAs($outsider)->get(route('projects.gantt'))->assertForbidden();
+    $this->actingAs($outsider)->get(route('projects.dashboard'))->assertForbidden();
+    $this->actingAs($outsider)->get(route('projects.quotations.index'))->assertForbidden();
+});
+
+test('an improvement request from another department is stamped with its kind on the server and cannot be tampered with', function () {
+    $dept = User::factory()->create(['role' => 'Team Leader', 'department' => 'PROD']);
+
+    // A client-sent source is ignored; so is a trial it may not view.
+    $this->actingAs($dept)->post(route('projects.improvements.store'), improvementPayload(['source' => 'self', 'from_trial' => 999999]))
+        ->assertRedirect();
+    $improvement = Improvement::firstOrFail();
+    expect($improvement->source)->toBe('other_department')
+        ->and($improvement->source_trial_id)->toBeNull();
+
+    // Department and type must come from the masters.
+    $this->actingAs($dept)->post(route('projects.improvements.store'), improvementPayload(['department' => 'Made Up Dept']))
+        ->assertSessionHasErrors('department');
+    $this->actingAs($dept)->post(route('projects.improvements.store'), improvementPayload(['type' => 'Made Up Type']))
+        ->assertSessionHasErrors('type');
+    expect(Improvement::count())->toBe(1);
+
+    // Only PIE decides; a self-filed request is never decided by its own submitter.
+    $this->actingAs($dept)->post(route('projects.improvements.review', $improvement), ['status' => 'Disetujui', 'decision' => 'To Project'])
+        ->assertForbidden();
+    $this->actingAs($dept)->post(route('projects.improvements.convert', $improvement))->assertForbidden();
+    $this->actingAs($dept)->post(route('projects.improvements.close', $improvement))->assertForbidden();
+
+    // A PIE account that filed one (e.g. from a trial) cannot approve their own submission.
+    $pie = piUser();
+    $own = Improvement::create(['title' => 'PIE own', 'source' => 'trial', 'submitted_by_user_id' => $pie->id, 'status' => 'Baru', 'decision' => 'Pending']);
+    $this->actingAs($pie)->post(route('projects.improvements.convert', $own))->assertForbidden();
+    $otherPie = piUser();
+    $this->actingAs($otherPie)->post(route('projects.improvements.convert', $own))->assertRedirect();
+
+    // The source filter narrows the PIE list; contributors still only see their own.
+    $this->actingAs($otherPie)->get(route('projects.improvements.index', ['source' => 'trial']))
+        ->assertInertia(fn ($page) => $page->has('items', 1)->where('items.0.source', 'trial'));
+});
+
+test('a requester sees the project they caused as plain text, not as a link they cannot open', function () {
+    $dept = User::factory()->create(['role' => 'Team Leader', 'department' => 'PROD']);
+    $pie = piUser();
+    $improvement = Improvement::create(['title' => 'Mine', 'source' => 'other_department', 'submitted_by_user_id' => $dept->id, 'status' => 'Review PI', 'decision' => 'Pending']);
+
+    $this->actingAs($pie)->post(route('projects.improvements.convert', $improvement))->assertRedirect();
+
+    $this->actingAs($dept)->get(route('projects.improvements.show', $improvement))
+        ->assertInertia(fn ($page) => $page->where('project.can_open', false));
+    $this->actingAs($pie)->get(route('projects.improvements.show', $improvement))
+        ->assertInertia(fn ($page) => $page->where('project.can_open', true));
 });
 
 test('a contributor sees only own improvements while PI and staff see all', function () {
@@ -112,7 +208,11 @@ test('a contributor sees only own improvements while PI and staff see all', func
 
     $this->actingAs(piUser())->get(route('projects.improvements.index'))
         ->assertInertia(fn ($page) => $page->has('items', 2));
-    $this->actingAs(User::factory()->create(['role' => 'Staff']))->get(route('projects.improvements.show', $theirs))->assertOk();
+    // A Staff account of another department is just a contributor: no peeking either.
+    $this->actingAs(User::factory()->create(['role' => 'Staff', 'department' => 'QAC']))
+        ->get(route('projects.improvements.show', $theirs))->assertForbidden();
+    $this->actingAs(User::factory()->create(['role' => 'Viewer', 'department' => 'PIE']))
+        ->get(route('projects.improvements.show', $theirs))->assertOk();
 });
 
 test('the owner edits only while status is Baru', function () {
@@ -176,7 +276,8 @@ test('To Project creates a pre-filled project once and links it back', function 
     $project = Project::findOrFail($improvement->project_id);
     expect($project->name)->toBe('Faster filling')
         ->and($project->category)->toBe('Improvement')
-        ->and($project->pic_user_id)->toBe($submitter->id)
+        // Only PIE opens projects, so the approving PIE owns it, not the requesting department.
+        ->and($project->pic_user_id)->toBe($pi->id)
         ->and($project->description)->toContain('Slow line')
         ->and($improvement->decision)->toBe('To Project')
         ->and($improvement->status)->toBe('Disetujui');
@@ -242,7 +343,7 @@ test('my work lists own projects and improvements and the PI review count', func
 });
 
 test('imported legacy history shows in the project detail', function () {
-    $user = User::factory()->create(['role' => 'Viewer']);
+    $user = User::factory()->create(['role' => 'Viewer', 'department' => 'PIE']);
     $project = Project::create(['name' => 'Legacy', 'status' => 'On Progress', 'legacy_id' => 'abc-123']);
     ActivityLog::create(['user_name' => 'Zahra', 'action' => 'LEGACY_LOG', 'module' => 'PROJECT', 'record_id' => 'legacy:log-1', 'record_label' => 'old note', 'new_data' => json_encode(['scope' => 'abc-123', 'text' => 'old note'])]);
     ActivityLog::create(['user_name' => 'Zahra', 'action' => 'LEGACY_LOG', 'module' => 'PROJECT', 'record_id' => 'legacy:log-2', 'record_label' => 'not mine', 'new_data' => json_encode(['scope' => 'abc-1234', 'text' => 'not mine'])]);

@@ -71,6 +71,7 @@ return [
             'machine_used' => '사용 설비',
             'product_type' => '제품 유형',
             'attachment_category' => '첨부 파일 구분',
+            'improvement_type' => '개선 유형',
             'role_category' => '역할 구분',
             'reviewer_department' => '검토 부서',
         ],

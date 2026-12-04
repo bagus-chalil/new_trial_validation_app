@@ -18,7 +18,7 @@ afterEach(function () {
 
 function dashViewer(): User
 {
-    return User::factory()->create(['role' => 'Viewer']);
+    return User::factory()->create(['role' => 'Viewer', 'department' => 'PIE']);
 }
 
 function dashProject(array $attrs = []): Project
@@ -94,7 +94,7 @@ test('quotation and PO cards are finance data and only sent to Admin or PI', fun
     $this->actingAs(dashViewer())->get(route('projects.dashboard'))
         ->assertInertia(fn ($page) => $page->where('can.finance', false)->where('cards.quotation', null)->where('cards.po', null));
 
-    $admin = User::factory()->create(['role' => 'Admin']);
+    $admin = User::factory()->create(['role' => 'Admin', 'department' => 'PIE']);
     $this->actingAs($admin)->get(route('projects.dashboard'))
         ->assertInertia(fn ($page) => $page
             ->where('can.finance', true)
@@ -119,10 +119,9 @@ test('improvement card counts and averages progress from the visible improvement
             ->where('cards.improvement.new', 1)
             ->where('cards.improvement.avg_progress', 63));
 
-    // A plain contributor only sees their own.
+    // Another department never reaches the dashboard at all.
     $other = User::factory()->create(['role' => 'Team Leader', 'department' => 'PROD']);
-    $this->actingAs($other)->get(route('projects.dashboard'))
-        ->assertInertia(fn ($page) => $page->where('cards.improvement.count', 0));
+    $this->actingAs($other)->get(route('projects.dashboard'))->assertForbidden();
 });
 
 test('reminders cover project target, stage end and open milestones inside the window and include overdue', function () {
@@ -229,7 +228,7 @@ test('the card pop-ups get their row lists, finance rows only for Admin or PI', 
             ->where('lists.po.0.title', '009/PO/X'));
 
     $this->actingAs(dashViewer())->get(route('projects.dashboard'))
-        ->assertInertia(fn ($page) => $page->where('lists.quotation', [])->where('lists.po', [])->where('lists.improvement', []));
+        ->assertInertia(fn ($page) => $page->where('lists.quotation', [])->where('lists.po', [])->has('lists.improvement', 1));
 });
 
 test('the board carries per-stage details for the expandable rows', function () {

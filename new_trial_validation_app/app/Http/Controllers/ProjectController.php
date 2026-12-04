@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Improvements\RecordSelfImprovement;
 use App\Actions\Projects\DeleteProject;
 use App\Actions\Projects\SaveProject;
 use App\Http\Requests\Projects\SaveProjectRequest;
@@ -103,9 +104,10 @@ class ProjectController extends Controller
         ]);
     }
 
-    public function store(SaveProjectRequest $request, SaveProject $action): RedirectResponse
+    public function store(SaveProjectRequest $request, SaveProject $action, RecordSelfImprovement $selfImprovement): RedirectResponse
     {
         $project = $action(null, $request->validated(), $request->user());
+        $selfImprovement($project, $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.toast.created')]);
 
@@ -254,11 +256,12 @@ class ProjectController extends Controller
         ]);
     }
 
-    public function update(SaveProjectRequest $request, int $project, SaveProject $action): RedirectResponse
+    public function update(SaveProjectRequest $request, int $project, SaveProject $action, RecordSelfImprovement $selfImprovement): RedirectResponse
     {
         $project = Project::whereNull('deleted_at')->findOrFail($project);
 
         $action($project, $request->validated(), $request->user());
+        $selfImprovement($project->refresh(), $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.toast.updated')]);
 

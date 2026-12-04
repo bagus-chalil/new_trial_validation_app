@@ -94,12 +94,14 @@ export function AppSidebar() {
         canApproveTrials,
         canViewToolings,
         canAccessFinance,
+        canViewProjects,
     } = usePage<{
         auth: Auth;
         canReviewTrials: boolean;
         canApproveTrials: boolean;
         canViewToolings: boolean;
         canAccessFinance: boolean;
+        canViewProjects: boolean;
     }>().props;
     const { t } = useTranslation();
     const isSuperAdmin = auth.user.role === 'Super Admin';
@@ -258,17 +260,24 @@ export function AppSidebar() {
             ],
         },
         {
-            // Everyone can read projects; create/edit buttons are gated per
-            // project by ProjectPolicy on the pages themselves.
+            // The portfolio is PIE/Admin only (ProjectPolicy). Other departments
+            // only get the Improvement list, which shows just their own requests.
             label: t('common.nav.projects'),
             items: [
-                {
-                    title: t('common.nav.project_portfolio'),
-                    href: rememberedTabHref('portfolio', projectsIndex().url),
-                    icon: FolderKanban,
-                    activePattern:
-                        /^\/projects(\/(\d+|create|gantt|dashboard)(\/|$)|$)/,
-                },
+                ...(canViewProjects
+                    ? [
+                          {
+                              title: t('common.nav.project_portfolio'),
+                              href: rememberedTabHref(
+                                  'portfolio',
+                                  projectsIndex().url,
+                              ),
+                              icon: FolderKanban,
+                              activePattern:
+                                  /^\/projects(\/(\d+|create|gantt|dashboard)(\/|$)|$)/,
+                          },
+                      ]
+                    : []),
                 {
                     title: t('common.nav.project_improvements'),
                     href: improvementsIndex(),
@@ -285,7 +294,7 @@ export function AppSidebar() {
                           },
                       ]
                     : []),
-                ...(canAccessFinance
+                ...(canAccessFinance && canViewProjects
                     ? [
                           {
                               title: t('common.nav.project_quotations'),

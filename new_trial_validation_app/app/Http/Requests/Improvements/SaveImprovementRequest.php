@@ -3,6 +3,9 @@
 namespace App\Http\Requests\Improvements;
 
 use App\Models\Improvement;
+use App\Models\MasterOption;
+use App\Models\User;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SaveImprovementRequest extends FormRequest
@@ -21,10 +24,17 @@ class SaveImprovementRequest extends FormRequest
      */
     public function rules(): array
     {
+        $current = $this->route('improvement')
+            ? Improvement::whereNull('deleted_at')->find((int) $this->route('improvement'))
+            : null;
+
         return [
             'title' => ['required', 'string', 'max:255'],
-            'department' => ['nullable', 'string', 'max:100'],
-            'type' => ['nullable', 'string', 'max:50'],
+            // Department and type come from the masters (review teams and
+            // `improvement_type`); a value an old row already holds stays valid.
+            'department' => ['required', 'string', 'max:100', $this->fromMaster(self::departments(), $current?->department)],
+            'type' => ['nullable', 'string', 'max:50', $this->fromMaster(self::types(), $current?->type)],
+            'from_trial' => ['nullable', 'integer'],
             'issue' => ['required', 'string', 'max:5000'],
             'background' => ['nullable', 'string', 'max:5000'],
             'purpose' => ['nullable', 'string', 'max:5000'],
@@ -33,6 +43,42 @@ class SaveImprovementRequest extends FormRequest
             'quality_metric' => ['nullable', 'string', 'max:255'],
             'links' => ['nullable', 'string', 'max:5000'],
         ];
+    }
+
+    /** @return list<string> active review teams: the department master */
+    public static function departments(): array
+    {
+        return User::reviewerDepartmentCodes();
+    }
+
+    /** @return list<string> active `improvement_type` master names */
+    public static function types(): array
+    {
+        $names = MasterOption::query()
+            ->where('type', 'improvement_type')
+            ->where('is_active', 1)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->pluck('name')
+            ->all();
+
+        return array_values(array_map(fn ($name) => (string) $name, $names));
+    }
+
+    /**
+     * @param  list<string>  $allowed
+     */
+    private function fromMaster(array $allowed, ?string $keep): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($allowed, $keep): void {
+            $value = trim((string) $value);
+            if ($value === '' || $value === trim((string) $keep)) {
+                return;
+            }
+            if (! in_array($value, $allowed, true)) {
+                $fail(__('improvements.errors.not_in_master', ['field' => __("improvements.fields.{$attribute}")]));
+            }
+        };
     }
 
     /**
