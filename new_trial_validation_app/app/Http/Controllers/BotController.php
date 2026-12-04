@@ -44,12 +44,12 @@ class BotController extends Controller
         $user = $request->user();
         $question = (string) $request->validated('question');
 
-        $productTypes = MasterOption::query()
+        $productTypes = array_values(MasterOption::query()
             ->where('type', 'product_type')
             ->where('is_active', true)
             ->whereNull('deleted_at')
             ->pluck('name')
-            ->all();
+            ->all());
 
         $custom = AiBotAlias::grouped();
         $recognized = $recognizer->recognize($question, $productTypes, $custom);
@@ -240,6 +240,7 @@ class BotController extends Controller
             IntentRecognizer::INTENT_NOT_OK_HOTSPOTS => $tools->notOkHotspots($params['product_type'] ?? null),
             IntentRecognizer::INTENT_QUALITY_OVERVIEW => $tools->qualityOverview($user),
             IntentRecognizer::INTENT_IPC_WITHOUT_IM => $tools->ipcWithoutIm($user),
+            IntentRecognizer::INTENT_PROCESS_WATCH => $tools->processWatch($user),
             IntentRecognizer::INTENT_FG_READINESS => $tools->fgReadiness($user, (string) ($params['fg_code'] ?? '')),
             IntentRecognizer::INTENT_WEIGHING_NORM => ! empty($params['product_type']) && ! empty($params['section'])
                 ? $tools->weighingNorm($params['product_type'], $params['section'])

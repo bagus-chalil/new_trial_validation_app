@@ -1,7 +1,9 @@
 <?php
 
+use App\Models\AiLesson;
 use App\Models\MasterOption;
 use App\Models\Trial;
+use App\Models\TrialReview;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -37,6 +39,19 @@ beforeEach(function () {
     secretTrial('TRIAL-SECRET-INREVIEW', ['progress_status' => 'In Review', 'current_step' => 'Review']);
     $deleted = secretTrial('TRIAL-SECRET-DELETED', ['progress_status' => 'In Review', 'current_step' => 'Review']);
     DB::table('trials_header')->where('id', $deleted->id)->update(['deleted_at' => now()]);
+
+    // A learned baseline plus a very late submit on the hidden trials, so the process-watch intent has real rows to leak.
+    AiLesson::create([
+        'kind' => AiLesson::KIND_STEP_DURATION, 'scope_key' => 'review|QAC',
+        'payload' => ['metric' => 'review', 'scope' => 'QAC', 'typical_hours' => 6, 'slow_hours' => 24, 'n' => 12],
+        'sample_size' => 12, 'confidence' => 'sedang', 'status' => 'active', 'version' => 1, 'learned_at' => now(),
+    ]);
+    foreach (Trial::query()->withoutGlobalScopes()->whereIn('trial_code', ['TRIAL-SECRET-INREVIEW', 'TRIAL-SECRET-DELETED'])->get() as $t) {
+        DB::table('activity_logs')->insert([
+            'action' => 'SUBMIT_REVIEW', 'module' => 'TRIAL', 'record_id' => (string) $t->id, 'created_at' => now()->subHours(72)->toDateTimeString(),
+        ]);
+        TrialReview::create(['trial_id' => $t->id, 'department' => 'QAC', 'review_round' => 1, 'status' => 'Pending']);
+    }
 });
 
 dataset('bot questions', [
@@ -76,6 +91,8 @@ dataset('bot questions', [
     'did you mean bait' => 'sttatus trial secret',
     'quality overview' => 'ringkas kondisi siklus mutu',
     'ipc without im' => 'FG mana yang IPC-nya jalan tanpa IM efektif?',
+    'process watch' => 'trial mana yang menunggu lebih lama dari biasanya?',
+    'process watch en' => 'which trials are waiting longer than usual',
     'fg readiness' => 'bagaimana kesiapan FG 605705010?',
     'fg readiness secret' => 'kesiapan FG 123456789 secretproduct',
 ]);

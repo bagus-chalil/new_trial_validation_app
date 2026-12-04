@@ -24,7 +24,7 @@ class BotNaturalizer
         IntentRecognizer::INTENT_TRIAL_STATUS, IntentRecognizer::INTENT_TRIAL_NOT_OK, IntentRecognizer::INTENT_TRIAL_REVIEWS,
         IntentRecognizer::INTENT_STEP_DURATION, IntentRecognizer::INTENT_STUCK_TRIALS, IntentRecognizer::INTENT_NOT_OK_HOTSPOTS,
         IntentRecognizer::INTENT_WEIGHING_NORM, IntentRecognizer::INTENT_QUALITY_OVERVIEW, IntentRecognizer::INTENT_IPC_WITHOUT_IM,
-        IntentRecognizer::INTENT_FG_READINESS,
+        IntentRecognizer::INTENT_FG_READINESS, IntentRecognizer::INTENT_PROCESS_WATCH,
     ];
 
     public function __construct(private readonly InsightClient $insights) {}

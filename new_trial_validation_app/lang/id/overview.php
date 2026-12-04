@@ -109,5 +109,8 @@ return [
         'waited' => 'sudah :hours jam',
         'usual' => 'batas lambat :slow jam, biasanya :typical jam',
         'more' => '+:count trial lain',
+        'stalled' => 'Macet lama: :count trial menunggu lebih dari :ratio kali batas lambat (sering data lama, perlu dibersihkan atau dicek).',
+        'stalled_more' => '+:count trial macet lain',
+        'empty_recent' => 'Tidak ada trial yang baru melewati batas lambat.',
     ],
 ];

@@ -52,6 +52,7 @@ type Overview = {
         baseline: boolean;
         total: number;
         items: WatchItem[];
+        stalled: { total: number; items: WatchItem[] };
     };
 };
 
@@ -733,7 +734,9 @@ export default function QualityOverview({
                     title={t('overview.watch.title')}
                     subtitle={t('overview.watch.subtitle')}
                 >
-                    {!overview.watch.baseline || overview.watch.total === 0 ? (
+                    {!overview.watch.baseline ||
+                    (overview.watch.total === 0 &&
+                        overview.watch.stalled.total === 0) ? (
                         <Card>
                             <CardContent className="flex items-center gap-3 p-6 text-sm text-muted-foreground">
                                 <ShieldCheck className="size-5 text-emerald-500" />
@@ -745,58 +748,102 @@ export default function QualityOverview({
                             </CardContent>
                         </Card>
                     ) : (
-                        <div className="grid gap-2 md:grid-cols-2">
-                            {overview.watch.items.map((item) => (
-                                <Link
-                                    key={item.trial_id}
-                                    href={
-                                        TrialReportController.show(
-                                            item.trial_id,
-                                        ).url
-                                    }
-                                    className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-l-4 border-l-amber-500 bg-card p-3 text-sm hover:bg-muted/50"
-                                >
-                                    <span className="font-mono text-xs font-medium">
-                                        {item.trial_code}
-                                    </span>
-                                    <span>
-                                        {item.stage === 'review'
-                                            ? t('overview.watch.review', {
-                                                  department:
-                                                      item.department ?? '',
-                                              })
-                                            : t('overview.watch.approval')}
-                                    </span>
-                                    <span className="ml-auto text-xs font-semibold text-amber-700 tabular-nums dark:text-amber-400">
-                                        {t('overview.watch.waited', {
-                                            hours: item.waited_hours,
-                                        })}
-                                    </span>
-                                    <span className="basis-full text-xs text-muted-foreground">
-                                        {t('overview.watch.usual', {
-                                            slow: Math.round(item.slow_hours),
-                                            typical: Math.round(
-                                                item.typical_hours,
-                                            ),
-                                        })}
-                                    </span>
-                                </Link>
-                            ))}
-                            {overview.watch.total >
-                                overview.watch.items.length && (
-                                <p className="px-1 text-xs text-muted-foreground">
-                                    {t('overview.watch.more', {
-                                        count:
-                                            overview.watch.total -
-                                            overview.watch.items.length,
-                                    })}
+                        <div className="space-y-4">
+                            {overview.watch.total === 0 ? (
+                                <p className="px-1 text-sm text-muted-foreground">
+                                    {t('overview.watch.empty_recent')}
                                 </p>
+                            ) : (
+                                <WatchList
+                                    items={overview.watch.items}
+                                    total={overview.watch.total}
+                                    tone="amber"
+                                />
+                            )}
+                            {overview.watch.stalled.total > 0 && (
+                                <details className="rounded-xl border bg-card p-3">
+                                    <summary className="cursor-pointer text-sm text-muted-foreground">
+                                        {t('overview.watch.stalled', {
+                                            count: overview.watch.stalled.total,
+                                            ratio: 4,
+                                        })}
+                                    </summary>
+                                    <div className="mt-3">
+                                        <WatchList
+                                            items={overview.watch.stalled.items}
+                                            total={overview.watch.stalled.total}
+                                            tone="slate"
+                                            moreKey="overview.watch.stalled_more"
+                                        />
+                                    </div>
+                                </details>
                             )}
                         </div>
                     )}
                 </Section>
             </div>
         </>
+    );
+}
+
+function WatchList({
+    items,
+    total,
+    tone,
+    moreKey = 'overview.watch.more',
+}: {
+    items: WatchItem[];
+    total: number;
+    tone: 'amber' | 'slate';
+    moreKey?: string;
+}) {
+    const { t } = useTranslation();
+    const border =
+        tone === 'amber' ? 'border-l-amber-500' : 'border-l-slate-400';
+    const hours =
+        tone === 'amber'
+            ? 'text-amber-700 dark:text-amber-400'
+            : 'text-muted-foreground';
+
+    return (
+        <div className="grid gap-2 md:grid-cols-2">
+            {items.map((item) => (
+                <Link
+                    key={item.trial_id}
+                    href={TrialReportController.show(item.trial_id).url}
+                    className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-l-4 bg-card p-3 text-sm hover:bg-muted/50 ${border}`}
+                >
+                    <span className="font-mono text-xs font-medium">
+                        {item.trial_code}
+                    </span>
+                    <span>
+                        {item.stage === 'review'
+                            ? t('overview.watch.review', {
+                                  department: item.department ?? '',
+                              })
+                            : t('overview.watch.approval')}
+                    </span>
+                    <span
+                        className={`ml-auto text-xs font-semibold tabular-nums ${hours}`}
+                    >
+                        {t('overview.watch.waited', {
+                            hours: item.waited_hours,
+                        })}
+                    </span>
+                    <span className="basis-full text-xs text-muted-foreground">
+                        {t('overview.watch.usual', {
+                            slow: Math.round(item.slow_hours),
+                            typical: Math.round(item.typical_hours),
+                        })}
+                    </span>
+                </Link>
+            ))}
+            {total > items.length && (
+                <p className="px-1 text-xs text-muted-foreground">
+                    {t(moreKey, { count: total - items.length })}
+                </p>
+            )}
+        </div>
     );
 }
 

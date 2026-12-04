@@ -117,6 +117,9 @@ test('recognizes quality cycle questions across id / en / ko', function (string 
     'overview id' => ['ringkas kondisi siklus mutu', 'quality_overview', []],
     'overview en' => ['show me the quality overview', 'quality_overview', []],
     'overview ko' => ['품질 사이클 현황 알려줘', 'quality_overview', []],
+    'watch id' => ['trial mana yang menunggu lebih lama dari biasanya?', 'process_watch', []],
+    'watch en' => ['which trials are taking longer than usual', 'process_watch', []],
+    'watch ko' => ['평소보다 오래 걸리는 트라이얼은?', 'process_watch', []],
 ]);
 
 test('readiness needs a numeric FG code and never steals a trial code question', function () {

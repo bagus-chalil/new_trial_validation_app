@@ -126,6 +126,18 @@ return [
             'more' => '…그 외 :count개 FG (Quality Overview 참고).',
         ],
 
+        'process_watch' => [
+            'none' => '평소보다 오래 대기 중인 트라이얼이 없습니다.',
+            'no_baseline' => '프로세스 시간을 비교할 이력이 아직 충분하지 않습니다.',
+            'found' => '지연 기준(이전 사례의 90%)을 넘어 대기 중인 트라이얼 :count건:',
+            'line' => ':code, :stage, 현재 :hours시간 (기준 :slow시간)',
+            'review' => ':department 리뷰 대기',
+            'approval' => '최종 승인 대기',
+            'more' => '…그 외 :count건 (Quality Overview 참고).',
+            'none_recent' => '새로 지연 기준을 넘은 트라이얼이 없습니다.',
+            'stalled' => '그 밖에 :count건은 매우 오래 정체 중입니다 (기준의 4배 초과, 오래된 데이터일 수 있음). Quality Overview를 확인하세요.',
+        ],
+
         'fg_readiness' => [
             'not_found' => '품질 사이클 데이터에서 FG :code을(를) 찾을 수 없습니다.',
             'found' => 'FG :code:name 준비 상태:',
@@ -172,6 +184,7 @@ return [
             'trial_status' => '이 트라이얼 상태',
             'trial_not_ok' => '왜 NOT OK가 있나요?',
             'trial_reviews' => '아직 리뷰하지 않은 곳은?',
+            'process_watch' => '평소보다 오래 대기',
             'ipc_without_im' => '유효한 IM 없는 IPC',
             'quality_overview' => '품질 사이클 요약',
             'step_duration' => '각 단계는 보통 얼마나 걸리나요?',
@@ -181,6 +194,7 @@ return [
             'trial_status' => ':code 상태',
             'trial_not_ok' => ':code 왜 NOT OK인가요?',
             'trial_reviews' => ':code 검토자 누구야?',
+            'process_watch' => '평소보다 오래 대기 중인 트라이얼은?',
             'ipc_without_im' => '유효한 IM 없이 IPC가 진행 중인 FG는?',
             'quality_overview' => '품질 사이클 요약해 줘',
             'step_duration' => '리뷰는 보통 얼마나 걸려요?',
@@ -214,6 +228,7 @@ return [
         'trial_reviews' => 'TRIAL-20260914-124439-QF1D 검토자 누구야?',
         'step_duration' => '검토는 보통 얼마나 걸려?',
         'quality_overview' => '품질 사이클을 요약해 줘',
+        'process_watch' => '평소보다 오래 대기 중인 트라이얼은?',
         'ipc_without_im' => '유효한 IM 없이 IPC가 진행 중인 FG는?',
         'fg_readiness' => 'FG 605705010 준비 상태는?',
         'how_to' => '새 트라이얼은 어떻게 만들어?',

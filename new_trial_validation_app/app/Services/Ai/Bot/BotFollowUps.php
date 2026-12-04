@@ -54,7 +54,12 @@ class BotFollowUps
                 $out[] = $this->ask('quality_overview');
                 $out[] = $this->link('readiness', route('validation.readiness.index', [], false));
                 break;
+            case IntentRecognizer::INTENT_PROCESS_WATCH:
+                $out[] = $this->ask('stuck_trials');
+                $out[] = $this->link('overview', route('validation.overview.index', [], false));
+                break;
             case IntentRecognizer::INTENT_STUCK_TRIALS:
+                $out[] = $this->ask('process_watch');
                 $out[] = $this->ask('step_duration');
                 break;
             case IntentRecognizer::INTENT_MY_QUEUE:

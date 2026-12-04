@@ -107,5 +107,8 @@ return [
         'waited' => ':hours시간째',
         'usual' => '지연 기준 :slow시간, 보통 :typical시간',
         'more' => '외 :count건',
+        'stalled' => '장기 정체: 지연 기준의 :ratio배를 넘게 대기 중인 트라이얼 :count건 (오래된 데이터일 수 있어 확인 필요).',
+        'stalled_more' => '+:count건 더 정체',
+        'empty_recent' => '새로 지연 기준을 넘은 트라이얼이 없습니다.',
     ],
 ];

@@ -126,6 +126,18 @@ return [
             'more' => '…dan :count FG lainnya (lihat Quality Overview).',
         ],
 
+        'process_watch' => [
+            'none' => 'Tidak ada trial yang menunggu lebih lama dari biasanya.',
+            'no_baseline' => 'Belum ada riwayat yang cukup untuk membandingkan lama proses.',
+            'found' => 'Ada :count trial yang menunggu lebih lama dari batas lambat (90% kasus sebelumnya):',
+            'line' => ':code, :stage, sudah :hours jam (batas :slow jam)',
+            'review' => 'menunggu review :department',
+            'approval' => 'menunggu approval akhir',
+            'more' => '…dan :count trial lainnya (lihat Quality Overview).',
+            'none_recent' => 'Tidak ada trial yang baru melewati batas lambat.',
+            'stalled' => 'Selain itu, :count trial macet sangat lama (lebih dari 4 kali batas lambat, sering data lama); lihat Quality Overview.',
+        ],
+
         'fg_readiness' => [
             'not_found' => 'FG :code tidak ditemukan di data siklus mutu.',
             'found' => 'Kesiapan FG :code:name:',
@@ -172,6 +184,7 @@ return [
             'trial_status' => 'Status trial ini',
             'trial_not_ok' => 'Kenapa ada NOT OK?',
             'trial_reviews' => 'Siapa yang belum review?',
+            'process_watch' => 'Trial menunggu lebih lama',
             'ipc_without_im' => 'IPC tanpa IM efektif',
             'quality_overview' => 'Ringkasan siklus mutu',
             'step_duration' => 'Biasanya berapa lama tiap tahap?',
@@ -181,6 +194,7 @@ return [
             'trial_status' => 'Status :code',
             'trial_not_ok' => 'Kenapa :code NOT OK?',
             'trial_reviews' => 'Siapa yang belum review :code?',
+            'process_watch' => 'Trial mana yang menunggu lebih lama dari biasanya?',
             'ipc_without_im' => 'FG mana yang IPC-nya berjalan tanpa IM efektif?',
             'quality_overview' => 'Ringkas kondisi siklus mutu',
             'step_duration' => 'Berapa lama biasanya review?',
@@ -214,6 +228,7 @@ return [
         'trial_reviews' => 'Siapa yang belum review TRIAL-20260914-124439-QF1D?',
         'step_duration' => 'Berapa lama proses review biasanya?',
         'quality_overview' => 'Ringkas kondisi siklus mutu',
+        'process_watch' => 'Trial mana yang menunggu lebih lama dari biasanya?',
         'ipc_without_im' => 'FG mana yang IPC-nya jalan tanpa IM efektif?',
         'fg_readiness' => 'Bagaimana kesiapan FG 605705010?',
         'how_to' => 'Bagaimana cara membuat trial baru?',

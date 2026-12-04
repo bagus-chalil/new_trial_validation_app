@@ -44,6 +44,7 @@ class BotAnswerComposer
             IntentRecognizer::INTENT_QUALITY_OVERVIEW => $this->qualityOverview($data ?? []),
             IntentRecognizer::INTENT_IPC_WITHOUT_IM => $this->ipcWithoutIm($data ?? []),
             IntentRecognizer::INTENT_FG_READINESS => $this->fgReadiness($data ?? [], $params),
+            IntentRecognizer::INTENT_PROCESS_WATCH => $this->processWatch($data ?? []),
             default => $this->unknown($params),
         };
     }
@@ -88,6 +89,49 @@ class BotAnswerComposer
         }
         if ($count > count((array) ($d['items'] ?? []))) {
             $lines[] = __('ai.answers.ipc_without_im.more', ['count' => $count - count((array) $d['items'])]);
+        }
+
+        return $this->result(implode("\n", $lines));
+    }
+
+    /**
+     * @param  array<string, mixed>  $d
+     * @return BotAnswer
+     */
+    private function processWatch(array $d): array
+    {
+        if (empty($d['baseline'])) {
+            return $this->result(__('ai.answers.process_watch.no_baseline'));
+        }
+
+        $total = (int) ($d['total'] ?? 0);
+        $stalled = (int) ($d['stalled_total'] ?? 0);
+        if ($total === 0 && $stalled === 0) {
+            return $this->result(__('ai.answers.process_watch.none'));
+        }
+
+        $lines = [];
+        if ($total > 0) {
+            $items = (array) ($d['items'] ?? []);
+            $lines[] = __('ai.answers.process_watch.found', ['count' => $total]);
+            foreach ($items as $i) {
+                $lines[] = '- '.__('ai.answers.process_watch.line', [
+                    'code' => $i['trial_code'],
+                    'stage' => $i['stage'] === 'review'
+                        ? __('ai.answers.process_watch.review', ['department' => (string) $i['department']])
+                        : __('ai.answers.process_watch.approval'),
+                    'hours' => $i['waited_hours'],
+                    'slow' => (int) round((float) $i['slow_hours']),
+                ]);
+            }
+            if ($total > count($items)) {
+                $lines[] = __('ai.answers.process_watch.more', ['count' => $total - count($items)]);
+            }
+        } else {
+            $lines[] = __('ai.answers.process_watch.none_recent');
+        }
+        if ($stalled > 0) {
+            $lines[] = __('ai.answers.process_watch.stalled', ['count' => $stalled]);
         }
 
         return $this->result(implode("\n", $lines));

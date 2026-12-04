@@ -6,7 +6,9 @@ use App\Models\AiLesson;
 use App\Models\Trial;
 use App\Models\TrialReview;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -18,33 +20,33 @@ use Throwable;
  * decision; it only lists what is unusually slow so a person can look. Visibility is the asking user's own
  * (`Trial::visibleTo`). With no learned baseline yet it reports nothing rather than guessing.
  *
+ * `items`/`total` are the actionable group (past P90, up to {@see STALLED_RATIO}x); `stalled` is the long tail
+ * (beyond that) so one pile of stale rows cannot bury what is newly late.
+ *
  * @phpstan-type WatchItem array{trial_id: int, trial_code: string, stage: string, department: ?string, waited_hours: int, typical_hours: float, slow_hours: float}
  */
 class ProcessWatch
 {
     public const LIMIT = 8;
 
+    public const STALLED_LIMIT = 5;
+
+    /** A trial waiting more than this many times its slow threshold is "stalled" (usually stale data), not "just late". */
+    public const STALLED_RATIO = 4.0;
+
     /**
-     * @return array{baseline: bool, total: int, items: list<WatchItem>}
+     * @return array{baseline: bool, total: int, items: list<WatchItem>, stalled: array{total: int, items: list<WatchItem>}}
      */
     public function build(User $user): array
     {
         $baseline = $this->baseline();
         if ($baseline === []) {
-            return ['baseline' => false, 'total' => 0, 'items' => []];
+            return $this->empty(false);
         }
 
-        try {
-            $trials = Trial::query()->visibleTo($user)
-                ->whereIn('trials_header.progress_status', ['In Review', 'Ready for Approval'])
-                ->whereNull('trials_header.deleted_at')
-                ->get(['trials_header.id', 'trials_header.trial_code', 'trials_header.progress_status', 'trials_header.revision_no']);
-        } catch (Throwable) {
-            return ['baseline' => true, 'total' => 0, 'items' => []];
-        }
-
+        $trials = $this->activeTrials($user);
         if ($trials->isEmpty()) {
-            return ['baseline' => true, 'total' => 0, 'items' => []];
+            return $this->empty(true);
         }
 
         $ids = array_values(array_map('intval', $trials->pluck('id')->all()));
@@ -64,52 +66,104 @@ class ProcessWatch
                 continue; // legacy trial without a recorded submit time: nothing honest to compare
             }
 
-            $waited = ($now - $since) / 3600;
-            $candidates = [];
-
-            if ($trial->progress_status === 'In Review') {
-                $round = (int) $trial->revision_no + 1;
-                foreach ($pending->get($trial->id, collect())->where('review_round', $round) as $review) {
-                    $candidates[] = ['stage' => 'review', 'department' => (string) $review->department, 'key' => 'review|'.$review->department];
-                }
-            } else {
-                $candidates[] = ['stage' => 'approval', 'department' => null, 'key' => 'approval|all'];
-            }
-
-            $worst = null;
-            foreach ($candidates as $c) {
-                $b = $baseline[$c['key']] ?? null;
-                if ($b === null || $b['slow'] <= 0 || $waited <= $b['slow']) {
-                    continue;
-                }
-                $ratio = $waited / $b['slow'];
-                if ($worst === null || $ratio > $worst['ratio']) {
-                    $worst = $c + ['ratio' => $ratio, 'typical' => $b['typical'], 'slow' => $b['slow']];
-                }
-            }
-
+            $worst = $this->worstStage($trial, $pending->get($trial->id, collect()), $baseline, ($now - $since) / 3600);
             if ($worst !== null) {
-                $scored[] = [
-                    'ratio' => $worst['ratio'],
-                    'item' => [
-                        'trial_id' => (int) $trial->id,
-                        'trial_code' => (string) $trial->trial_code,
-                        'stage' => $worst['stage'],
-                        'department' => $worst['department'],
-                        'waited_hours' => (int) round($waited),
-                        'typical_hours' => $worst['typical'],
-                        'slow_hours' => $worst['slow'],
-                    ],
-                ];
+                $scored[] = ['ratio' => $worst['ratio'], 'item' => $this->toItem($trial, $worst, ($now - $since) / 3600)];
             }
         }
 
         usort($scored, fn (array $a, array $b) => $b['ratio'] <=> $a['ratio']);
 
+        $stalled = array_values(array_filter($scored, fn (array $s) => $s['ratio'] > self::STALLED_RATIO));
+        $recent = array_values(array_filter($scored, fn (array $s) => $s['ratio'] <= self::STALLED_RATIO));
+
         return [
             'baseline' => true,
-            'total' => count($scored),
-            'items' => array_map(fn (array $s) => $s['item'], array_slice($scored, 0, self::LIMIT)),
+            'total' => count($recent),
+            'items' => array_map(fn (array $s) => $s['item'], array_slice($recent, 0, self::LIMIT)),
+            'stalled' => [
+                'total' => count($stalled),
+                'items' => array_map(fn (array $s) => $s['item'], array_slice($stalled, 0, self::STALLED_LIMIT)),
+            ],
+        ];
+    }
+
+    /** @return array{baseline: bool, total: int, items: list<WatchItem>, stalled: array{total: int, items: list<WatchItem>}} */
+    private function empty(bool $baseline): array
+    {
+        return ['baseline' => $baseline, 'total' => 0, 'items' => [], 'stalled' => ['total' => 0, 'items' => []]];
+    }
+
+    /** @return EloquentCollection<int, Trial> */
+    private function activeTrials(User $user): EloquentCollection
+    {
+        try {
+            return Trial::query()->visibleTo($user)
+                ->whereIn('trials_header.progress_status', ['In Review', 'Ready for Approval'])
+                ->whereNull('trials_header.deleted_at')
+                ->get(['trials_header.id', 'trials_header.trial_code', 'trials_header.progress_status', 'trials_header.revision_no']);
+        } catch (Throwable) {
+            return new EloquentCollection;
+        }
+    }
+
+    /**
+     * The stage a trial is waiting on that is furthest past its slow threshold, or null when none is.
+     *
+     * @param  Collection<int, TrialReview>  $pending  this trial's Pending review rows
+     * @param  array<string, array{typical: float, slow: float}>  $baseline
+     * @return array{stage: string, department: ?string, key: string, ratio: float, typical: float, slow: float}|null
+     */
+    private function worstStage(Trial $trial, Collection $pending, array $baseline, float $waited): ?array
+    {
+        $worst = null;
+        foreach ($this->candidateStages($trial, $pending) as $c) {
+            $b = $baseline[$c['key']] ?? null;
+            if ($b === null || $b['slow'] <= 0 || $waited <= $b['slow']) {
+                continue;
+            }
+            $ratio = $waited / $b['slow'];
+            if ($worst === null || $ratio > $worst['ratio']) {
+                $worst = $c + ['ratio' => $ratio, 'typical' => $b['typical'], 'slow' => $b['slow']];
+            }
+        }
+
+        return $worst;
+    }
+
+    /**
+     * @param  Collection<int, TrialReview>  $pending
+     * @return list<array{stage: string, department: ?string, key: string}>
+     */
+    private function candidateStages(Trial $trial, Collection $pending): array
+    {
+        if ($trial->progress_status !== 'In Review') {
+            return [['stage' => 'approval', 'department' => null, 'key' => 'approval|all']];
+        }
+
+        $round = (int) $trial->revision_no + 1;
+        $out = [];
+        foreach ($pending->where('review_round', $round) as $review) {
+            $out[] = ['stage' => 'review', 'department' => (string) $review->department, 'key' => 'review|'.$review->department];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array{stage: string, department: ?string, typical: float, slow: float}  $worst
+     * @return WatchItem
+     */
+    private function toItem(Trial $trial, array $worst, float $waited): array
+    {
+        return [
+            'trial_id' => (int) $trial->id,
+            'trial_code' => (string) $trial->trial_code,
+            'stage' => $worst['stage'],
+            'department' => $worst['department'],
+            'waited_hours' => (int) round($waited),
+            'typical_hours' => $worst['typical'],
+            'slow_hours' => $worst['slow'],
         ];
     }
 

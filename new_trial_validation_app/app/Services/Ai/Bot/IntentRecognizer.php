@@ -50,6 +50,8 @@ class IntentRecognizer
 
     public const INTENT_IPC_WITHOUT_IM = 'ipc_without_im';
 
+    public const INTENT_PROCESS_WATCH = 'process_watch';
+
     public const INTENT_UNKNOWN = 'unknown';
 
     private const HELP_WORDS = [
@@ -75,6 +77,12 @@ class IntentRecognizer
     private const READINESS_WORDS = [
         'kesiapan', 'siap atau belum', 'readiness', 'ready status', 'how ready', 'is ready',
         '준비 상태', '준비도', '준비 현황',
+    ];
+
+    private const PROCESS_WATCH_WORDS = [
+        'lebih lama dari biasanya', 'lebih lama dari normal', 'lebih lambat dari biasanya', 'melewati batas lambat', 'pemantau proses', 'pantau proses',
+        'process watch', 'longer than usual', 'longer than normal', 'slower than usual', 'slower than normal', 'past the slow threshold',
+        '평소보다 오래', '평소보다 느린', '평소보다 늦',
     ];
 
     private const IPC_WORDS = ['ipc'];
@@ -226,6 +234,9 @@ class IntentRecognizer
         if (preg_match(self::FG_CODE_PATTERN, $text, $fg) && $this->containsAny($text, [...self::READINESS_WORDS, ...$extra(self::INTENT_FG_READINESS)])) {
             return $this->result(self::INTENT_FG_READINESS, ['fg_code' => $fg[1]]);
         }
+        if ($this->containsAny($text, [...self::PROCESS_WATCH_WORDS, ...$extra(self::INTENT_PROCESS_WATCH)])) {
+            return $this->result(self::INTENT_PROCESS_WATCH);
+        }
         if ($this->containsAny($text, [...self::QUALITY_OVERVIEW_WORDS, ...$extra(self::INTENT_QUALITY_OVERVIEW)])) {
             return $this->result(self::INTENT_QUALITY_OVERVIEW);
         }
@@ -332,6 +343,7 @@ class IntentRecognizer
             self::INTENT_QUALITY_OVERVIEW => self::QUALITY_OVERVIEW_WORDS,
             self::INTENT_FG_READINESS => self::READINESS_WORDS,
             self::INTENT_IPC_WITHOUT_IM => self::WITHOUT_IM_WORDS,
+            self::INTENT_PROCESS_WATCH => self::PROCESS_WATCH_WORDS,
         ];
     }
 
@@ -360,6 +372,7 @@ class IntentRecognizer
             self::INTENT_QUALITY_OVERVIEW,
             self::INTENT_FG_READINESS,
             self::INTENT_IPC_WITHOUT_IM,
+            self::INTENT_PROCESS_WATCH,
         ];
     }
 

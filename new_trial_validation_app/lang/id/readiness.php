@@ -14,7 +14,7 @@ return [
     ],
     'columns' => [
         'fg' => 'FG Code',
-        'pie' => 'PIE',
+        'pie' => 'Validasi',
         'trial' => 'Trial',
         'im' => 'IM',
         'ipc' => 'IPC',

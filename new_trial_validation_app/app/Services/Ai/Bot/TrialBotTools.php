@@ -9,6 +9,7 @@ use App\Models\TrialReview;
 use App\Models\User;
 use App\Models\ValidationCase;
 use App\Services\Validation\FgReadiness;
+use App\Services\Validation\ProcessWatch;
 use App\Services\Validation\QualityOverview;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
@@ -424,6 +425,28 @@ class TrialBotTools
         }
 
         return ['denied' => false, 'count' => 0, 'items' => []];
+    }
+
+    /**
+     * Trials waiting longer than their learned slow threshold (advisory; the asking user's own visibility).
+     * Names of people are never part of the data.
+     *
+     * @return array{baseline: bool, total: int, items: list<array<string, mixed>>, stalled_total: int}
+     */
+    public function processWatch(User $user): array
+    {
+        try {
+            $w = app(ProcessWatch::class)->build($user);
+        } catch (Throwable) {
+            return ['baseline' => false, 'total' => 0, 'items' => [], 'stalled_total' => 0];
+        }
+
+        return [
+            'baseline' => $w['baseline'],
+            'total' => $w['total'],
+            'items' => array_slice($w['items'], 0, 5),
+            'stalled_total' => $w['stalled']['total'],
+        ];
     }
 
     /**

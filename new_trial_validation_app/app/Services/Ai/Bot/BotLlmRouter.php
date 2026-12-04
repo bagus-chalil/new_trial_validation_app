@@ -35,6 +35,7 @@ class BotLlmRouter
         IntentRecognizer::INTENT_NOT_OK_HOTSPOTS => ['Parameter yang paling sering NOT OK', ['product_type'], []],
         IntentRecognizer::INTENT_QUALITY_OVERVIEW => ['Ringkasan kondisi siklus mutu produk (PIE, Trial, IM, IPC) dan hal yang perlu perhatian', [], []],
         IntentRecognizer::INTENT_IPC_WITHOUT_IM => ['FG mana yang IPC-nya sedang berjalan padahal belum ada IM efektif', [], []],
+        IntentRecognizer::INTENT_PROCESS_WATCH => ['Trial yang menunggu review atau approval lebih lama dari biasanya (melewati batas lambat yang dipelajari)', [], []],
         IntentRecognizer::INTENT_FG_READINESS => ['Kesiapan satu FG (kode numerik): status PIE, Trial, IM, dan IPC', ['fg_code'], ['fg_code']],
         IntentRecognizer::INTENT_WEIGHING_NORM => ['Norma/sebaran berat timbang untuk jenis produk dan bagian (Packaging/Filling)', ['product_type', 'section'], ['product_type', 'section']],
     ];
@@ -55,7 +56,7 @@ class BotLlmRouter
     }
 
     /**
-     * @param  array<int, string>  $productTypes
+     * @param  list<string>  $productTypes
      * @return array{intent: string, params: array<string, mixed>}|null
      */
     public function route(User $user, string $question, array $productTypes): ?array

@@ -107,5 +107,8 @@ return [
         'waited' => 'for :hours h',
         'usual' => 'slow threshold :slow h, usually :typical h',
         'more' => '+:count more trials',
+        'stalled' => 'Stalled: :count trials waiting more than :ratio times the slow threshold (often stale data worth checking or cleaning).',
+        'stalled_more' => '+:count more stalled trials',
+        'empty_recent' => 'No trial has newly passed the slow threshold.',
     ],
 ];

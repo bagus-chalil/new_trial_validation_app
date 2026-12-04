@@ -85,7 +85,7 @@ test('the most overdue department is reported and ready-for-approval uses the ap
 test('without a learned baseline it reports nothing instead of guessing', function () {
     watchTrial('TRIAL-20260101-000000-WS05', 'In Review', '500', ['QAC']);
 
-    expect(app(ProcessWatch::class)->build(watchAdmin()))->toBe(['baseline' => false, 'total' => 0, 'items' => []]);
+    expect(app(ProcessWatch::class)->build(watchAdmin()))->toBe(['baseline' => false, 'total' => 0, 'items' => [], 'stalled' => ['total' => 0, 'items' => []]]);
 });
 
 test('a revoked lesson is not a baseline and a trial without a submit time is skipped', function () {
@@ -101,7 +101,7 @@ test('a revoked lesson is not a baseline and a trial without a submit time is sk
     ]);
     TrialReview::create(['trial_id' => $legacy->id, 'department' => 'QAC', 'review_round' => 1, 'status' => 'Pending']);
 
-    $codes = array_column(app(ProcessWatch::class)->build(watchAdmin())['items'], 'trial_code');
+    $codes = array_column(app(ProcessWatch::class)->build(watchAdmin())['stalled']['items'], 'trial_code');
     expect($codes)->toBe(['TRIAL-20260101-000000-WS06']);
 });
 
@@ -143,4 +143,32 @@ test('the overview exposes the watch, adds one name-free fact and sends no notif
 
     // The page render may probe an Inertia SSR gateway; what must never happen is a call to the Vision Service.
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/api/insights'));
+});
+
+test('a trial far past the threshold is stalled and does not bury the newly late ones', function () {
+    watchLesson('review', 'QAC', 6, 24);
+    watchTrial('TRIAL-20260101-000000-WS11', 'In Review', '3000', ['QAC']);
+    watchTrial('TRIAL-20260101-000000-WS12', 'In Review', '30', ['QAC']);
+
+    $watch = app(ProcessWatch::class)->build(watchAdmin());
+
+    expect($watch['total'])->toBe(1)
+        ->and(array_column($watch['items'], 'trial_code'))->toBe(['TRIAL-20260101-000000-WS12'])
+        ->and($watch['stalled']['total'])->toBe(1)
+        ->and(array_column($watch['stalled']['items'], 'trial_code'))->toBe(['TRIAL-20260101-000000-WS11']);
+});
+
+test('the bot answers the process watch question from the same data, without names', function () {
+    watchLesson('review', 'QAC', 6, 24);
+    watchTrial('TRIAL-20260101-000000-WS13', 'In Review', '72', ['QAC']);
+    watchTrial('TRIAL-20260101-000000-WS14', 'In Review', '3000', ['QAC']);
+
+    $answer = $this->actingAs(watchAdmin())
+        ->postJson(route('bot.ask'), ['question' => 'trial mana yang menunggu lebih lama dari biasanya?'])
+        ->assertOk()->json();
+
+    expect($answer['intent'])->toBe('process_watch')
+        ->and($answer['text'])->toContain('TRIAL-20260101-000000-WS13')->toContain('QAC')
+        ->not->toContain('TRIAL-20260101-000000-WS14')->not->toContain('@')
+        ->and($answer['text'])->toContain('1 trial macet');
 });
