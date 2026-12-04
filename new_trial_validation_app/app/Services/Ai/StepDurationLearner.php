@@ -4,6 +4,7 @@ namespace App\Services\Ai;
 
 use App\Models\AiDataFlag;
 use App\Models\AiLesson;
+use App\Support\CaseCohort;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -19,6 +20,12 @@ use Illuminate\Support\Facades\DB;
  * stats are rank-based: `typical_hours` is the median, `slow_hours` the 90th
  * percentile (a sigma-style threshold is meaningless on such heavy tails). Same safety rules as the other learners:
  * clean trials only, a minimum sample, auto-revoke via LessonStore.
+ *
+ * Cohort: only trials created on/after the data cohort cutoff (CaseCohort::cutoff(),
+ * 16 Nov 2026) feed `step_duration`, the baseline every detector reads. Older trials
+ * carry years of backlog that would inflate the baselines (approval typical ~124 days),
+ * so they are learned separately as `step_duration_legacy`, kept for comparison only
+ * and read by nothing.
  */
 class StepDurationLearner
 {
@@ -38,26 +45,34 @@ class StepDurationLearner
      */
     public function learn(): array
     {
-        $groups = $this->collect();
+        $cutoff = CaseCohort::cutoff()->toDateTimeString();
+        $total = ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'revoked' => 0, 'insufficient' => 0];
 
-        $items = [];
-        $insufficient = 0;
-        foreach ($groups as $key => $hours) {
-            if (count($hours) < $this->minSamples) {
-                $insufficient++;
+        foreach ([AiLesson::KIND_STEP_DURATION => true, AiLesson::KIND_STEP_DURATION_LEGACY => false] as $kind => $cohort) {
+            $items = [];
+            $insufficient = 0;
+            foreach ($this->collect($cutoff, $cohort) as $key => $hours) {
+                if (count($hours) < $this->minSamples) {
+                    $insufficient++;
 
-                continue;
+                    continue;
+                }
+                $items[$key] = $this->lesson($key, $hours);
             }
-            $items[$key] = $this->lesson($key, $hours);
+
+            foreach ($this->store->sync($kind, $items) + ['insufficient' => $insufficient] as $stat => $value) {
+                $total[$stat] += $value;
+            }
         }
 
-        return $this->store->sync(AiLesson::KIND_STEP_DURATION, $items) + ['insufficient' => $insufficient];
+        return $total;
     }
 
     /**
+     * @param  bool  $cohort  true = trials created on/after $cutoff, false = earlier ones
      * @return array<string, list<float>> metric|scope => durations in hours
      */
-    private function collect(): array
+    private function collect(string $cutoff, bool $cohort): array
     {
         $excluded = array_flip(
             AiDataFlag::query()->where('flag', AiDataFlag::SUSPECTED_TEST_TRIAL)->pluck('trial_id')->filter()->all()
@@ -80,7 +95,9 @@ class StepDurationLearner
             ->whereNull('deleted_at')
             ->select('id', 'product_type', 'created_at', 'final_decision', 'approved_at', 'rejected_at')
             ->get()
-            ->filter(fn ($t) => ! isset($excluded[$t->id]) && isset($submits[$t->id]));
+            ->filter(fn ($t) => ! isset($excluded[$t->id]) && isset($submits[$t->id])
+                && ($t->created_at !== null && (string) $t->created_at >= $cutoff) === $cohort)
+            ->keyBy('id');
 
         $groups = [];
         $add = function (string $key, ?int $from, ?int $to) use (&$groups): void {
@@ -111,7 +128,7 @@ class StepDurationLearner
             ->select('trial_id', 'department', 'reviewed_at')
             ->cursor();
         foreach ($reviews as $r) {
-            if (! isset($submits[$r->trial_id]) || isset($excluded[$r->trial_id]) || ! $trials->contains('id', $r->trial_id)) {
+            if (! isset($submits[$r->trial_id]) || isset($excluded[$r->trial_id]) || ! $trials->has($r->trial_id)) {
                 continue;
             }
             $reviewed = strtotime((string) $r->reviewed_at) ?: null;

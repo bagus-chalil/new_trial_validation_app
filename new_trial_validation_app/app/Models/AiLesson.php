@@ -32,6 +32,9 @@ class AiLesson extends Model
 
     public const KIND_STEP_DURATION = 'step_duration';
 
+    /** Step durations of trials created before the data cohort cutoff; kept for comparison, read by no detector. */
+    public const KIND_STEP_DURATION_LEGACY = 'step_duration_legacy';
+
     public const STATUS_ACTIVE = 'active';
 
     public const STATUS_REVOKED = 'revoked';

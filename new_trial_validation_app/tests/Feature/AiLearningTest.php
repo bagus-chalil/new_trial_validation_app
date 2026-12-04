@@ -175,12 +175,12 @@ test('not-ok pattern needs enough trials and skips flagged trials', function () 
 test('step duration learns typical and slow hours and ignores single huge outliers in the threshold', function () {
     foreach (range(1, 6) as $i) {
         $trial = notOkTrial('Tube', 1, 'OK');
-        DB::table('trials_header')->where('id', $trial->id)->update(['created_at' => '2026-01-01 08:00:00']);
+        DB::table('trials_header')->where('id', $trial->id)->update(['created_at' => '2026-12-01 08:00:00']);
         // submitted 2h after creation; one trial took a very long 500h
         $hours = $i === 6 ? 500 : 2;
         DB::table('activity_logs')->insert([
             'action' => 'SUBMIT_REVIEW', 'module' => 'TRIAL', 'record_id' => (string) $trial->id,
-            'created_at' => date('Y-m-d H:i:s', strtotime('2026-01-01 08:00:00') + $hours * 3600),
+            'created_at' => date('Y-m-d H:i:s', strtotime('2026-12-01 08:00:00') + $hours * 3600),
         ]);
     }
 
@@ -212,4 +212,40 @@ test('ai:status fails when nothing has run or the last run is stale, passes when
 
     $this->artisan('ai:learn')->assertSuccessful();
     $this->artisan('ai:status')->assertSuccessful();
+});
+
+function durationTrials(string $createdAt, int $hours, int $count = 6): void
+{
+    foreach (range(1, $count) as $_) {
+        $trial = notOkTrial('Tube', 1, 'OK');
+        DB::table('trials_header')->where('id', $trial->id)->update(['created_at' => $createdAt]);
+        DB::table('activity_logs')->insert([
+            'action' => 'SUBMIT_REVIEW', 'module' => 'TRIAL', 'record_id' => (string) $trial->id,
+            'created_at' => date('Y-m-d H:i:s', strtotime($createdAt) + $hours * 3600),
+        ]);
+    }
+}
+
+test('step duration learns only the cohort and keeps older trials as a separate legacy version', function () {
+    durationTrials('2026-10-01 08:00:00', 100); // before the 16 Nov 2026 cutoff
+    durationTrials('2026-12-01 08:00:00', 2);
+
+    $this->artisan('ai:learn')->assertSuccessful();
+
+    $current = AiLesson::where('kind', 'step_duration')->where('scope_key', 'prepare|Tube')->firstOrFail();
+    $legacy = AiLesson::where('kind', 'step_duration_legacy')->where('scope_key', 'prepare|Tube')->firstOrFail();
+    expect($current->payload['typical_hours'])->toEqual(2.0)
+        ->and($current->payload['n'])->toBe(6)
+        ->and($legacy->payload['typical_hours'])->toEqual(100.0)
+        ->and($legacy->payload['n'])->toBe(6);
+});
+
+test('a trial created exactly at the cutoff is cohort and one minute before is legacy', function () {
+    durationTrials('2026-11-16 00:00:00', 3);
+    durationTrials('2026-11-15 23:59:00', 50);
+
+    $this->artisan('ai:learn')->assertSuccessful();
+
+    expect(AiLesson::where('kind', 'step_duration')->where('scope_key', 'prepare|Tube')->firstOrFail()->payload['typical_hours'])->toEqual(3.0)
+        ->and(AiLesson::where('kind', 'step_duration_legacy')->where('scope_key', 'prepare|Tube')->firstOrFail()->payload['typical_hours'])->toEqual(50.0);
 });
