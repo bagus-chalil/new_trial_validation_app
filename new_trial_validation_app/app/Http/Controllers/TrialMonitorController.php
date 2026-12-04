@@ -205,10 +205,9 @@ class TrialMonitorController extends Controller
         }
 
         return array_map(
-            fn (array $people) => collect($people)
-                ->sortByDesc(fn (array $p) => [$p['count'], $p['oldest_days']])
-                ->values()
-                ->all(),
+            fn (array $people) => array_values(
+                collect($people)->sortByDesc(fn (array $p) => [$p['count'], $p['oldest_days']])->all()
+            ),
             $groups,
         );
     }

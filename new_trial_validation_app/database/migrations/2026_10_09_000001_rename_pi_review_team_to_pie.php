@@ -32,11 +32,13 @@ return new class extends Migration
 
         $targetId = $pie?->id;
 
-        if ($pi !== null && $pie === null) {
-            DB::table('master_options')->where('id', $pi->id)->update(['name' => 'PIE']);
-            $targetId = $pi->id;
-        } elseif ($pi !== null && $pie !== null) {
-            DB::table('master_options')->where('id', $pi->id)->update(['is_active' => 0]);
+        if ($pi !== null) {
+            if ($pie === null) {
+                DB::table('master_options')->where('id', $pi->id)->update(['name' => 'PIE']);
+                $targetId = $pi->id;
+            } else {
+                DB::table('master_options')->where('id', $pi->id)->update(['is_active' => 0]);
+            }
         }
 
         if (Schema::hasColumn('users', 'review_unit')) {

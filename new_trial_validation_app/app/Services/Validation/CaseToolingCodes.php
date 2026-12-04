@@ -28,8 +28,8 @@ final class CaseToolingCodes
 
         $toolingIds = ValidationCaseLink::query()->whereIn('case_id', $caseIds)->where('kind', 'tooling')->pluck('ref_id');
 
-        return Tooling::query()->whereNull('deleted_at')->whereIn('id', $toolingIds)
+        return array_values(Tooling::query()->whereNull('deleted_at')->whereIn('id', $toolingIds)
             ->whereNotNull('npd_no')->where('npd_no', '!=', '')
-            ->orderBy('npd_no')->pluck('npd_no')->map(fn ($c) => (string) $c)->values()->all();
+            ->orderBy('npd_no')->pluck('npd_no')->map(fn ($c) => (string) $c)->all());
     }
 }

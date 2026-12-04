@@ -24,12 +24,12 @@ class CustomerCatalog
 
         $brands = MdBrand::query()->where('is_active', true)->orderBy('name')->get(['customer_id', 'name'])->groupBy('customer_id');
 
-        return MdCustomer::query()->where('is_active', true)->orderBy('name')->get(['id', 'code', 'name'])
+        return array_values(MdCustomer::query()->where('is_active', true)->orderBy('name')->get(['id', 'code', 'name'])
             ->map(fn (MdCustomer $c) => [
                 'id' => $c->id,
                 'code' => $c->code,
                 'name' => $c->name,
                 'brands' => array_values(($brands->get($c->id) ?? collect())->pluck('name')->all()),
-            ])->values()->all();
+            ])->all());
     }
 }
