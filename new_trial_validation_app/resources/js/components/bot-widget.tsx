@@ -29,7 +29,7 @@ type BotContext = { trial_code?: string; fg_code?: string };
 
 type Explain =
     | { status: 'idle' }
-    | { status: 'loading' }
+    | { status: 'loading'; auto?: boolean }
     | { status: 'done'; text: string }
     | { status: 'error'; message: string };
 
@@ -143,14 +143,17 @@ export function BotWidget() {
                     role: 'bot',
                     reply,
                     rated: null,
-                    explain: { status: 'idle' },
+                    // One answer only: while the AI words it, the template stays hidden (it returns if the AI fails).
+                    explain:
+                        reply.can_explain && reply.auto_explain
+                            ? { status: 'loading', auto: true }
+                            : { status: 'idle' },
                 },
             ]);
 
-            // The template answer is already on screen; the AI wording arrives on its own when the server allows it.
             if (reply.can_explain && reply.auto_explain) {
                 // user message sits at messages.length, this bot message right after it
-                void explain(messages.length + 1, reply.id, true);
+                await explain(messages.length + 1, reply.id, true);
             }
         } catch {
             setMessages((m) => [
@@ -171,7 +174,7 @@ export function BotWidget() {
     }
 
     async function explain(index: number, id: number, auto = false) {
-        setExplain(index, { status: 'loading' });
+        setExplain(index, { status: 'loading', auto });
 
         // An automatic attempt that fails stays quiet: back to the manual button, not an error line.
         const failed = (message: string): Explain =>
@@ -278,9 +281,15 @@ export function BotWidget() {
 
                     return (
                         <div key={i} className="space-y-2">
-                            <p className="rounded-lg bg-muted px-3 py-2 whitespace-pre-line">
-                                {reply.text}
-                            </p>
+                            {!(
+                                explained.status === 'done' ||
+                                (explained.status === 'loading' &&
+                                    explained.auto)
+                            ) && (
+                                <p className="rounded-lg bg-muted px-3 py-2 whitespace-pre-line">
+                                    {reply.text}
+                                </p>
+                            )}
 
                             {reply.interpreted_by_ai && (
                                 <p
@@ -338,7 +347,7 @@ export function BotWidget() {
                                         </p>
                                     )}
                                     {explained.status === 'done' && (
-                                        <div className="rounded-lg border border-brand/30 bg-brand/5 px-3 py-2">
+                                        <div className="rounded-lg bg-muted px-3 py-2">
                                             <p className="whitespace-pre-line">
                                                 {explained.text}
                                             </p>
