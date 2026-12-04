@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Bot, Send, ThumbsDown, ThumbsUp, X } from 'lucide-react';
+import { Bot, Send, Sparkles, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import TrialReportController from '@/actions/App/Http/Controllers/TrialReportController';
 import { Button } from '@/components/ui/button';
@@ -14,13 +14,29 @@ type BotReply = {
     text: string;
     trials: { id: number; trial_code: string }[];
     suggestions: string[];
+    follow_ups?: FollowUp[];
+    context?: BotContext;
+    can_explain?: boolean;
 };
+
+type FollowUp =
+    | { type: 'ask'; label: string; question: string }
+    | { type: 'link'; label: string; href: string };
+
+/** Light conversation memory: the last trial / FG shown, sent back so "itu" / "that one" can be resolved. */
+type BotContext = { trial_code?: string; fg_code?: string };
+
+type Explain =
+    | { status: 'idle' }
+    | { status: 'loading' }
+    | { status: 'done'; text: string }
+    | { status: 'error'; message: string };
 
 type Rating = 1 | -1 | null;
 
 type Message =
     | { role: 'user'; text: string }
-    | { role: 'bot'; reply: BotReply; rated: Rating }
+    | { role: 'bot'; reply: BotReply; rated: Rating; explain: Explain }
     | { role: 'error'; text: string };
 
 const EXAMPLE_KEYS = [
@@ -87,6 +103,7 @@ export function BotWidget() {
     const [question, setQuestion] = useState('');
     const [busy, setBusy] = useState(false);
     const [messages, setMessages] = useState<Message[]>([]);
+    const [context, setContext] = useState<BotContext>({});
     const endRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -116,8 +133,18 @@ export function BotWidget() {
             const reply = await post<BotReply>('/bot/ask', {
                 question: trimmed,
                 ...(from ? { from } : {}),
+                ...(Object.keys(context).length > 0 ? { context } : {}),
             });
-            setMessages((m) => [...m, { role: 'bot', reply, rated: null }]);
+            setContext(reply.context ?? {});
+            setMessages((m) => [
+                ...m,
+                {
+                    role: 'bot',
+                    reply,
+                    rated: null,
+                    explain: { status: 'idle' },
+                },
+            ]);
         } catch {
             setMessages((m) => [
                 ...m,
@@ -125,6 +152,41 @@ export function BotWidget() {
             ]);
         } finally {
             setBusy(false);
+        }
+    }
+
+    function setExplain(index: number, explain: Explain) {
+        setMessages((m) =>
+            m.map((msg, i) =>
+                i === index && msg.role === 'bot' ? { ...msg, explain } : msg,
+            ),
+        );
+    }
+
+    async function explain(index: number, id: number) {
+        setExplain(index, { status: 'loading' });
+
+        try {
+            const result = await post<{
+                ok: boolean;
+                text?: string;
+                error?: string;
+            }>(`/bot/${id}/explain`, {});
+            setExplain(
+                index,
+                result.ok && result.text
+                    ? { status: 'done', text: result.text }
+                    : {
+                          status: 'error',
+                          message:
+                              result.error ?? t('ai.widget.explain_failed'),
+                      },
+            );
+        } catch {
+            setExplain(index, {
+                status: 'error',
+                message: t('ai.widget.explain_failed'),
+            });
         }
     }
 
@@ -208,7 +270,7 @@ export function BotWidget() {
                         );
                     }
 
-                    const { reply, rated } = msg;
+                    const { reply, rated, explain: explained } = msg;
 
                     return (
                         <div key={i} className="space-y-2">
@@ -245,6 +307,81 @@ export function BotWidget() {
                                         </li>
                                     ))}
                                 </ul>
+                            )}
+
+                            {reply.can_explain && (
+                                <div className="space-y-1.5">
+                                    {explained.status === 'idle' && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                void explain(i, reply.id)
+                                            }
+                                            className="inline-flex items-center gap-1 rounded-full border border-brand/40 px-2.5 py-1 text-xs font-medium text-brand hover:bg-brand/10"
+                                        >
+                                            <Sparkles className="size-3" />
+                                            {t('ai.widget.explain')}
+                                        </button>
+                                    )}
+                                    {explained.status === 'loading' && (
+                                        <p className="animate-pulse px-1 text-xs text-muted-foreground">
+                                            {t('ai.widget.explaining')}
+                                        </p>
+                                    )}
+                                    {explained.status === 'error' && (
+                                        <p className="px-1 text-xs text-muted-foreground">
+                                            {explained.message}
+                                        </p>
+                                    )}
+                                    {explained.status === 'done' && (
+                                        <div className="rounded-lg border border-brand/30 bg-brand/5 px-3 py-2">
+                                            <p className="whitespace-pre-line">
+                                                {explained.text}
+                                            </p>
+                                            <p
+                                                className="mt-1 text-[11px] text-muted-foreground"
+                                                title={t(
+                                                    'ai.widget.explained_by_ai_hint',
+                                                )}
+                                            >
+                                                {t('ai.widget.explained_by_ai')}
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {(reply.follow_ups?.length ?? 0) > 0 && (
+                                <div className="space-y-1">
+                                    <p className="text-xs text-muted-foreground">
+                                        {t('ai.widget.next_steps')}
+                                    </p>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {reply.follow_ups?.map((f) =>
+                                            f.type === 'ask' ? (
+                                                <button
+                                                    key={f.label}
+                                                    type="button"
+                                                    disabled={busy}
+                                                    onClick={() =>
+                                                        void ask(f.question)
+                                                    }
+                                                    className="rounded-full border px-2.5 py-1 text-xs hover:bg-muted disabled:opacity-50"
+                                                >
+                                                    {f.label}
+                                                </button>
+                                            ) : (
+                                                <Link
+                                                    key={f.label}
+                                                    href={f.href}
+                                                    className="rounded-full border border-dashed px-2.5 py-1 text-xs hover:bg-muted"
+                                                >
+                                                    {f.label} →
+                                                </Link>
+                                            ),
+                                        )}
+                                    </div>
+                                </div>
                             )}
 
                             {reply.suggestions.length > 0 && (

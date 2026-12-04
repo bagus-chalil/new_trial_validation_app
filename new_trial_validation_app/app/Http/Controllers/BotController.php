@@ -10,11 +10,16 @@ use App\Models\MasterOption;
 use App\Models\User;
 use App\Services\Ai\Bot\AliasSuggester;
 use App\Services\Ai\Bot\BotAnswerComposer;
+use App\Services\Ai\Bot\BotConversation;
+use App\Services\Ai\Bot\BotFollowUps;
 use App\Services\Ai\Bot\BotInteractionLogger;
 use App\Services\Ai\Bot\BotLlmRouter;
+use App\Services\Ai\Bot\BotNaturalizer;
 use App\Services\Ai\Bot\IntentRecognizer;
 use App\Services\Ai\Bot\TrialBotTools;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Rule-based trial bot: recognize the intent, fetch policy-scoped data through
@@ -31,6 +36,9 @@ class BotController extends Controller
         BotInteractionLogger $logger,
         AliasSuggester $suggester,
         BotLlmRouter $llmRouter,
+        BotConversation $conversation,
+        BotFollowUps $followUps,
+        BotNaturalizer $naturalizer,
     ): JsonResponse {
         /** @var User $user */
         $user = $request->user();
@@ -45,6 +53,17 @@ class BotController extends Controller
 
         $custom = AiBotAlias::grouped();
         $recognized = $recognizer->recognize($question, $productTypes, $custom);
+
+        // Follow-ups like "kenapa itu NOT OK?" borrow the code of the last answer (context sent by the widget).
+        $context = BotConversation::cleanContext((array) $request->validated('context', []));
+        $resolvedQuestion = $conversation->resolve($question, $context);
+        if ($resolvedQuestion !== $question) {
+            $withContext = $recognizer->recognize($resolvedQuestion, $productTypes, $custom);
+            if (BotConversation::adopts($withContext['intent'])) {
+                $recognized = $withContext;
+            }
+        }
+
         $intent = $recognized['intent'];
         $params = $recognized['params'];
 
@@ -62,7 +81,9 @@ class BotController extends Controller
             $params['did_you_mean'] = array_column($suggester->suggest($question, $custom), 'intent');
         }
 
-        $answer = $composer->compose($intent, $this->fetch($tools, $user, $intent, $params), $params);
+        $data = $this->fetch($tools, $user, $intent, $params);
+        $answer = $composer->compose($intent, $data, $params);
+        $hasData = $this->hasData($intent, $data);
 
         $interaction = $logger->record(
             $user,
@@ -74,6 +95,16 @@ class BotController extends Controller
             $routedIntent,
         );
 
+        // Kept server side (never trusted back from the client) so "Jelaskan lebih natural" rewrites exactly this answer.
+        $canExplain = $hasData && $naturalizer->enabled() && BotNaturalizer::explainable($intent);
+        if ($canExplain) {
+            Cache::put('bot-answer:'.$interaction->id, [
+                'user_id' => $user->id,
+                'text' => $answer['text'],
+                'people' => $this->peopleIn($data),
+            ], (int) config('ai.bot_natural.answer_ttl'));
+        }
+
         return response()->json([
             'id' => $interaction->id,
             'intent' => $intent,
@@ -81,7 +112,100 @@ class BotController extends Controller
             'text' => $answer['text'],
             'trials' => $answer['trials'],
             'suggestions' => $answer['suggestions'],
+            'follow_ups' => $followUps->for($intent, $params, $answer['trials'], $hasData),
+            'context' => $this->nextContext($intent, $params, $answer['trials'], $hasData, $context),
+            'can_explain' => $canExplain,
         ]);
+    }
+
+    /** "Jelaskan lebih natural": reword the facts of one's own earlier answer; the template answer stays as the fallback. */
+    public function explain(Request $request, AiBotInteraction $interaction, BotInteractionLogger $logger, BotNaturalizer $naturalizer): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        abort_unless($logger->owns($user, $interaction), 404);
+
+        $stored = Cache::get('bot-answer:'.$interaction->id);
+        if (! is_array($stored) || ($stored['user_id'] ?? null) !== $user->id) {
+            return response()->json(['ok' => false, 'error' => __('ai.widget.explain_expired')]);
+        }
+
+        $people = array_values(array_filter((array) ($stored['people'] ?? []), 'is_string'));
+        $result = $naturalizer->rewrite($user, (string) $stored['text'], $people, app()->getLocale());
+
+        return response()->json($result['ok']
+            ? ['ok' => true, 'text' => $result['text']]
+            : ['ok' => false, 'error' => __('ai.widget.explain_failed')]);
+    }
+
+    /** @param  array<string, mixed>|null  $data */
+    private function hasData(string $intent, ?array $data): bool
+    {
+        return match (true) {
+            $data === null => false,
+            $intent === IntentRecognizer::INTENT_FG_READINESS => ! empty($data['row']),
+            ! empty($data['denied']) => false,
+            default => true,
+        };
+    }
+
+    /**
+     * Names of people present in the tool data (only those that really are user names, plus any e-mail),
+     * so they can be masked before the answer facts go to the Vision Service.
+     *
+     * @param  array<string, mixed>|null  $data
+     * @return list<string>
+     */
+    private function peopleIn(?array $data): array
+    {
+        $candidates = [];
+        $walk = function (mixed $node) use (&$walk, &$candidates): void {
+            if (! is_array($node)) {
+                return;
+            }
+            foreach ($node as $key => $value) {
+                if (is_string($value) && in_array($key, ['reviewer', 'pending_with', 'created_by', 'approver', 'owner', 'creator'], true)) {
+                    if (trim($value) !== '') {
+                        $candidates[] = trim($value);
+                    }
+                } else {
+                    $walk($value);
+                }
+            }
+        };
+        $walk($data);
+
+        if ($candidates === []) {
+            return [];
+        }
+
+        $known = User::query()->whereIn('name', array_unique($candidates))->pluck('name')->all();
+
+        return array_values(array_unique([...$known, ...array_filter($candidates, fn (string $c) => str_contains($c, '@'))]));
+    }
+
+    /**
+     * What the widget should remember for the next question: the one trial / FG this answer was about.
+     *
+     * @param  array<string, mixed>  $params
+     * @param  array<int, array{id:int, trial_code:string}>  $trials
+     * @param  array{trial_code?: string, fg_code?: string}  $previous
+     * @return array{trial_code?: string, fg_code?: string}
+     */
+    private function nextContext(string $intent, array $params, array $trials, bool $hasData, array $previous): array
+    {
+        if (! $hasData) {
+            return $previous;
+        }
+
+        return match ($intent) {
+            IntentRecognizer::INTENT_TRIAL_STATUS, IntentRecognizer::INTENT_TRIAL_NOT_OK, IntentRecognizer::INTENT_TRIAL_REVIEWS => isset($trials[0])
+                ? [...$previous, 'trial_code' => $trials[0]['trial_code']]
+                : $previous,
+            IntentRecognizer::INTENT_FG_READINESS => [...$previous, 'fg_code' => (string) ($params['fg_code'] ?? '')],
+            default => $previous,
+        };
     }
 
     /** Thumbs up/down on one's own answer; someone else's row is a 404, same as a missing one. */

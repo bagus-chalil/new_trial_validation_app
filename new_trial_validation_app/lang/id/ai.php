@@ -158,6 +158,39 @@ return [
         'open_trial' => 'Buka trial',
         'ai_interpreted' => 'Ditafsirkan AI',
         'ai_interpreted_hint' => 'Pertanyaan ini tidak cocok dengan aturan bot, jadi AI memilih jenis pertanyaan yang paling mendekati. Datanya tetap dari sistem, bukan karangan AI.',
+        'explain' => 'Jelaskan lebih natural',
+        'explaining' => 'AI sedang merangkai jawaban…',
+        'explain_failed' => 'AI belum bisa merangkai jawaban ini. Jawaban di atas tetap berlaku.',
+        'explain_expired' => 'Jawaban ini sudah terlalu lama. Tanyakan lagi untuk dijelaskan.',
+        'explained_by_ai' => 'Dirangkai AI dari fakta di atas',
+        'explained_by_ai_hint' => 'AI hanya merangkai ulang fakta dari sistem menjadi kalimat; angka dan kode tidak ditambah atau diubah.',
+        'next_steps' => 'Langkah berikutnya:',
+    ],
+
+    'followups' => [
+        'ask' => [
+            'trial_status' => 'Status trial ini',
+            'trial_not_ok' => 'Kenapa ada NOT OK?',
+            'trial_reviews' => 'Siapa yang belum review?',
+            'ipc_without_im' => 'IPC tanpa IM efektif',
+            'quality_overview' => 'Ringkasan siklus mutu',
+            'step_duration' => 'Biasanya berapa lama tiap tahap?',
+            'stuck_trials' => 'Trial yang tertahan',
+        ],
+        'questions' => [
+            'trial_status' => 'Status :code',
+            'trial_not_ok' => 'Kenapa :code NOT OK?',
+            'trial_reviews' => 'Siapa yang belum review :code?',
+            'ipc_without_im' => 'FG mana yang IPC-nya berjalan tanpa IM efektif?',
+            'quality_overview' => 'Ringkas kondisi siklus mutu',
+            'step_duration' => 'Berapa lama biasanya review?',
+            'stuck_trials' => 'Trial mana yang tertahan lebih dari 14 hari?',
+        ],
+        'link' => [
+            'report' => 'Buka Report Summary',
+            'readiness' => 'Buka Kesiapan Produk',
+            'overview' => 'Buka Quality Overview',
+        ],
     ],
 
     'confidence' => [

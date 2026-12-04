@@ -158,6 +158,39 @@ return [
         'open_trial' => 'Open trial',
         'ai_interpreted' => 'Interpreted by AI',
         'ai_interpreted_hint' => 'This question did not match the bot’s rules, so AI picked the closest question type. The data still comes from the system, not from the AI.',
+        'explain' => 'Explain more naturally',
+        'explaining' => 'AI is wording the answer…',
+        'explain_failed' => 'AI could not reword this answer right now. The answer above still stands.',
+        'explain_expired' => 'This answer is too old. Ask again to have it explained.',
+        'explained_by_ai' => 'Worded by AI from the facts above',
+        'explained_by_ai_hint' => 'AI only rewords the system’s facts into sentences; numbers and codes are never added or changed.',
+        'next_steps' => 'Next steps:',
+    ],
+
+    'followups' => [
+        'ask' => [
+            'trial_status' => 'Status of this trial',
+            'trial_not_ok' => 'Why is anything NOT OK?',
+            'trial_reviews' => 'Who has not reviewed yet?',
+            'ipc_without_im' => 'IPC without an effective IM',
+            'quality_overview' => 'Quality cycle summary',
+            'step_duration' => 'How long does each stage usually take?',
+            'stuck_trials' => 'Stuck trials',
+        ],
+        'questions' => [
+            'trial_status' => 'Status of :code',
+            'trial_not_ok' => 'Why is :code NOT OK?',
+            'trial_reviews' => 'Who has not reviewed :code yet?',
+            'ipc_without_im' => 'Which FG has IPC running without an effective IM?',
+            'quality_overview' => 'Summarize the quality cycle',
+            'step_duration' => 'How long does review usually take?',
+            'stuck_trials' => 'Which trials have been stuck for more than 14 days?',
+        ],
+        'link' => [
+            'report' => 'Open Report Summary',
+            'readiness' => 'Open Product Readiness',
+            'overview' => 'Open Quality Overview',
+        ],
     ],
 
     'confidence' => [

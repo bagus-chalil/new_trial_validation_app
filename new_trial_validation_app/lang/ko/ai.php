@@ -158,6 +158,39 @@ return [
         'open_trial' => '트라이얼 열기',
         'ai_interpreted' => 'AI가 해석함',
         'ai_interpreted_hint' => '이 질문은 봇의 규칙과 맞지 않아 AI가 가장 가까운 질문 유형을 골랐습니다. 데이터는 AI가 아니라 시스템에서 가져옵니다.',
+        'explain' => '더 자연스럽게 설명',
+        'explaining' => 'AI가 답변을 다듬는 중…',
+        'explain_failed' => 'AI가 지금은 이 답변을 다듬지 못했습니다. 위 답변은 그대로 유효합니다.',
+        'explain_expired' => '이 답변은 너무 오래되었습니다. 다시 질문해 설명을 받으세요.',
+        'explained_by_ai' => '위 사실을 바탕으로 AI가 작성함',
+        'explained_by_ai_hint' => 'AI는 시스템의 사실을 문장으로 다시 쓸 뿐이며, 숫자와 코드는 추가하거나 바꾸지 않습니다.',
+        'next_steps' => '다음 단계:',
+    ],
+
+    'followups' => [
+        'ask' => [
+            'trial_status' => '이 트라이얼 상태',
+            'trial_not_ok' => '왜 NOT OK가 있나요?',
+            'trial_reviews' => '아직 리뷰하지 않은 곳은?',
+            'ipc_without_im' => '유효한 IM 없는 IPC',
+            'quality_overview' => '품질 사이클 요약',
+            'step_duration' => '각 단계는 보통 얼마나 걸리나요?',
+            'stuck_trials' => '지연된 트라이얼',
+        ],
+        'questions' => [
+            'trial_status' => ':code 상태',
+            'trial_not_ok' => ':code 왜 NOT OK인가요?',
+            'trial_reviews' => ':code 검토자 누구야?',
+            'ipc_without_im' => '유효한 IM 없이 IPC가 진행 중인 FG는?',
+            'quality_overview' => '품질 사이클 요약해 줘',
+            'step_duration' => '리뷰는 보통 얼마나 걸려요?',
+            'stuck_trials' => '14일 넘게 지연된 트라이얼은?',
+        ],
+        'link' => [
+            'report' => 'Report Summary 열기',
+            'readiness' => '제품 준비 상태 열기',
+            'overview' => 'Quality Overview 열기',
+        ],
     ],
 
     'confidence' => [

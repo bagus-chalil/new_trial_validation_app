@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import TrialReportController from '@/actions/App/Http/Controllers/TrialReportController';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -47,6 +48,21 @@ type Overview = {
     attention: Attention[];
     health: { score: number; flow: { key: StageKey; percent: number }[] };
     ipcAvailable: boolean;
+    watch: {
+        baseline: boolean;
+        total: number;
+        items: WatchItem[];
+    };
+};
+
+type WatchItem = {
+    trial_id: number;
+    trial_code: string;
+    stage: 'review' | 'approval';
+    department: string | null;
+    waited_hours: number;
+    typical_hours: number;
+    slow_hours: number;
 };
 
 type Props = {
@@ -711,6 +727,74 @@ export default function QualityOverview({
                         <AiPanel enabled={aiEnabled} />
                     </div>
                 </div>
+
+                {/* Process watch (advisory) */}
+                <Section
+                    title={t('overview.watch.title')}
+                    subtitle={t('overview.watch.subtitle')}
+                >
+                    {!overview.watch.baseline || overview.watch.total === 0 ? (
+                        <Card>
+                            <CardContent className="flex items-center gap-3 p-6 text-sm text-muted-foreground">
+                                <ShieldCheck className="size-5 text-emerald-500" />
+                                {t(
+                                    overview.watch.baseline
+                                        ? 'overview.watch.empty'
+                                        : 'overview.watch.no_baseline',
+                                )}
+                            </CardContent>
+                        </Card>
+                    ) : (
+                        <div className="grid gap-2 md:grid-cols-2">
+                            {overview.watch.items.map((item) => (
+                                <Link
+                                    key={item.trial_id}
+                                    href={
+                                        TrialReportController.show(
+                                            item.trial_id,
+                                        ).url
+                                    }
+                                    className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-l-4 border-l-amber-500 bg-card p-3 text-sm hover:bg-muted/50"
+                                >
+                                    <span className="font-mono text-xs font-medium">
+                                        {item.trial_code}
+                                    </span>
+                                    <span>
+                                        {item.stage === 'review'
+                                            ? t('overview.watch.review', {
+                                                  department:
+                                                      item.department ?? '',
+                                              })
+                                            : t('overview.watch.approval')}
+                                    </span>
+                                    <span className="ml-auto text-xs font-semibold text-amber-700 tabular-nums dark:text-amber-400">
+                                        {t('overview.watch.waited', {
+                                            hours: item.waited_hours,
+                                        })}
+                                    </span>
+                                    <span className="basis-full text-xs text-muted-foreground">
+                                        {t('overview.watch.usual', {
+                                            slow: Math.round(item.slow_hours),
+                                            typical: Math.round(
+                                                item.typical_hours,
+                                            ),
+                                        })}
+                                    </span>
+                                </Link>
+                            ))}
+                            {overview.watch.total >
+                                overview.watch.items.length && (
+                                <p className="px-1 text-xs text-muted-foreground">
+                                    {t('overview.watch.more', {
+                                        count:
+                                            overview.watch.total -
+                                            overview.watch.items.length,
+                                    })}
+                                </p>
+                            )}
+                        </div>
+                    )}
+                </Section>
             </div>
         </>
     );

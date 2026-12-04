@@ -17,6 +17,9 @@ class AskBotRequest extends FormRequest
         return [
             'question' => ['required', 'string', 'max:500'],
             'from' => ['nullable', 'integer', 'min:1'],
+            'context' => ['nullable', 'array'],
+            'context.trial_code' => ['nullable', 'string', 'max:60'],
+            'context.fg_code' => ['nullable', 'string', 'max:20'],
         ];
     }
 }

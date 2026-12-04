@@ -60,6 +60,12 @@ class BotInteractionLogger
         return $source !== null && $source->user_ref === $userRef && ! $source->matched ? $source->id : null;
     }
 
+    /** Whether this interaction row was asked by the given user. */
+    public function owns(User $user, AiBotInteraction $interaction): bool
+    {
+        return $interaction->user_ref === Anonymizer::make()->person($user->email);
+    }
+
     /** Thumbs up (1) / down (-1) — only the person who asked may rate their own row. */
     public function rate(User $user, AiBotInteraction $interaction, int $feedback): bool
     {

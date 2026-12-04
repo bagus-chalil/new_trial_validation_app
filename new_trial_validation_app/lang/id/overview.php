@@ -95,5 +95,19 @@ return [
         'ipc_outcomes' => 'Hasil IPC terhadap IM: :fail FAIL dan :review REVIEW.',
         'attention' => ':label: :count FG (contoh kode: :codes).',
         'no_attention' => 'Tidak ada FG yang memenuhi aturan perhatian.',
+        'watch' => ':count trial menunggu lebih lama dari batas lambat yang dipelajari dari riwayat (contoh kode: :codes).',
+    ],
+
+    // Pemantau proses: advisory saja, tanpa notifikasi otomatis.
+    'watch' => [
+        'title' => 'Pemantau proses',
+        'subtitle' => 'Trial yang menunggu lebih lama dari 90% kasus sebelumnya di tahap yang sama. Hanya catatan untuk dilihat, tidak mengirim notifikasi.',
+        'empty' => 'Tidak ada trial yang menunggu lebih lama dari biasanya.',
+        'no_baseline' => 'Belum ada riwayat yang cukup untuk membandingkan lama proses.',
+        'review' => 'Menunggu review :department',
+        'approval' => 'Menunggu approval akhir',
+        'waited' => 'sudah :hours jam',
+        'usual' => 'batas lambat :slow jam, biasanya :typical jam',
+        'more' => '+:count trial lain',
     ],
 ];

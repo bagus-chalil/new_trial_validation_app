@@ -93,5 +93,19 @@ return [
         'ipc_outcomes' => 'IM 대비 IPC 결과: FAIL :fail건, REVIEW :review건.',
         'attention' => ':label: FG :count건 (예시 코드: :codes).',
         'no_attention' => '확인 규칙에 해당하는 FG가 없습니다.',
+        'watch' => '과거 이력에서 학습한 지연 기준보다 오래 대기 중인 트라이얼이 :count건 있습니다 (예시 코드: :codes).',
+    ],
+
+    // 프로세스 모니터: 참고용이며 자동 알림은 보내지 않습니다.
+    'watch' => [
+        'title' => '프로세스 모니터',
+        'subtitle' => '같은 단계에서 이전 사례의 90%보다 오래 대기 중인 트라이얼입니다. 확인용 메모이며 알림은 보내지 않습니다.',
+        'empty' => '평소보다 오래 대기 중인 트라이얼이 없습니다.',
+        'no_baseline' => '프로세스 시간을 비교할 이력이 아직 충분하지 않습니다.',
+        'review' => ':department 리뷰 대기 중',
+        'approval' => '최종 승인 대기 중',
+        'waited' => ':hours시간째',
+        'usual' => '지연 기준 :slow시간, 보통 :typical시간',
+        'more' => '외 :count건',
     ],
 ];

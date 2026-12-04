@@ -19,6 +19,8 @@ class InsightClient
 
     public const KIND_QUALITY_OVERVIEW = 'quality_overview';
 
+    public const KIND_BOT_ANSWER = 'bot_answer';
+
     public const ERR_UNREACHABLE = 'unreachable';
 
     public const ERR_OUTDATED = 'outdated';
@@ -32,11 +34,11 @@ class InsightClient
      * @param  string  $language  id|en|ko, the language of the written paragraph
      * @return array{ok: true, text: string}|array{ok: false, code: string}
      */
-    public function summarize(string $kind, array $facts, string $language = 'id'): array
+    public function summarize(string $kind, array $facts, string $language = 'id', ?int $timeout = null): array
     {
         try {
             $response = Http::baseUrl(rtrim((string) config('ai.insights.base_url'), '/'))
-                ->timeout((int) config('ai.insights.timeout'))
+                ->timeout($timeout ?? (int) config('ai.insights.timeout'))
                 ->connectTimeout((int) config('ai.insights.connect_timeout'))
                 ->acceptJson()
                 ->post('/api/insights/summarize', ['kind' => $kind, 'facts' => $facts, 'language' => $language]);

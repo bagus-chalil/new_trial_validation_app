@@ -93,5 +93,19 @@ return [
         'ipc_outcomes' => 'IPC results against the IM: :fail FAIL and :review REVIEW.',
         'attention' => ':label: :count FG (example codes: :codes).',
         'no_attention' => 'No FG meets the attention rules.',
+        'watch' => ':count trials have waited longer than the slow threshold learned from history (example codes: :codes).',
+    ],
+
+    // Process watch: advisory only, no automatic notification.
+    'watch' => [
+        'title' => 'Process watch',
+        'subtitle' => 'Trials waiting longer than 90% of earlier cases at the same stage. A note to look at, it sends no notification.',
+        'empty' => 'No trial is waiting longer than usual.',
+        'no_baseline' => 'Not enough history yet to compare process times.',
+        'review' => 'Waiting for :department review',
+        'approval' => 'Waiting for final approval',
+        'waited' => 'for :hours h',
+        'usual' => 'slow threshold :slow h, usually :typical h',
+        'more' => '+:count more trials',
     ],
 ];

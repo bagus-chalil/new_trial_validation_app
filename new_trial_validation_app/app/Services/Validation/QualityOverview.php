@@ -34,7 +34,8 @@ class QualityOverview
      *   stages: array<string, list<array{state: string, count: int}>>,
      *   attention: list<array{key: string, severity: string, count: int, items: list<array{fg_code: string, name: string}>}>,
      *   health: array{score: int, flow: list<array{key: string, percent: int}>},
-     *   ipcAvailable: bool
+     *   ipcAvailable: bool,
+     *   watch: array{baseline: bool, total: int, items: list<array{trial_id: int, trial_code: string, stage: string, department: ?string, waited_hours: int, typical_hours: float, slow_hours: float}>}
      * }
      */
     public function build(User $user): array
@@ -72,6 +73,8 @@ class QualityOverview
             'attention' => $attention,
             'health' => $this->health($rows),
             'ipcAvailable' => $built['ipcAvailable'],
+            // Advisory only: trials waiting longer than the learned P90 for their stage (no notification is sent).
+            'watch' => app(ProcessWatch::class)->build($user),
         ];
     }
 
@@ -116,6 +119,14 @@ class QualityOverview
 
         if ($overview['attention'] === []) {
             $facts[] = __('overview.facts.no_attention');
+        }
+
+        $watch = $overview['watch'] ?? null;
+        if (is_array($watch) && ($watch['total'] ?? 0) > 0) {
+            $facts[] = __('overview.facts.watch', [
+                'count' => $watch['total'],
+                'codes' => implode(', ', array_column(array_slice($watch['items'], 0, 5), 'trial_code')),
+            ]);
         }
 
         return $facts;

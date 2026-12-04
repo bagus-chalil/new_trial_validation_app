@@ -44,4 +44,18 @@ return [
         'lock_wait_seconds' => (int) env('BOT_LLM_ROUTE_LOCK_WAIT', 8),
         'timeout' => (int) env('BOT_LLM_ROUTE_TIMEOUT', 40),
     ],
+
+    /*
+    | Bot: "Jelaskan lebih natural". The facts of the rule-based answer are reworded as a conversational
+    | paragraph by the Vision Service (kind `bot_answer`). Only on a user's click, cached and throttled;
+    | off whenever `insights.enabled` is off. The template answer is always shown first.
+    */
+    'bot_natural' => [
+        'enabled' => (bool) env('BOT_NATURAL_ENABLED', true),
+        'per_minute' => (int) env('BOT_NATURAL_PER_MINUTE', 6),
+        'cache_seconds' => (int) env('BOT_NATURAL_CACHE_SECONDS', 1800),
+        'lock_wait_seconds' => (int) env('BOT_NATURAL_LOCK_WAIT', 8),
+        'timeout' => (int) env('BOT_NATURAL_TIMEOUT', 60),
+        'answer_ttl' => 1800,
+    ],
 ];
