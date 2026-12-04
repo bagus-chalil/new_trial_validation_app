@@ -40,6 +40,7 @@ import {
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
+import { rememberedTabHref } from '@/components/projects/section-tabs';
 import {
     Sidebar,
     SidebarContent,
@@ -263,9 +264,10 @@ export function AppSidebar() {
             items: [
                 {
                     title: t('common.nav.project_portfolio'),
-                    href: projectsIndex(),
+                    href: rememberedTabHref('portfolio', projectsIndex().url),
                     icon: FolderKanban,
-                    activePattern: /^\/projects(\/(\d+|create|gantt)(\/|$)|$)/,
+                    activePattern:
+                        /^\/projects(\/(\d+|create|gantt|dashboard)(\/|$)|$)/,
                 },
                 {
                     title: t('common.nav.project_improvements'),

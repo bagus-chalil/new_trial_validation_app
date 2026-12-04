@@ -42,17 +42,28 @@ class ProjectDashboard
     /**
      * @return array<string, mixed>
      */
-    public function build(User $user, string $period, ?string $start, ?string $end, string $reminder, bool $canFinance): array
+    public function build(User $user, string $period, ?string $start, ?string $end, string $reminder, bool $canFinance, array $filters = []): array
     {
         $period = in_array($period, self::PERIODS, true) ? $period : 'all';
         $reminder = in_array($reminder, self::REMINDER_PERIODS, true) ? $reminder : 'week';
         $range = $this->range($period, $start, $end);
 
         $all = Project::query()->whereNull('deleted_at')
-            ->with(['stages', 'milestones', 'quotations'])
+            ->with(['stages.files', 'milestones', 'quotations'])
             ->get();
 
         $inRange = $this->filterByRange($all, $range);
+        $filters = [
+            'q' => trim((string) ($filters['q'] ?? '')),
+            'category' => (string) ($filters['category'] ?? ''),
+            'status' => (string) ($filters['status'] ?? ''),
+            'pic' => (string) ($filters['pic'] ?? ''),
+        ];
+        $needle = mb_strtolower($filters['q']);
+        $inRange = $inRange->filter(fn (Project $p) => ($filters['category'] === '' || $p->category === $filters['category'])
+            && ($filters['pic'] === '' || $p->pic_name === $filters['pic'])
+            && ($filters['status'] === '' || $this->effStatus($p) === $filters['status'])
+            && ($needle === '' || str_contains(mb_strtolower($p->name.' '.$p->code.' '.$p->pic_name.' '.$p->category.' '.$p->stages->pluck('name')->implode(' ')), $needle)))->values();
         $open = $inRange->filter(fn (Project $p) => $this->effStatus($p) !== 'Completed');
 
         $unlisted = $range['all'] ? 0 : $all->filter(fn (Project $p) => ! $this->hasValidDates($p))->count();
@@ -64,8 +75,14 @@ class ProjectDashboard
                 'end' => $range['end']?->toDateString(),
                 'valid' => $range['valid'],
                 'unlisted' => $unlisted,
+                'total' => $all->count(),
             ],
             'reminderPeriod' => $reminder,
+            'filters' => $filters,
+            'filterOptions' => [
+                'categories' => $all->pluck('category')->filter()->unique()->sort()->values()->all(),
+                'pics' => $all->pluck('pic_name')->filter()->unique()->sort()->values()->all(),
+            ],
             'kpi' => $this->kpi($inRange),
             'statusDonut' => collect(self::STATUS_ORDER)->map(fn (string $s) => [
                 'label' => $s,
@@ -78,7 +95,7 @@ class ProjectDashboard
             'lists' => $this->lists($user, $inRange, $canFinance),
             'reminders' => $this->reminders($open, $reminder, $user),
             'attention' => $this->attention($open),
-            'board' => $this->board($inRange),
+            'board' => $this->board($inRange, $canFinance),
         ];
     }
 
@@ -615,14 +632,18 @@ class ProjectDashboard
      * @param  Collection<int, Project>  $projects
      * @return list<array<string, mixed>>
      */
-    private function board(Collection $projects): array
+    private function board(Collection $projects, bool $canFinance = false): array
     {
+        $pos = $canFinance
+            ? PurchaseOrder::query()->whereIn('project_id', $projects->pluck('id'))->with('items')->get()->groupBy('project_id')
+            : collect();
+
         return array_values($projects
             ->sortBy([
                 fn (Project $a, Project $b) => array_search($this->effStatus($a), self::STATUS_ORDER, true) <=> array_search($this->effStatus($b), self::STATUS_ORDER, true),
                 fn (Project $a, Project $b) => [$a->end_date === null, $a->end_date?->toDateString()] <=> [$b->end_date === null, $b->end_date?->toDateString()],
             ])
-            ->map(function (Project $p) {
+            ->map(function (Project $p) use ($canFinance, $pos) {
                 $status = $this->effStatus($p);
                 $stages = $p->stages->sortBy('id')->values();
                 $statuses = $stages->map(fn (ProjectStage $s) => $this->stageStatus($s));
@@ -663,7 +684,36 @@ class ProjectDashboard
                         'actual_start' => $s->actual_start?->toDateString(),
                         'actual_end' => $s->actual_end?->toDateString(),
                         'progress' => (int) $s->progress,
+                        'note' => $s->note,
+                        'files' => $s->files->map(fn ($f) => [
+                            'id' => $f->id,
+                            'name' => $f->file_name,
+                            'mime' => $f->mime_type,
+                            'missing' => (bool) $f->is_missing,
+                        ])->values()->all(),
                     ])->all(),
+                    'milestones_total' => $p->milestones->count(),
+                    'milestones_done' => $p->milestones->where('status', 'Done')->count(),
+                    'procurement' => $canFinance ? [
+                        'quotations' => $p->quotations->map(fn (ProjectQuotation $q) => [
+                            'id' => $q->id,
+                            'vendor' => $q->vendor_name,
+                            'no' => $q->quotation_no,
+                            'amount' => (float) $q->amount,
+                            'currency' => $q->currency,
+                            'date' => $q->quotation_date?->toDateString(),
+                            'valid_until' => $q->valid_until?->toDateString(),
+                            'status' => $q->status,
+                            'file_id' => $q->file_id,
+                        ])->values()->all(),
+                        'pos' => ($pos[$p->id] ?? collect())->map(fn (PurchaseOrder $o) => [
+                            'id' => $o->id,
+                            'no' => $o->po_no,
+                            'vendor' => $o->vendor_name,
+                            'total' => $o->totals()['total'],
+                            'currency' => $o->currency,
+                        ])->values()->all(),
+                    ] : null,
                 ];
             })
             ->values()

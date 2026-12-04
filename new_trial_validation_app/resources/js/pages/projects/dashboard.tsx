@@ -1,18 +1,21 @@
 import { Head, Link, router } from '@inertiajs/react';
-import {
-    AlertTriangle,
-    CalendarRange,
-    ChevronDown,
-    ChevronRight,
-} from 'lucide-react';
-import { useState } from 'react';
+import { AlertTriangle, CalendarRange, RotateCcw, Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import Heading from '@/components/heading';
 import { FeatureListDialog } from '@/components/projects/feature-list-dialog';
 import type {
     FeatureKind,
     FeatureRow,
 } from '@/components/projects/feature-list-dialog';
-import { ProgressBar } from '@/components/projects/progress-bar';
+import { ProgressBoard } from '@/components/projects/progress-board';
+import {
+    ProjectDashboardDialogs,
+    STATUS_COLOR,
+} from '@/components/projects/project-progress-dialog';
+import type {
+    BoardRow,
+    DashboardView,
+} from '@/components/projects/project-progress-dialog';
 import { SectionTabs } from '@/components/projects/section-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,7 +33,6 @@ import { useTranslation } from '@/hooks/use-translation';
 import {
     improvementStatusClassName,
     improvementStatusLabel,
-    projectStatusClassName,
     projectStatusLabel,
     quotationStatusClassName,
     quotationStatusLabel,
@@ -74,41 +76,6 @@ type Reminder = {
     } | null;
 };
 
-type StageDot = { name: string; status: string };
-
-type StageDetail = {
-    id: number;
-    name: string;
-    status: string;
-    pic_name: string;
-    plan_start: string | null;
-    plan_end: string | null;
-    actual_start: string | null;
-    actual_end: string | null;
-    progress: number;
-};
-
-type BoardRow = {
-    id: number;
-    code: string;
-    name: string;
-    category: string;
-    pic_name: string;
-    status: string;
-    progress: number;
-    planned: number | null;
-    at_risk: boolean;
-    start_date: string | null;
-    end_date: string | null;
-    completed_on: string | null;
-    stages_total: number;
-    stages_done: number;
-    late_stages: number;
-    current_stage: string | null;
-    stage_strip: StageDot[];
-    stages: StageDetail[];
-};
-
 type Cards = {
     improvement: { count: number; new: number; avg_progress: number };
     tooling: { count: number; active: number; avg_progress: number };
@@ -123,8 +90,11 @@ type PageProps = {
         end: string | null;
         valid: boolean;
         unlisted: number;
+        total: number;
     };
     reminderPeriod: 'day' | 'week' | 'month';
+    filters: { q: string; category: string; status: string; pic: string };
+    filterOptions: { categories: string[]; pics: string[] };
     kpi: {
         total: number;
         on_progress: number;
@@ -142,15 +112,6 @@ type PageProps = {
     attention: AttentionItem[];
     board: BoardRow[];
     can: { finance: boolean };
-};
-
-// Semantic status colours, always paired with a text label in the legend.
-const STATUS_COLOR: Record<string, string> = {
-    'On Progress': '#0284c7',
-    Delayed: '#dc2626',
-    'On Hold': '#d97706',
-    'Not Started': '#94a3b8',
-    Completed: '#059669',
 };
 
 function StatCard({
@@ -223,7 +184,7 @@ function StatCard({
 function Donut({
     data,
     centerLabel,
-    hrefFor,
+    onPick,
 }: {
     readonly data: {
         label: string;
@@ -232,7 +193,7 @@ function Donut({
         text: string;
     }[];
     readonly centerLabel: string;
-    readonly hrefFor: (label: string) => string;
+    readonly onPick: (label: string) => void;
 }) {
     const total = data.reduce((sum, d) => sum + d.value, 0);
     const radius = 50;
@@ -301,9 +262,10 @@ function Donut({
             <ul className="min-w-40 flex-1 space-y-1.5 text-sm">
                 {data.map((d) => (
                     <li key={d.label}>
-                        <Link
-                            href={hrefFor(d.label)}
-                            className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-muted"
+                        <button
+                            type="button"
+                            onClick={() => onPick(d.label)}
+                            className="flex w-full items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-muted"
                         >
                             <span
                                 className="size-2.5 shrink-0 rounded-full"
@@ -311,7 +273,7 @@ function Donut({
                             />
                             <span className="flex-1">{d.text}</span>
                             <b className="tabular-nums">{d.value}</b>
-                        </Link>
+                        </button>
                     </li>
                 ))}
             </ul>
@@ -337,6 +299,8 @@ function dueLabel(
 export default function ProjectDashboard({
     range,
     reminderPeriod,
+    filters,
+    filterOptions,
     kpi,
     statusDonut,
     categoryDonut,
@@ -351,16 +315,37 @@ export default function ProjectDashboard({
     const [start, setStart] = useState(range.start ?? '');
     const [end, setEnd] = useState(range.end ?? '');
     const [dialog, setDialog] = useState<FeatureKind | null>(null);
-    const [expanded, setExpanded] = useState<Record<number, boolean>>({});
-    const expandable = board.filter((p) => p.stages_total > 0);
-    const allExpanded =
-        expandable.length > 0 && expandable.every((p) => expanded[p.id]);
+    const [view, setView] = useState<DashboardView>(null);
+    const [search, setSearch] = useState(filters.q);
+    const filtered = Object.values(filters).some((v) => v !== '');
 
-    const toggleAll = (open: boolean) =>
-        setExpanded(
-            open ? Object.fromEntries(expandable.map((p) => [p.id, true])) : {},
-        );
+    useEffect(() => {
+        if (search === filters.q) {
+            return;
+        }
 
+        const timer = setTimeout(() => {
+            router.get(
+                dashboard().url,
+                {
+                    period: range.period,
+                    ...(range.period === 'custom'
+                        ? { start: range.start ?? '', end: range.end ?? '' }
+                        : {}),
+                    reminder: reminderPeriod,
+                    ...Object.fromEntries(
+                        Object.entries({ ...filters, q: search }).filter(
+                            ([, v]) => v !== '',
+                        ),
+                    ),
+                },
+                { preserveScroll: true, preserveState: true, replace: true },
+            );
+        }, 400);
+
+        return () => clearTimeout(timer);
+    }, [search, filters, range, reminderPeriod]);
+    const openList = (status: string) => setView({ type: 'list', status });
     const go = (params: Record<string, string>) =>
         router.get(
             dashboard().url,
@@ -370,13 +355,14 @@ export default function ProjectDashboard({
                     ? { start: range.start ?? '', end: range.end ?? '' }
                     : {}),
                 reminder: reminderPeriod,
+                ...Object.fromEntries(
+                    Object.entries(filters).filter(([, v]) => v !== ''),
+                ),
                 ...params,
             },
             { preserveScroll: true, preserveState: true, replace: true },
         );
 
-    const listFor = (status: string) =>
-        portfolioIndex({ query: status ? { status } : {} }).url;
     const categoryTotal = categoryDonut.reduce((s, c) => s + c.value, 0);
     const maxCategory = Math.max(1, ...categoryDonut.map((c) => c.value));
 
@@ -498,37 +484,122 @@ export default function ProjectDashboard({
                     )}
                 </p>
 
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
+                    <div className="relative min-w-56 flex-1">
+                        <Search className="absolute top-2.5 left-3 size-4 text-muted-foreground" />
+                        <Input
+                            className="pl-9"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder={t('projects.dashboard.filters.search')}
+                            aria-label={t('projects.dashboard.filters.search')}
+                        />
+                    </div>
+                    {(
+                        [
+                            [
+                                'category',
+                                filters.category,
+                                t('projects.dashboard.board.all_categories'),
+                                filterOptions.categories,
+                            ],
+                            [
+                                'status',
+                                filters.status,
+                                t('projects.dashboard.filters.all_status'),
+                                Object.keys(STATUS_COLOR),
+                            ],
+                            [
+                                'pic',
+                                filters.pic,
+                                t('projects.dashboard.board.all_pics'),
+                                filterOptions.pics,
+                            ],
+                        ] as const
+                    ).map(([key, value, all, options]) => (
+                        <select
+                            key={key}
+                            value={value}
+                            onChange={(e) => go({ [key]: e.target.value })}
+                            aria-label={all}
+                            className="h-9 rounded-md border bg-background px-2.5 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                            <option value="">{all}</option>
+                            {options.map((o) => (
+                                <option key={o} value={o}>
+                                    {key === 'status'
+                                        ? projectStatusLabel(t, o)
+                                        : o}
+                                </option>
+                            ))}
+                        </select>
+                    ))}
+                    {filtered && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                                setSearch('');
+                                router.get(
+                                    dashboard().url,
+                                    {
+                                        period: range.period,
+                                        ...(range.period === 'custom'
+                                            ? {
+                                                  start: range.start ?? '',
+                                                  end: range.end ?? '',
+                                              }
+                                            : {}),
+                                        reminder: reminderPeriod,
+                                    },
+                                    { preserveScroll: true, replace: true },
+                                );
+                            }}
+                        >
+                            <RotateCcw className="size-3.5" />
+                            {t('projects.dashboard.board.reset')}
+                        </Button>
+                    )}
+                    <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+                        {t('projects.dashboard.board.shown', {
+                            shown: kpi.total,
+                            total: range.total,
+                        })}
+                    </span>
+                </div>
+
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
                     <StatCard
                         label={t('projects.dashboard.kpi.total')}
                         value={kpi.total}
-                        href={listFor('')}
+                        onClick={() => openList('')}
                     />
                     <StatCard
                         label={t('projects.dashboard.kpi.on_progress')}
                         value={kpi.on_progress}
-                        href={listFor('On Progress')}
+                        onClick={() => openList('On Progress')}
                     />
                     <StatCard
                         label={t('projects.dashboard.kpi.completed')}
                         value={kpi.completed}
-                        href={listFor('Completed')}
+                        onClick={() => openList('Completed')}
                     />
                     <StatCard
                         label={t('projects.dashboard.kpi.delayed')}
                         value={kpi.delayed}
-                        href={listFor('Delayed')}
+                        onClick={() => openList('Delayed')}
                         tone="danger"
                     />
                     <StatCard
                         label={t('projects.dashboard.kpi.on_hold')}
                         value={kpi.on_hold}
-                        href={listFor('On Hold')}
+                        onClick={() => openList('On Hold')}
                     />
                     <StatCard
                         label={t('projects.dashboard.kpi.not_started')}
                         value={kpi.not_started}
-                        href={listFor('Not Started')}
+                        onClick={() => openList('Not Started')}
                     />
                     <StatCard
                         label={t('projects.dashboard.kpi.avg_progress')}
@@ -697,7 +768,7 @@ export default function ProjectDashboard({
                                     color: STATUS_COLOR[d.label] ?? '#94a3b8',
                                     text: projectStatusLabel(t, d.label),
                                 }))}
-                                hrefFor={listFor}
+                                onPick={openList}
                             />
                         </CardContent>
                     </Card>
@@ -794,281 +865,19 @@ export default function ProjectDashboard({
                     </Card>
                 </div>
 
-                <Card>
-                    <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-                        <div>
-                            <h3 className="font-semibold">
-                                {t('projects.dashboard.board.title')}
-                            </h3>
-                            <p className="text-sm text-muted-foreground">
-                                {t('projects.dashboard.board.description')}
-                            </p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <b className="text-sm">
-                                {t('projects.dashboard.board.count', {
-                                    count: board.length,
-                                })}
-                            </b>
-                            {expandable.length > 0 && (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => toggleAll(!allExpanded)}
-                                >
-                                    {allExpanded
-                                        ? t(
-                                              'projects.dashboard.board.collapse_all',
-                                          )
-                                        : t(
-                                              'projects.dashboard.board.expand_all',
-                                          )}
-                                </Button>
-                            )}
-                        </div>
-                    </CardHeader>
-                    <CardContent>
-                        {board.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                {t('projects.dashboard.board.empty')}
-                            </p>
-                        ) : (
-                            <ul className="divide-y">
-                                {board.map((p) => (
-                                    <li key={p.id}>
-                                        <div className="flex items-start gap-1">
-                                            {p.stages_total > 0 ? (
-                                                <button
-                                                    type="button"
-                                                    className="mt-3 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-                                                    aria-expanded={
-                                                        !!expanded[p.id]
-                                                    }
-                                                    aria-label={t(
-                                                        'projects.dashboard.board.toggle_stages',
-                                                        { name: p.name },
-                                                    )}
-                                                    onClick={() =>
-                                                        setExpanded((prev) => ({
-                                                            ...prev,
-                                                            [p.id]: !prev[p.id],
-                                                        }))
-                                                    }
-                                                >
-                                                    {expanded[p.id] ? (
-                                                        <ChevronDown className="size-4" />
-                                                    ) : (
-                                                        <ChevronRight className="size-4" />
-                                                    )}
-                                                </button>
-                                            ) : (
-                                                <span className="mt-3 size-6 shrink-0" />
-                                            )}
-                                            <Link
-                                                href={show(p.id).url}
-                                                className="grid min-w-0 flex-1 gap-3 py-3 hover:bg-muted/40 md:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_auto] md:items-center md:px-2"
-                                            >
-                                                <div className="min-w-0">
-                                                    <b className="block truncate text-sm">
-                                                        {p.name}
-                                                    </b>
-                                                    <span className="text-xs text-muted-foreground">
-                                                        {p.code} ·{' '}
-                                                        {p.pic_name || '-'} ·{' '}
-                                                        {p.category || '-'}
-                                                    </span>
-                                                </div>
-                                                <div className="min-w-0 space-y-1.5">
-                                                    <div className="relative">
-                                                        <ProgressBar
-                                                            value={p.progress}
-                                                        />
-                                                        {p.planned !== null &&
-                                                            p.stages_total ===
-                                                                0 && (
-                                                                <span
-                                                                    className="absolute top-0 h-2 w-0.5 bg-foreground/60"
-                                                                    style={{
-                                                                        left: `calc(${p.planned}% * 0.85)`,
-                                                                    }}
-                                                                    title={t(
-                                                                        'projects.dashboard.board.plan',
-                                                                        {
-                                                                            percent:
-                                                                                p.planned,
-                                                                        },
-                                                                    )}
-                                                                />
-                                                            )}
-                                                    </div>
-                                                    {p.stage_strip.length >
-                                                        0 && (
-                                                        <div
-                                                            className="flex gap-0.5"
-                                                            aria-hidden
-                                                        >
-                                                            {p.stage_strip.map(
-                                                                (s, i) => (
-                                                                    <span
-                                                                        key={i}
-                                                                        className="h-1.5 flex-1 rounded-sm"
-                                                                        style={{
-                                                                            background:
-                                                                                s.status ===
-                                                                                'Not Started'
-                                                                                    ? 'var(--border)'
-                                                                                    : STATUS_COLOR[
-                                                                                          s
-                                                                                              .status
-                                                                                      ],
-                                                                        }}
-                                                                        title={`${s.name} · ${projectStatusLabel(t, s.status)}`}
-                                                                    />
-                                                                ),
-                                                            )}
-                                                        </div>
-                                                    )}
-                                                    <p className="text-xs text-muted-foreground">
-                                                        {p.start_date ?? '-'} →{' '}
-                                                        {p.end_date ?? '-'}
-                                                        {p.completed_on && (
-                                                            <b className="ml-1 text-emerald-600 dark:text-emerald-400">
-                                                                ·{' '}
-                                                                {t(
-                                                                    'projects.dashboard.board.completed_on',
-                                                                    {
-                                                                        date: p.completed_on,
-                                                                    },
-                                                                )}
-                                                            </b>
-                                                        )}
-                                                        {p.stages_total > 0 && (
-                                                            <>
-                                                                {' · '}
-                                                                {p.current_stage
-                                                                    ? t(
-                                                                          'projects.dashboard.board.stage_current',
-                                                                          {
-                                                                              name: p.current_stage,
-                                                                              done: p.stages_done,
-                                                                              total: p.stages_total,
-                                                                          },
-                                                                      )
-                                                                    : t(
-                                                                          'projects.dashboard.board.all_done',
-                                                                      )}
-                                                            </>
-                                                        )}
-                                                        {p.late_stages > 0 &&
-                                                            p.status !==
-                                                                'Completed' && (
-                                                                <b className="ml-1 text-red-600 dark:text-red-400">
-                                                                    ·{' '}
-                                                                    {t(
-                                                                        'projects.dashboard.board.late_stages',
-                                                                        {
-                                                                            count: p.late_stages,
-                                                                        },
-                                                                    )}
-                                                                </b>
-                                                            )}
-                                                    </p>
-                                                </div>
-                                                <div className="flex items-center gap-2 md:justify-end">
-                                                    <Badge
-                                                        variant="outline"
-                                                        className={projectStatusClassName(
-                                                            p.status,
-                                                        )}
-                                                    >
-                                                        {projectStatusLabel(
-                                                            t,
-                                                            p.status,
-                                                        )}
-                                                    </Badge>
-                                                    {p.at_risk && (
-                                                        <Badge className="bg-orange-500 text-white hover:bg-orange-500">
-                                                            {t(
-                                                                'projects.dashboard.board.at_risk',
-                                                            )}
-                                                        </Badge>
-                                                    )}
-                                                </div>
-                                            </Link>
-                                        </div>
-                                        {expanded[p.id] && (
-                                            <ul className="mb-3 ml-8 divide-y rounded-md border text-sm">
-                                                {p.stages.map((st) => (
-                                                    <li
-                                                        key={st.id}
-                                                        className="grid gap-1 px-3 py-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1.6fr)_auto] sm:items-center"
-                                                    >
-                                                        <span className="min-w-0">
-                                                            <b className="block truncate">
-                                                                {st.name}
-                                                            </b>
-                                                            {st.pic_name && (
-                                                                <span className="text-xs text-muted-foreground">
-                                                                    {
-                                                                        st.pic_name
-                                                                    }
-                                                                </span>
-                                                            )}
-                                                        </span>
-                                                        <span className="text-xs text-muted-foreground">
-                                                            {t(
-                                                                'projects.dashboard.board.plan_dates',
-                                                                {
-                                                                    from:
-                                                                        st.plan_start ??
-                                                                        '-',
-                                                                    to:
-                                                                        st.plan_end ??
-                                                                        '-',
-                                                                },
-                                                            )}
-                                                            {(st.actual_start ||
-                                                                st.actual_end) &&
-                                                                ` · ${t(
-                                                                    'projects.dashboard.board.actual_dates',
-                                                                    {
-                                                                        from:
-                                                                            st.actual_start ??
-                                                                            '-',
-                                                                        to:
-                                                                            st.actual_end ??
-                                                                            '...',
-                                                                    },
-                                                                )}`}
-                                                        </span>
-                                                        <span className="flex items-center gap-2">
-                                                            <span className="w-9 text-right text-xs tabular-nums">
-                                                                {st.progress}%
-                                                            </span>
-                                                            <Badge
-                                                                variant="outline"
-                                                                className={projectStatusClassName(
-                                                                    st.status,
-                                                                )}
-                                                            >
-                                                                {projectStatusLabel(
-                                                                    t,
-                                                                    st.status,
-                                                                )}
-                                                            </Badge>
-                                                        </span>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </CardContent>
-                </Card>
+                <ProgressBoard
+                    board={board}
+                    onOpen={(id) =>
+                        setView({ type: 'project', id, fromList: null })
+                    }
+                />
             </div>
+
+            <ProjectDashboardDialogs
+                view={view}
+                board={board}
+                onChange={setView}
+            />
 
             <FeatureListDialog
                 kind={dialog}

@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { useEffect } from 'react';
 import { useTranslation } from '@/hooks/use-translation';
 import { cn } from '@/lib/utils';
 import {
@@ -61,6 +62,27 @@ const SECTIONS: Record<ProjectSection, Tab[]> = {
     ],
 };
 
+const storageKey = (section: ProjectSection) => `project-tab:${section}`;
+
+/** URL of the tab last opened in a section (falls back to its first tab). */
+export function rememberedTabHref(
+    section: ProjectSection,
+    fallback: string,
+): string {
+    if (typeof window === 'undefined') {
+        return fallback;
+    }
+
+    try {
+        const key = window.localStorage.getItem(storageKey(section));
+        const tab = SECTIONS[section].find((t) => t.key === key);
+
+        return tab ? tab.href : fallback;
+    } catch {
+        return fallback;
+    }
+}
+
 /**
  * Segmented link bar that makes sibling pages read as tabs of one section.
  * Each tab is a real page/route, so deep links and bookmarks keep working.
@@ -73,6 +95,14 @@ export function SectionTabs({
     active: string;
 }) {
     const { t } = useTranslation();
+
+    useEffect(() => {
+        try {
+            window.localStorage.setItem(storageKey(section), active);
+        } catch {
+            // storage unavailable (private mode): the tab just isn't remembered
+        }
+    }, [section, active]);
 
     return (
         <nav

@@ -30,6 +30,7 @@ class ProjectDashboardController extends Controller
             $request->query('end') !== null ? (string) $request->query('end') : null,
             (string) $request->query('reminder', 'week'),
             $canFinance,
+            $request->only(['q', 'category', 'status', 'pic']),
         );
 
         return Inertia::render('projects/dashboard', $data + [
