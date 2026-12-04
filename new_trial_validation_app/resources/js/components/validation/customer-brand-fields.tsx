@@ -1,6 +1,16 @@
+import { router, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { Combobox } from '@/components/combobox';
 import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/hooks/use-translation';
 
@@ -45,6 +55,12 @@ export function CustomerBrandFields({
     onCustomerChange,
 }: Props) {
     const { t } = useTranslation();
+    const { canManageMasterData } = usePage<{ canManageMasterData: boolean }>()
+        .props;
+    const [dialogOpen, setDialogOpen] = useState(false);
+    const [newBrand, setNewBrand] = useState('');
+    const [saving, setSaving] = useState(false);
+    const [brandError, setBrandError] = useState<string>();
     const initial =
         customers.find((c) => c.name === defaultCustomer) ??
         (defaultCustomer === '' && defaultCode !== ''
@@ -115,11 +131,91 @@ export function CustomerBrandFields({
                     disabled={customer === undefined}
                 />
                 <input type="hidden" name={brandName} value={brand} />
-                <p className="text-xs text-muted-foreground">
-                    {t('customer_brand.brand_hint')}
-                </p>
+                {customer !== undefined && customer.brands.length === 0 ? (
+                    <p className="text-xs text-amber-600 dark:text-amber-400">
+                        {t('customer_brand.no_brand', {
+                            customer: customer.name,
+                        })}{' '}
+                        {canManageMasterData ? (
+                            <button
+                                type="button"
+                                className="font-medium underline"
+                                onClick={() => {
+                                    setNewBrand('');
+                                    setBrandError(undefined);
+                                    setDialogOpen(true);
+                                }}
+                            >
+                                {t('customer_brand.add_brand')}
+                            </button>
+                        ) : (
+                            t('customer_brand.ask_pie')
+                        )}
+                    </p>
+                ) : (
+                    <p className="text-xs text-muted-foreground">
+                        {t('customer_brand.brand_hint')}
+                    </p>
+                )}
                 <InputError message={errors[brandName]} />
             </div>
+            {customer !== undefined && (
+                <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                            <DialogTitle>
+                                {t('customer_brand.add_brand_title', {
+                                    customer: customer.name,
+                                })}
+                            </DialogTitle>
+                        </DialogHeader>
+                        <div className="grid gap-2">
+                            <Label>{t('customer_brand.brand_name')}</Label>
+                            <Input
+                                autoFocus
+                                value={newBrand}
+                                onChange={(e) => setNewBrand(e.target.value)}
+                            />
+                            <InputError message={brandError} />
+                        </div>
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setDialogOpen(false)}
+                            >
+                                {t('customer_brand.cancel')}
+                            </Button>
+                            <Button
+                                type="button"
+                                disabled={saving || newBrand.trim() === ''}
+                                onClick={() => {
+                                    const name = newBrand.trim();
+                                    router.post(
+                                        `/master-data/customers/${customer.id}/brands`,
+                                        { name },
+                                        {
+                                            preserveState: true,
+                                            preserveScroll: true,
+                                            only: ['customers'],
+                                            onStart: () => setSaving(true),
+                                            onFinish: () => setSaving(false),
+                                            onError: (e) =>
+                                                setBrandError(e.name),
+                                            onSuccess: () => {
+                                                setBrand(name);
+                                                setDialogOpen(false);
+                                            },
+                                        },
+                                    );
+                                }}
+                            >
+                                {t('customer_brand.save')}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            )}
         </>
     );
 }

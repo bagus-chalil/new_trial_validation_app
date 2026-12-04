@@ -9,6 +9,7 @@ Route::middleware(['auth'])->prefix('master-data')->as('master-data.')->group(fu
     Route::get('/', [MasterDataController::class, 'index'])->name('index');
     Route::get('customers', [CustomerBrandController::class, 'index'])->name('customers.index');
     Route::post('customers', [CustomerBrandController::class, 'store'])->name('customers.store');
+    Route::post('customers/{customer}/brands', [CustomerBrandController::class, 'storeBrand'])->whereNumber('customer')->name('customers.brands.store');
     Route::post('customers/{customer}/toggle-active', [CustomerBrandController::class, 'toggleActive'])->whereNumber('customer')->name('customers.toggle-active');
     Route::post('finished-goods', [MasterDataController::class, 'storeFinishedGood'])->name('fg.store');
     Route::post('bulks', [MasterDataController::class, 'storeBulk'])->name('bulk.store');

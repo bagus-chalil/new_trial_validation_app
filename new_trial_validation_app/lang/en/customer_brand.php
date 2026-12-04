@@ -4,6 +4,13 @@ return [
     'customer' => 'Customer (company)',
     'brand' => 'Brand',
     'brand_hint' => 'A brand sold by the customer above. Leave empty if none yet.',
+    'no_brand' => 'Customer :customer has no brand yet.',
+    'add_brand' => 'Add brand',
+    'add_brand_title' => 'Add a brand for :customer',
+    'brand_name' => 'Brand name',
+    'save' => 'Save',
+    'cancel' => 'Cancel',
+    'ask_pie' => 'Ask PIE to add a brand.',
     'page' => [
         'title' => 'Customer & Brand',
         'description' => 'A customer is the company that orders; a brand is what it sells. Both are managed here and used in every form.',

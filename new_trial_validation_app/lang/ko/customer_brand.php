@@ -4,6 +4,13 @@ return [
     'customer' => '고객사 (회사)',
     'brand' => '브랜드',
     'brand_hint' => '위 고객사의 브랜드입니다. 없으면 비워 두세요.',
+    'no_brand' => '고객사 :customer 에 등록된 브랜드가 없습니다.',
+    'add_brand' => '브랜드 추가',
+    'add_brand_title' => ':customer 브랜드 추가',
+    'brand_name' => '브랜드 이름',
+    'save' => '저장',
+    'cancel' => '취소',
+    'ask_pie' => 'PIE에 브랜드 추가를 요청하세요.',
     'page' => [
         'title' => '고객사 & 브랜드',
         'description' => '고객사는 주문하는 회사이고 브랜드는 그 회사가 판매하는 상표입니다. 여기에서 관리하며 모든 양식에서 사용됩니다.',

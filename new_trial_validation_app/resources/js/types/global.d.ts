@@ -15,6 +15,7 @@ declare module '@inertiajs/core' {
             auth: Auth;
             impersonator: { name: string; email: string } | null;
             canReviewTrials: boolean;
+            canManageMasterData: boolean;
             locale: 'id' | 'en' | 'ko';
             translations: Record<string, string>;
             sidebarOpen: boolean;

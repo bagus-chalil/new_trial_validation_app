@@ -178,7 +178,7 @@ class ToolingController extends Controller
                     ->filter(fn ($i) => $i->tool !== '' || $i->actual !== '' || $i->status !== '')
                     ->map(fn ($i) => ['tool' => $i->tool, 'actual' => $i->actual, 'status' => $i->status])
                     ->values(),
-                'approvals' => collect(ToolingOptions::ROLES)->map(fn (string $role) => $this->approval($role, $tooling->approvalFor($role), $tooling))->values(),
+                'approvals' => collect(ToolingOptions::ROLES)->map(fn (string $role) => $this->approval($role, $tooling->approvalFor($role), $tooling, $user))->values(),
                 'history' => $this->history($tooling->history_log),
             ],
             'project' => $project ? ['id' => $project->id, 'name' => $project->name, 'code' => $project->code] : null,
@@ -363,7 +363,7 @@ class ToolingController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function approval(string $role, ?ToolingApproval $a, Tooling $tooling): array
+    private function approval(string $role, ?ToolingApproval $a, Tooling $tooling, ?User $viewer = null): array
     {
         $image = $a?->signature_image;
         if (! is_string($image) || preg_match('#^data:image/(?:png|jpeg);base64,[A-Za-z0-9+/=]+$#', $image) !== 1) {
@@ -382,6 +382,8 @@ class ToolingController extends Controller
             'method' => $a->signature_method ?? '',
             'signed_by_account' => $a->signed_by_account ?? '',
             'signature_image' => $image,
+            // The viewer already signed another box here: one person signs one box only.
+            'self_blocked' => $viewer !== null && ! $a?->approved && ToolingWorkflow::signedAnotherRole($viewer, $tooling, $role),
         ];
     }
 

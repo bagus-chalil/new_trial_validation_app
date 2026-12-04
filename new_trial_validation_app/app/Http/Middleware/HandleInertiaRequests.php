@@ -64,6 +64,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'impersonator' => fn () => $this->impersonator($request),
             'canReviewTrials' => $request->user()?->isReviewer() ?? false,
+            'canManageMasterData' => $request->user()?->can('manage-master-data') ?? false,
             'canApproveTrials' => $request->user()?->canApproveTrials() ?? false,
             'canAccessFinance' => $request->user()?->can('access-finance') ?? false,
             'canViewToolings' => $request->user() !== null && ToolingWorkflow::canSeeAll($request->user()),

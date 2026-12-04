@@ -4,6 +4,13 @@ return [
     'customer' => 'Customer (perusahaan)',
     'brand' => 'Brand',
     'brand_hint' => 'Brand milik customer di atas. Kosongkan bila belum ada.',
+    'no_brand' => 'Customer :customer belum punya brand.',
+    'add_brand' => 'Tambah brand',
+    'add_brand_title' => 'Tambah brand untuk :customer',
+    'brand_name' => 'Nama brand',
+    'save' => 'Simpan',
+    'cancel' => 'Batal',
+    'ask_pie' => 'Hubungi PIE untuk menambah brand.',
     'page' => [
         'title' => 'Customer & Brand',
         'description' => 'Customer adalah perusahaan yang memesan; brand adalah merek yang dijualnya. Keduanya dikelola di sini dan dipakai di semua form.',

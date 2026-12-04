@@ -99,6 +99,22 @@ class CustomerBrandController extends Controller
         return back();
     }
 
+    /** Quick add of one brand to an existing customer (popup inside other forms). Additive only. */
+    public function storeBrand(Request $request, int $customer): RedirectResponse
+    {
+        Gate::authorize('manage-master-data');
+
+        $row = MdCustomer::query()->findOrFail($customer);
+        $data = $request->validate(['name' => ['required', 'string', 'max:150']]);
+        $name = mb_substr(trim($data['name']), 0, 150);
+
+        MdBrand::query()->updateOrCreate(['customer_id' => $row->id, 'name' => $name], ['is_active' => true]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('customer_brand.toast.saved', ['name' => $row->name])]);
+
+        return back();
+    }
+
     public function toggleActive(int $customer): RedirectResponse
     {
         Gate::authorize('manage-master-data');

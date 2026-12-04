@@ -1,23 +1,31 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import {
     AlertTriangle,
+    ArrowLeft,
+    Check,
     CheckCircle2,
+    ChevronDown,
     Circle,
     Download,
+    ExternalLink,
     FileDown,
     FileText,
     ClipboardPlus,
     FolderPlus,
+    MoreHorizontal,
     Pause,
     Pencil,
     Play,
     Trash2,
+    Upload,
     XCircle,
 } from 'lucide-react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import ToolingController from '@/actions/App/Http/Controllers/ToolingController';
 import ToolingFileController from '@/actions/App/Http/Controllers/ToolingFileController';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { FilePreviewLink } from '@/components/file-preview-link';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { AssignSignersFields } from '@/components/toolings/assign-signers-fields';
@@ -28,10 +36,16 @@ import {
     SignaturePasswordField,
     StepField,
 } from '@/components/toolings/step-fields';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import {
     Table,
@@ -79,6 +93,7 @@ type Approval = {
     method: string;
     signed_by_account: string;
     signature_image: string | null;
+    self_blocked: boolean;
 };
 
 type HistoryEntry = {
@@ -435,37 +450,6 @@ export default function ToolingShow({
         }
     };
 
-    const reasonDialog = (
-        step: 'hold' | 'reject',
-        icon: ReactNode,
-        variant: 'outline' | 'destructive',
-    ) => (
-        <ConfirmDialog
-            trigger={
-                <Button variant={variant}>
-                    {icon}
-                    {t(`toolings.show.${step}`)}
-                </Button>
-            }
-            title={t(`toolings.show.${step}`)}
-            description={t(`toolings.show.${step}_hint`)}
-            confirmLabel={t(`toolings.show.${step}`)}
-            confirmVariant={step === 'reject' ? 'destructive' : 'default'}
-            formProps={stepForm(step)}
-        >
-            {({ errors }) => (
-                <div className="mt-4">
-                    <StepField
-                        label={`${t('toolings.fields.reason')} *`}
-                        error={errors.reason}
-                    >
-                        <Textarea name="reason" rows={3} required />
-                    </StepField>
-                </div>
-            )}
-        </ConfirmDialog>
-    );
-
     const approvalFor = (role: string) =>
         tooling.approvals.find((a) => a.role === role);
 
@@ -476,13 +460,45 @@ export default function ToolingShow({
         production: 'sign_production',
     };
 
+    const [dlg, setDlg] = useState<
+        'hold' | 'reject' | 'resume' | 'promote' | 'delete' | null
+    >(null);
+    const dlgState = (name: NonNullable<typeof dlg>) => ({
+        open: dlg === name,
+        onOpenChange: (o: boolean) => setDlg(o ? name : null),
+    });
+
+    const imageFiles = files.filter(
+        (f) => !f.is_missing && /\.(png|jpe?g|gif|webp)$/i.test(f.file_name),
+    );
+    const otherFiles = files.filter(
+        (f) => !f.is_missing && !/\.(png|jpe?g|gif|webp)$/i.test(f.file_name),
+    );
+
+    const stepTitle: Record<string, string> = {
+        prni: 'PRNI',
+        rni: 'RNI',
+        pi: 'PIE',
+        production: 'Production',
+    };
+    const firstOpen = TOOLING_ROLES.find((r) => !approvalFor(r)?.approved);
+    const frozen = ['Revisi / Hold', 'Ditolak'].includes(tooling.status);
+
+    const hasMore =
+        can.resume ||
+        can.hold ||
+        can.reject ||
+        (canCreateAssessment && !validationCase) ||
+        can.delete;
+
     return (
         <>
             <Head title={title} />
 
-            <div className="space-y-6 p-4">
+            <div className="mx-auto max-w-7xl space-y-5 p-4">
+                {/* Header: identity on the left, one tidy toolbar on the right */}
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="space-y-2">
+                    <div className="min-w-0 space-y-2">
                         <Heading
                             title={`${title} · ${tooling.product_name}`}
                             description={`${tooling.doc_code} · ${tooling.submitted_by_name || '-'}${tooling.submitted_at ? ` · ${tooling.submitted_at}` : ''}`}
@@ -521,27 +537,12 @@ export default function ToolingShow({
                             )}
                         </div>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" asChild>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button variant="ghost" asChild>
                             <Link href={toolingsIndex().url}>
+                                <ArrowLeft />
                                 {t('toolings.back')}
                             </Link>
-                        </Button>
-                        <Button variant="outline" asChild>
-                            <a
-                                href={pdf(tooling.id).url}
-                                target="_blank"
-                                rel="noreferrer"
-                            >
-                                <FileDown />
-                                {t('toolings.report.pdf')}
-                            </a>
-                        </Button>
-                        <Button variant="outline" asChild>
-                            <a href={word(tooling.id).url}>
-                                <FileText />
-                                {t('toolings.report.word')}
-                            </a>
                         </Button>
                         {can.update && (
                             <Button variant="outline" asChild>
@@ -551,353 +552,488 @@ export default function ToolingShow({
                                 </Link>
                             </Button>
                         )}
-                        {can.resume && (
-                            <ConfirmDialog
-                                trigger={
-                                    <Button variant="outline">
-                                        <Play />
-                                        {t('toolings.show.resume')}
-                                    </Button>
-                                }
-                                title={t('toolings.show.resume')}
-                                description={t('toolings.show.resume_hint')}
-                                confirmLabel={t('toolings.show.resume')}
-                                confirmVariant="default"
-                                formProps={stepForm('resume')}
-                            >
-                                {({ errors }) => (
-                                    <div className="mt-4">
-                                        <NoteField errors={errors} />
-                                    </div>
-                                )}
-                            </ConfirmDialog>
-                        )}
-                        {can.hold && reasonDialog('hold', <Pause />, 'outline')}
-                        {can.reject &&
-                            reasonDialog('reject', <XCircle />, 'destructive')}
-                        {canCreateAssessment && !validationCase && (
-                            <Button variant="outline" asChild>
-                                <Link
-                                    href={`${assessmentsIndex().url}?from_tooling=${tooling.id}`}
-                                >
-                                    <ClipboardPlus />
-                                    {t('assessment.from_source.button')}
-                                </Link>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="outline">
+                                    <FileDown />
+                                    {t('toolings.show.export')}
+                                    <ChevronDown className="size-4 opacity-60" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem asChild>
+                                    <a
+                                        href={pdf(tooling.id).url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                    >
+                                        <FileDown />
+                                        {t('toolings.report.pdf')}
+                                    </a>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem asChild>
+                                    <a href={word(tooling.id).url}>
+                                        <FileText />
+                                        {t('toolings.report.word')}
+                                    </a>
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        {can.promote && (
+                            <Button onClick={() => setDlg('promote')}>
+                                <FolderPlus />
+                                {t('toolings.show.promote')}
                             </Button>
                         )}
-                        {can.promote && (
-                            <ConfirmDialog
-                                trigger={
-                                    <Button>
-                                        <FolderPlus />
-                                        {t('toolings.show.promote')}
+                        {hasMore && (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        aria-label={t('toolings.show.more')}
+                                    >
+                                        <MoreHorizontal />
                                     </Button>
-                                }
-                                title={t('toolings.show.promote')}
-                                description={t('toolings.show.promote_hint')}
-                                confirmLabel={t('toolings.show.promote')}
-                                confirmVariant="default"
-                                formProps={ToolingController.promote.form(
-                                    tooling.id,
-                                )}
-                            >
-                                {({ errors }) => (
-                                    <InputError message={errors.promote} />
-                                )}
-                            </ConfirmDialog>
-                        )}
-                        {can.delete && (
-                            <ConfirmDialog
-                                trigger={
-                                    <Button variant="destructive">
-                                        <Trash2 />
-                                        {t('toolings.delete')}
-                                    </Button>
-                                }
-                                title={t('toolings.show.delete_title')}
-                                description={t(
-                                    'toolings.show.delete_description',
-                                    { npd: title },
-                                )}
-                                confirmLabel={t('toolings.delete')}
-                                formProps={ToolingController.destroy.form(
-                                    tooling.id,
-                                )}
-                            />
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    {canCreateAssessment && !validationCase && (
+                                        <DropdownMenuItem asChild>
+                                            <Link
+                                                href={`${assessmentsIndex().url}?from_tooling=${tooling.id}`}
+                                            >
+                                                <ClipboardPlus />
+                                                {t(
+                                                    'assessment.from_source.button',
+                                                )}
+                                            </Link>
+                                        </DropdownMenuItem>
+                                    )}
+                                    {can.resume && (
+                                        <DropdownMenuItem
+                                            onSelect={() => setDlg('resume')}
+                                        >
+                                            <Play />
+                                            {t('toolings.show.resume')}
+                                        </DropdownMenuItem>
+                                    )}
+                                    {can.hold && (
+                                        <DropdownMenuItem
+                                            onSelect={() => setDlg('hold')}
+                                        >
+                                            <Pause />
+                                            {t('toolings.show.hold')}
+                                        </DropdownMenuItem>
+                                    )}
+                                    {(can.reject || can.delete) && (
+                                        <DropdownMenuSeparator />
+                                    )}
+                                    {can.reject && (
+                                        <DropdownMenuItem
+                                            variant="destructive"
+                                            onSelect={() => setDlg('reject')}
+                                        >
+                                            <XCircle />
+                                            {t('toolings.show.reject')}
+                                        </DropdownMenuItem>
+                                    )}
+                                    {can.delete && (
+                                        <DropdownMenuItem
+                                            variant="destructive"
+                                            onSelect={() => setDlg('delete')}
+                                        >
+                                            <Trash2 />
+                                            {t('toolings.delete')}
+                                        </DropdownMenuItem>
+                                    )}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         )}
                     </div>
                 </div>
 
-                {tooling.my_action ? (
-                    <Alert className="border-brand/40">
-                        <AlertTitle>
-                            {t('toolings.show.your_action')}
-                        </AlertTitle>
-                        <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-                            <span>
-                                <span className="block font-medium text-foreground">
-                                    {t(
-                                        `toolings.action_hint.${tooling.my_action}`,
-                                    )}
-                                </span>
-                                <span className="block">
-                                    {t(
-                                        `toolings.bottleneck.${tooling.bottleneck}`,
-                                    )}
-                                </span>
-                            </span>
-                            {stepButton(tooling.my_action, true)}
-                        </AlertDescription>
-                    </Alert>
-                ) : (
-                    <Alert>
-                        <AlertTitle>{t('toolings.show.waiting_on')}</AlertTitle>
-                        <AlertDescription>
-                            {t(`toolings.bottleneck.${tooling.bottleneck}`)}
-                            {tooling.status_reason && (
-                                <span className="mt-1 block whitespace-pre-line">
-                                    {t('toolings.show.status_reason')}:{' '}
-                                    {tooling.status_reason}
+                {/* Progress + what is expected from me */}
+                <Card>
+                    <CardContent className="space-y-4 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h2 className="text-sm font-semibold">
+                                {t('toolings.show.progress')}
+                            </h2>
+                            {tooling.due_date && (
+                                <span className="text-xs text-muted-foreground">
+                                    {t('toolings.show.sla_target')}:{' '}
+                                    <span className="font-medium text-foreground">
+                                        {tooling.due_date}
+                                    </span>
                                 </span>
                             )}
-                        </AlertDescription>
-                    </Alert>
-                )}
+                        </div>
+                        <ol className="grid gap-2 sm:grid-cols-5">
+                            {TOOLING_ROLES.map((role, i) => {
+                                const a = approvalFor(role);
+                                const done = a?.approved ?? false;
+                                const active =
+                                    !frozen &&
+                                    !done &&
+                                    firstOpen === role &&
+                                    tooling.status !== 'Approved';
 
-                {validationCase && (
-                    <Alert>
-                        <AlertDescription>
-                            {t('assessment.improvement.case_label')}:{' '}
-                            <Link
-                                href={journeyShow(validationCase.id).url}
-                                className="font-medium underline underline-offset-2"
-                            >
-                                {validationCase.case_no}
-                            </Link>
-                        </AlertDescription>
-                    </Alert>
-                )}
-
-                {project && (
-                    <Alert>
-                        <AlertDescription>
-                            {t('toolings.show.project_link')}:{' '}
-                            <Link
-                                href={projectShow(project.id).url}
-                                className="font-medium underline underline-offset-2"
-                            >
-                                {project.code
-                                    ? `${project.code} · ${project.name}`
-                                    : project.name}
-                            </Link>
-                        </AlertDescription>
-                    </Alert>
-                )}
-
-                <Card>
-                    <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
-                        <CardTitle className="text-base">
-                            {t('toolings.show.section_approvals')}
-                        </CardTitle>
-                        {can.assign && candidates && (
-                            <ConfirmDialog
-                                trigger={
-                                    <Button variant="outline" size="sm">
-                                        {t('toolings.assign.button')}
-                                    </Button>
-                                }
-                                title={t('toolings.assign.title')}
-                                description={t('toolings.assign.button')}
-                                confirmLabel={t('toolings.assign.save')}
-                                confirmVariant="default"
-                                formProps={stepForm('assign')}
-                            >
-                                {({ errors }) => (
-                                    <AssignSignersFields
-                                        roles={TOOLING_ROLES}
-                                        candidates={candidates}
-                                        assigned={Object.fromEntries(
-                                            tooling.approvals.map((x) => [
-                                                x.role,
-                                                x.assignee_id,
-                                            ]),
+                                return (
+                                    <li
+                                        key={role}
+                                        className={cn(
+                                            'flex items-center gap-3 rounded-lg border px-3 py-2',
+                                            done &&
+                                                'border-emerald-300 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/30',
+                                            active &&
+                                                'border-brand/50 bg-brand/5',
                                         )}
-                                        signed={Object.fromEntries(
-                                            tooling.approvals.map((x) => [
-                                                x.role,
-                                                x.approved,
-                                            ]),
-                                        )}
-                                        errors={errors}
-                                    />
+                                    >
+                                        <span
+                                            className={cn(
+                                                'flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold',
+                                                done &&
+                                                    'border-emerald-600 bg-emerald-600 text-white',
+                                                active &&
+                                                    'border-brand bg-brand text-white',
+                                            )}
+                                        >
+                                            {done ? (
+                                                <Check className="size-3.5" />
+                                            ) : (
+                                                i + 1
+                                            )}
+                                        </span>
+                                        <span className="min-w-0 text-xs">
+                                            <span className="block font-semibold">
+                                                {stepTitle[role]}
+                                            </span>
+                                            <span className="block truncate text-muted-foreground">
+                                                {done
+                                                    ? a?.signer_name || '✓'
+                                                    : active
+                                                      ? t(
+                                                            'toolings.show.in_turn',
+                                                        )
+                                                      : '-'}
+                                            </span>
+                                        </span>
+                                    </li>
+                                );
+                            })}
+                            <li
+                                className={cn(
+                                    'flex items-center gap-3 rounded-lg border px-3 py-2',
+                                    tooling.status === 'Approved' &&
+                                        'border-emerald-300 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/30',
                                 )}
-                            </ConfirmDialog>
-                        )}
-                    </CardHeader>
-                    <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                        {TOOLING_ROLES.map((role) => {
-                            const a = approvalFor(role);
-
-                            return (
-                                <div
-                                    key={role}
+                            >
+                                <span
                                     className={cn(
-                                        'flex flex-col gap-2 rounded-lg border p-3',
-                                        a?.approved &&
-                                            'border-emerald-300 dark:border-emerald-800',
+                                        'flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold',
+                                        tooling.status === 'Approved' &&
+                                            'border-emerald-600 bg-emerald-600 text-white',
                                     )}
                                 >
-                                    <div className="flex items-center gap-2 text-sm font-medium">
-                                        {a?.approved ? (
-                                            <CheckCircle2 className="size-4 text-emerald-600" />
-                                        ) : (
-                                            <Circle className="size-4 text-muted-foreground" />
-                                        )}
-                                        {t(`toolings.roles.${role}`)}
-                                    </div>
-                                    {a?.approved ? (
-                                        <div className="space-y-1 text-xs text-muted-foreground">
-                                            <div className="text-sm text-foreground">
-                                                {t('toolings.show.signed_by', {
-                                                    name: a.signer_name || '-',
-                                                })}
-                                            </div>
-                                            <div>
-                                                {a.signed_at ??
-                                                    a.sign_date ??
-                                                    ''}
-                                            </div>
-                                            <div>
-                                                {a.method === 'legacy'
-                                                    ? t(
-                                                          'toolings.show.signed_legacy',
-                                                      )
-                                                    : t(
-                                                          'toolings.show.signed_with_password',
-                                                      )}
-                                                {a.method === 'legacy' &&
-                                                    a.signed_by_account &&
-                                                    ` · ${t('toolings.show.legacy_account', { account: a.signed_by_account })}`}
-                                            </div>
-                                            {a.signature_image && (
-                                                <img
-                                                    src={a.signature_image}
-                                                    alt={a.signer_name}
-                                                    className="h-14 max-w-full rounded border bg-white object-contain p-1"
-                                                />
-                                            )}
-                                            {a.note && (
-                                                <div className="whitespace-pre-line text-foreground">
-                                                    {a.note}
-                                                </div>
-                                            )}
-                                        </div>
+                                    {tooling.status === 'Approved' ? (
+                                        <Check className="size-3.5" />
                                     ) : (
-                                        <div className="space-y-2">
-                                            <p className="text-xs text-muted-foreground">
-                                                {t('toolings.show.not_signed')}
-                                            </p>
-                                            <p className="text-xs">
-                                                {a?.assignee_name
-                                                    ? t(
-                                                          'toolings.assign.assigned',
-                                                          {
-                                                              name: a.assignee_name,
-                                                          },
-                                                      )
-                                                    : t(
-                                                          'toolings.assign.anyone_short',
-                                                      )}
-                                            </p>
-                                            {stepButton(
-                                                roleAction[role],
-                                                false,
+                                        5
+                                    )}
+                                </span>
+                                <span className="text-xs font-semibold">
+                                    {toolingStatusLabel(t, 'Approved')}
+                                </span>
+                            </li>
+                        </ol>
+
+                        <div
+                            className={cn(
+                                'flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm',
+                                tooling.my_action
+                                    ? 'border-brand/40 bg-brand/5'
+                                    : 'bg-muted/40',
+                            )}
+                        >
+                            <div className="min-w-0">
+                                {tooling.my_action ? (
+                                    <>
+                                        <div className="font-medium">
+                                            {t(
+                                                `toolings.action_hint.${tooling.my_action}`,
                                             )}
                                         </div>
-                                    )}
-                                </div>
-                            );
-                        })}
+                                        <div className="text-muted-foreground">
+                                            {t(
+                                                `toolings.bottleneck.${tooling.bottleneck}`,
+                                            )}
+                                        </div>
+                                    </>
+                                ) : (
+                                    <>
+                                        <div className="text-xs font-medium text-muted-foreground">
+                                            {t('toolings.show.waiting_on')}
+                                        </div>
+                                        <div>
+                                            {t(
+                                                `toolings.bottleneck.${tooling.bottleneck}`,
+                                            )}
+                                        </div>
+                                        {tooling.status_reason && (
+                                            <div className="mt-1 whitespace-pre-line text-muted-foreground">
+                                                {t(
+                                                    'toolings.show.status_reason',
+                                                )}
+                                                : {tooling.status_reason}
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                            {tooling.my_action &&
+                                stepButton(tooling.my_action, true)}
+                        </div>
+
+                        {(validationCase || project) && (
+                            <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                                {validationCase && (
+                                    <span>
+                                        {t('assessment.improvement.case_label')}
+                                        :{' '}
+                                        <Link
+                                            href={
+                                                journeyShow(validationCase.id)
+                                                    .url
+                                            }
+                                            className="font-medium underline underline-offset-2"
+                                        >
+                                            {validationCase.case_no}
+                                        </Link>
+                                    </span>
+                                )}
+                                {project && (
+                                    <span>
+                                        {t('toolings.show.project_link')}:{' '}
+                                        <Link
+                                            href={projectShow(project.id).url}
+                                            className="font-medium underline underline-offset-2"
+                                        >
+                                            {project.code
+                                                ? `${project.code} · ${project.name}`
+                                                : project.name}
+                                        </Link>
+                                    </span>
+                                )}
+                            </div>
+                        )}
                     </CardContent>
                 </Card>
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base">
-                            {t('toolings.show.section_request')}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            <Detail
-                                label={t('toolings.fields.request_date')}
-                                value={tooling.request_date}
-                            />
-                            <Detail
-                                label={t('toolings.fields.requested_by_name')}
-                                value={tooling.requested_by_name}
-                            />
-                            <Detail
-                                label={t('toolings.fields.client_code')}
-                                value={
-                                    tooling.client_name
-                                        ? `${tooling.client_code} · ${tooling.client_name}`
-                                        : tooling.client_code
-                                }
-                            />
-                            <Detail
-                                label={t('customer_brand.brand')}
-                                value={tooling.brand ?? '-'}
-                            />
-                            <Detail
-                                label={t('toolings.fields.product_type')}
-                                value={toolingProductTypeLabel(
-                                    t,
-                                    tooling.product_type,
-                                )}
-                            />
-                            <Detail
-                                label={t('toolings.fields.marketing')}
-                                value={tooling.marketing}
-                            />
-                            <Detail
-                                label={t('toolings.fields.packdev')}
-                                value={tooling.packdev}
-                            />
-                            <Detail
-                                label={t('toolings.fields.quantity_po')}
-                                value={tooling.quantity_po}
-                            />
-                            <Detail
-                                label={t('toolings.fields.launch_date')}
-                                value={tooling.launch_date}
-                            />
-                            <Detail
-                                label={t('toolings.fields.packaging_type')}
-                                value={tooling.packaging_type}
-                            />
-                            <Detail
-                                label={t('toolings.fields.bom_primary')}
-                                value={tooling.bom_primary}
-                            />
-                            <Detail
-                                label={t('toolings.fields.dimension_packaging')}
-                                value={tooling.dimension_packaging}
-                            />
-                            <Detail
-                                label={t('toolings.fields.material_packaging')}
-                                value={tooling.material_packaging}
-                            />
-                            <Detail
-                                label={t('toolings.fields.pm_ref_detail')}
-                                value={tooling.pm_ref_detail}
-                                className="sm:col-span-2"
-                            />
-                            {tooling.links.length > 0 && (
-                                <Detail
-                                    label={t('toolings.fields.links')}
-                                    className="sm:col-span-2"
-                                    value={
+                {/* The form itself, laid out like the paper FR.PRNI.002.00 */}
+                <Card className="overflow-hidden py-0">
+                    <div className="grid grid-cols-[auto_1fr_auto] items-center gap-4 border-b px-5 py-4">
+                        <div className="leading-none">
+                            <div className="text-2xl font-black tracking-[0.25em]">
+                                COSMAX
+                            </div>
+                            <div className="mt-1 text-[9px] tracking-[0.2em] text-muted-foreground">
+                                THE SCIENCE OF KOREAN BEAUTY
+                            </div>
+                        </div>
+                        <h2 className="text-center text-lg font-extrabold">
+                            Packaging Proposal to Production Check
+                        </h2>
+                        <span className="rounded-md border px-2 py-1 text-xs font-semibold">
+                            {tooling.doc_code}
+                        </span>
+                    </div>
+                    <div className="space-y-1 border-b bg-muted/30 px-5 py-3">
+                        <div className="font-bold underline underline-offset-4">
+                            {t('toolings.show.npd_number')} : {tooling.npd_no}
+                        </div>
+                        <div className="grid max-w-md grid-cols-[9rem_1fr] text-sm">
+                            <span className="text-muted-foreground">
+                                {t('toolings.fields.request_date')}
+                            </span>
+                            <span>: {tooling.request_date ?? '-'}</span>
+                            <span className="text-muted-foreground">
+                                {t('toolings.fields.requested_by_name')}
+                            </span>
+                            <span>: {tooling.requested_by_name || '-'}</span>
+                        </div>
+                    </div>
+
+                    <SheetSection band="PACK · RNI" tone="bg-sky-600">
+                        <SheetRow
+                            n={1}
+                            label={t('toolings.fields.client_code')}
+                            value={
+                                tooling.client_name
+                                    ? `${tooling.client_code} · ${tooling.client_name}`
+                                    : tooling.client_code
+                            }
+                        />
+                        <SheetRow
+                            n={2}
+                            label={t('customer_brand.brand')}
+                            value={tooling.brand}
+                        />
+                        <SheetRow
+                            n={3}
+                            label={t('toolings.fields.product_name')}
+                            value={tooling.product_name}
+                        />
+                        <SheetRow
+                            n={4}
+                            label={t('toolings.fields.marketing')}
+                            value={tooling.marketing}
+                        />
+                        <SheetRow
+                            n={5}
+                            label={t('toolings.fields.packdev')}
+                            value={tooling.packdev}
+                        />
+                        <SheetRow
+                            n={6}
+                            label={t('toolings.fields.product_type')}
+                            value={
+                                <span className="flex flex-wrap gap-2">
+                                    {['skin_care', 'make_up'].map((pt) => (
+                                        <Choice
+                                            key={pt}
+                                            active={tooling.product_type === pt}
+                                        >
+                                            {toolingProductTypeLabel(t, pt)}
+                                        </Choice>
+                                    ))}
+                                    {!['skin_care', 'make_up'].includes(
+                                        tooling.product_type,
+                                    ) &&
+                                        tooling.product_type && (
+                                            <Choice active>
+                                                {toolingProductTypeLabel(
+                                                    t,
+                                                    tooling.product_type,
+                                                )}
+                                            </Choice>
+                                        )}
+                                </span>
+                            }
+                        />
+                        <SheetRow
+                            n={7}
+                            label={t('toolings.fields.packaging_type')}
+                            value={tooling.packaging_type}
+                        />
+                        <SheetRow
+                            n={8}
+                            label={t('toolings.fields.quantity_po')}
+                            value={tooling.quantity_po}
+                        />
+                        <SheetRow
+                            n={9}
+                            label={t('toolings.fields.launch_date')}
+                            value={tooling.launch_date}
+                        />
+                        <SheetRow
+                            n={10}
+                            label={t('toolings.fields.dimension_packaging')}
+                            value={tooling.dimension_packaging}
+                        />
+                        <SheetRow
+                            n={11}
+                            label={t('toolings.fields.material_packaging')}
+                            value={tooling.material_packaging}
+                        />
+                        <SheetRow
+                            n={12}
+                            label={t('toolings.fields.bom_primary')}
+                            value={tooling.bom_primary}
+                        />
+                        <SheetRow
+                            n={13}
+                            label={t('toolings.show.ref_pictures')}
+                            value={
+                                <div className="space-y-3">
+                                    {imageFiles.length > 0 && (
+                                        <div className="flex flex-wrap gap-3">
+                                            {imageFiles.map((f) => (
+                                                <FilePreviewLink
+                                                    key={f.id}
+                                                    url={f.url}
+                                                    fileName={f.file_name}
+                                                    className="overflow-hidden rounded-lg border bg-muted/30 p-1 transition hover:shadow-md"
+                                                >
+                                                    <img
+                                                        src={f.url}
+                                                        alt={f.file_name}
+                                                        loading="lazy"
+                                                        className="h-40 w-auto max-w-60 rounded object-contain"
+                                                    />
+                                                </FilePreviewLink>
+                                            ))}
+                                        </div>
+                                    )}
+                                    {tooling.pm_ref_detail && (
+                                        <p className="whitespace-pre-line">
+                                            {tooling.pm_ref_detail}
+                                        </p>
+                                    )}
+                                    {otherFiles.length > 0 && (
+                                        <div className="flex flex-wrap gap-2">
+                                            {otherFiles.map((f) => {
+                                                const isPdf = /\.pdf$/i.test(
+                                                    f.file_name,
+                                                );
+
+                                                return (
+                                                    <div
+                                                        key={f.id}
+                                                        className="flex items-center gap-2 rounded-lg border bg-card px-2.5 py-1.5 text-xs"
+                                                    >
+                                                        <span
+                                                            className={cn(
+                                                                'rounded px-1.5 py-0.5 text-[10px] font-bold',
+                                                                isPdf
+                                                                    ? 'bg-red-600 text-white'
+                                                                    : 'bg-muted',
+                                                            )}
+                                                        >
+                                                            {isPdf
+                                                                ? 'PDF'
+                                                                : 'FILE'}
+                                                        </span>
+                                                        <span className="max-w-64 truncate font-medium">
+                                                            {f.file_name}
+                                                        </span>
+                                                        <FilePreviewLink
+                                                            url={f.url}
+                                                            fileName={
+                                                                f.file_name
+                                                            }
+                                                            className="font-medium underline underline-offset-2"
+                                                        >
+                                                            {t(
+                                                                'toolings.show.open',
+                                                            )}
+                                                        </FilePreviewLink>
+                                                        <a
+                                                            href={f.url}
+                                                            download={
+                                                                f.file_name
+                                                            }
+                                                            className="text-muted-foreground underline underline-offset-2"
+                                                        >
+                                                            {t(
+                                                                'toolings.show.download',
+                                                            )}
+                                                        </a>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                    {tooling.links.length > 0 && (
                                         <ul className="space-y-1">
                                             {tooling.links.map((link) => (
                                                 <li key={link.url}>
@@ -905,21 +1041,354 @@ export default function ToolingShow({
                                                         href={link.url}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="break-all underline underline-offset-2"
+                                                        className="inline-flex items-center gap-1 break-all underline underline-offset-2"
                                                     >
+                                                        <ExternalLink className="size-3.5 shrink-0" />
                                                         {link.title || link.url}
                                                     </a>
                                                 </li>
                                             ))}
                                         </ul>
-                                    }
-                                />
+                                    )}
+                                    {imageFiles.length === 0 &&
+                                        otherFiles.length === 0 &&
+                                        !tooling.pm_ref_detail &&
+                                        tooling.links.length === 0 && (
+                                            <span className="text-muted-foreground">
+                                                -
+                                            </span>
+                                        )}
+                                </div>
+                            }
+                        />
+                    </SheetSection>
+
+                    <SheetSection
+                        band="RNI"
+                        tone="bg-emerald-600"
+                        title={t('toolings.show.section_formula')}
+                        action={stepButton('sign_rni', false)}
+                    >
+                        <SheetRow
+                            n={14}
+                            label={t('toolings.fields.formula_info')}
+                            value={tooling.formula_info}
+                            strong
+                        />
+                        <SheetRow
+                            n={15}
+                            label={t('toolings.fields.volume_suggest')}
+                            value={tooling.volume_suggest}
+                            strong
+                        />
+                    </SheetSection>
+
+                    <SheetSection
+                        band="PRODUCTION"
+                        tone="bg-amber-600"
+                        title={t('toolings.show.section_check')}
+                        action={stepButton('pie_check', false)}
+                    >
+                        {!can.pieCheck &&
+                            tooling.status !== 'Approved' &&
+                            !approvalFor('pi')?.approved && (
+                                <p className="border-b px-4 py-2 text-xs text-muted-foreground">
+                                    {t('toolings.show.pie_locked')}
+                                </p>
                             )}
-                        </dl>
-                    </CardContent>
+                        <SheetRow
+                            n={16}
+                            label={t('toolings.show.tools_machine')}
+                            value={
+                                tooling.items.length === 0 ? (
+                                    <span className="text-muted-foreground">
+                                        {t('toolings.show.no_tools')}
+                                    </span>
+                                ) : (
+                                    <div className="overflow-hidden rounded-lg border">
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow className="bg-muted/40">
+                                                    <TableHead className="w-10">
+                                                        #
+                                                    </TableHead>
+                                                    <TableHead>
+                                                        {t(
+                                                            'toolings.fields.tool',
+                                                        )}
+                                                    </TableHead>
+                                                    <TableHead>
+                                                        {t(
+                                                            'toolings.fields.actual',
+                                                        )}
+                                                    </TableHead>
+                                                    <TableHead>
+                                                        {t(
+                                                            'toolings.fields.tool_status',
+                                                        )}
+                                                    </TableHead>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {tooling.items.map(
+                                                    (item, i) => (
+                                                        <TableRow key={i}>
+                                                            <TableCell className="text-muted-foreground">
+                                                                {String.fromCharCode(
+                                                                    97 + i,
+                                                                )}
+                                                                .
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                {item.tool ||
+                                                                    '-'}
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                {item.actual ||
+                                                                    '-'}
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                {item.status ? (
+                                                                    <Badge
+                                                                        variant="outline"
+                                                                        className={toolingToolStatusClassName(
+                                                                            item.status,
+                                                                        )}
+                                                                    >
+                                                                        {toolingToolStatusLabel(
+                                                                            t,
+                                                                            item.status,
+                                                                        )}
+                                                                    </Badge>
+                                                                ) : (
+                                                                    '-'
+                                                                )}
+                                                            </TableCell>
+                                                        </TableRow>
+                                                    ),
+                                                )}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
+                                )
+                            }
+                        />
+                        <SheetRow
+                            n={17}
+                            label={t('toolings.fields.recommended_machine')}
+                            value={tooling.recommended_machine}
+                            strong
+                        />
+                        <SheetRow
+                            n={18}
+                            label={t('toolings.fields.need_invest')}
+                            value={
+                                <div className="space-y-1.5">
+                                    <span className="flex flex-wrap gap-2">
+                                        {options.invest_values.map((v) => (
+                                            <Choice
+                                                key={v}
+                                                active={
+                                                    tooling.need_invest === v
+                                                }
+                                            >
+                                                {v}
+                                            </Choice>
+                                        ))}
+                                    </span>
+                                    {tooling.need_invest_note && (
+                                        <p className="whitespace-pre-line text-muted-foreground">
+                                            {tooling.need_invest_note}
+                                        </p>
+                                    )}
+                                </div>
+                            }
+                        />
+                        <SheetRow
+                            n={19}
+                            label={t('toolings.fields.production_note')}
+                            value={tooling.production_note}
+                        />
+                        <SheetRow
+                            n={20}
+                            label={t('toolings.show.review_production')}
+                            value={
+                                <span className="flex flex-wrap gap-2">
+                                    {options.risk_levels.map((r) => (
+                                        <Choice
+                                            key={r}
+                                            active={tooling.risk_level === r}
+                                            className={
+                                                tooling.risk_level === r
+                                                    ? toolingRiskClassName(r)
+                                                    : undefined
+                                            }
+                                        >
+                                            {toolingRiskLabel(t, r)}
+                                        </Choice>
+                                    ))}
+                                </span>
+                            }
+                        />
+                        <SheetRow
+                            n={21}
+                            label={t('toolings.fields.pi_owner')}
+                            value={tooling.pi_owner_name}
+                        />
+                    </SheetSection>
+
+                    {/* Signatures */}
+                    <div className="border-t bg-muted/30 p-5">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                            <h3 className="text-sm font-semibold">
+                                {t('toolings.show.section_approvals')}
+                            </h3>
+                            {can.assign && candidates && (
+                                <ConfirmDialog
+                                    trigger={
+                                        <Button variant="outline" size="sm">
+                                            {t('toolings.assign.button')}
+                                        </Button>
+                                    }
+                                    title={t('toolings.assign.title')}
+                                    description={t('toolings.assign.button')}
+                                    confirmLabel={t('toolings.assign.save')}
+                                    confirmVariant="default"
+                                    formProps={stepForm('assign')}
+                                >
+                                    {({ errors }) => (
+                                        <AssignSignersFields
+                                            roles={TOOLING_ROLES}
+                                            candidates={candidates}
+                                            assigned={Object.fromEntries(
+                                                tooling.approvals.map((x) => [
+                                                    x.role,
+                                                    x.assignee_id,
+                                                ]),
+                                            )}
+                                            signed={Object.fromEntries(
+                                                tooling.approvals.map((x) => [
+                                                    x.role,
+                                                    x.approved,
+                                                ]),
+                                            )}
+                                            errors={errors}
+                                        />
+                                    )}
+                                </ConfirmDialog>
+                            )}
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            {TOOLING_ROLES.map((role) => {
+                                const a = approvalFor(role);
+                                const action = roleAction[role];
+                                const mayAct =
+                                    (role === 'prni' && can.signPrni) ||
+                                    (role === 'rni' && can.signRni) ||
+                                    (role === 'pi' && can.pieCheck) ||
+                                    (role === 'production' &&
+                                        can.signProduction);
+
+                                return (
+                                    <div
+                                        key={role}
+                                        className={cn(
+                                            'flex flex-col gap-2 rounded-lg border bg-card p-3',
+                                            a?.approved &&
+                                                'border-emerald-300 dark:border-emerald-800',
+                                        )}
+                                    >
+                                        <div className="flex items-center gap-2 text-sm font-semibold">
+                                            {a?.approved ? (
+                                                <CheckCircle2 className="size-4 text-emerald-600" />
+                                            ) : (
+                                                <Circle className="size-4 text-muted-foreground" />
+                                            )}
+                                            {t(`toolings.roles.${role}`)}
+                                        </div>
+                                        {a?.approved ? (
+                                            <div className="space-y-1 text-xs text-muted-foreground">
+                                                <div className="text-sm text-foreground">
+                                                    {t(
+                                                        'toolings.show.signed_by',
+                                                        {
+                                                            name:
+                                                                a.signer_name ||
+                                                                '-',
+                                                        },
+                                                    )}
+                                                </div>
+                                                <div>
+                                                    {a.signed_at ??
+                                                        a.sign_date ??
+                                                        ''}
+                                                </div>
+                                                <div>
+                                                    {a.method === 'legacy'
+                                                        ? t(
+                                                              'toolings.show.signed_legacy',
+                                                          )
+                                                        : t(
+                                                              'toolings.show.signed_with_password',
+                                                          )}
+                                                    {a.method === 'legacy' &&
+                                                        a.signed_by_account &&
+                                                        ` · ${t('toolings.show.legacy_account', { account: a.signed_by_account })}`}
+                                                </div>
+                                                {a.signature_image && (
+                                                    <img
+                                                        src={a.signature_image}
+                                                        alt={a.signer_name}
+                                                        className="h-14 max-w-full rounded border bg-white object-contain p-1"
+                                                    />
+                                                )}
+                                                {a.note && (
+                                                    <div className="whitespace-pre-line text-foreground">
+                                                        {a.note}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <div className="space-y-2">
+                                                <p className="text-xs text-muted-foreground">
+                                                    {t(
+                                                        'toolings.show.not_signed',
+                                                    )}
+                                                </p>
+                                                <p className="text-xs">
+                                                    {a?.assignee_name
+                                                        ? t(
+                                                              'toolings.assign.assigned',
+                                                              {
+                                                                  name: a.assignee_name,
+                                                              },
+                                                          )
+                                                        : t(
+                                                              'toolings.assign.anyone_short',
+                                                          )}
+                                                </p>
+                                                {mayAct
+                                                    ? stepButton(action, false)
+                                                    : a?.self_blocked && (
+                                                          <p className="rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+                                                              {t(
+                                                                  'toolings.show.sign_blocked',
+                                                              )}
+                                                          </p>
+                                                      )}
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        <p className="mt-3 text-xs text-muted-foreground">
+                            {t('toolings.show.sign_hint')}
+                        </p>
+                    </div>
                 </Card>
 
-                <div className="grid gap-6 lg:grid-cols-2">
+                <div className="grid gap-5 lg:grid-cols-2">
                     <Card>
                         <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
                             <CardTitle className="text-base">
@@ -969,6 +1438,7 @@ export default function ToolingShow({
                                         'toolings.fields.sample_received_note',
                                     )}
                                     value={tooling.sample_received_note}
+                                    className="sm:col-span-2"
                                 />
                                 <Detail
                                     label={t('toolings.fields.due_date')}
@@ -981,256 +1451,126 @@ export default function ToolingShow({
                     <Card>
                         <CardHeader>
                             <CardTitle className="text-base">
-                                {t('toolings.show.section_formula')}
+                                {t('toolings.show.section_files')}
                             </CardTitle>
                         </CardHeader>
-                        <CardContent>
-                            <dl className="grid gap-4">
-                                <Detail
-                                    label={t('toolings.fields.formula_info')}
-                                    value={tooling.formula_info}
-                                />
-                                <Detail
-                                    label={t('toolings.fields.volume_suggest')}
-                                    value={tooling.volume_suggest}
-                                />
-                            </dl>
+                        <CardContent className="space-y-4">
+                            {files.length === 0 ? (
+                                <p className="text-sm text-muted-foreground">
+                                    {t('toolings.show.files_empty')}
+                                </p>
+                            ) : (
+                                <ul className="space-y-2 text-sm">
+                                    {files.map((f) => (
+                                        <li
+                                            key={f.id}
+                                            className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 last:border-0"
+                                        >
+                                            <div className="min-w-0">
+                                                {f.is_missing ? (
+                                                    <span className="text-muted-foreground line-through">
+                                                        {f.file_name}
+                                                    </span>
+                                                ) : (
+                                                    <FilePreviewLink
+                                                        url={f.url}
+                                                        fileName={f.file_name}
+                                                        className="inline-flex items-center gap-1 font-medium break-all underline underline-offset-2"
+                                                    >
+                                                        <Download className="size-3.5 shrink-0" />
+                                                        {f.file_name}
+                                                    </FilePreviewLink>
+                                                )}
+                                                <div className="text-xs text-muted-foreground">
+                                                    {formatBytes(f.size_bytes)}
+                                                    {f.description
+                                                        ? ` · ${f.description}`
+                                                        : ''}
+                                                    {f.uploaded_by_name
+                                                        ? ` · ${f.uploaded_by_name}`
+                                                        : ''}
+                                                    {f.uploaded_at
+                                                        ? ` · ${f.uploaded_at}`
+                                                        : ''}
+                                                </div>
+                                            </div>
+                                            {can.deleteFile && (
+                                                <ConfirmDialog
+                                                    trigger={
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            className="text-destructive hover:text-destructive"
+                                                            aria-label={t(
+                                                                'toolings.delete',
+                                                            )}
+                                                        >
+                                                            <Trash2 className="size-4" />
+                                                        </Button>
+                                                    }
+                                                    title={t('toolings.delete')}
+                                                    description={f.file_name}
+                                                    confirmLabel={t(
+                                                        'toolings.delete',
+                                                    )}
+                                                    formProps={ToolingFileController.destroy.form(
+                                                        {
+                                                            tooling: tooling.id,
+                                                            file: f.id,
+                                                        },
+                                                    )}
+                                                />
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+
+                            {can.attach && (
+                                <Form
+                                    {...ToolingFileController.store.form(
+                                        tooling.id,
+                                    )}
+                                    options={{ preserveScroll: true }}
+                                    resetOnSuccess
+                                    className="grid gap-3 border-t pt-4"
+                                >
+                                    {({ processing, errors }) => (
+                                        <>
+                                            <StepField
+                                                label={`${t('toolings.show.file')} (max ${uploadLimitMb} MB)`}
+                                                error={errors.file}
+                                            >
+                                                <Input
+                                                    type="file"
+                                                    name="file"
+                                                    required
+                                                />
+                                            </StepField>
+                                            <StepField
+                                                label={t(
+                                                    'toolings.show.description',
+                                                )}
+                                                error={errors.description}
+                                            >
+                                                <Input name="description" />
+                                            </StepField>
+                                            <div className="flex justify-end">
+                                                <Button
+                                                    type="submit"
+                                                    disabled={processing}
+                                                >
+                                                    <Upload />
+                                                    {t('toolings.show.upload')}
+                                                </Button>
+                                            </div>
+                                        </>
+                                    )}
+                                </Form>
+                            )}
                         </CardContent>
                     </Card>
                 </div>
-
-                <Card>
-                    <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
-                        <CardTitle className="text-base">
-                            {t('toolings.show.section_check')}
-                        </CardTitle>
-                        {stepButton('pie_check', false)}
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        {!can.pieCheck &&
-                            tooling.status !== 'Approved' &&
-                            !approvalFor('pi')?.approved && (
-                                <p className="text-xs text-muted-foreground">
-                                    {t('toolings.show.pie_locked')}
-                                </p>
-                            )}
-                        {tooling.items.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                {t('toolings.show.no_tools')}
-                            </p>
-                        ) : (
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead className="w-10">
-                                            #
-                                        </TableHead>
-                                        <TableHead>
-                                            {t('toolings.fields.tool')}
-                                        </TableHead>
-                                        <TableHead>
-                                            {t('toolings.fields.actual')}
-                                        </TableHead>
-                                        <TableHead>
-                                            {t('toolings.fields.tool_status')}
-                                        </TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {tooling.items.map((item, i) => (
-                                        <TableRow key={i}>
-                                            <TableCell className="text-muted-foreground">
-                                                {String.fromCharCode(97 + i)}.
-                                            </TableCell>
-                                            <TableCell>
-                                                {item.tool || '-'}
-                                            </TableCell>
-                                            <TableCell>
-                                                {item.actual || '-'}
-                                            </TableCell>
-                                            <TableCell>
-                                                {item.status ? (
-                                                    <Badge
-                                                        variant="outline"
-                                                        className={toolingToolStatusClassName(
-                                                            item.status,
-                                                        )}
-                                                    >
-                                                        {toolingToolStatusLabel(
-                                                            t,
-                                                            item.status,
-                                                        )}
-                                                    </Badge>
-                                                ) : (
-                                                    '-'
-                                                )}
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        )}
-                        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            <Detail
-                                label={t('toolings.fields.recommended_machine')}
-                                value={tooling.recommended_machine}
-                            />
-                            <Detail
-                                label={t('toolings.fields.need_invest')}
-                                value={tooling.need_invest}
-                            />
-                            <Detail
-                                label={t('toolings.fields.risk_level')}
-                                value={
-                                    tooling.risk_level ? (
-                                        <Badge
-                                            variant="outline"
-                                            className={toolingRiskClassName(
-                                                tooling.risk_level,
-                                            )}
-                                        >
-                                            {toolingRiskLabel(
-                                                t,
-                                                tooling.risk_level,
-                                            )}
-                                        </Badge>
-                                    ) : null
-                                }
-                            />
-                            <Detail
-                                label={t('toolings.fields.pi_owner')}
-                                value={tooling.pi_owner_name}
-                            />
-                            <Detail
-                                label={t('toolings.fields.need_invest_note')}
-                                value={tooling.need_invest_note}
-                                className="sm:col-span-2"
-                            />
-                            <Detail
-                                label={t('toolings.fields.production_note')}
-                                value={tooling.production_note}
-                                className="sm:col-span-2"
-                            />
-                        </dl>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base">
-                            {t('toolings.show.section_files')}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        {files.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                {t('toolings.show.files_empty')}
-                            </p>
-                        ) : (
-                            <ul className="space-y-2 text-sm">
-                                {files.map((f) => (
-                                    <li
-                                        key={f.id}
-                                        className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 last:border-0"
-                                    >
-                                        <div className="min-w-0">
-                                            {f.is_missing ? (
-                                                <span className="text-muted-foreground line-through">
-                                                    {f.file_name}
-                                                </span>
-                                            ) : (
-                                                <a
-                                                    href={f.url}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex items-center gap-1 font-medium break-all underline underline-offset-2"
-                                                >
-                                                    <Download className="size-3.5 shrink-0" />
-                                                    {f.file_name}
-                                                </a>
-                                            )}
-                                            <div className="text-xs text-muted-foreground">
-                                                {formatBytes(f.size_bytes)}
-                                                {f.description
-                                                    ? ` · ${f.description}`
-                                                    : ''}
-                                                {f.uploaded_by_name
-                                                    ? ` · ${f.uploaded_by_name}`
-                                                    : ''}
-                                                {f.uploaded_at
-                                                    ? ` · ${f.uploaded_at}`
-                                                    : ''}
-                                            </div>
-                                        </div>
-                                        {can.deleteFile && (
-                                            <ConfirmDialog
-                                                trigger={
-                                                    <Button
-                                                        variant="destructive"
-                                                        size="sm"
-                                                    >
-                                                        {t('toolings.delete')}
-                                                    </Button>
-                                                }
-                                                title={t('toolings.delete')}
-                                                description={f.file_name}
-                                                confirmLabel={t(
-                                                    'toolings.delete',
-                                                )}
-                                                formProps={ToolingFileController.destroy.form(
-                                                    {
-                                                        tooling: tooling.id,
-                                                        file: f.id,
-                                                    },
-                                                )}
-                                            />
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-
-                        {can.attach && (
-                            <Form
-                                {...ToolingFileController.store.form(
-                                    tooling.id,
-                                )}
-                                options={{ preserveScroll: true }}
-                                resetOnSuccess
-                                className="grid gap-3 border-t pt-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
-                            >
-                                {({ processing, errors }) => (
-                                    <>
-                                        <StepField
-                                            label={`${t('toolings.show.file')} (max ${uploadLimitMb} MB)`}
-                                            error={errors.file}
-                                        >
-                                            <Input
-                                                type="file"
-                                                name="file"
-                                                required
-                                            />
-                                        </StepField>
-                                        <StepField
-                                            label={t(
-                                                'toolings.show.description',
-                                            )}
-                                            error={errors.description}
-                                        >
-                                            <Input name="description" />
-                                        </StepField>
-                                        <Button
-                                            type="submit"
-                                            disabled={processing}
-                                        >
-                                            {t('toolings.show.upload')}
-                                        </Button>
-                                    </>
-                                )}
-                            </Form>
-                        )}
-                    </CardContent>
-                </Card>
 
                 <Card>
                     <CardHeader>
@@ -1295,6 +1635,165 @@ export default function ToolingShow({
                     </CardContent>
                 </Card>
             </div>
+
+            {/* Dialogs opened from the toolbar menus (controlled, so closing the menu doesn't unmount them) */}
+            {(['hold', 'reject'] as const).map((step) => (
+                <ConfirmDialog
+                    key={step}
+                    {...dlgState(step)}
+                    title={t(`toolings.show.${step}`)}
+                    description={t(`toolings.show.${step}_hint`)}
+                    confirmLabel={t(`toolings.show.${step}`)}
+                    confirmVariant={
+                        step === 'reject' ? 'destructive' : 'default'
+                    }
+                    formProps={stepForm(step)}
+                >
+                    {({ errors }) => (
+                        <div className="mt-4">
+                            <StepField
+                                label={`${t('toolings.fields.reason')} *`}
+                                error={errors.reason}
+                            >
+                                <Textarea name="reason" rows={3} required />
+                            </StepField>
+                        </div>
+                    )}
+                </ConfirmDialog>
+            ))}
+            <ConfirmDialog
+                {...dlgState('resume')}
+                title={t('toolings.show.resume')}
+                description={t('toolings.show.resume_hint')}
+                confirmLabel={t('toolings.show.resume')}
+                confirmVariant="default"
+                formProps={stepForm('resume')}
+            >
+                {({ errors }) => (
+                    <div className="mt-4">
+                        <NoteField errors={errors} />
+                    </div>
+                )}
+            </ConfirmDialog>
+            <ConfirmDialog
+                {...dlgState('promote')}
+                title={t('toolings.show.promote')}
+                description={t('toolings.show.promote_hint')}
+                confirmLabel={t('toolings.show.promote')}
+                confirmVariant="default"
+                formProps={ToolingController.promote.form(tooling.id)}
+            >
+                {({ errors }) => <InputError message={errors.promote} />}
+            </ConfirmDialog>
+            <ConfirmDialog
+                {...dlgState('delete')}
+                title={t('toolings.show.delete_title')}
+                description={t('toolings.show.delete_description', {
+                    npd: title,
+                })}
+                confirmLabel={t('toolings.delete')}
+                formProps={ToolingController.destroy.form(tooling.id)}
+            />
         </>
+    );
+}
+
+function SheetSection({
+    band,
+    tone,
+    title,
+    action,
+    children,
+}: {
+    readonly band: string;
+    readonly tone: string;
+    readonly title?: string;
+    readonly action?: ReactNode;
+    readonly children: ReactNode;
+}) {
+    return (
+        <section className="flex border-b">
+            <div
+                className={cn(
+                    'flex w-9 shrink-0 items-center justify-center text-[11px] font-bold tracking-[0.3em] whitespace-nowrap text-white [writing-mode:vertical-rl]',
+                    tone,
+                )}
+            >
+                <span className="rotate-180">{band}</span>
+            </div>
+            <div className="min-w-0 flex-1">
+                {(title || action) && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-2">
+                        <h3 className="text-sm font-semibold">{title}</h3>
+                        {action}
+                    </div>
+                )}
+                <dl>{children}</dl>
+            </div>
+        </section>
+    );
+}
+
+function SheetRow({
+    n,
+    label,
+    value,
+    strong,
+}: {
+    readonly n: number;
+    readonly label: string;
+    readonly value: ReactNode;
+    readonly strong?: boolean;
+}) {
+    const empty = value === null || value === undefined || value === '';
+
+    return (
+        <div className="grid grid-cols-[1.75rem_1fr] gap-x-3 gap-y-1 border-b px-4 py-2.5 last:border-b-0 sm:grid-cols-[1.75rem_13rem_1fr]">
+            <span className="flex size-6 items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-muted-foreground">
+                {n}
+            </span>
+            <dt className="text-sm text-muted-foreground sm:pt-0.5">{label}</dt>
+            <dd
+                className={cn(
+                    'col-start-2 min-w-0 text-sm whitespace-pre-line sm:col-start-3',
+                    strong && 'font-semibold',
+                )}
+            >
+                {empty ? (
+                    <span className="text-muted-foreground">-</span>
+                ) : (
+                    value
+                )}
+            </dd>
+        </div>
+    );
+}
+
+function Choice({
+    active,
+    className,
+    children,
+}: {
+    readonly active: boolean;
+    readonly className?: string;
+    readonly children: ReactNode;
+}) {
+    return (
+        <span
+            className={cn(
+                'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs',
+                active
+                    ? 'border-foreground/40 bg-foreground/5 font-semibold text-foreground'
+                    : 'text-muted-foreground',
+                className,
+            )}
+        >
+            {active ? (
+                <Check className="size-3" />
+            ) : (
+                <span className="size-3 rounded-sm border" />
+            )}
+            {children}
+        </span>
     );
 }
