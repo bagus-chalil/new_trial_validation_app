@@ -400,6 +400,7 @@ return [
         'empty_stages' => 'Project ini belum punya stage untuk disimpan.',
         'stage_up' => 'Naikkan',
         'stage_down' => 'Turunkan',
+        'stage_drag' => 'Tahan & geser untuk mengubah urutan',
         'preview' => 'Pratinjau tahapan',
         'ends_on' => 'Perkiraan selesai :date',
         'replace_warning' => 'Perhatian: :count stage yang ada saat ini akan dihapus dan diganti.',

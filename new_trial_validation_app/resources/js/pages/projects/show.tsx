@@ -1,13 +1,20 @@
-import { Head, Link } from '@inertiajs/react';
 import {
-    Download,
-    FileWarning,
-    FlaskConical,
-    Link2,
-    Pencil,
-    Plus,
-    Upload,
-} from 'lucide-react';
+    closestCenter,
+    DndContext,
+    KeyboardSensor,
+    PointerSensor,
+    useSensor,
+    useSensors,
+} from '@dnd-kit/core';
+import type { DragEndEvent, Modifier } from '@dnd-kit/core';
+import {
+    arrayMove,
+    SortableContext,
+    sortableKeyboardCoordinates,
+    verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { Head, Link, router } from '@inertiajs/react';
+import { FlaskConical, Link2, Pencil, Plus, Upload } from 'lucide-react';
 import { useState } from 'react';
 import ProjectController from '@/actions/App/Http/Controllers/ProjectController';
 import ProjectFileController from '@/actions/App/Http/Controllers/ProjectFileController';
@@ -32,6 +39,7 @@ import type {
     Quotation,
     Stage,
 } from '@/components/projects/project-dialogs';
+import { ProjectFileThumb } from '@/components/projects/project-file-thumb';
 import {
     DeviationNote,
     ProjectKpis,
@@ -43,6 +51,7 @@ import type {
     FinanceSummary,
     LinkedTooling,
 } from '@/components/projects/project-overview-blocks';
+import { SortableStageRow } from '@/components/projects/sortable-stage-row';
 import {
     ApplyTemplateDialog,
     ManageTemplatesDialog,
@@ -208,26 +217,13 @@ function Info({
 function FileLink({ file }: { readonly file: ProjectFileItem }) {
     const { t } = useTranslation();
 
-    if (file.is_missing) {
-        return (
-            <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
-                <FileWarning className="size-4" />
-                {file.file_name}
-                <span className="text-xs">({t('projects.files.missing')})</span>
-            </span>
-        );
-    }
-
     return (
-        <a
-            href={file.url}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 text-sm font-medium underline-offset-2 hover:underline"
-        >
-            <Download className="size-4" />
-            {file.file_name}
-        </a>
+        <ProjectFileThumb
+            url={file.url}
+            name={file.file_name}
+            missing={file.is_missing}
+            missingLabel={t('projects.files.missing')}
+        />
     );
 }
 
@@ -400,6 +396,47 @@ export default function ProjectShow({
             targetId,
             key: prev.key + 1,
         }));
+    }
+
+    const [stageOrder, setStageOrder] = useState<number[] | null>(null);
+    const displayStages = stageOrder
+        ? [...stages].sort(
+              (a, b) => stageOrder.indexOf(a.id) - stageOrder.indexOf(b.id),
+          )
+        : stages;
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+        useSensor(KeyboardSensor, {
+            coordinateGetter: sortableKeyboardCoordinates,
+        }),
+    );
+    const lockHorizontal: Modifier = ({ transform }) => ({
+        ...transform,
+        x: 0,
+    });
+
+    function handleStageDragEnd(event: DragEndEvent) {
+        const { active, over } = event;
+
+        if (!over || active.id === over.id) {
+            return;
+        }
+
+        const ids = displayStages.map((s) => s.id);
+        const next = arrayMove(
+            ids,
+            ids.indexOf(Number(active.id)),
+            ids.indexOf(Number(over.id)),
+        );
+        setStageOrder(next);
+        router.post(
+            ProjectStageController.reorder.url({ project: project.id }),
+            { order: next },
+            {
+                preserveScroll: true,
+                onFinish: () => setStageOrder(null),
+            },
+        );
     }
 
     const stageFiles = (stageId: number) =>
@@ -710,167 +747,222 @@ export default function ProjectShow({
                                         )}
                                     </TableRow>
                                 </TableHeader>
-                                <TableBody>
-                                    {stages.map((s, i) => (
-                                        <TableRow key={s.id}>
-                                            <TableCell>
-                                                <div className="font-medium">
-                                                    {s.name}
-                                                </div>
-                                                <div className="mt-1 flex flex-wrap gap-1">
-                                                    {s.stage_type ===
-                                                        'Validation' && (
-                                                        <Badge variant="secondary">
-                                                            {stageTypeLabel(
-                                                                t,
-                                                                s.stage_type,
-                                                            )}
-                                                        </Badge>
-                                                    )}
-                                                    {s.is_parallel && (
-                                                        <Badge variant="outline">
-                                                            {t(
-                                                                'projects.stage.parallel_badge',
-                                                            )}
-                                                        </Badge>
-                                                    )}
-                                                </div>
-                                                {s.stage_type ===
-                                                    'Validation' && (
-                                                    <StageTrialCell
-                                                        projectId={project.id}
-                                                        stage={s}
-                                                        canUpdate={can.update}
-                                                        canCreateTrial={
-                                                            can.createTrial
-                                                        }
-                                                        onLink={() =>
-                                                            setLinkDialog({
-                                                                open: true,
-                                                                stage: s,
-                                                            })
-                                                        }
-                                                    />
-                                                )}
-                                                {stageFiles(s.id).map((f) => (
-                                                    <div key={f.id}>
-                                                        <FileLink file={f} />
-                                                    </div>
-                                                ))}
-                                                {can.update && (
-                                                    <StageQuickProgress
-                                                        key={`${s.id}-${s.progress}-${s.note ?? ''}-${s.status}`}
-                                                        projectId={project.id}
-                                                        stage={s}
-                                                        isFirst={i === 0}
-                                                        isLast={
-                                                            i ===
-                                                            stages.length - 1
-                                                        }
-                                                    />
-                                                )}
-                                            </TableCell>
-                                            <TableCell>
-                                                {s.pic_name || '-'}
-                                            </TableCell>
-                                            <TableCell className="text-xs">
-                                                {formatDateOnly(s.plan_start)}
-                                                <br />
-                                                {formatDateOnly(s.plan_end)}
-                                            </TableCell>
-                                            <TableCell className="text-xs">
-                                                {formatDateOnly(s.actual_start)}
-                                                <br />
-                                                {formatDateOnly(s.actual_end)}
-                                                <DeviationNote stage={s} />
-                                            </TableCell>
-                                            <TableCell>
-                                                <Badge
-                                                    variant="outline"
-                                                    className={projectStatusClassName(
-                                                        s.status,
-                                                    )}
+                                <DndContext
+                                    sensors={sensors}
+                                    collisionDetection={closestCenter}
+                                    modifiers={[lockHorizontal]}
+                                    onDragEnd={handleStageDragEnd}
+                                >
+                                    <SortableContext
+                                        items={displayStages.map((s) => s.id)}
+                                        strategy={verticalListSortingStrategy}
+                                    >
+                                        <TableBody>
+                                            {displayStages.map((s) => (
+                                                <SortableStageRow
+                                                    key={s.id}
+                                                    id={s.id}
+                                                    disabled={!can.update}
                                                 >
-                                                    {projectStatusLabel(
-                                                        t,
-                                                        s.status,
-                                                    )}
-                                                </Badge>
-                                            </TableCell>
-                                            <TableCell>
-                                                <ProgressBar
-                                                    value={s.progress}
-                                                />
-                                            </TableCell>
-                                            {can.update && (
-                                                <TableCell>
-                                                    <div className="flex justify-end gap-1">
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                            onClick={() =>
-                                                                openUpload(
-                                                                    'stage',
-                                                                    s.id,
-                                                                )
-                                                            }
-                                                            aria-label={t(
-                                                                'projects.files.add',
-                                                            )}
-                                                        >
-                                                            <Upload />
-                                                        </Button>
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                            onClick={() =>
-                                                                setStageDialog({
-                                                                    open: true,
-                                                                    item: s,
-                                                                })
-                                                            }
-                                                        >
-                                                            {t(
-                                                                'projects.actions.edit',
-                                                            )}
-                                                        </Button>
-                                                        <ConfirmDialog
-                                                            trigger={
-                                                                <Button
-                                                                    variant="destructive"
-                                                                    size="sm"
-                                                                >
-                                                                    {t(
-                                                                        'projects.actions.delete',
+                                                    {(handle) => (
+                                                        <>
+                                                            <TableCell>
+                                                                <div className="font-medium">
+                                                                    {s.name}
+                                                                </div>
+                                                                <div className="mt-1 flex flex-wrap gap-1">
+                                                                    {s.stage_type ===
+                                                                        'Validation' && (
+                                                                        <Badge variant="secondary">
+                                                                            {stageTypeLabel(
+                                                                                t,
+                                                                                s.stage_type,
+                                                                            )}
+                                                                        </Badge>
                                                                     )}
-                                                                </Button>
-                                                            }
-                                                            title={t(
-                                                                'projects.stage.delete_title',
+                                                                    {s.is_parallel && (
+                                                                        <Badge variant="outline">
+                                                                            {t(
+                                                                                'projects.stage.parallel_badge',
+                                                                            )}
+                                                                        </Badge>
+                                                                    )}
+                                                                </div>
+                                                                {s.stage_type ===
+                                                                    'Validation' && (
+                                                                    <StageTrialCell
+                                                                        projectId={
+                                                                            project.id
+                                                                        }
+                                                                        stage={
+                                                                            s
+                                                                        }
+                                                                        canUpdate={
+                                                                            can.update
+                                                                        }
+                                                                        canCreateTrial={
+                                                                            can.createTrial
+                                                                        }
+                                                                        onLink={() =>
+                                                                            setLinkDialog(
+                                                                                {
+                                                                                    open: true,
+                                                                                    stage: s,
+                                                                                },
+                                                                            )
+                                                                        }
+                                                                    />
+                                                                )}
+                                                                {stageFiles(
+                                                                    s.id,
+                                                                ).map((f) => (
+                                                                    <div
+                                                                        key={
+                                                                            f.id
+                                                                        }
+                                                                    >
+                                                                        <FileLink
+                                                                            file={
+                                                                                f
+                                                                            }
+                                                                        />
+                                                                    </div>
+                                                                ))}
+                                                                {can.update && (
+                                                                    <StageQuickProgress
+                                                                        key={`${s.id}-${s.progress}-${s.note ?? ''}-${s.status}`}
+                                                                        projectId={
+                                                                            project.id
+                                                                        }
+                                                                        stage={
+                                                                            s
+                                                                        }
+                                                                        dragHandle={
+                                                                            handle
+                                                                        }
+                                                                    />
+                                                                )}
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                {s.pic_name ||
+                                                                    '-'}
+                                                            </TableCell>
+                                                            <TableCell className="text-xs">
+                                                                {formatDateOnly(
+                                                                    s.plan_start,
+                                                                )}
+                                                                <br />
+                                                                {formatDateOnly(
+                                                                    s.plan_end,
+                                                                )}
+                                                            </TableCell>
+                                                            <TableCell className="text-xs">
+                                                                {formatDateOnly(
+                                                                    s.actual_start,
+                                                                )}
+                                                                <br />
+                                                                {formatDateOnly(
+                                                                    s.actual_end,
+                                                                )}
+                                                                <DeviationNote
+                                                                    stage={s}
+                                                                />
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                <Badge
+                                                                    variant="outline"
+                                                                    className={projectStatusClassName(
+                                                                        s.status,
+                                                                    )}
+                                                                >
+                                                                    {projectStatusLabel(
+                                                                        t,
+                                                                        s.status,
+                                                                    )}
+                                                                </Badge>
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                <ProgressBar
+                                                                    value={
+                                                                        s.progress
+                                                                    }
+                                                                />
+                                                            </TableCell>
+                                                            {can.update && (
+                                                                <TableCell>
+                                                                    <div className="flex justify-end gap-1">
+                                                                        <Button
+                                                                            variant="outline"
+                                                                            size="sm"
+                                                                            onClick={() =>
+                                                                                openUpload(
+                                                                                    'stage',
+                                                                                    s.id,
+                                                                                )
+                                                                            }
+                                                                            aria-label={t(
+                                                                                'projects.files.add',
+                                                                            )}
+                                                                        >
+                                                                            <Upload />
+                                                                        </Button>
+                                                                        <Button
+                                                                            variant="outline"
+                                                                            size="sm"
+                                                                            onClick={() =>
+                                                                                setStageDialog(
+                                                                                    {
+                                                                                        open: true,
+                                                                                        item: s,
+                                                                                    },
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            {t(
+                                                                                'projects.actions.edit',
+                                                                            )}
+                                                                        </Button>
+                                                                        <ConfirmDialog
+                                                                            trigger={
+                                                                                <Button
+                                                                                    variant="destructive"
+                                                                                    size="sm"
+                                                                                >
+                                                                                    {t(
+                                                                                        'projects.actions.delete',
+                                                                                    )}
+                                                                                </Button>
+                                                                            }
+                                                                            title={t(
+                                                                                'projects.stage.delete_title',
+                                                                            )}
+                                                                            description={t(
+                                                                                'projects.stage.delete_description',
+                                                                                {
+                                                                                    name: s.name,
+                                                                                },
+                                                                            )}
+                                                                            confirmLabel={t(
+                                                                                'projects.actions.delete',
+                                                                            )}
+                                                                            formProps={ProjectStageController.destroy.form(
+                                                                                {
+                                                                                    project:
+                                                                                        project.id,
+                                                                                    stage: s.id,
+                                                                                },
+                                                                            )}
+                                                                        />
+                                                                    </div>
+                                                                </TableCell>
                                                             )}
-                                                            description={t(
-                                                                'projects.stage.delete_description',
-                                                                {
-                                                                    name: s.name,
-                                                                },
-                                                            )}
-                                                            confirmLabel={t(
-                                                                'projects.actions.delete',
-                                                            )}
-                                                            formProps={ProjectStageController.destroy.form(
-                                                                {
-                                                                    project:
-                                                                        project.id,
-                                                                    stage: s.id,
-                                                                },
-                                                            )}
-                                                        />
-                                                    </div>
-                                                </TableCell>
-                                            )}
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
+                                                        </>
+                                                    )}
+                                                </SortableStageRow>
+                                            ))}
+                                        </TableBody>
+                                    </SortableContext>
+                                </DndContext>
                             </Table>
                         )}
                     </SectionCard>

@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, Check, Wrench } from 'lucide-react';
+import { Check, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import ProjectStageController from '@/actions/App/Http/Controllers/ProjectStageController';
 import { ProgressBar } from '@/components/projects/progress-bar';
@@ -346,30 +346,17 @@ export function StageFlow({ stages }: { readonly stages: Stage[] }) {
 export function StageQuickProgress({
     projectId,
     stage,
-    isFirst,
-    isLast,
+    dragHandle,
 }: {
     readonly projectId: number;
     readonly stage: Stage;
-    readonly isFirst: boolean;
-    readonly isLast: boolean;
+    readonly dragHandle?: React.ReactNode;
 }) {
     const { t } = useTranslation();
     const [value, setValue] = useState(stage.progress);
     const [note, setNote] = useState(stage.note ?? '');
     const [saving, setSaving] = useState(false);
     const dirty = value !== stage.progress || note !== (stage.note ?? '');
-
-    function move(direction: 'up' | 'down') {
-        router.post(
-            ProjectStageController.move.url({
-                project: projectId,
-                stage: stage.id,
-            }),
-            { direction },
-            { preserveScroll: true },
-        );
-    }
 
     function save(progress: number) {
         setSaving(true);
@@ -467,32 +454,7 @@ export function StageQuickProgress({
                     maxLength={2000}
                     className="h-8 min-w-48 flex-1 rounded-md border border-input bg-background px-2 text-sm"
                 />
-                <div className="ml-auto flex gap-1">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        className="size-8"
-                        disabled={isFirst}
-                        aria-label={t('projects.template.stage_up')}
-                        title={t('projects.template.stage_up')}
-                        onClick={() => move('up')}
-                    >
-                        <ArrowUp />
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        className="size-8"
-                        disabled={isLast}
-                        aria-label={t('projects.template.stage_down')}
-                        title={t('projects.template.stage_down')}
-                        onClick={() => move('down')}
-                    >
-                        <ArrowDown />
-                    </Button>
-                </div>
+                {dragHandle && <div className="ml-auto">{dragHandle}</div>}
                 {dirty && (
                     <Button
                         type="button"

@@ -400,6 +400,7 @@ return [
         'empty_stages' => '저장할 단계가 아직 없습니다.',
         'stage_up' => '위로',
         'stage_down' => '아래로',
+        'stage_drag' => '길게 눌러 드래그하여 순서 변경',
         'preview' => '단계 미리보기',
         'ends_on' => '완료 예정 :date',
         'replace_warning' => '주의: 현재 :count개 단계가 삭제되고 대체됩니다.',

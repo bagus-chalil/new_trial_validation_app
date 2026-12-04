@@ -93,6 +93,7 @@ Route::middleware(['auth', 'verified'])->prefix('projects')->as('projects.')->gr
 
         Route::post('{project}/stages', [ProjectStageController::class, 'store'])->name('stages.store');
         Route::put('{project}/stages/{stage}', [ProjectStageController::class, 'update'])->name('stages.update');
+        Route::post('{project}/stages/reorder', [ProjectStageController::class, 'reorder'])->name('stages.reorder');
         Route::post('{project}/stages/{stage}/move', [ProjectStageController::class, 'move'])->name('stages.move');
         Route::delete('{project}/stages/{stage}', [ProjectStageController::class, 'destroy'])->name('stages.destroy');
         Route::post('{project}/stage-template/apply', [ProjectStageTemplateController::class, 'apply'])->name('stage-templates.apply');

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Projects\DeleteProjectStage;
 use App\Actions\Projects\MoveProjectStage;
+use App\Actions\Projects\ReorderProjectStages;
 use App\Actions\Projects\SaveProjectStage;
 use App\Http\Requests\Projects\SaveProjectStageRequest;
 use App\Models\Project;
@@ -48,6 +49,22 @@ class ProjectStageController extends Controller
         $direction = $request->validate(['direction' => ['required', 'in:up,down']])['direction'];
 
         $action($project, $stage, $direction, $request->user());
+
+        return to_route('projects.show', $project);
+    }
+
+    public function reorder(Request $request, int $project, ReorderProjectStages $action): RedirectResponse
+    {
+        $project = Project::whereNull('deleted_at')->findOrFail($project);
+
+        Gate::authorize('update', $project);
+
+        $data = $request->validate([
+            'order' => ['required', 'array', 'max:200'],
+            'order.*' => ['integer'],
+        ]);
+
+        $action($project, array_map('intval', $data['order']), $request->user());
 
         return to_route('projects.show', $project);
     }

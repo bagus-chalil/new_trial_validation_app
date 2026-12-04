@@ -5,7 +5,6 @@ import {
     ChevronDown,
     ExternalLink,
     FileText,
-    FileWarning,
     Flag,
     Paperclip,
     Search,
@@ -14,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { ProjectFileThumb } from '@/components/projects/project-file-thumb';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -780,43 +780,13 @@ function StageFileCard({
 }) {
     const { t } = useTranslation();
     const url = fileShow({ project: projectId, file: file.id }).url;
-    const isImage = file.mime.startsWith('image/');
-
-    if (file.missing) {
-        return (
-            <div className="flex items-center gap-2 rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
-                <FileWarning className="size-4 shrink-0" />
-                <span className="truncate">
-                    {file.name} ·{' '}
-                    {t('projects.dashboard.progress.file_missing')}
-                </span>
-            </div>
-        );
-    }
 
     return (
-        <a
-            href={url}
-            target="_blank"
-            rel="noreferrer"
-            className="group flex items-center gap-3 overflow-hidden rounded-lg border bg-background p-2 transition hover:border-foreground/30 hover:shadow-sm"
-        >
-            {isImage ? (
-                <img
-                    src={url}
-                    alt={file.name}
-                    loading="lazy"
-                    className="size-14 shrink-0 rounded-md object-cover"
-                />
-            ) : (
-                <span className="flex size-14 shrink-0 items-center justify-center rounded-md bg-muted">
-                    <FileText className="size-6 text-muted-foreground" />
-                </span>
-            )}
-            <span className="min-w-0 flex-1 truncate text-xs font-medium">
-                {file.name}
-            </span>
-            <ExternalLink className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100" />
-        </a>
+        <ProjectFileThumb
+            url={url}
+            name={file.name}
+            missing={file.missing}
+            missingLabel={t('projects.dashboard.progress.file_missing')}
+        />
     );
 }

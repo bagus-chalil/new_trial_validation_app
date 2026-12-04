@@ -191,3 +191,19 @@ test('stages can be moved up and down, even when imported rows share a sort orde
     $this->actingAs(User::factory()->create(['role' => 'Viewer', 'department' => 'QA']))
         ->post(route('projects.stages.move', [$project, $c]), ['direction' => 'up'])->assertForbidden();
 });
+
+test('stages can be reordered by drag and drop with the full new order', function () {
+    $pie = templateStaff();
+    $project = templateProject($pie);
+    foreach (['A', 'B', 'C'] as $i => $name) {
+        $project->stages()->create(['name' => $name, 'sort_order' => $i + 1, 'status' => 'Not Started', 'progress' => 0]);
+    }
+    [$a, $b, $c] = $project->stages()->orderBy('sort_order')->pluck('id')->all();
+
+    $this->actingAs($pie)->post(route('projects.stages.reorder', $project), ['order' => [$c, $a, $b]])->assertRedirect();
+    expect($project->stages()->orderBy('sort_order')->pluck('name')->all())->toBe(['C', 'A', 'B']);
+
+    $this->actingAs($pie)->post(route('projects.stages.reorder', $project), ['order' => 'nope'])->assertSessionHasErrors('order');
+    $this->actingAs(User::factory()->create(['role' => 'Viewer', 'department' => 'QA']))
+        ->post(route('projects.stages.reorder', $project), ['order' => [$a, $b, $c]])->assertForbidden();
+});

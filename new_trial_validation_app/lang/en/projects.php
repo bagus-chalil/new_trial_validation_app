@@ -400,6 +400,7 @@ return [
         'empty_stages' => 'This project has no stages to save yet.',
         'stage_up' => 'Move up',
         'stage_down' => 'Move down',
+        'stage_drag' => 'Hold & drag to reorder',
         'preview' => 'Stage preview',
         'ends_on' => 'Expected to finish :date',
         'replace_warning' => 'Heads up: the :count current stages will be deleted and replaced.',
