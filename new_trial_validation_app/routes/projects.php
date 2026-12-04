@@ -11,6 +11,7 @@ use App\Http\Controllers\ProjectMilestoneController;
 use App\Http\Controllers\ProjectPurchaseOrderController;
 use App\Http\Controllers\ProjectQuotationController;
 use App\Http\Controllers\ProjectStageController;
+use App\Http\Controllers\ProjectStageTemplateController;
 use App\Http\Controllers\ProjectStageTrialController;
 use App\Http\Controllers\ToolingController;
 use App\Http\Controllers\ToolingFileController;
@@ -36,6 +37,9 @@ Route::middleware(['auth', 'verified'])->prefix('projects')->as('projects.')->gr
         Route::put('{purchaseOrder}', [ProjectPurchaseOrderController::class, 'update'])->name('update');
         Route::delete('{purchaseOrder}', [ProjectPurchaseOrderController::class, 'destroy'])->name('destroy');
     });
+
+    // "Kelola Template": the shared stage templates, saved as one list.
+    Route::put('stage-templates', [ProjectStageTemplateController::class, 'saveAll'])->name('stage-templates.save');
 
     Route::get('dashboard', [ProjectDashboardController::class, 'index'])->name('dashboard');
     Route::get('gantt', [ProjectGanttController::class, 'index'])->name('gantt');
@@ -89,7 +93,11 @@ Route::middleware(['auth', 'verified'])->prefix('projects')->as('projects.')->gr
 
         Route::post('{project}/stages', [ProjectStageController::class, 'store'])->name('stages.store');
         Route::put('{project}/stages/{stage}', [ProjectStageController::class, 'update'])->name('stages.update');
+        Route::post('{project}/stages/{stage}/move', [ProjectStageController::class, 'move'])->name('stages.move');
         Route::delete('{project}/stages/{stage}', [ProjectStageController::class, 'destroy'])->name('stages.destroy');
+        Route::post('{project}/stage-template/apply', [ProjectStageTemplateController::class, 'apply'])->name('stage-templates.apply');
+        Route::post('{project}/stage-template/reschedule', [ProjectStageTemplateController::class, 'reschedule'])->name('stage-templates.reschedule');
+        Route::post('{project}/stage-template/save', [ProjectStageTemplateController::class, 'saveFromProject'])->name('stage-templates.save-from-project');
         Route::post('{project}/stages/{stage}/trial', [ProjectStageTrialController::class, 'store'])->name('stages.trial.store');
         Route::delete('{project}/stages/{stage}/trial', [ProjectStageTrialController::class, 'destroy'])->name('stages.trial.destroy');
 

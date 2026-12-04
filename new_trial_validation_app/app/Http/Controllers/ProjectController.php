@@ -11,7 +11,9 @@ use App\Models\Product;
 use App\Models\Project;
 use App\Models\ProjectFile;
 use App\Models\ProjectStage;
+use App\Models\ProjectStageTemplate;
 use App\Models\PurchaseOrder;
+use App\Models\Tooling;
 use App\Models\Trial;
 use App\Models\User;
 use App\Support\ProjectOptions;
@@ -159,6 +161,9 @@ class ProjectController extends Controller
 
         return Inertia::render('projects/show', [
             'project' => $this->detail($project),
+            'tooling' => $this->linkedTooling($project, $user),
+            'finance' => $canFinance ? $this->finance($project) : null,
+            'stageTemplates' => $canUpdate ? $this->stageTemplates() : [],
             'stages' => $project->stages->map(fn (ProjectStage $s) => [
                 'id' => $s->id,
                 'name' => $s->name,
@@ -225,6 +230,7 @@ class ProjectController extends Controller
                 'update' => $canUpdate,
                 'delete' => $user->can('delete', $project),
                 'createTrial' => $canUpdate && $user->can('create', Trial::class),
+                'manageTemplates' => $user->can('create', Project::class),
                 'purchaseOrder' => $user->can('create', PurchaseOrder::class),
                 'finance' => $canFinance,
             ],
@@ -312,6 +318,78 @@ class ProjectController extends Controller
             'product_name' => $p->product?->product_name,
             'finish_good_code' => $p->product?->finish_good_code,
         ];
+    }
+
+    /**
+     * The Check Tooling this project was created from (the old tracker's green
+     * "Form Check Tooling Terkait" banner), or null.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function linkedTooling(Project $project, User $user): ?array
+    {
+        $tooling = Tooling::query()->where('project_id', $project->id)->first();
+
+        if (! $tooling) {
+            return null;
+        }
+
+        return [
+            'id' => $tooling->id,
+            'doc_code' => $tooling->doc_code,
+            'npd_no' => $tooling->npd_no,
+            'status' => $tooling->status,
+            'product_name' => $tooling->product_name,
+            'recommended_machine' => $tooling->recommended_machine,
+            'can_view' => $user->can('view', $tooling),
+        ];
+    }
+
+    /**
+     * Budget vs commitment. Commitment is the actual/PO value when recorded,
+     * otherwise the chosen quotation (same rule as the old tracker).
+     *
+     * @return array<string, mixed>
+     */
+    private function finance(Project $project): array
+    {
+        $chosen = $project->quotations->firstWhere('status', 'Terpilih');
+        $actual = (float) $project->actual;
+
+        if ($actual > 0) {
+            $commitment = ['amount' => $actual, 'currency' => null, 'source' => 'actual'];
+        } elseif ($chosen && (float) $chosen->amount > 0) {
+            $commitment = ['amount' => (float) $chosen->amount, 'currency' => $chosen->currency, 'source' => 'quotation'];
+        } else {
+            $commitment = ['amount' => 0.0, 'currency' => null, 'source' => null];
+        }
+
+        return [
+            'budget' => (float) $project->budget,
+            'commitment' => $commitment,
+            'quotation_count' => $project->quotations->count(),
+        ];
+    }
+
+    /**
+     * Shared templates for the load/insert/manage dialogs.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function stageTemplates(): array
+    {
+        return ProjectStageTemplate::query()->orderBy('name')->get()->map(fn (ProjectStageTemplate $t) => [
+            'id' => $t->id,
+            'name' => $t->name,
+            'category' => $t->category,
+            'owner_name' => $t->owner_name,
+            'stages' => array_values(array_map(fn ($d) => [
+                'name' => (string) ($d['name'] ?? ''),
+                'pic' => (string) ($d['pic'] ?? ''),
+                'days' => max(1, (int) ($d['days'] ?? 1)),
+                'par' => (bool) ($d['par'] ?? false),
+            ], (array) $t->stages)),
+        ])->values()->all();
     }
 
     /**

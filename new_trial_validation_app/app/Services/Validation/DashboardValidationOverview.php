@@ -113,7 +113,9 @@ class DashboardValidationOverview
      */
     private static function trialsOfCaseType(User $user, string $caseType, ?array $period): Builder
     {
-        return Trial::query()
+        // visibleTo() can add a join + "select distinct trials_header.*" (reviewer scope), which breaks
+        // GROUP BY under only_full_group_by. Scope the ids in a subquery so callers get a clean builder.
+        $visibleIds = Trial::query()
             ->visibleTo($user)
             ->createdWithin($period)
             ->whereIn('trials_header.id', DB::table('vd_case_links as l')
@@ -121,7 +123,10 @@ class DashboardValidationOverview
                 ->where('l.kind', 'trial')
                 ->where('c.case_type', $caseType)
                 ->whereNull('c.deleted_at')
-                ->select('l.ref_id'));
+                ->select('l.ref_id'))
+            ->select('trials_header.id');
+
+        return Trial::query()->whereIn('trials_header.id', $visibleIds);
     }
 
     /**
@@ -181,7 +186,12 @@ class DashboardValidationOverview
      */
     private static function mixing(User $user, ?array $period): array
     {
-        $base = fn () => Trial::query()->visibleTo($user)->createdWithin($period)->where('product_type', 'Mixing');
+        // Scope the ids in a subquery: visibleTo() may add "select distinct trials_header.*" (reviewer scope),
+        // which breaks GROUP BY under only_full_group_by.
+        $base = fn () => Trial::query()->whereIn(
+            'trials_header.id',
+            Trial::query()->visibleTo($user)->createdWithin($period)->where('product_type', 'Mixing')->select('trials_header.id'),
+        );
 
         $counts = $base()
             ->whereIn('progress_status', array_keys(self::STATUS_BUCKETS))

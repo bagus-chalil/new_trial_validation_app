@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Projects\DeleteProjectStage;
+use App\Actions\Projects\MoveProjectStage;
 use App\Actions\Projects\SaveProjectStage;
 use App\Http\Requests\Projects\SaveProjectStageRequest;
 use App\Models\Project;
@@ -33,6 +34,20 @@ class ProjectStageController extends Controller
         $action($project, $stage, $request->validated(), $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.toast.stage_saved')]);
+
+        return to_route('projects.show', $project);
+    }
+
+    public function move(Request $request, int $project, int $stage, MoveProjectStage $action): RedirectResponse
+    {
+        $project = Project::whereNull('deleted_at')->findOrFail($project);
+        $stage = ProjectStage::where('project_id', $project->id)->findOrFail($stage);
+
+        Gate::authorize('update', $project);
+
+        $direction = $request->validate(['direction' => ['required', 'in:up,down']])['direction'];
+
+        $action($project, $stage, $direction, $request->user());
 
         return to_route('projects.show', $project);
     }

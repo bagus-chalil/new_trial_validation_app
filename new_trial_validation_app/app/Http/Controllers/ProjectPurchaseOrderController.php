@@ -157,6 +157,25 @@ class ProjectPurchaseOrderController extends Controller
             'order' => $this->orderPayload($purchaseOrder),
             'totals' => $purchaseOrder->totals(),
             'documentLanguage' => $template['lang'],
+            'document' => [
+                'logo' => preg_match('#^data:image/(png|jpeg|jpg);base64,#', (string) $template['logo']) === 1 ? $template['logo'] : null,
+                'company' => $template['company'],
+                'address' => $template['address'],
+                'contact' => $template['contact'],
+                'doc_code' => $template['doc_code'],
+                'title' => $template['title'],
+                'billing' => $template['billing'],
+                'notice' => $template['notice'],
+                'signers' => collect($template['signers'])->filter(fn ($s) => filled($s['label']))->map(fn ($s) => [
+                    'label' => $s['label'],
+                    'name' => $s['name'],
+                    'title' => $s['title'],
+                    'image' => $purchaseOrder->use_signature && preg_match('#^data:image/(png|jpeg|jpg);base64,#', (string) $s['image']) === 1 ? $s['image'] : null,
+                ])->values(),
+                'labels' => PurchaseOrderSettings::labels($template['lang']),
+                'po_date_text' => PurchaseOrderSettings::formatDate($purchaseOrder->po_date, $template['date_format'], $template['lang']),
+                'item_dates' => $purchaseOrder->items->map(fn ($i) => $i->due_date ? PurchaseOrderSettings::formatDate($i->due_date, $template['date_format'], $template['lang']) : '')->values(),
+            ],
             'canEdit' => (bool) $request->user()?->can('update', $purchaseOrder),
         ]);
     }
