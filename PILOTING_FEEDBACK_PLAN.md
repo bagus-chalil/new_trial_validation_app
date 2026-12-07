@@ -37,7 +37,18 @@ My Work (draft/revisi/berjalan/perlu review/perlu approval) menampilkan badge Pr
 (`CaseToolingCodes::linksForTrials()`); #13 Customer/Brand keluar dari form Line Configuration Report (nilai lama disimpan lewat hidden
 input, tampil di view/PDF hanya bila terisi, `client_name` tidak wajib lagi, prop `customers` dibuang dari Report Summary); #14 kolom
 "Menunggu" (Pembuat laporan / label lane PROD / PIE Leader) + tab "Menunggu Saya" (`?status=waiting_on_me`), kolom produk kini wrap.
-Tes: `tests/Feature/PilotingFeedbackPhaseATest.php` (4) + 1 asersi `TrialLineConfigurationReportTest` disesuaikan; suite 1039 lulus.
+Tes: `tests/Feature/PilotingFeedbackPhaseATest.php` (6) + 1 asersi `TrialLineConfigurationReportTest` disesuaikan; suite 1041 lulus.
+
+Tambahan dari user di sesi yang sama (2026-12-07):
+- **#3 versi 2: tambah FG tanpa pindah tab.** Tombol "+ FG belum ada?" membuka dialog Tambah Finished Good di atas dialog
+  Assessment (komponen bersama `components/master-data/fg-form-dialog.tsx`, dipakai juga oleh halaman Master Data). Simpan lewat
+  `master-data.fg.store` yang sudah ada (preserveState, error bag sendiri `assessmentNewFg`), lalu FG langsung terpilih di Assessment
+  dan Nama SKU ikut terisi. Daftar PM dimuat hanya saat dialog dibuka (`fgPmOptions`, `Inertia::optional`). Tombol hanya untuk
+  `can.manageMasterData` (Gate `manage-master-data` = PIE/Admin); yang lain melihat teks "Minta PIE / Admin menambahkannya".
+- **"Buka report" langsung ke Line Configuration.** Tombol di daftar Line Configuration membuka `/trials/{id}/report#line-configuration`;
+  section-nya punya `id` itu (`LINE_CONFIGURATION_ANCHOR`) dan menggulir ke dirinya bila hash cocok. Buka report dari tempat lain tetap
+  mulai dari atas.
+
 Rencana awal:
 - **#1** `Trial::` / `DashboardController` breakdown product type: exclude `product_type='Mixing'` (Mixing v2 sudah punya tab sendiri). Kartu total trial tetap.
 - **#3** `central_master.add_from_assessment` jadi `Button` (variant outline, ikon +) yang membuka `/master-data` tab FG di tab baru, atau langsung dialog Add FG bila PIE berhak.

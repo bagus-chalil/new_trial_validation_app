@@ -203,6 +203,17 @@ Plan and decisions: `TRIAL_VALIDATION_V2_PLAN.md` (repo root). Tahap 0 (read-onl
 
 **Tahap 9 (readiness, Journey penuh, feedback loop, Low Risk) selesai 2026-12-02 (belum di-commit, migrasi belum dijalankan di dev/prod):** matriks "Kesiapan Produk" per FG (`/validation/readiness`: PIE / Trial / IM / IPC dengan drill-down, turunan baca-saja, IPC lewat koneksi `ipc_system` yang tidak pernah melempar), Product Journey penuh (linimasa lintas modul, Run ID / FG batch / IM terpin / outcome IM dari IPC, pencarian lewat nomor IM atau batch, PDF stakeholder id/en/ko tanpa nama personal), feedback loop konditional (tabel additive `vd_feedback_loops` + steps, dibuka PIE/QA dari outcome IPC FAIL/REVIEW atau manual, tanpa langkah otomatis) dan metrik Low Risk turunan (interpretasi belum dikonfirmasi). `ipc_app/` tidak disentuh. 19 tes baru, suite 911 (hanya `ExportLocaleTest` lama gagal), diverifikasi live di salinan `trial_validation_system_v2t9` + `ipc_system_v2t7` dengan Chromium nyata. Kandidat sisa 7b/7c ditunda. Detail: `TRIAL_VALIDATION_V2_PLAN.md` 8.41-8.42 dan `new_trial_validation_app/CLAUDE.md` -> "Trial Validation v2.0 Tahap 9". Dokumen rilis dibuat 2026-12-02 (belum di-commit, belum dieksekusi di server): `new_trial_validation_app/docs/qa/BA_UAT_Trial_Validation_v2.docx` (BA-UAT-TV-001, 24 skenario) dan `deploy/V2_DEPLOY_PLAN.md` (urutan migrasi, perintah, rekonsiliasi, rollback, backlog v2.1); keputusan: Low Risk dikonfirmasi saat UAT, "IPC active" = belum completed, 7b/7c sisa ditunda. Berikutnya: GO tertulis pemilik, lalu eksekusi di dev lewat rencana itu.
 
+### Piloting feedback Trial Validation v2.0 (2026-12-07, in progress, not committed)
+
+Feedback from the user mapping (`docs/Feedback_Piloting_Trial_Validation_v2.xlsx`, 17 items + screenshots; `_rev2` is still an empty template) is planned in `PILOTING_FEEDBACK_PLAN.md`: phase A quick wins, B Assessment restructure + Product vs Packaging Type, C trial form / Report Summary dates / dashboard drill-down, D weekly Validation Plan carry-over, E Mixing 1st batch monitoring + mixing masters. **Phase A is done** with no schema change:
+- dashboard product type chart without Mixing;
+- My Work shows the product type and links to the Check Tooling form;
+- Line Configuration Report without Customer/Brand;
+- Line Configuration list has a "Menunggu" column and a "Menunggu Saya" tab, and "Buka report" jumps to the section;
+- "FG belum ada?" in the Assessment dialog opens the FG form inline, and the saved FG is picked at once (no new tab).
+
+Phases B-E wait for the user mapping to answer the questions in section 3 of the plan. Details: `new_trial_validation_app/CLAUDE.md` -> "Piloting feedback v2.0, Fase A".
+
 ### Fase 4 — Decommission
 - [ ] Turn off legacy PHP app
 - [ ] Remove SSO bridge (`/sso/*` routes both sides, `sso_tickets` table)
