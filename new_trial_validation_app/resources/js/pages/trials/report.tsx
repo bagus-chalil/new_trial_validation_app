@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
 import type { AdditionalAttachment } from '@/components/trials/additional-attachments-section';
 import { AdditionalAttachmentsSection } from '@/components/trials/additional-attachments-section';
+import { BomTable } from '@/components/trials/bom-table';
 import type {
     LineConfigurationReportData,
     LineConfigurationReportVersion,
@@ -34,6 +35,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
 import type { TranslateFn } from '@/hooks/use-translation';
+import type { BomItem } from '@/lib/bom';
 import {
     trialListGroupFor,
     trialStatusBadgeClassName,
@@ -140,6 +142,8 @@ type PageProps = {
     additionalAttachmentLimit: number;
     results: ResultItem[];
     weighingSections: WeighingSection[];
+    /** Piloting feedback #4: trial.bom read into Bulk / PM rows (empty when no code was found). */
+    bomItems: BomItem[];
     attachments: Record<string, AttachmentFile[]>;
     reviews: ReviewItem[];
     approvedByName: string | null;
@@ -233,6 +237,7 @@ export default function TrialReport({
     additionalAttachmentLimit,
     results,
     weighingSections,
+    bomItems = [],
     attachments,
     reviews,
     approvedByName,
@@ -609,7 +614,15 @@ export default function TrialReport({
                                             colSpan={3}
                                             className="whitespace-pre-line"
                                         >
-                                            {trial.bom ?? '-'}
+                                            {bomItems.length > 0 ? (
+                                                <BomTable
+                                                    items={bomItems}
+                                                    raw={trial.bom}
+                                                    className="whitespace-normal"
+                                                />
+                                            ) : (
+                                                (trial.bom ?? '-')
+                                            )}
                                         </TableCell>
                                     </TableRow>
                                     <TableRow>

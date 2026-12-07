@@ -76,7 +76,33 @@
             </tr>
             <tr>
                 <td><strong>{{ __('report.header.bom') }}</strong></td>
-                <td colspan="3" style="white-space: pre-line;">{{ $trial->bom ?? '-' }}</td>
+                @if (! empty($bomItems))
+                    {{-- Piloting feedback #4: the iERP BOM paste read into Bulk / PM rows. --}}
+                    <td colspan="3">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 0.95em;">
+                            <thead>
+                                <tr>
+                                    <th style="text-align: left;">{{ __('report.bom.code') }}</th>
+                                    <th style="text-align: left;">{{ __('report.bom.kind') }}</th>
+                                    <th style="text-align: left;">{{ __('report.bom.component') }}</th>
+                                    <th style="text-align: left;">{{ __('report.bom.name') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($bomItems as $item)
+                                    <tr>
+                                        <td style="font-family: monospace; white-space: nowrap;">{{ $item['code'] }}</td>
+                                        <td>{{ __('report.bom.kind_'.$item['kind']) }}</td>
+                                        <td>{{ $item['component'] ?? '-' }}</td>
+                                        <td>{{ $item['name'] !== '' ? $item['name'] : '-' }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </td>
+                @else
+                    <td colspan="3" style="white-space: pre-line;">{{ $trial->bom ?? '-' }}</td>
+                @endif
             </tr>
             <tr>
                 <td><strong>{{ __('report.header.status') }}</strong></td>

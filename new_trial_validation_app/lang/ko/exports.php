@@ -58,6 +58,7 @@ return [
     'excel' => [
         'sheets' => [
             'info' => '트라이얼 정보',
+            'bom' => 'BOM',
             'validation' => '검증',
             'weighing' => '계량',
             'review' => '부서별 검토',

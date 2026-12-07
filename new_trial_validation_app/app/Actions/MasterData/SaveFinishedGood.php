@@ -84,6 +84,9 @@ class SaveFinishedGood
                 }
             }
 
+            if (! empty($data['bom_items'])) {
+                $this->createFromBom((array) $data['bom_items'], $actor);
+            }
             if (array_key_exists('bulk_codes', $data)) {
                 $this->syncBulks($code, (array) $data['bulk_codes'], isset($data['primary_bulk_code']) ? (string) $data['primary_bulk_code'] : null, $actor);
             }
@@ -118,6 +121,54 @@ class SaveFinishedGood
             'bulks' => $bulks->map(fn ($p) => (bool) $p)->all(),
             'pm_codes' => $pms->all(),
         ];
+    }
+
+    /**
+     * Piloting feedback #4: a BOM pasted from iERP brings the material names,
+     * so Bulk / PM codes not in the master yet are created with them (a PM's
+     * name keeps the iERP "#component" suffix). Existing rows only get a name
+     * when they have none; nothing else is overwritten.
+     *
+     * @param  array<int, mixed>  $items
+     */
+    private function createFromBom(array $items, MasterActor $actor): void
+    {
+        foreach ($items as $item) {
+            $code = MasterCode::normalize((string) ($item['code'] ?? ''));
+            if (! MasterCode::isValid($code)) {
+                continue;
+            }
+            $name = trim((string) ($item['name'] ?? ''));
+            $component = trim((string) ($item['component'] ?? ''));
+
+            if (($item['kind'] ?? '') === 'bulk') {
+                $bulk = MdBulk::withTrashed()->where('bulk_code', $code)->first();
+                if ($bulk === null) {
+                    MdBulk::create([
+                        'bulk_code' => $code, 'name' => $name !== '' ? $name : null, 'is_active' => true,
+                        'source' => $actor->recordSource(), 'created_by_user_id' => $actor->userId, 'created_by_name' => $actor->name,
+                    ]);
+                    MasterDataLog::record(MasterDataLog::BULK, $code, 'create', null, ['is_active' => true, 'name' => $name], $actor);
+                } elseif (($bulk->name === null || $bulk->name === '') && $name !== '') {
+                    $bulk->name = $name;
+                    $bulk->save();
+                }
+
+                continue;
+            }
+
+            $pmName = trim($name.($component !== '' ? ' #'.$component : ''));
+            $pm = MdPackagingMaterial::withTrashed()->where('pm_code', $code)->first();
+            if ($pm === null) {
+                MdPackagingMaterial::create([
+                    'pm_code' => $code, 'name' => $pmName !== '' ? mb_substr($pmName, 0, 255) : $code, 'is_active' => true,
+                    'source' => $actor->recordSource(), 'created_by_user_id' => $actor->userId, 'created_by_name' => $actor->name,
+                ]);
+                MasterDataLog::record(MasterDataLog::PACKAGING_MATERIAL, $code, 'create', null, ['is_active' => true, 'name' => $pmName], $actor);
+            } elseif ($pm->trashed()) {
+                $pm->restore();
+            }
+        }
     }
 
     /** @param  array<int|string, mixed>  $codes */

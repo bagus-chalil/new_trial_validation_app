@@ -1,7 +1,8 @@
 import { Plus, X } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Combobox } from '@/components/combobox';
 import type { MultiSelectOption } from '@/components/multi-select';
+import { BomTable } from '@/components/trials/bom-table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -11,7 +12,9 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
+import { parseBom } from '@/lib/bom';
 
 export type BomKind = 'bulk' | 'pm';
 
@@ -26,11 +29,13 @@ const line = (kind: BomKind, code = ''): BomLine => ({
 });
 
 /**
- * Piloting feedback #4 "Summarize BOM": one list for the FG's Bulk and
- * Packaging Material codes instead of two separate fields. It still submits
- * the same `bulk_codes` (space separated, first = primary) and `pm_codes[]`
- * the FG store endpoint already takes, so the relations (md_fg_bulks,
- * md_fg_packaging_materials) and the backend are unchanged.
+ * Piloting feedback #4 "Summarize BOM": the FG's Bulk and Packaging Material
+ * codes in one place, entered one of two ways (the user picks):
+ *  - paste: the BOM copied from iERP in one text area, sent as `bom_text`;
+ *    the server reads it (App\Support\BomText) and creates missing Bulk / PM
+ *    rows with their iERP names. An empty text area leaves the BOM as is.
+ *  - rows: one line per code with a Bulk / PM dropdown, sent as
+ *    `bulk_codes` (space separated, first = primary) and `pm_codes[]`.
  */
 export function BomEditor({
     initialBulks,
@@ -44,6 +49,12 @@ export function BomEditor({
     idPrefix: string;
 }) {
     const { t } = useTranslation();
+    const hasBom = initialBulks.length + initialPms.length > 0;
+    const [mode, setMode] = useState<'paste' | 'rows'>(
+        hasBom ? 'rows' : 'paste',
+    );
+    const [pasted, setPasted] = useState('');
+    const parsed = useMemo(() => parseBom(pasted), [pasted]);
     const [lines, setLines] = useState<BomLine[]>(() => {
         const start = [
             ...initialBulks.map((code) => line('bulk', code)),
@@ -71,8 +82,85 @@ export function BomEditor({
         ),
     );
 
+    const rowHiddenInputs = (
+        <>
+            <input
+                type="hidden"
+                name="bulk_codes"
+                value={bulkCodes.join(' ')}
+            />
+            {pmCodes.map((code) => (
+                <input
+                    key={code}
+                    type="hidden"
+                    name="pm_codes[]"
+                    value={code}
+                />
+            ))}
+            {pmCodes.length === 0 && (
+                <input type="hidden" name="pm_codes" value="" />
+            )}
+        </>
+    );
+
+    const modeSwitch = (
+        <div className="inline-flex w-fit rounded-md border p-0.5 text-sm">
+            {(['paste', 'rows'] as const).map((m) => (
+                <button
+                    key={m}
+                    type="button"
+                    onClick={() => setMode(m)}
+                    aria-pressed={mode === m}
+                    className={
+                        'rounded px-3 py-1 transition-colors ' +
+                        (mode === m
+                            ? 'bg-primary text-primary-foreground'
+                            : 'text-muted-foreground hover:bg-muted')
+                    }
+                >
+                    {t(`central_master.form.bom_mode_${m}`)}
+                </button>
+            ))}
+        </div>
+    );
+
+    if (mode === 'paste') {
+        const trimmed = pasted.trim();
+
+        return (
+            <div className="grid gap-2">
+                {modeSwitch}
+                <Textarea
+                    id={`${idPrefix}_bom_code_0`}
+                    name={trimmed !== '' ? 'bom_text' : undefined}
+                    rows={6}
+                    value={pasted}
+                    onChange={(e) => setPasted(e.target.value)}
+                    placeholder={t('central_master.form.bom_paste_placeholder')}
+                    className="font-mono text-xs"
+                />
+                <p className="text-xs text-muted-foreground">
+                    {hasBom
+                        ? t('central_master.form.bom_paste_replace_hint')
+                        : t('central_master.form.bom_paste_hint')}
+                </p>
+                {trimmed !== '' &&
+                    (parsed.items.length > 0 ? (
+                        <BomTable items={parsed.items} notes={parsed.notes} />
+                    ) : (
+                        <p className="text-xs text-destructive">
+                            {t('report.bom.preview_empty')}
+                        </p>
+                    ))}
+                {/* Empty text area: keep the current BOM as it is. */}
+                {trimmed === '' && rowHiddenInputs}
+            </div>
+        );
+    }
+
     return (
         <div className="grid gap-2">
+            {modeSwitch}
             <div className="divide-y rounded-md border">
                 {lines.map((l, index) => (
                     <div
@@ -172,23 +260,7 @@ export function BomEditor({
                     {t('central_master.form.bom_add_pm')}
                 </Button>
             </div>
-
-            <input
-                type="hidden"
-                name="bulk_codes"
-                value={bulkCodes.join(' ')}
-            />
-            {pmCodes.map((code) => (
-                <input
-                    key={code}
-                    type="hidden"
-                    name="pm_codes[]"
-                    value={code}
-                />
-            ))}
-            {pmCodes.length === 0 && (
-                <input type="hidden" name="pm_codes" value="" />
-            )}
+            {rowHiddenInputs}
         </div>
     );
 }

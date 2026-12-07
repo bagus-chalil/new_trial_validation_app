@@ -87,6 +87,14 @@ Bulk pertama = utama), kode PM dipilih dari master PM. Blok ini tetap mengirim `
 `md_fg_bulks` / `md_fg_packaging_materials` tidak berubah. Tabel FG: kolom Bulk dan PM digabung jadi satu kolom "BOM". Belum ada:
 tampilan BOM read-only di Assessment/trial (tidak diminta). Catatan: master PM lokal masih kosong.
 
+**#4 lanjutan: BOM hasil tempel iERP — SELESAI 2026-12-07 (belum di-commit), tanpa skema.** User mengonfirmasi BOM di form trial
+adalah copy-paste iERP, komponen = PM. Aturan kode (dicek di IM BHUMI dan semua BOM di salinan prod lokal): Bulk = 10 digit dengan
+digit ke-10 = 3; PM = 10 digit dengan digit ke-10 = 7 + 2 karakter; teks setelah `#` = komponen PM. `App\Support\BomText` /
+`lib/bom.ts` membacanya (juga tempelan satu baris yang kodenya menempel ke nama). Form trial: tabel "Hasil baca BOM" + Kode Bulk
+terisi otomatis dari BOM selama kosong/N/A. Report Summary, PDF, Excel (sheet BOM): BOM tampil sebagai tabel. Dialog FG: pilihan
+"Tempel dari iERP" (satu textarea) atau "Input per baris"; tempelan membuat Bulk/PM yang belum ada di master beserta namanya.
+Teks BOM yang tersimpan tidak diubah. Tes `PilotingBomTest.php` (6).
+
 **B2 — menunggu jawaban:** list Product Type baru + sumbernya (Q2), Sales Date tanggal penuh + Brand (Q3), urutan field final,
 penyesuaian impor IN sheet untuk kolom baru.
 

@@ -20,6 +20,7 @@ use App\Services\Ai\TrialSummaryBuilder;
 use App\Services\Pdf\ExportFormat;
 use App\Services\Pdf\PdfService;
 use App\Services\Validation\CaseToolingCodes;
+use App\Support\BomText;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -225,6 +226,7 @@ class TrialReportController extends Controller
             'canUploadAdditionalAttachment' => $canUpload,
             'additionalAttachmentLimit' => TrialAdditionalAttachment::MAX_PER_TRIAL,
             'results' => $core['results'],
+            'bomItems' => $core['bomItems'],
             'weighingSections' => $core['weighingSections'],
             'attachments' => $attachments,
             'reviews' => $core['reviews'],
@@ -368,6 +370,7 @@ class TrialReportController extends Controller
             'title' => __('report.page_title', ['code' => $trial->trial_code]),
             'trial' => $trial,
             'results' => $core['results'],
+            'bomItems' => $core['bomItems'],
             'weighingSections' => $core['weighingSections'],
             'includeAttachments' => $includeAttachments,
             'attachments' => $attachments,
@@ -444,6 +447,18 @@ class TrialReportController extends Controller
             [$this->label('report.header.revision_no'), $trial->revision_no],
             [$this->label('report.info.approval_status'), $displayDecision],
         ]);
+
+        $this->writeTableSheet($spreadsheet->createSheet(), $this->sheetTitle('bom'), [
+            $this->label('report.bom.code'),
+            $this->label('report.bom.kind'),
+            $this->label('report.bom.name'),
+            $this->label('report.bom.component'),
+        ], array_values(array_map(fn (array $item) => [
+            $item['code'],
+            $this->label('report.bom.kind_'.$item['kind']),
+            $item['name'],
+            $item['component'],
+        ], $core['bomItems'])));
 
         $this->writeTableSheet($spreadsheet->createSheet(), $this->sheetTitle('validation'), [
             $this->label('report.validation.parameter'),
@@ -645,6 +660,8 @@ class TrialReportController extends Controller
                 'reviewed_at' => $entry['review']?->reviewed_at?->toDateTimeString(),
                 'comment' => $entry['review']?->comment,
             ])->values(),
+            // Piloting feedback #4: the iERP BOM paste read into Bulk / PM rows (text itself unchanged).
+            'bomItems' => BomText::parse($trial->bom)['items'],
             'approvedByName' => $trial->approved_by ? User::displayName($trial->approved_by) : null,
             'rejectedByName' => $trial->rejected_by ? User::displayName($trial->rejected_by) : null,
         ];

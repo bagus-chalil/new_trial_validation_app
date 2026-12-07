@@ -1,5 +1,5 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import TrialController from '@/actions/App/Http/Controllers/TrialController';
 import { Combobox } from '@/components/combobox';
 import Heading from '@/components/heading';
@@ -7,6 +7,7 @@ import InputError from '@/components/input-error';
 import { MultiSelect } from '@/components/multi-select';
 import { StickyActionBar } from '@/components/sticky-action-bar';
 import { TrialWizardSteps } from '@/components/trial-wizard-steps';
+import { BomTable } from '@/components/trials/bom-table';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
+import { bomBulkCodes, parseBom } from '@/lib/bom';
 import {
     trialStatusBadgeClassName,
     trialStatusLabel,
@@ -143,6 +145,27 @@ function TrialFormBody({
     const [machineUsed, setMachineUsed] = useState<string[]>(
         trial?.machine_used ?? prefill?.machine_used ?? [],
     );
+
+    // Piloting feedback #4: the BOM pasted from iERP is read into Bulk / PM
+    // rows as the user types; the Bulk code follows the BOM while it is
+    // still empty or a placeholder ("N/A", "-"). The text itself is saved as typed.
+    const [bom, setBom] = useState(trial?.bom ?? prefill?.bom ?? '');
+    const [bulkCode, setBulkCode] = useState(
+        trial?.bulk_code ?? prefill?.bulk_code ?? '',
+    );
+    const parsedBom = useMemo(() => parseBom(bom), [bom]);
+    const bomBulks = useMemo(() => bomBulkCodes(bom), [bom]);
+    const bulkFromBom = bomBulks.join(', ');
+    const isPlaceholderBulk = (value: string) =>
+        ['', 'n/a', 'na', '-'].includes(value.trim().toLowerCase());
+    const changeBom = (value: string) => {
+        setBom(value);
+        const found = bomBulkCodes(value);
+
+        if (found.length > 0 && isPlaceholderBulk(bulkCode)) {
+            setBulkCode(found.join(', '));
+        }
+    };
 
     const selectedProduct = products.find((p) => String(p.id) === productId);
 
@@ -657,15 +680,29 @@ function TrialFormBody({
                                         <Input
                                             id="bulk_code"
                                             name="bulk_code"
-                                            defaultValue={
-                                                trial?.bulk_code ??
-                                                prefill?.bulk_code ??
-                                                ''
+                                            value={bulkCode}
+                                            onChange={(e) =>
+                                                setBulkCode(e.target.value)
                                             }
                                             aria-invalid={Boolean(
                                                 errors.bulk_code,
                                             )}
                                         />
+                                        {bulkFromBom !== '' &&
+                                            bulkCode.trim() !== bulkFromBom && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setBulkCode(bulkFromBom)
+                                                    }
+                                                    className="justify-self-start text-xs text-muted-foreground underline-offset-4 hover:underline"
+                                                >
+                                                    {t(
+                                                        'report.bom.bulk_from_bom',
+                                                    )}
+                                                    : {bulkFromBom}
+                                                </button>
+                                            )}
                                         <InputError
                                             message={errors.bulk_code}
                                         />
@@ -749,12 +786,35 @@ function TrialFormBody({
                                         <Textarea
                                             id="bom"
                                             name="bom"
-                                            defaultValue={
-                                                trial?.bom ?? prefill?.bom ?? ''
+                                            rows={5}
+                                            value={bom}
+                                            onChange={(e) =>
+                                                changeBom(e.target.value)
                                             }
                                             aria-invalid={Boolean(errors.bom)}
                                         />
                                         <InputError message={errors.bom} />
+                                        {bom.trim() !== '' && (
+                                            <div className="grid gap-1">
+                                                <p className="text-xs font-medium">
+                                                    {t(
+                                                        'report.bom.preview_title',
+                                                    )}
+                                                </p>
+                                                {parsedBom.items.length > 0 ? (
+                                                    <BomTable
+                                                        items={parsedBom.items}
+                                                        notes={parsedBom.notes}
+                                                    />
+                                                ) : (
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {t(
+                                                            'report.bom.preview_empty',
+                                                        )}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
                                     </div>
                                 </CardContent>
                             </Card>

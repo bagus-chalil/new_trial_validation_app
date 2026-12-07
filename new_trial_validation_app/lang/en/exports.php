@@ -58,6 +58,7 @@ return [
     'excel' => [
         'sheets' => [
             'info' => 'Trial Info',
+            'bom' => 'BOM',
             'validation' => 'Validation',
             'weighing' => 'Weighing',
             'review' => 'Department Review',

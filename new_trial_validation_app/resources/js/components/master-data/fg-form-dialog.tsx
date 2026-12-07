@@ -177,7 +177,8 @@ export function FgFormDialog({
                                     errors['bulk_codes.0'] ??
                                     errors.primary_bulk_code ??
                                     errors.pm_codes ??
-                                    errors['pm_codes.0']
+                                    errors['pm_codes.0'] ??
+                                    errors.bom_text
                                 }
                             >
                                 <BomEditor

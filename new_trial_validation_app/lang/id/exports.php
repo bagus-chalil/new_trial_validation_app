@@ -58,6 +58,7 @@ return [
     'excel' => [
         'sheets' => [
             'info' => 'Info Trial',
+            'bom' => 'BOM',
             'validation' => 'Validasi',
             'weighing' => 'Penimbangan',
             'review' => 'Review Departemen',
