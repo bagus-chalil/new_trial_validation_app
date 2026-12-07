@@ -92,4 +92,5 @@ return [
     'empty' => '데이터가 없습니다.',
     'item_label' => '건',
     'add_from_assessment' => 'FG가 없나요? FG 마스터에서 추가하세요',
+    'add_from_assessment_ask' => 'FG가 없나요? PIE / 관리자에게 FG 마스터 추가를 요청하세요.',
 ];

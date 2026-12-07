@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import { LINE_CONFIGURATION_ANCHOR } from '@/components/trials/line-configuration-report-section';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -25,6 +26,8 @@ const STATUSES = [
 
 type Status = (typeof STATUSES)[number];
 
+type WaitingOn = 'maker' | 'checked_prod' | 'approved_pie';
+
 type Row = {
     trial_id: number;
     trial_code: string;
@@ -34,22 +37,28 @@ type Row = {
     version: number;
     report_date: string | null;
     tooling_codes: string[];
+    waiting_on: WaitingOn | null;
+    waiting_on_me: boolean;
 };
 
 export default function LineConfigurationIndex({
     rows,
     counts,
     status,
+    lanes,
 }: {
     rows: Row[];
-    counts: Record<Status, number>;
-    status: Status | null;
+    counts: Record<Status | 'waiting_on_me', number>;
+    status: Status | 'waiting_on_me' | null;
+    lanes: { approved_pie: string; checked_prod: string };
 }) {
     const { t, formatDateOnly } = useTranslation();
     const label = (s: Status) =>
         s === 'draft'
             ? t('dashboard.overview.line_draft')
             : t(`dashboard.overview.${s}`);
+    const waitingLabel = (w: WaitingOn) =>
+        w === 'maker' ? t('dashboard.line_list.waiting_maker') : lanes[w];
 
     return (
         <>
@@ -69,6 +78,24 @@ export default function LineConfigurationIndex({
                     >
                         <Link href={lineConfigIndex().url}>
                             {t('dashboard.line_list.all')}
+                        </Link>
+                    </Button>
+                    <Button
+                        asChild
+                        size="sm"
+                        variant={
+                            status === 'waiting_on_me' ? 'default' : 'outline'
+                        }
+                    >
+                        <Link
+                            href={
+                                lineConfigIndex({
+                                    query: { status: 'waiting_on_me' },
+                                }).url
+                            }
+                        >
+                            {t('dashboard.line_list.waiting_on_me')} (
+                            {counts.waiting_on_me ?? 0})
                         </Link>
                     </Button>
                     {STATUSES.map((s) => (
@@ -108,6 +135,9 @@ export default function LineConfigurationIndex({
                                         {t('dashboard.line_list.col_status')}
                                     </TableHead>
                                     <TableHead>
+                                        {t('dashboard.line_list.col_waiting')}
+                                    </TableHead>
+                                    <TableHead>
                                         {t('dashboard.line_list.col_date')}
                                     </TableHead>
                                     <TableHead />
@@ -117,7 +147,7 @@ export default function LineConfigurationIndex({
                                 {rows.length === 0 && (
                                     <TableRow>
                                         <TableCell
-                                            colSpan={6}
+                                            colSpan={7}
                                             className="text-center text-muted-foreground"
                                         >
                                             {t('dashboard.line_list.empty')}
@@ -131,7 +161,7 @@ export default function LineConfigurationIndex({
                                         <TableCell className="font-medium">
                                             {r.trial_code}
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="min-w-64 whitespace-normal">
                                             {r.product_name}
                                             {r.fg_code && (
                                                 <div className="text-xs text-muted-foreground">
@@ -155,6 +185,26 @@ export default function LineConfigurationIndex({
                                             </Badge>
                                         </TableCell>
                                         <TableCell>
+                                            {r.waiting_on ? (
+                                                <div className="flex flex-wrap items-center gap-1">
+                                                    <span className="text-sm">
+                                                        {waitingLabel(
+                                                            r.waiting_on,
+                                                        )}
+                                                    </span>
+                                                    {r.waiting_on_me && (
+                                                        <Badge className="bg-brand text-white">
+                                                            {t(
+                                                                'dashboard.line_list.waiting_you',
+                                                            )}
+                                                        </Badge>
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                '-'
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
                                             {formatDateOnly(r.report_date)}
                                         </TableCell>
                                         <TableCell className="text-right">
@@ -164,10 +214,7 @@ export default function LineConfigurationIndex({
                                                 variant="outline"
                                             >
                                                 <Link
-                                                    href={
-                                                        reportShow(r.trial_id)
-                                                            .url
-                                                    }
+                                                    href={`${reportShow(r.trial_id).url}#${LINE_CONFIGURATION_ANCHOR}`}
                                                 >
                                                     {t(
                                                         'dashboard.line_list.open',

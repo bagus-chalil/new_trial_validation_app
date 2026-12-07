@@ -12,7 +12,7 @@ import {
     RotateCcw,
     Trash2,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import TrialLineConfigurationReportController from '@/actions/App/Http/Controllers/TrialLineConfigurationReportController';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -36,13 +36,14 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { CustomerBrandFields } from '@/components/validation/customer-brand-fields';
-import type { CustomerOption } from '@/components/validation/customer-brand-fields';
 import { useTranslation } from '@/hooks/use-translation';
 import type { TranslateFn } from '@/hooks/use-translation';
 import { cn } from '@/lib/utils';
 
 const TRIAL_STATUS_OPTIONS = ['Pass', 'No Trial'] as const;
+
+/** URL hash that opens the report page scrolled to this section. */
+export const LINE_CONFIGURATION_ANCHOR = 'line-configuration';
 
 /**
  * Lists every validation message for a row table — the backend reports each
@@ -261,7 +262,6 @@ export function LineConfigurationReportSection({
     canApprovePie,
     canCheckProd,
     canReturn,
-    customers = [],
 }: {
     trialId: number;
     report: LineConfigurationReportData;
@@ -276,10 +276,30 @@ export function LineConfigurationReportSection({
     canApprovePie: boolean;
     canCheckProd: boolean;
     canReturn: boolean;
-    customers?: CustomerOption[];
 }) {
     const { t, formatDate } = useTranslation();
     const [dialogOpen, setDialogOpen] = useState(false);
+    const sectionRef = useRef<HTMLElement>(null);
+
+    // Opened from the Line Configuration list (…/report#line-configuration):
+    // jump straight to this section instead of the top of the report.
+    useEffect(() => {
+        if (window.location.hash !== `#${LINE_CONFIGURATION_ANCHOR}`) {
+            return;
+        }
+
+        // Wait a moment so photos above have their size and the target stays put.
+        const timer = setTimeout(
+            () =>
+                sectionRef.current?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start',
+                }),
+            300,
+        );
+
+        return () => clearTimeout(timer);
+    }, []);
 
     if (!canEdit && !report) {
         return null;
@@ -290,7 +310,11 @@ export function LineConfigurationReportSection({
     );
 
     return (
-        <section className="space-y-3 print:hidden">
+        <section
+            id={LINE_CONFIGURATION_ANCHOR}
+            ref={sectionRef}
+            className="scroll-mt-20 space-y-3 print:hidden"
+        >
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
                     <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
@@ -516,7 +540,6 @@ export function LineConfigurationReportSection({
                             report={report}
                             lanes={lanes}
                             submitted={locked}
-                            customers={customers}
                             onSaved={() => setDialogOpen(false)}
                         />
                     </DialogContent>
@@ -531,13 +554,11 @@ function EditableLineConfigurationReport({
     report,
     lanes,
     submitted,
-    customers,
     onSaved,
 }: {
     trialId: number;
     report: LineConfigurationReportData;
     lanes: LineConfigurationLanes;
-    customers: CustomerOption[];
     /** Already in the approval chain (only an Admin can still edit it) — no draft option then. */
     submitted: boolean;
     onSaved: () => void;
@@ -662,13 +683,17 @@ function EditableLineConfigurationReport({
                             />
                             <InputError message={errors.report_date} />
                         </div>
-                        <CustomerBrandFields
-                            customers={customers}
-                            customerName="client_name"
-                            brandName="client_brand"
-                            defaultCustomer={report?.client_name ?? ''}
-                            defaultBrand={report?.client_brand ?? ''}
-                            errors={errors}
+                        {/* Customer / Brand left the form (piloting feedback
+                            2026-12, item 13); older values are kept as-is. */}
+                        <input
+                            type="hidden"
+                            name="client_name"
+                            value={report?.client_name ?? ''}
+                        />
+                        <input
+                            type="hidden"
+                            name="client_brand"
+                            value={report?.client_brand ?? ''}
                         />
                         <div className="grid gap-2">
                             <Label htmlFor="lcr_validation_name">
@@ -1275,8 +1300,17 @@ function ReadOnlyLineConfigurationReport({
                             t('line_config.fields.date'),
                             formatDateOnly(report.report_date),
                         ],
-                        [t('line_config.fields.client'), report.client_name],
-                        [t('customer_brand.brand'), report.client_brand],
+                        ...(report.client_name
+                            ? [
+                                  [
+                                      t('line_config.fields.client'),
+                                      report.client_name,
+                                  ],
+                              ]
+                            : []),
+                        ...(report.client_brand
+                            ? [[t('customer_brand.brand'), report.client_brand]]
+                            : []),
                         [
                             t('line_config.fields.validation'),
                             report.validation_name,

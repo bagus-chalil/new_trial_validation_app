@@ -102,6 +102,9 @@ return [
         'more' => '+:count more trials.',
         'last' => 'Latest: :code',
         'last_decided' => 'Latest: :code (:decision)',
+        'product_type' => 'Product type',
+        'check_tooling' => 'Check Tooling',
+        'no_check_tooling' => 'No Check Tooling yet',
     ],
 
     'overview' => [
@@ -141,6 +144,10 @@ return [
     'line_list' => [
         'title' => 'Line Configuration',
         'description' => 'Line Configuration documents by status. Open one to take the action for its stage.',
+        'waiting_on_me' => 'Waiting on me',
+        'col_waiting' => 'Waiting on',
+        'waiting_maker' => 'Report maker',
+        'waiting_you' => 'You',
         'all' => 'All',
         'col_trial' => 'Trial',
         'col_product' => 'Product',

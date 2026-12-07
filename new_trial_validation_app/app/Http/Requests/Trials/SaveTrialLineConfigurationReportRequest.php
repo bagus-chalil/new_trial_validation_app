@@ -89,7 +89,8 @@ class SaveTrialLineConfigurationReportRequest extends FormRequest
         return [
             'intent' => ['nullable', Rule::in(['draft', 'submit'])],
             'report_date' => [$required, 'date'],
-            'client_name' => [$required, 'string', 'max:150'],
+            // Customer is no longer asked on this form (piloting feedback 2026-12, item 13).
+            'client_name' => ['nullable', 'string', 'max:150'],
             'client_brand' => ['nullable', 'string', 'max:150'],
             'pic' => [$required, 'string', 'max:150'],
             'operator' => [$required, 'string', 'max:150'],

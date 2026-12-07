@@ -10,6 +10,7 @@ use App\Models\ActivityLog;
 use App\Models\Improvement;
 use App\Models\MasterOption;
 use App\Models\MdFinishedGood;
+use App\Models\MdPackagingMaterial;
 use App\Models\Product;
 use App\Models\Tooling;
 use App\Models\ValidationAssessment;
@@ -140,7 +141,16 @@ class ValidationAssessmentController extends Controller
             'completeCase' => $this->completeCase((int) $request->query('complete', 0)),
             'source' => $canCreate ? $this->source($request) : null,
             'riskLevels' => ['Low', 'Medium', 'High'],
-            'can' => ['create' => $canCreate, 'delete' => $user->isAdmin()],
+            'can' => [
+                'create' => $canCreate,
+                'delete' => $user->isAdmin(),
+                // "FG not there yet?" opens the FG form inline (piloting feedback 2026-12, item 3).
+                'manageMasterData' => Gate::allows('manage-master-data'),
+            ],
+            // Loaded only when that inline FG form opens (router.reload only: ['fgPmOptions']).
+            'fgPmOptions' => Inertia::optional(fn () => MdPackagingMaterial::query()->where('is_active', 1)->orderBy('pm_code')
+                ->get(['pm_code', 'name'])
+                ->map(fn ($p) => ['value' => $p->pm_code, 'label' => $p->pm_code.' — '.$p->name])->values()),
         ]);
     }
 

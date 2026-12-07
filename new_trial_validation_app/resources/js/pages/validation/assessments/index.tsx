@@ -11,7 +11,9 @@ import type { FgDetail, FgOption } from '@/components/fg-picker';
 import { FilterBar, FilterField, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { FgFormDialog } from '@/components/master-data/fg-form-dialog';
 import { MultiSelect } from '@/components/multi-select';
+import type { MultiSelectOption } from '@/components/multi-select';
 import { PaginationFooter } from '@/components/pagination-footer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -46,7 +48,6 @@ import type { CustomerOption } from '@/components/validation/customer-brand-fiel
 import { useTranslation } from '@/hooks/use-translation';
 import { journeyTypeLabel } from '@/lib/journey';
 import { show as journeyShow } from '@/routes/journey';
-import { index as masterDataIndex } from '@/routes/master-data';
 import { index as assessmentsIndex } from '@/routes/validation/assessments';
 import type { Paginated } from '@/types';
 
@@ -101,7 +102,8 @@ type PageProps = {
     };
     caseTypes: string[];
     riskLevels: string[];
-    can: { create: boolean; delete: boolean };
+    can: { create: boolean; delete: boolean; manageMasterData: boolean };
+    fgPmOptions?: MultiSelectOption[];
     completeCase: {
         id: number;
         case_no: string;
@@ -153,7 +155,11 @@ function AssessmentDialog({
     caseTypes,
     riskLevels,
     customers,
+    canManageMasterData,
+    fgPmOptions,
 }: {
+    canManageMasterData: boolean;
+    fgPmOptions: MultiSelectOption[] | undefined;
     editing: Row | null;
     forCase: CompleteCase | null;
     source: AssessmentSource | null;
@@ -240,6 +246,16 @@ function AssessmentDialog({
     const formProps = editing
         ? ValidationAssessmentController.update.form(editing.id)
         : ValidationAssessmentController.store.form();
+    // "FG not there yet?" — the FG form opens on top of this dialog, no new tab.
+    const [fgDialogOpen, setFgDialogOpen] = useState(false);
+
+    function openFgDialog() {
+        setFgDialogOpen(true);
+
+        if (fgPmOptions === undefined) {
+            router.reload({ only: ['fgPmOptions'] });
+        }
+    }
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -403,20 +419,26 @@ function AssessmentDialog({
                                     <p className="text-xs text-muted-foreground">
                                         {t('assessment.form.fg_hint')}
                                     </p>
-                                    <a
-                                        href={
-                                            masterDataIndex({
-                                                query: { tab: 'fg', create: 1 },
-                                            }).url
-                                        }
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="text-xs text-primary underline-offset-4 hover:underline"
-                                    >
-                                        {t(
-                                            'central_master.add_from_assessment',
-                                        )}
-                                    </a>
+                                    {canManageMasterData ? (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            className="w-fit border-primary/40 text-primary"
+                                            onClick={openFgDialog}
+                                        >
+                                            <Plus className="size-4" />
+                                            {t(
+                                                'central_master.add_from_assessment',
+                                            )}
+                                        </Button>
+                                    ) : (
+                                        <p className="text-xs text-muted-foreground">
+                                            {t(
+                                                'central_master.add_from_assessment_ask',
+                                            )}
+                                        </p>
+                                    )}
                                     <InputError message={errors.fg_code} />
                                 </div>
 
@@ -695,6 +717,17 @@ function AssessmentDialog({
                         </>
                     )}
                 </Form>
+                {fgDialogOpen && (
+                    <FgFormDialog
+                        open
+                        onOpenChange={setFgDialogOpen}
+                        row={null}
+                        pmOptions={fgPmOptions ?? []}
+                        idPrefix="assessment_new_fg"
+                        errorBag="assessmentNewFg"
+                        onSaved={(fg) => pickFg({ ...fg, is_verified: false })}
+                    />
+                )}
             </DialogContent>
         </Dialog>
     );
@@ -710,6 +743,7 @@ export default function AssessmentsIndex({
     can,
     completeCase,
     source,
+    fgPmOptions,
 }: PageProps) {
     const { t, formatDateOnly } = useTranslation();
     const [form, setForm] = useState<Filters>(filters);
@@ -1050,6 +1084,8 @@ export default function AssessmentsIndex({
                     caseTypes={caseTypes}
                     riskLevels={riskLevels}
                     customers={customers}
+                    canManageMasterData={can.manageMasterData}
+                    fgPmOptions={fgPmOptions}
                 />
             )}
         </>

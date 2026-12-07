@@ -102,6 +102,9 @@ return [
         'more' => '+:count trial lainnya.',
         'last' => 'Terakhir: :code',
         'last_decided' => 'Terakhir: :code (:decision)',
+        'product_type' => 'Tipe produk',
+        'check_tooling' => 'Check Tooling',
+        'no_check_tooling' => 'Belum ada Check Tooling',
     ],
 
     'overview' => [
@@ -141,6 +144,10 @@ return [
     'line_list' => [
         'title' => 'Line Configuration',
         'description' => 'Dokumen Line Configuration menurut status. Buka salah satu untuk melakukan aksi sesuai tahapnya.',
+        'waiting_on_me' => 'Menunggu Saya',
+        'col_waiting' => 'Menunggu',
+        'waiting_maker' => 'Pembuat laporan',
+        'waiting_you' => 'Anda',
         'all' => 'Semua',
         'col_trial' => 'Trial',
         'col_product' => 'Produk',

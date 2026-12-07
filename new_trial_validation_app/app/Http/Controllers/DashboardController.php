@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Projects\ProjectDashboard;
 use App\Services\Projects\ToolingWorkflow;
 use App\Services\Validation\CaseJourney;
+use App\Services\Validation\CaseToolingCodes;
 use App\Services\Validation\DashboardValidationOverview;
 use App\Services\Validation\TrialDeleteState;
 use App\Support\ToolingOptions;
@@ -208,7 +209,7 @@ class DashboardController extends Controller
             $pendingReviews = (clone $reviewQuery)
                 ->orderByDesc('trials_review.id')
                 ->limit(5)
-                ->get(['trials_review.id', 'trials_review.trial_id', 'trials_review.department', 'h.trial_code', 'h.product_name']);
+                ->get(['trials_review.id', 'trials_review.trial_id', 'trials_review.department', 'h.trial_code', 'h.product_name', 'h.product_type']);
 
             $recentlyReviewed = TrialReview::query()
                 ->where('reviewer_email', $user->email)
@@ -233,7 +234,7 @@ class DashboardController extends Controller
             $pendingApprovals = (clone $approvalQuery)
                 ->orderByDesc('updated_at')
                 ->limit(5)
-                ->get(['id', 'trial_code', 'product_name', 'updated_at']);
+                ->get(['id', 'trial_code', 'product_name', 'product_type', 'updated_at']);
 
             $recentlyDecided = Trial::query()
                 ->where('approver_user_id', $user->id)
@@ -282,10 +283,21 @@ class DashboardController extends Controller
             ->filter(fn (array $row) => $row['action'] !== null)
             ->values();
 
+        // Check Tooling forms per trial (through its Case), one query batch for every card.
+        $toolingsByTrial = CaseToolingCodes::linksForTrials(array_values(array_unique(array_map('intval', [
+            ...$draftTrials->pluck('id')->all(),
+            ...$needsRevisionTrials->pluck('id')->all(),
+            ...$inProgressTrials->pluck('id')->all(),
+            ...$pendingReviews->pluck('trial_id')->all(),
+            ...$pendingApprovals->pluck('id')->all(),
+        ]))));
+
         $trialSummary = fn (Trial $t) => [
             'id' => $t->id,
             'trial_code' => $t->trial_code,
             'product_name' => $t->product_name,
+            'product_type' => $t->product_type,
+            'toolings' => $toolingsByTrial[$t->id] ?? [],
             'progress_status' => $t->progress_status,
             'current_step' => $t->current_step,
             'pending_with' => $t->pending_with,
@@ -334,6 +346,8 @@ class DashboardController extends Controller
                 'trial_id' => $r->trial_id,
                 'trial_code' => $r->getAttribute('trial_code'),
                 'product_name' => $r->getAttribute('product_name'),
+                'product_type' => $r->getAttribute('product_type'),
+                'toolings' => $toolingsByTrial[$r->trial_id] ?? [],
                 'department' => $r->department,
             ])->values(),
             'pendingReviewsTotal' => $pendingReviewsTotal,
@@ -348,6 +362,8 @@ class DashboardController extends Controller
                 'id' => $t->id,
                 'trial_code' => $t->trial_code,
                 'product_name' => $t->product_name,
+                'product_type' => $t->product_type,
+                'toolings' => $toolingsByTrial[$t->id] ?? [],
             ])->values(),
             'pendingApprovalsTotal' => $pendingApprovalsTotal,
             'recentlyDecided' => $recentlyDecided->map(fn (Trial $t) => [

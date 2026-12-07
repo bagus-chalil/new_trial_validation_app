@@ -1,0 +1,106 @@
+# Plan: Feedback Piloting Trial Validation v2.0 (putaran 1)
+
+Sumber: `docs/Feedback_Piloting_Trial_Validation_v2.xlsx` (17 baris + 15 screenshot tertempel).
+`docs/Feedback_Piloting_Trial_Validation_v2_rev2.xlsx` masih template kosong (tidak ada isi).
+Dibuat 2026-12-07. Belum ada kode yang dikerjakan.
+
+Aturan yang tetap berlaku: migrasi hanya additive (kolom/tabel baru, `Schema::hasTable`/`hasColumn` guard),
+tidak ada kolom lama yang dihapus atau diubah tipe; field yang "dihapus" cukup disembunyikan dari form.
+Verifikasi di `new_trial_validation_system` lokal, tes di sqlite. id/en/ko untuk setiap string baru.
+
+## 1. Ringkasan per item
+
+| No | Area | Isi masukan (ditafsirkan) | Ukuran | Fase |
+|---|---|---|---|---|
+| 1 | Dashboard | "Breakdown by Product Type": buang kategori Mixing (trial lama ber-`product_type='Mixing'`) | S | A |
+| 2 | Dashboard | Chart bisa diklik → daftar semua SKU kategori itu (mis. klik Cushion → semua SKU cushion), berlaku semua kategori | M | C |
+| 3 | Assessment | Teks "FG not there yet? Add it in FG Master" jadi tombol yang terlihat | S | A |
+| 4 | Assessment / FG master | Bulk & Packaging Material digabung jadi satu "Summarize BOM" (screenshot = dialog Add Finished Good) | M | B |
+| 5 | Assessment | PO Quantity jadi teks bebas angka+huruf (contoh "5,000/sku") | S | B |
+| 6 | Assessment | Hapus Recommended machine/line, Bulk Code, PM Code dari Assessment; Recommendation Line pindah ke form report trial | M | B |
+| 7, 11 | Trial form | Label "Product Type" diganti "Packaging Type"; buat list baru "Product Type" (Face wash, dst.) | M | B |
+| 8 | Assessment | Susunan field baru (lihat 3.B) termasuk tanggal PM/Bulk trial diterima (Bulk boleh N/A) | L | B |
+| 9 | My Work | Tambah Product Type; hubungkan ke form Check Tooling | S | A |
+| 10 | Trial form | Validation Date per trial/scope: Trial 1 Filling (tgl trial + PM), Trial 2 Sealing (tgl + PM) | M | C |
+| 12 | Validation Plan | Rencana per minggu; jika belum terlaksana otomatis geser ke minggu berikutnya + catatan alasan; tampilan seperti tabel "Validation Filpack Plan (W50)" | L | D |
+| 13 | Line Config Report | Sembunyikan Customer & Brand di form | S | A |
+| 14 | Line Configuration | Tambah tab/menu "Waiting On" | S | A |
+| 15 | Report Summary | Tambah tanggal seperti tabel: Sales Date, Trial Request Date, Actual Date PM / Bulk / Trial, Trial Category, Result, Plan/Remarks | M | C |
+| 16 | Mixing | Daftar "1st Batch Mixing Activity" + grafik mingguan (Pass/Re-mix/Fail, BR Done change/No need change/On progress) + monitoring update Batch Record oleh RNI | L | E |
+| 17 | Master Mixing | Mixing Machine dari iERP atau master mesin; Product Category dari iERP | M | E |
+
+## 2. Fase pengerjaan (urutan yang disarankan)
+
+### Fase A: quick win tanpa skema (1 sesi) — SELESAI 2026-12-07 (belum di-commit)
+Hasil: #1 `Trial::productTypeBreakdown()` mengecualikan `product_type='Mixing'`; #3 tombol outline "+ FG belum ada?"; #9 kartu trial
+My Work (draft/revisi/berjalan/perlu review/perlu approval) menampilkan badge Product Type dan link ke form Check Tooling lewat Case
+(`CaseToolingCodes::linksForTrials()`); #13 Customer/Brand keluar dari form Line Configuration Report (nilai lama disimpan lewat hidden
+input, tampil di view/PDF hanya bila terisi, `client_name` tidak wajib lagi, prop `customers` dibuang dari Report Summary); #14 kolom
+"Menunggu" (Pembuat laporan / label lane PROD / PIE Leader) + tab "Menunggu Saya" (`?status=waiting_on_me`), kolom produk kini wrap.
+Tes: `tests/Feature/PilotingFeedbackPhaseATest.php` (4) + 1 asersi `TrialLineConfigurationReportTest` disesuaikan; suite 1039 lulus.
+Rencana awal:
+- **#1** `Trial::` / `DashboardController` breakdown product type: exclude `product_type='Mixing'` (Mixing v2 sudah punya tab sendiri). Kartu total trial tetap.
+- **#3** `central_master.add_from_assessment` jadi `Button` (variant outline, ikon +) yang membuka `/master-data` tab FG di tab baru, atau langsung dialog Add FG bila PIE berhak.
+- **#9** My Work: kolom/teks Product Type di kartu trial; kartu Check Tooling diberi link ke detail form Check Tooling (`toolings.show`) dan, bila trial punya Case dengan tooling, badge kode tooling di kartu trial.
+- **#13** `TrialLineConfigurationReport` form: sembunyikan Customer + Brand (kolom `client_name`/`client_brand` tetap di DB, tidak divalidasi wajib lagi saat Kirim Approval).
+- **#14** Line Configuration list: tab "Waiting On" = dokumen yang menunggu aksi user yang login (PROD acknowledge / PIE Leader approve), plus kolom "Waiting on" (siapa/tim) di semua tab.
+- Tes Pest untuk #1, #13 (submit tanpa customer lolos), #14 (scope tab).
+
+### Fase B: restrukturisasi Assessment + Product/Packaging Type (2-3 sesi)
+Field Assessment baru (urutan sesuai #8, "(F)" = field):
+1. SKU Name
+2. Receive Date
+3. Client (Customer picker yang sudah ada; Brand tetap opsional di bawahnya, belum disebut user)
+4. **Sales Date** (kalender tanggal penuh, manual) – kolom baru `sales_date`; `sales_month` lama diisi otomatis dari tanggal ini agar filter/KPI lama tetap jalan
+5. **Qty PO** teks bebas – kolom baru `qty_po_text` (string 60); `qty_po` angka lama diisi bila teks bisa diparse, kalau tidak NULL
+6. **Packaging Type** – dari iERP (FG master)
+7. **Product Type** – dari iERP (FG master), list baru
+8. Trial Scope (= `validation_scope` yang ada, manual)
+9. QCO Number – tampil "Coming soon / TBD" (keputusan sama dengan MKT/QA)
+10. QCO Link – manual (kolom `qco_link` sudah ada)
+11. **Date Packaging Trial Received** – wajib, bisa diisi di Assessment atau di form trial
+12. **Date Bulk Trial Received** – wajib dengan opsi N/A, bisa diisi di Assessment atau di form trial
+13. Risk
+
+Dihapus dari form Assessment (#6): Recommended machine/line, Bulk Code, PM Code (data lama tetap di `vd_assessment_items`, tetap tampil read-only di detail lama bila ada). **Recommendation Line** dipindah ke form report trial (field baru di trial, lihat Fase C).
+
+Pekerjaan:
+- Migrasi additive pada `vd_assessments`: `sales_date`, `qty_po_text`, `product_type`, `pm_received_date`, `bulk_received_date`, `bulk_received_na`.
+- Sinkron tanggal PM/Bulk dua arah antara Assessment dan trial: trial memakai `pm_ready_date`/`bulk_ready_date` yang sudah ada (Tahap 8a); aturan: nilai yang terakhir disimpan menang, keduanya mencatat sumber; trial tidak bisa disubmit for review bila PM kosong atau Bulk kosong-dan-bukan-N/A. Perlu kolom `bulk_ready_na` (tabel samping `vd_trial_extras` agar `trials_header` tidak disentuh, atau kolom nullable; diputuskan saat build).
+- **#7/#11 Product Type vs Packaging Type:** nilai yang sekarang ada di `trials_header.product_type` (Tube, Cushion, ...) sebenarnya *packaging type* dan menggerakkan `validation_parameters`. Jangan ganti kolomnya: cukup ganti label UI jadi "Packaging Type" di form trial, report, dashboard, export. "Product Type" baru (Face wash, Sunscreen, ...) = list master baru (`master_options` type `product_category`, atau diambil dari FG master iERP), disimpan di tabel samping trial / Case.
+- **#4 Summarize BOM:** di dialog Add/Edit Finished Good, satu blok "Summarize BOM" berisi daftar baris (jenis Bulk/PM + kode + nama), menggantikan textarea Bulk codes + select PM yang terpisah. Relasi tetap `md_fg_bulks` + `md_fg_packaging_materials`. Tampilan Assessment/trial menampilkan BOM ringkas read-only dari FG.
+- Import IN sheet (`validation:import-in-sheet`) disesuaikan dengan kolom baru.
+- Tes: simpan Assessment dengan Qty "5,000/sku", Bulk N/A, sinkron tanggal ke trial, submit trial diblok saat tanggal PM kosong.
+
+### Fase C: Trial form, Report Summary, drill-down dashboard (2 sesi)
+- **#10 Validation Date bertingkat:** tabel baru `vd_trial_validation_dates` (trial_id, urutan, scope mis. Filling/Sealing, trial_date, pm_date, catatan). Form trial: daftar "Trial 1 / Trial 2 ..." yang bisa ditambah. `trials_header.validation_date` tetap diisi tanggal trial pertama (kompatibel legacy + KPI).
+- **Recommendation Line** (dari #6) masuk form trial/report (side table, picker mesin/line dari Machine Master).
+- **#15 Report Summary:** blok "Timeline" di halaman Report Summary dan PDF: Sales Date, Trial Request Date (receive date / tanggal request plan), Actual Date PM / Bulk / Trial, Trial Category, Result, Plan/Remarks. Juga tersedia sebagai tabel daftar (export Excel) mengikuti format screenshot.
+- **#2 Drill-down dashboard:** klik irisan pie / bar → dialog atau halaman daftar SKU (product name, FG code, status, tanggal) terfilter kategori + periode dashboard yang aktif; berlaku untuk semua chart kategori.
+
+### Fase D: Validation Plan mingguan (1-2 sesi)
+- Tampilan mengikuti "Validation Filpack Plan of NPD (W50)": No, Sales Month, Client, Product Name, Qty, Primary PM, Secondary PM, Bulk (Ready / n/a / belum), Remark; filter per minggu (W50 dst.), export Excel/PDF.
+- **Carry-over otomatis:** perintah terjadwal `validation:plans-carry-over` (Senin pagi): plan minggu lalu yang Confirmed/Requested tapi belum ada trial terlaksana untuk Case-nya dibuat ulang di minggu berikutnya (riwayat minggu asal disimpan, `carried_from_id`), dengan alasan. Alasan otomatis bila bisa diturunkan (PM belum diterima / Bulk belum diterima), selain itu "Belum diisi" dan PIE wajib melengkapi.
+- Status Primary/Secondary PM per plan perlu sumber data: diturunkan dari tanggal terima PM (Fase B) atau diisi manual per plan.
+
+### Fase E: Mixing monitoring + master (2 sesi)
+- **#16** Field baru di `vd_mixings`: hasil 1st batch (Pass / Fail / Re-mix), Batch Record (No change / Change), aksi ubah BR (Not yet / On progress / Done) + tanggal selesai; diisi/diupdate RNI setelah mixing selesai (bisa setelah approval, seperti disposisi).
+- Halaman/tab "1st Batch Mixing Activity": tabel seperti screenshot + 2 grafik mingguan (Executed/Pass/Fail/Re-mix per minggu, dan status update BR: Done change / No need change / On progress + % done). Plus tabel "Monitoring update Batch Record by RNI" per tahun.
+- **#17** Mixing Machine: picker dari Machine Master (`mc_equipment`, kategori mixer) bila ada; kalau iERP tidak punya, tambah equipment mixer di Machine Master (nilai teks lama tetap tampil). Product Category: list dari iERP/FG master atau master_options baru.
+
+## 3. Pertanyaan untuk user mapping sebelum build
+
+1. **#4**: "Summarize BOM" itu di dialog FG Master (screenshot), di Assessment, atau keduanya? Isinya cukup daftar kode Bulk + PM, atau perlu qty/komponen?
+2. **#7/#8**: daftar nilai Product Type baru (Face wash, ...) dan Packaging Type: ada di iERP (kolom apa di file export iERP?) atau perlu dibuat master manual dulu? Teks "PM Type" di baris #7 terpotong: apakah ada list ketiga "PM Type"?
+3. **#8**: Brand tidak disebut di daftar field, tetap dipertahankan? "Sales Date" sekarang tanggal penuh, bukan bulan, benar?
+4. **#10**: jumlah trial per SKU bebas (Trial 1, 2, 3, ...) dan scope-nya bebas (Filling, Sealing, ...)? "PM" di situ = tanggal PM diterima untuk trial itu?
+5. **#12**: definisi "trial terlaksana" = trial dibuat, disubmit, atau tanggal Validation Date sudah lewat? Alasan geser diisi siapa (PIE / PPIC)?
+6. **#14**: "Waiting On" = dokumen yang menunggu saya, atau kolom yang menunjukkan menunggu siapa? (plan ini mengerjakan keduanya)
+7. **#15**: "Trial Request Date" diambil dari Receive Date Assessment atau dari tanggal request Validation Plan?
+8. **#16**: siapa yang mengisi status update Batch Record (RNI?) dan apakah "Re-mix" membuat Mixing baru atau hanya status?
+9. **#17**: apakah sudah ada data mesin mixing (iERP / Excel) yang bisa diimpor?
+
+## 4. Estimasi & dampak deploy
+- Total ± 9-11 sesi kerja. Fase A bisa langsung dikerjakan; B-E menunggu jawaban pertanyaan terkait.
+- Semua migrasi additive; perlu dijalankan di dev (pipeline `migrate --force`) sebelum piloting putaran 2.
+- Setelah tiap fase: update kolom Status/Catatan Developer di file feedback (oleh developer) dan `TRIAL_VALIDATION_V2_PLAN.md`.

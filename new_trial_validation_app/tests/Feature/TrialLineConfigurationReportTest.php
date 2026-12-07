@@ -434,7 +434,8 @@ test('a submit needs every field, a draft does not and never enters the chain', 
     $trial = makeLcrTrial();
 
     $this->actingAs($maker)->put(route('trials.line-configuration.update', $trial->id), ['intent' => 'submit', 'client_name' => ''])
-        ->assertInvalid(['client_name', 'opinion', 'pic']);
+        ->assertInvalid(['opinion', 'pic'])
+        ->assertValid(['client_name']);
     expect(TrialLineConfigurationReport::where('trial_id', $trial->id)->exists())->toBeFalse();
 
     $this->actingAs($maker)->put(route('trials.line-configuration.update', $trial->id), ['intent' => 'draft', 'client_name' => 'Half'])

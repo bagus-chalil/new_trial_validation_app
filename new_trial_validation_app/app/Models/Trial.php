@@ -740,6 +740,8 @@ class Trial extends Model
      * Trial count per product_type, scoped by visibleTo($user), top $top
      * types by count with everything past that bucketed into one "Lainnya"
      * row so a long tail of one-off product types doesn't blow up the chart.
+     * Legacy Mixing trials (product_type 'Mixing') are left out: Mixing has
+     * its own dashboard tab now (piloting feedback 2026-12, item 1).
      *
      * @param  array{from: string, to: string}|null  $period
      * @return list<array{label: string, count: int}>
@@ -747,6 +749,7 @@ class Trial extends Model
     public static function productTypeBreakdown(User $user, int $top = 6, ?array $period = null): array
     {
         $rows = static::query()->visibleTo($user)->createdWithin($period)
+            ->where('product_type', '!=', 'Mixing')
             ->select(DB::raw('product_type, COUNT(*) as cnt'))
             ->groupBy('product_type')
             ->orderByDesc('cnt')

@@ -102,6 +102,9 @@ return [
         'more' => '외 트라이얼 :count건',
         'last' => '최근: :code',
         'last_decided' => '최근: :code (:decision)',
+        'product_type' => '제품 유형',
+        'check_tooling' => 'Check Tooling',
+        'no_check_tooling' => 'Check Tooling 없음',
     ],
 
     'overview' => [
@@ -141,6 +144,10 @@ return [
     'line_list' => [
         'title' => '라인 구성',
         'description' => '상태별 라인 구성 문서입니다. 열어서 해당 단계의 작업을 진행하세요.',
+        'waiting_on_me' => '내 처리 대기',
+        'col_waiting' => '대기 중',
+        'waiting_maker' => '보고서 작성자',
+        'waiting_you' => '나',
         'all' => '전체',
         'col_trial' => '트라이얼',
         'col_product' => '제품',

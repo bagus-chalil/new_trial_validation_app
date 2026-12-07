@@ -36,7 +36,17 @@ import {
 import { index as reviewsIndex } from '@/routes/reviews';
 import { edit as editTrial } from '@/routes/trials';
 
-type MyTrial = {
+type TrialToolingLink = {
+    id: number;
+    npd_no: string;
+};
+
+type TrialMetaFields = {
+    product_type?: string | null;
+    toolings?: TrialToolingLink[];
+};
+
+type MyTrial = TrialMetaFields & {
     id: number;
     trial_code: string;
     product_name: string;
@@ -46,7 +56,7 @@ type MyTrial = {
     can_delete?: boolean;
 };
 
-type PendingReview = {
+type PendingReview = TrialMetaFields & {
     id: number;
     trial_id: number;
     trial_code: string;
@@ -62,7 +72,7 @@ type RecentlyReviewed = {
     reviewed_at: string | null;
 };
 
-type PendingApproval = {
+type PendingApproval = TrialMetaFields & {
     id: number;
     trial_code: string;
     product_name: string;
@@ -130,6 +140,59 @@ function reportLink(id: number, children: React.ReactNode) {
         >
             {children}
         </Link>
+    );
+}
+
+/**
+ * Product name, product type and links to the Check Tooling form(s) of the
+ * trial's Case (piloting feedback 2026-12, item 9).
+ */
+function TrialMeta({
+    productName,
+    item,
+}: {
+    productName: string;
+    item: TrialMetaFields;
+}) {
+    const { t } = useTranslation();
+    const toolings = item.toolings ?? [];
+
+    return (
+        <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <span>{productName}</span>
+                {item.product_type && (
+                    <Badge
+                        variant="secondary"
+                        className="font-normal"
+                        title={t('dashboard.my_work.product_type')}
+                    >
+                        {item.product_type}
+                    </Badge>
+                )}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                <Wrench className="size-3 text-muted-foreground" />
+                <span className="text-muted-foreground">
+                    {t('dashboard.my_work.check_tooling')}:
+                </span>
+                {toolings.length === 0 ? (
+                    <span className="text-muted-foreground">
+                        {t('dashboard.my_work.no_check_tooling')}
+                    </span>
+                ) : (
+                    toolings.map((tooling) => (
+                        <Link
+                            key={tooling.id}
+                            href={toolingShow(tooling.id).url}
+                            className="font-medium text-primary underline underline-offset-2"
+                        >
+                            {tooling.npd_no || `#${tooling.id}`}
+                        </Link>
+                    ))
+                )}
+            </div>
+        </div>
     );
 }
 
@@ -233,9 +296,10 @@ function OwnTrialCard({
                                     )}
                                 </div>
                             </div>
-                            <div className="text-sm text-muted-foreground">
-                                {trial.product_name}
-                            </div>
+                            <TrialMeta
+                                productName={trial.product_name}
+                                item={trial}
+                            />
                             <TrialStepProgress trial={trial} />
                             {trial.pending_with && (
                                 <div className="text-xs text-muted-foreground">
@@ -526,9 +590,10 @@ export function MyWorkSection({ myWork }: { myWork: MyWork }) {
                                                 {item.department}
                                             </span>
                                         </div>
-                                        <div className="text-sm text-muted-foreground">
-                                            {item.product_name}
-                                        </div>
+                                        <TrialMeta
+                                            productName={item.product_name}
+                                            item={item}
+                                        />
                                     </div>
                                 ))
                             )}
@@ -574,9 +639,10 @@ export function MyWorkSection({ myWork }: { myWork: MyWork }) {
                                         className="space-y-1 border-b pb-2 last:border-b-0 last:pb-0"
                                     >
                                         {reportLink(item.id, item.trial_code)}
-                                        <div className="text-sm text-muted-foreground">
-                                            {item.product_name}
-                                        </div>
+                                        <TrialMeta
+                                            productName={item.product_name}
+                                            item={item}
+                                        />
                                     </div>
                                 ))
                             )}

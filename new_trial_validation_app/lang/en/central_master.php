@@ -92,4 +92,5 @@ return [
     'empty' => 'No data yet.',
     'item_label' => 'items',
     'add_from_assessment' => 'FG not there yet? Add it in FG Master',
+    'add_from_assessment_ask' => 'FG not there yet? Ask PIE / Admin to add it in FG Master.',
 ];

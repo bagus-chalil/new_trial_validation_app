@@ -92,4 +92,5 @@ return [
     'empty' => 'Belum ada data.',
     'item_label' => 'data',
     'add_from_assessment' => 'FG belum ada? Tambahkan di Master FG',
+    'add_from_assessment_ask' => 'FG belum ada? Minta PIE / Admin menambahkannya di Master FG.',
 ];

@@ -23,7 +23,9 @@
 
     <div class="info-grid">
         <div><span>{{ __('line_config.fields.date') }}</span><strong>{{ $report->report_date ? $fmt::date($report->report_date) : '-' }}</strong></div>
-        <div><span>{{ __('line_config.fields.client') }}</span><strong>{{ $report->client_name ?: '-' }}</strong></div>
+        @if ($report->client_name)
+        <div><span>{{ __('line_config.fields.client') }}</span><strong>{{ $report->client_name }}</strong></div>
+        @endif
         <div><span>{{ __('line_config.fields.validation') }}</span><strong>{{ $report->validation_name ?: '-' }}</strong></div>
         <div><span>{{ __('line_config.fields.pic') }}</span><strong>{{ $report->pic ?: '-' }}</strong></div>
         <div><span>{{ __('line_config.fields.operator') }}</span><strong>{{ $report->operator ?: '-' }}</strong></div>
