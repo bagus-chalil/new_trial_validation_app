@@ -21,7 +21,7 @@ return [
         'placeholders' => [
             'product' => '제품 선택',
             'product_search' => '제품 검색...',
-            'product_type' => '제품 유형 선택',
+            'product_type' => '포장 유형 선택',
             'validation_category' => '분류 선택',
             'risk_level' => '위험 수준 선택',
             'validation_scope' => '범위 선택',
@@ -36,7 +36,7 @@ return [
         'page_title' => '검증 — :code',
         'title' => '트라이얼 파라미터 검증 — :type',
         'description' => '각 검증 파라미터의 판정, 결과 및 비고를 입력해 주십시오.',
-        'no_parameters' => '이 제품 유형에 대한 검증 파라미터가 아직 설정되지 않았습니다.',
+        'no_parameters' => '이 포장 유형에 대한 검증 파라미터가 아직 설정되지 않았습니다.',
     ],
 
     'weighing' => [

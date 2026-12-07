@@ -135,8 +135,10 @@ return [
     ],
 
     'form' => [
-        'pm_ready_date' => 'PM 준비일',
-        'bulk_ready_date' => 'Bulk 준비일',
+        'pm_ready_date' => '포장재 트라이얼 입고일',
+        'bulk_ready_date' => '벌크 트라이얼 입고일',
+        'bulk_ready_na' => '벌크 N/A (신규 벌크 없음)',
+        'received_hint' => '검토 요청 전 필수입니다(벌크는 N/A 가능). 케이스 Assessment와 동기화됩니다.',
     ],
 
     'kpi' => [

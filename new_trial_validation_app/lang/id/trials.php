@@ -8,7 +8,7 @@ return [
         'trial_code' => 'Kode Trial',
         'product_name' => 'Nama Produk',
         'finish_good_code' => 'Finish Good Code',
-        'product_type' => 'Product Type',
+        'product_type' => 'Packaging Type',
         'validation_scope' => 'Jenis Trial',
         'status' => 'Status',
         'progress' => 'Progres',
@@ -44,7 +44,7 @@ return [
         'filters' => [
             'search' => 'Pencarian',
             'status' => 'Status',
-            'product_type' => 'Product Type',
+            'product_type' => 'Packaging Type',
             'validation_scope' => 'Jenis Trial',
             'all_validation_scopes' => 'Semua jenis trial',
             'date_from' => 'Tanggal Dari',
@@ -80,7 +80,7 @@ return [
         'search_placeholder' => 'Cari kode trial atau produk',
         'trial' => 'Trial',
         'product' => 'Produk',
-        'product_type' => 'Product Type',
+        'product_type' => 'Packaging Type',
         'status' => 'Status',
     ],
 

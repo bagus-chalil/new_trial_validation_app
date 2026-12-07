@@ -37,7 +37,9 @@ return [
 
     'completeness' => [
         'required' => ':field 항목은 필수입니다.',
-        'no_parameters' => '제품 유형 :type에 대한 검증 파라미터가 아직 설정되지 않았습니다.',
+        'no_parameters' => '포장 유형 :type에 대한 검증 파라미터가 아직 설정되지 않았습니다.',
+        'pm_received_missing' => '포장재 트라이얼 입고일은 필수입니다.',
+        'bulk_received_missing' => '벌크 트라이얼 입고일을 입력하거나 벌크 N/A로 표시하세요.',
         'no_decision' => '파라미터 :name의 판정이 아직 입력되지 않았습니다.',
         'not_ok_incomplete' => '파라미터 :name이(가) NOT OK이므로 결과와 비고를 반드시 입력해야 합니다.',
     ],

@@ -21,7 +21,7 @@ return [
         'placeholders' => [
             'product' => 'Select product',
             'product_search' => 'Search product...',
-            'product_type' => 'Select product type',
+            'product_type' => 'Select packaging type',
             'validation_category' => 'Select category',
             'risk_level' => 'Select risk level',
             'validation_scope' => 'Select scope',
@@ -36,7 +36,7 @@ return [
         'page_title' => 'Validation — :code',
         'title' => 'Trial Parameter Validation — :type',
         'description' => 'Fill in the Decision, Result, and Remark for each validation parameter.',
-        'no_parameters' => 'No validation parameters have been configured for this product type yet.',
+        'no_parameters' => 'No validation parameters have been configured for this packaging type yet.',
     ],
 
     'weighing' => [

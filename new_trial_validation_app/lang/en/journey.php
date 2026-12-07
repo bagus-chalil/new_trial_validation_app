@@ -135,8 +135,10 @@ return [
     ],
 
     'form' => [
-        'pm_ready_date' => 'PM Ready Date',
-        'bulk_ready_date' => 'Bulk Ready Date',
+        'pm_ready_date' => 'Packaging trial received date',
+        'bulk_ready_date' => 'Bulk trial received date',
+        'bulk_ready_na' => 'Bulk N/A (no new bulk)',
+        'received_hint' => 'Required before Submit for Review (Bulk may be N/A). Kept in sync with the Case Assessment.',
     ],
 
     'kpi' => [

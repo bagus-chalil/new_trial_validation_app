@@ -168,7 +168,7 @@ return [
 
     'attributes' => [
         'product_id' => 'Produk',
-        'product_type' => 'Tipe Produk',
+        'product_type' => 'Packaging Type',
         'validation_date' => 'Tanggal Validasi',
         'validation_category' => 'Kategori Validasi',
         'risk_level' => 'Tingkat Risiko',

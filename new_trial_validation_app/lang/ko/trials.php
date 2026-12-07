@@ -8,7 +8,7 @@ return [
         'trial_code' => '트라이얼 코드',
         'product_name' => '제품명',
         'finish_good_code' => '완제품 코드',
-        'product_type' => '제품 유형',
+        'product_type' => '포장 유형',
         'validation_scope' => '트라이얼 유형',
         'status' => '상태',
         'progress' => '진행 상황',
@@ -44,7 +44,7 @@ return [
         'filters' => [
             'search' => '검색',
             'status' => '상태',
-            'product_type' => '제품 유형',
+            'product_type' => '포장 유형',
             'validation_scope' => '트라이얼 유형',
             'all_validation_scopes' => '전체 트라이얼 유형',
             'date_from' => '시작일',
@@ -80,7 +80,7 @@ return [
         'search_placeholder' => '트라이얼 코드 또는 제품 검색',
         'trial' => '트라이얼',
         'product' => '제품',
-        'product_type' => '제품 유형',
+        'product_type' => '포장 유형',
         'status' => '상태',
     ],
 

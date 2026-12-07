@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -57,6 +58,7 @@ type TrialData = {
     final_decision: string | null;
     pm_ready_date?: string | null;
     bulk_ready_date?: string | null;
+    bulk_ready_na?: boolean;
 };
 
 type PageProps = {
@@ -87,6 +89,7 @@ type PageProps = {
         risk_level?: string | null;
         pm_ready_date?: string | null;
         bulk_ready_date?: string | null;
+        bulk_ready_na?: boolean;
         bulk_code?: string | null;
         bom?: string | null;
         reason?: string | null;
@@ -132,6 +135,10 @@ function TrialFormBody({
     );
     const [validationScope, setValidationScope] = useState<string[]>(
         trial?.validation_scope ?? prefill?.validation_scope ?? [],
+    );
+    // Piloting #8: Bulk may be N/A (no new bulk), then no Bulk date is needed.
+    const [bulkNa, setBulkNa] = useState<boolean>(
+        trial?.bulk_ready_na ?? prefill?.bulk_ready_na ?? false,
     );
     const [machineUsed, setMachineUsed] = useState<string[]>(
         trial?.machine_used ?? prefill?.machine_used ?? [],
@@ -383,7 +390,7 @@ function TrialFormBody({
                                         />
                                     </div>
 
-                                    <div className="grid gap-2">
+                                    <div className="grid content-start gap-2">
                                         <Label htmlFor="pm_ready_date">
                                             {t('journey.form.pm_ready_date')}
                                         </Label>
@@ -402,24 +409,47 @@ function TrialFormBody({
                                         />
                                     </div>
 
-                                    <div className="grid gap-2">
+                                    <div className="grid content-start gap-2">
                                         <Label htmlFor="bulk_ready_date">
                                             {t('journey.form.bulk_ready_date')}
                                         </Label>
                                         <Input
                                             id="bulk_ready_date"
-                                            name="bulk_ready_date"
+                                            name={
+                                                bulkNa
+                                                    ? undefined
+                                                    : 'bulk_ready_date'
+                                            }
                                             type="date"
+                                            disabled={bulkNa}
                                             defaultValue={
                                                 trial?.bulk_ready_date ??
                                                 prefill?.bulk_ready_date ??
                                                 ''
                                             }
                                         />
+                                        <label className="flex items-center gap-2 text-sm">
+                                            <Checkbox
+                                                checked={bulkNa}
+                                                onCheckedChange={(v) =>
+                                                    setBulkNa(v === true)
+                                                }
+                                            />
+                                            {t('journey.form.bulk_ready_na')}
+                                        </label>
+                                        <input
+                                            type="hidden"
+                                            name="bulk_ready_na"
+                                            value={bulkNa ? '1' : '0'}
+                                        />
                                         <InputError
                                             message={errors.bulk_ready_date}
                                         />
                                     </div>
+
+                                    <p className="text-xs text-muted-foreground sm:col-span-2">
+                                        {t('journey.form.received_hint')}
+                                    </p>
 
                                     <div className="grid gap-2">
                                         <Label htmlFor="validation_category">

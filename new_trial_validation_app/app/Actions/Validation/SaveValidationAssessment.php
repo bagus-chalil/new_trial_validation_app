@@ -12,8 +12,10 @@ use App\Models\ValidationAssessmentItem;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
 use App\Services\Validation\CaseNumbering;
+use App\Services\Validation\CaseTrialDateSync;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Saves a Validation Assessment. A new Assessment MAKES the Case (number from
@@ -23,7 +25,10 @@ use Illuminate\Support\Facades\DB;
  */
 class SaveValidationAssessment
 {
-    public function __construct(private readonly CaseNumbering $numbering) {}
+    public function __construct(
+        private readonly CaseNumbering $numbering,
+        private readonly CaseTrialDateSync $dates,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $data  validated input
@@ -47,13 +52,24 @@ class SaveValidationAssessment
                 'client' => trim((string) ($data['client'] ?? '')),
                 'brand' => trim((string) ($data['brand'] ?? '')) ?: null,
                 'sales_month' => $data['sales_month'] ?? null,
-                'qty_po' => isset($data['qty_po']) && $data['qty_po'] !== '' ? (int) $data['qty_po'] : null,
+                'qty_po' => $this->qtyNumber($data),
                 'packaging_type' => trim((string) ($data['packaging_type'] ?? '')),
                 'validation_scope' => array_values($data['validation_scope'] ?? []),
                 'recommended_machine' => trim((string) ($data['recommended_machine'] ?? '')),
                 'risk_level' => $data['risk_level'],
                 'notes' => $data['notes'] ?? null,
             ];
+
+            // Piloting #8: only touch the received dates when the caller sent them,
+            // so a re-run of the IN sheet import never wipes dates typed later.
+            if (array_key_exists('pm_received_date', $data)) {
+                $attributes['pm_received_date'] = $data['pm_received_date'] ?: null;
+            }
+            if (array_key_exists('bulk_received_date', $data) || array_key_exists('bulk_na', $data)) {
+                $bulkNa = (bool) ($data['bulk_na'] ?? false);
+                $attributes['bulk_na'] = $bulkNa;
+                $attributes['bulk_received_date'] = $bulkNa ? null : (($data['bulk_received_date'] ?? null) ?: null);
+            }
 
             if ($assessment === null && ($data['case_id'] ?? null) !== null) {
                 // Complete an existing Case (made by the backfill from older trials): the number stays.
@@ -66,6 +82,7 @@ class SaveValidationAssessment
                 ]);
 
                 $this->saveExtras($assessment, $data, $skuName);
+                $this->dates->fromAssessment($assessment);
                 $this->log($user, 'CREATE', $assessment, null, ['case_no' => $case->case_no, 'completed_existing_case' => true]);
 
                 return $assessment;
@@ -107,6 +124,7 @@ class SaveValidationAssessment
                 $case->save();
             }
 
+            $this->dates->fromAssessment($assessment);
             $this->log($user, 'UPDATE', $assessment, $old, $assessment->only(array_keys($old)));
 
             return $assessment;
@@ -140,10 +158,12 @@ class SaveValidationAssessment
      */
     private function saveExtras(ValidationAssessment $assessment, array $data, string $skuName): void
     {
-        ValidationAssessmentExtra::query()->updateOrCreate(
-            ['assessment_id' => $assessment->id],
-            ['fg_code' => ! empty($data['fg_code']) ? (string) $data['fg_code'] : null, 'sku_name' => $skuName],
-        );
+        $extra = ['fg_code' => ! empty($data['fg_code']) ? (string) $data['fg_code'] : null, 'sku_name' => $skuName];
+        if (array_key_exists('qty_po_text', $data) && Schema::hasColumn('vd_assessment_extras', 'qty_po_text')) {
+            $extra['qty_po_text'] = trim((string) $data['qty_po_text']) ?: null;
+        }
+
+        ValidationAssessmentExtra::query()->updateOrCreate(['assessment_id' => $assessment->id], $extra);
 
         foreach (['pm' => 'pm_codes', 'bulk' => 'bulk_codes'] as $kind => $field) {
             $codes = array_values(array_unique(array_filter(array_map('trim', (array) ($data[$field] ?? [])))));
@@ -154,5 +174,26 @@ class SaveValidationAssessment
                 ValidationAssessmentItem::query()->firstOrCreate(['assessment_id' => $assessment->id, 'kind' => $kind, 'code' => $code]);
             }
         }
+    }
+
+    /**
+     * Piloting #5: the free-text PO quantity ("5,000/sku") keeps the old number
+     * column filled when it starts with a number (thousand separators dropped);
+     * anything else leaves it NULL. Without a text, the plain qty_po is used.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function qtyNumber(array $data): ?int
+    {
+        $text = trim((string) ($data['qty_po_text'] ?? ''));
+        if ($text !== '') {
+            if (preg_match('/^\d{1,3}(?:[.,\s]\d{3})+(?!\d)|^\d+/', $text, $m) !== 1) {
+                return null;
+            }
+
+            return (int) preg_replace('/\D/', '', $m[0]);
+        }
+
+        return isset($data['qty_po']) && $data['qty_po'] !== '' ? (int) $data['qty_po'] : null;
     }
 }

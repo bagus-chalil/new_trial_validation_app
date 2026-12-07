@@ -37,7 +37,7 @@ return [
         'fg_code' => '완제품 코드',
         'validation_category' => '검증 구분',
         'validation_scope' => '검증 범위',
-        'product_type' => '제품 유형',
+        'product_type' => '포장 유형',
         'validation_date' => '검증일',
         'risk_level' => '위험 수준',
         'machine_used' => '사용 설비',

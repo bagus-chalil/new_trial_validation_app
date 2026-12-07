@@ -2,7 +2,8 @@
 
 Sumber: `docs/Feedback_Piloting_Trial_Validation_v2.xlsx` (17 baris + 15 screenshot tertempel).
 `docs/Feedback_Piloting_Trial_Validation_v2_rev2.xlsx` masih template kosong (tidak ada isi).
-Dibuat 2026-12-07. Belum ada kode yang dikerjakan.
+Dibuat 2026-12-07. Status per 2026-12-07: Fase A selesai dan sudah di-commit + push; Fase B bagian 1
+(yang tidak menunggu jawaban user mapping) selesai, belum di-commit. Jawaban pertanyaan bagian 3 belum ada.
 
 Aturan yang tetap berlaku: migrasi hanya additive (kolom/tabel baru, `Schema::hasTable`/`hasColumn` guard),
 tidak ada kolom lama yang dihapus atau diubah tipe; field yang "dihapus" cukup disembunyikan dari form.
@@ -16,10 +17,10 @@ Verifikasi di `new_trial_validation_system` lokal, tes di sqlite. id/en/ko untuk
 | 2 | Dashboard | Chart bisa diklik → daftar semua SKU kategori itu (mis. klik Cushion → semua SKU cushion), berlaku semua kategori | M | C |
 | 3 | Assessment | Teks "FG not there yet? Add it in FG Master" jadi tombol yang terlihat | S | A |
 | 4 | Assessment / FG master | Bulk & Packaging Material digabung jadi satu "Summarize BOM" (screenshot = dialog Add Finished Good) | M | B |
-| 5 | Assessment | PO Quantity jadi teks bebas angka+huruf (contoh "5,000/sku") | S | B |
-| 6 | Assessment | Hapus Recommended machine/line, Bulk Code, PM Code dari Assessment; Recommendation Line pindah ke form report trial | M | B |
-| 7, 11 | Trial form | Label "Product Type" diganti "Packaging Type"; buat list baru "Product Type" (Face wash, dst.) | M | B |
-| 8 | Assessment | Susunan field baru (lihat 3.B) termasuk tanggal PM/Bulk trial diterima (Bulk boleh N/A) | L | B |
+| 5 | Assessment | PO Quantity jadi teks bebas angka+huruf (contoh "5,000/sku") | S | B1 ✔ |
+| 6 | Assessment | Hapus Recommended machine/line, Bulk Code, PM Code dari Assessment; Recommendation Line pindah ke form report trial | M | B1 ✔ (hapus) / C (Recommendation Line) |
+| 7, 11 | Trial form | Label "Product Type" diganti "Packaging Type"; buat list baru "Product Type" (Face wash, dst.) | M | B1 ✔ (label) / B2 (list baru, Q2) |
+| 8 | Assessment | Susunan field baru (lihat 3.B) termasuk tanggal PM/Bulk trial diterima (Bulk boleh N/A) | L | B1 ✔ (tanggal PM/Bulk) / B2 (Sales Date, Product Type, urutan, Q2-Q3) |
 | 9 | My Work | Tambah Product Type; hubungkan ke form Check Tooling | S | A |
 | 10 | Trial form | Validation Date per trial/scope: Trial 1 Filling (tgl trial + PM), Trial 2 Sealing (tgl + PM) | M | C |
 | 12 | Validation Plan | Rencana per minggu; jika belum terlaksana otomatis geser ke minggu berikutnya + catatan alasan; tampilan seperti tabel "Validation Filpack Plan (W50)" | L | D |
@@ -31,7 +32,7 @@ Verifikasi di `new_trial_validation_system` lokal, tes di sqlite. id/en/ko untuk
 
 ## 2. Fase pengerjaan (urutan yang disarankan)
 
-### Fase A: quick win tanpa skema (1 sesi) — SELESAI 2026-12-07 (belum di-commit)
+### Fase A: quick win tanpa skema (1 sesi) — SELESAI 2026-12-07 (sudah di-commit + push)
 Hasil: #1 `Trial::productTypeBreakdown()` mengecualikan `product_type='Mixing'`; #3 tombol outline "+ FG belum ada?"; #9 kartu trial
 My Work (draft/revisi/berjalan/perlu review/perlu approval) menampilkan badge Product Type dan link ke form Check Tooling lewat Case
 (`CaseToolingCodes::linksForTrials()`); #13 Customer/Brand keluar dari form Line Configuration Report (nilai lama disimpan lewat hidden
@@ -58,6 +59,30 @@ Rencana awal:
 - Tes Pest untuk #1, #13 (submit tanpa customer lolos), #14 (scope tab).
 
 ### Fase B: restrukturisasi Assessment + Product/Packaging Type (2-3 sesi)
+
+**B1 — SELESAI 2026-12-07 (belum di-commit), dikerjakan tanpa menunggu jawaban bagian 3.** Rancangan disetujui user sebelum migrasi.
+- Migrasi `2026_12_13_000001_add_piloting_phase_b_columns` (additive, guard `hasColumn`): `vd_assessment_extras.qty_po_text`
+  (string 60) dan `vd_trial_meta.bulk_ready_na` (bool). Tanggal PM/Bulk Assessment memakai kolom `vd_assessments` yang sudah ada
+  sejak Tahap 2 tapi tidak dipakai sejak fase 3 (`pm_received_date`, `bulk_received_date`, `bulk_na`). Sudah dijalankan di DB
+  lokal `new_trial_validation_system`; belum di dev/prod.
+- **#5** Qty PO teks bebas (`qty_po_text`); `qty_po` angka tetap diisi dari angka di awal teks ("5,000/sku" / "5.000 pcs" -> 5000),
+  selain itu NULL. Kolom daftar "Qty PO" menampilkan teksnya (data lama: angkanya).
+- **#6** Recommended machine/line, Bulk Code, PM Code keluar dari form Assessment. Nilai lama tetap tersimpan (hidden input; kode
+  Bulk/PM ikut terhapus hanya bila FG diganti, seperti sebelumnya). Prefill trial dari Case tetap memakai data lama + relasi FG.
+  Kolom daftar PM/Bulk kini menampilkan tanggal diterima (atau N/A), bukan kode. Recommendation Line di report trial = Fase C.
+- **#8 (sebagian)** Tanggal Packaging/Bulk Trial diterima di Assessment (opsional di sana) dan di form trial, keduanya dengan
+  centang "Bulk N/A". Sinkron dua arah (`App\Services\Validation\CaseTrialDateSync`), yang terakhir disimpan menang, hanya nilai
+  yang terisi yang menyeberang; Assessment -> hanya trial Case yang masih Draft / Need Revision. Submit for Review diblok bila
+  tanggal PM kosong, atau tanggal Bulk kosong dan bukan N/A (`CheckTrialCompleteness`). Impor ulang IN sheet tidak menimpa tanggal.
+- **#7 (label saja)** "Product Type" -> "Packaging Type" (id/en/ko) di form/daftar trial, Report Summary + PDF/Excel, dashboard,
+  parameter validasi, master option, filter laporan, pesan kelengkapan. `trials_header.product_type` dan kunci
+  `validation_parameters` tidak berubah. Label FG master (`central_master`), Check Tooling dan Mixing tidak disentuh.
+- Tes: `tests/Feature/PilotingFeedbackPhaseBTest.php` (6); `TrialReviewTest` kini mengisi tanggal PM/Bulk di helper trial-nya.
+
+**B2 — menunggu jawaban:** list Product Type baru + sumbernya (Q2), Sales Date tanggal penuh + Brand (Q3), urutan field final,
+Summarize BOM #4 (Q1), penyesuaian impor IN sheet untuk kolom baru.
+
+Rencana awal (acuan B1 + B2):
 Field Assessment baru (urutan sesuai #8, "(F)" = field):
 1. SKU Name
 2. Receive Date
@@ -100,6 +125,9 @@ Pekerjaan:
 - **#17** Mixing Machine: picker dari Machine Master (`mc_equipment`, kategori mixer) bila ada; kalau iERP tidak punya, tambah equipment mixer di Machine Master (nilai teks lama tetap tampil). Product Category: list dari iERP/FG master atau master_options baru.
 
 ## 3. Pertanyaan untuk user mapping sebelum build
+
+Status 2026-12-07: belum dijawab. Q6 sudah tidak perlu dijawab (Fase A membuat keduanya). Yang masih memblokir: Q1 (#4), Q2-Q3 (B2), Q4 (#10), Q5 (#12), Q7 (#15), Q8 (#16), Q9 (#17). Yang tidak bergantung pertanyaan dan belum dikerjakan: #2 drill-down dashboard (Fase C).
+
 
 1. **#4**: "Summarize BOM" itu di dialog FG Master (screenshot), di Assessment, atau keduanya? Isinya cukup daftar kode Bulk + PM, atau perlu qty/komponen?
 2. **#7/#8**: daftar nilai Product Type baru (Face wash, ...) dan Packaging Type: ada di iERP (kolom apa di file export iERP?) atau perlu dibuat master manual dulu? Teks "PM Type" di baris #7 terpotong: apakah ada list ketiga "PM Type"?

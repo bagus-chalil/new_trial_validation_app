@@ -21,7 +21,7 @@ return [
         'placeholders' => [
             'product' => 'Pilih produk',
             'product_search' => 'Cari produk...',
-            'product_type' => 'Pilih tipe produk',
+            'product_type' => 'Pilih packaging type',
             'validation_category' => 'Pilih kategori',
             'risk_level' => 'Pilih tingkat risiko',
             'validation_scope' => 'Pilih cakupan',
@@ -36,7 +36,7 @@ return [
         'page_title' => 'Validasi — :code',
         'title' => 'Validasi Parameter Trial — :type',
         'description' => 'Isi Keputusan, Hasil, dan Catatan untuk setiap parameter validasi.',
-        'no_parameters' => 'Parameter validasi untuk product type ini belum dikonfigurasi.',
+        'no_parameters' => 'Parameter validasi untuk packaging type ini belum dikonfigurasi.',
     ],
 
     'weighing' => [

@@ -785,7 +785,7 @@ Mixing now records a type (1st batch / pilot / rework) and a risk (Low / Medium 
 
 The IN sheet is now importable (`validation:import-in-sheet --apply --user=<email>`, with `--dry-run` / `--rollback`): 284 Assessments + Cases created in the local DB, idempotent, rollback proven; dev/prod not touched. Mixing type/risk migration `2026_12_09_000001` was run on the local DB. See plan 8.45. Files: `ImportInSheetAssessments`, `InSheetAnalyzer`, `ValidationImportInSheet`.
 
-### Piloting feedback v2.0, Fase A (2026-12-07, not committed)
+### Piloting feedback v2.0, Fase A (2026-12-07, committed)
 
 Source: `../docs/Feedback_Piloting_Trial_Validation_v2.xlsx` (17 items from the user mapping). Plan, the full item list, phases B-E and the open questions: `../PILOTING_FEEDBACK_PLAN.md`. Phase A has no schema change.
 
@@ -799,3 +799,14 @@ Source: `../docs/Feedback_Piloting_Trial_Validation_v2.xlsx` (17 items from the 
 Tests: `tests/Feature/PilotingFeedbackPhaseATest.php` (6). One assertion in `TrialLineConfigurationReportTest` now expects `client_name` to be valid when empty. Suite: 1041 passed, 15 skipped. Larastan's 4 remaining errors are pre-existing in Projects files. Checked live in Chromium against the local DB: no new tab is opened, the FG is picked, and the report opens at the section. The test FG `ZZ-PILOT-TEST-01` was removed afterwards.
 
 Local note: on 2026-12-07 `admin@local.test`'s password was reset to `admin123` in the local `new_trial_validation_system` only. After the 3 Dec rebuild from prod, the local `@local.test` accounts carry prod hashes, so other accounts may need the same reset.
+
+### Piloting feedback v2.0, Fase B part 1 (2026-12-07, not committed)
+
+The part of phase B that doesn't wait on the user mapping's answers (`../PILOTING_FEEDBACK_PLAN.md` section 2, "B1"). Migration `2026_12_13_000001_add_piloting_phase_b_columns` (additive, run on the local `new_trial_validation_system` only): `vd_assessment_extras.qty_po_text` and `vd_trial_meta.bulk_ready_na`. The Assessment PM / Bulk dates reuse the existing `vd_assessments.pm_received_date` / `bulk_received_date` / `bulk_na`.
+
+- **#5 Qty PO:** free text `qty_po_text` (max 60). `SaveValidationAssessment::qtyNumber()` keeps `qty_po` filled from a leading number (thousand separators dropped), else NULL. The list shows the text, falling back to the old number.
+- **#6:** recommended machine, Bulk codes and PM codes left the Assessment form. Old values post back through hidden inputs (codes still reset when the FG changes, as before). The list's PM / Bulk columns now show the received dates.
+- **#8 dates:** Assessment and trial form both have the PM date and the Bulk date with a "Bulk N/A" checkbox (the date input loses its `name` while N/A is ticked; a hidden `bulk_na` / `bulk_ready_na` carries 0/1). `SaveValidationAssessment` only writes the dates when the keys are present, so the IN-sheet import never wipes them. `App\Services\Validation\CaseTrialDateSync` copies filled values both ways, last save wins: `fromAssessment()` updates the Case's Draft / Need Revision trials only; `fromTrial()` (through `SaveTrialMeta::syncToAssessment()`, called from `CreateTrial`, `UpdateTrial` and `TrialController::store()` after the Case link) updates the Case Assessment and never throws. `CaseTrialPrefill` passes `bulk_ready_na`. `CheckTrialCompleteness` now requires the PM date and the Bulk date unless N/A (`messages.completeness.pm_received_missing` / `bulk_received_missing`), so Submit for Review is blocked without them.
+- **#7 label only:** trial-side "Product Type" strings say "Packaging Type" (id/en/ko keys in `trials`, `report`, `dashboard`, `master_data`, `messages`, `wizard`, `reports`, `validation.attributes`). Keys and `trials_header.product_type` are unchanged; the FG master, Check Tooling and Mixing labels are not touched.
+
+Tests: `tests/Feature/PilotingFeedbackPhaseBTest.php` (6). `TrialReviewTest::makeReviewableTrial()` now writes a `vd_trial_meta` row with both dates. Suite 1047 passed / 15 skipped; Larastan's 4 remaining errors are pre-existing in Projects files. Checked in Chromium on the local DB (Assessment dialog, trial form, dashboard labels).

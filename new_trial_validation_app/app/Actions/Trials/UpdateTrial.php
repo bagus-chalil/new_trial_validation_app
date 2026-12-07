@@ -22,8 +22,8 @@ class UpdateTrial
      */
     public function __invoke(Trial $trial, array $data, User $user): Trial
     {
-        $dates = Arr::only($data, ['pm_ready_date', 'bulk_ready_date']);
-        $data = Arr::except($data, ['pm_ready_date', 'bulk_ready_date']);
+        $dates = Arr::only($data, ['pm_ready_date', 'bulk_ready_date', 'bulk_ready_na']);
+        $data = Arr::except($data, ['pm_ready_date', 'bulk_ready_date', 'bulk_ready_na']);
 
         return DB::transaction(function () use ($trial, $data, $dates, $user) {
             $oldData = $trial->only(array_keys($data));
@@ -50,6 +50,7 @@ class UpdateTrial
             ]);
 
             app(SaveTrialMeta::class)->saveDates($trial, $dates);
+            app(SaveTrialMeta::class)->syncToAssessment($trial, $dates);
 
             return $trial;
         });

@@ -46,6 +46,8 @@ class TrialRequestRules
             // Trial Validation v2.0 side-table fields (vd_trial_meta).
             'pm_ready_date' => ['nullable', 'date'],
             'bulk_ready_date' => ['nullable', 'date'],
+            // Piloting #8: the trial uses no new bulk, so no Bulk date is needed.
+            'bulk_ready_na' => ['nullable', 'boolean'],
         ];
     }
 }

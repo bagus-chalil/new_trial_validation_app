@@ -27,7 +27,7 @@ return [
         'card_description' => 'Ringkasan semua trial dengan filter.',
         'description' => 'Ringkasan semua trial validation.',
         'current_step' => 'Tahap Saat Ini',
-        'all_product_types' => 'Semua product type',
+        'all_product_types' => 'Semua packaging type',
         'all_scopes' => 'Semua scope',
         'all_machines' => 'Semua mesin',
         'product_name_placeholder' => 'Nama produk',

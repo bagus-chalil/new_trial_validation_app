@@ -168,7 +168,7 @@ return [
 
     'attributes' => [
         'product_id' => '제품',
-        'product_type' => '제품 유형',
+        'product_type' => '포장 유형',
         'validation_date' => '검증일',
         'validation_category' => '검증 분류',
         'risk_level' => '위험 수준',

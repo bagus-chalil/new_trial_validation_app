@@ -98,6 +98,11 @@ class ValidationAssessmentController extends Controller
             'brand' => $a->brand,
             'sales_month' => $a->sales_month,
             'qty_po' => $a->qty_po,
+            // PO quantity as typed ("5,000/sku"); older rows only have the number.
+            'qty_po_text' => $a->extra->qty_po_text ?? ($a->qty_po !== null ? (string) $a->qty_po : null),
+            'pm_received_date' => $a->pm_received_date?->toDateString(),
+            'bulk_received_date' => $a->bulk_received_date?->toDateString(),
+            'bulk_na' => (bool) $a->bulk_na,
             'packaging_type' => $a->packaging_type,
             'validation_scope' => $a->validation_scope ?? [],
             'recommended_machine' => $a->recommended_machine,

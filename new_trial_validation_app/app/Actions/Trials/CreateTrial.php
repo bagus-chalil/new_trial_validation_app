@@ -25,8 +25,8 @@ class CreateTrial
      */
     public function __invoke(array $data, User $user): Trial
     {
-        $dates = Arr::only($data, ['pm_ready_date', 'bulk_ready_date']);
-        $data = Arr::except($data, ['pm_ready_date', 'bulk_ready_date']);
+        $dates = Arr::only($data, ['pm_ready_date', 'bulk_ready_date', 'bulk_ready_na']);
+        $data = Arr::except($data, ['pm_ready_date', 'bulk_ready_date', 'bulk_ready_na']);
 
         return DB::transaction(function () use ($data, $dates, $user) {
             $product = Product::where('id', $data['product_id'])->firstOrFail();
@@ -56,6 +56,7 @@ class CreateTrial
 
             app(SaveTrialMeta::class)->saveDates($trial, $dates);
             EnsureCaseForTrial::safely($trial, $user->id);
+            app(SaveTrialMeta::class)->syncToAssessment($trial, $dates);
 
             return $trial;
         });

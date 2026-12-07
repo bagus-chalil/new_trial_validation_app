@@ -27,7 +27,7 @@ return [
         'card_description' => 'Summary of all trials, with filters.',
         'description' => 'Summary of all trial validations.',
         'current_step' => 'Current Step',
-        'all_product_types' => 'All product types',
+        'all_product_types' => 'All packaging types',
         'all_scopes' => 'All scopes',
         'all_machines' => 'All machines',
         'product_name_placeholder' => 'Product name',

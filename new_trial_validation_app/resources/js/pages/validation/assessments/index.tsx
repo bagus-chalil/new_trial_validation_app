@@ -18,6 +18,7 @@ import { PaginationFooter } from '@/components/pagination-footer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogContent,
@@ -64,6 +65,10 @@ type Row = {
     brand: string | null;
     sales_month: string | null;
     qty_po: number | null;
+    qty_po_text: string | null;
+    pm_received_date: string | null;
+    bulk_received_date: string | null;
+    bulk_na: boolean;
     packaging_type: string;
     validation_scope: string[];
     recommended_machine: string;
@@ -193,16 +198,14 @@ function AssessmentDialog({
     const [fgVerified, setFgVerified] = useState<boolean | null>(
         editing?.fg_verified ?? null,
     );
+    // Piloting #6: Bulk / PM codes are no longer asked here. Old values are
+    // kept as hidden inputs while the FG stays the same.
     const [bulkCodes, setBulkCodes] = useState<string[]>(
         editing?.bulk_codes ?? [],
     );
     const [pmCodes, setPmCodes] = useState<string[]>(editing?.pm_codes ?? []);
-    const [linkedBulks, setLinkedBulks] = useState<
-        { code: string; name: string }[]
-    >((editing?.bulk_codes ?? []).map((code) => ({ code, name: '' })));
-    const [linkedPms, setLinkedPms] = useState<
-        { code: string; name: string }[]
-    >((editing?.pm_codes ?? []).map((code) => ({ code, name: '' })));
+    // Piloting #8: Bulk may be N/A (no new bulk for this trial).
+    const [bulkNa, setBulkNa] = useState<boolean>(editing?.bulk_na ?? false);
 
     useEffect(() => {
         if (fgCode === '') {
@@ -217,8 +220,6 @@ function AssessmentDialog({
                 if (d) {
                     setFgLabel(d.name);
                     setFgVerified(d.is_verified);
-                    setLinkedBulks(d.bulks);
-                    setLinkedPms(d.pms);
                 }
             })
             .catch(() => undefined);
@@ -235,8 +236,6 @@ function AssessmentDialog({
         setFgVerified(fg ? fg.is_verified : null);
         setBulkCodes([]);
         setPmCodes([]);
-        setLinkedBulks([]);
-        setLinkedPms([]);
     }
 
     const keepProduct =
@@ -320,6 +319,15 @@ function AssessmentDialog({
                                 type="hidden"
                                 name="packaging_type"
                                 value={packaging}
+                            />
+                            <input
+                                type="hidden"
+                                name="recommended_machine"
+                                value={
+                                    editing?.recommended_machine ??
+                                    source?.values.recommended_machine ??
+                                    ''
+                                }
                             />
                             {scope.map((value) => (
                                 <input
@@ -506,21 +514,25 @@ function AssessmentDialog({
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="qty_po">
+                                    <Label htmlFor="qty_po_text">
                                         {t('assessment.form.qty_po')}
                                     </Label>
                                     <Input
-                                        id="qty_po"
-                                        name="qty_po"
-                                        type="number"
-                                        min={0}
+                                        id="qty_po_text"
+                                        name="qty_po_text"
+                                        maxLength={60}
+                                        placeholder="5,000/sku"
                                         defaultValue={
-                                            editing?.qty_po ??
-                                            source?.values.qty_po ??
-                                            ''
+                                            editing?.qty_po_text ??
+                                            (source?.values.qty_po != null
+                                                ? String(source.values.qty_po)
+                                                : '')
                                         }
                                     />
-                                    <InputError message={errors.qty_po} />
+                                    <p className="text-xs text-muted-foreground">
+                                        {t('assessment.form.qty_po_hint')}
+                                    </p>
+                                    <InputError message={errors.qty_po_text} />
                                 </div>
 
                                 <div className="grid min-w-0 gap-2">
@@ -611,86 +623,64 @@ function AssessmentDialog({
                                     />
                                 </div>
 
-                                <div className="grid gap-2 sm:col-span-2">
-                                    <Label htmlFor="recommended_machine">
+                                <div className="grid content-start gap-2">
+                                    <Label htmlFor="pm_received_date">
+                                        {t('assessment.form.pm_received_date')}
+                                    </Label>
+                                    <Input
+                                        id="pm_received_date"
+                                        name="pm_received_date"
+                                        type="date"
+                                        defaultValue={
+                                            editing?.pm_received_date ?? ''
+                                        }
+                                    />
+                                    <InputError
+                                        message={errors.pm_received_date}
+                                    />
+                                </div>
+
+                                <div className="grid content-start gap-2">
+                                    <Label htmlFor="bulk_received_date">
                                         {t(
-                                            'assessment.form.recommended_machine',
+                                            'assessment.form.bulk_received_date',
                                         )}
                                     </Label>
                                     <Input
-                                        id="recommended_machine"
-                                        name="recommended_machine"
-                                        list="assessment-machines"
+                                        id="bulk_received_date"
+                                        name={
+                                            bulkNa
+                                                ? undefined
+                                                : 'bulk_received_date'
+                                        }
+                                        type="date"
+                                        disabled={bulkNa}
                                         defaultValue={
-                                            editing?.recommended_machine ??
-                                            source?.values
-                                                .recommended_machine ??
-                                            ''
+                                            editing?.bulk_received_date ?? ''
                                         }
                                     />
-                                    <datalist id="assessment-machines">
-                                        {masterOptions.machine_used.map(
-                                            (name) => (
-                                                <option
-                                                    key={name}
-                                                    value={name}
-                                                />
-                                            ),
-                                        )}
-                                    </datalist>
-                                    <p className="text-xs text-muted-foreground">
-                                        {t(
-                                            'assessment.form.recommended_machine_hint',
-                                        )}
-                                    </p>
+                                    <label className="flex items-center gap-2 text-sm">
+                                        <Checkbox
+                                            checked={bulkNa}
+                                            onCheckedChange={(v) =>
+                                                setBulkNa(v === true)
+                                            }
+                                        />
+                                        {t('assessment.form.bulk_na')}
+                                    </label>
+                                    <input
+                                        type="hidden"
+                                        name="bulk_na"
+                                        value={bulkNa ? '1' : '0'}
+                                    />
                                     <InputError
-                                        message={errors.recommended_machine}
+                                        message={errors.bulk_received_date}
                                     />
                                 </div>
 
-                                <div className="grid min-w-0 gap-2">
-                                    <Label>
-                                        {t('assessment.form.bulk_codes')}
-                                    </Label>
-                                    <MultiSelect
-                                        options={linkedBulks.map((b) => ({
-                                            value: b.code,
-                                            label: b.name
-                                                ? `${b.code} · ${b.name}`
-                                                : b.code,
-                                        }))}
-                                        value={bulkCodes}
-                                        onChange={setBulkCodes}
-                                        disabled={fgCode === ''}
-                                        aria-invalid={Boolean(
-                                            errors.bulk_codes,
-                                        )}
-                                    />
-                                    <InputError message={errors.bulk_codes} />
-                                </div>
-
-                                <div className="grid min-w-0 gap-2">
-                                    <Label>
-                                        {t('assessment.form.pm_codes')}
-                                    </Label>
-                                    <MultiSelect
-                                        options={linkedPms.map((p) => ({
-                                            value: p.code,
-                                            label: p.name
-                                                ? `${p.code} · ${p.name}`
-                                                : p.code,
-                                        }))}
-                                        value={pmCodes}
-                                        onChange={setPmCodes}
-                                        disabled={fgCode === ''}
-                                        aria-invalid={Boolean(
-                                            errors['pm_codes.0'],
-                                        )}
-                                    />
-                                    <InputError
-                                        message={errors['pm_codes.0']}
-                                    />
-                                </div>
+                                <p className="text-xs text-muted-foreground sm:col-span-2">
+                                    {t('assessment.form.received_hint')}
+                                </p>
 
                                 <div className="grid gap-2 sm:col-span-2">
                                     <Label htmlFor="notes">
@@ -912,10 +902,10 @@ export default function AssessmentsIndex({
                                         {t('assessment.columns.risk')}
                                     </TableHead>
                                     <TableHead>
-                                        {t('assessment.columns.pm')}
+                                        {t('assessment.columns.pm_received')}
                                     </TableHead>
                                     <TableHead>
-                                        {t('assessment.columns.bulk')}
+                                        {t('assessment.columns.bulk_received')}
                                     </TableHead>
                                     <TableHead>
                                         {t('assessment.columns.qco')}
@@ -961,7 +951,7 @@ export default function AssessmentsIndex({
                                             {row.sales_month ?? '-'}
                                         </TableCell>
                                         <TableCell>
-                                            {row.qty_po ?? '-'}
+                                            {row.qty_po_text ?? '-'}
                                         </TableCell>
                                         <TableCell>
                                             {row.packaging_type}
@@ -979,14 +969,20 @@ export default function AssessmentsIndex({
                                             </Badge>
                                         </TableCell>
                                         <TableCell className="text-xs">
-                                            {row.pm_codes.length > 0
-                                                ? row.pm_codes.join(', ')
+                                            {row.pm_received_date
+                                                ? formatDateOnly(
+                                                      row.pm_received_date,
+                                                  )
                                                 : '-'}
                                         </TableCell>
                                         <TableCell className="text-xs">
-                                            {row.bulk_codes.length > 0
-                                                ? row.bulk_codes.join(', ')
-                                                : '-'}
+                                            {row.bulk_na
+                                                ? t('assessment.form.na')
+                                                : row.bulk_received_date
+                                                  ? formatDateOnly(
+                                                        row.bulk_received_date,
+                                                    )
+                                                  : '-'}
                                         </TableCell>
                                         <TableCell className="text-xs text-muted-foreground">
                                             {t('assessment.coming_soon')}

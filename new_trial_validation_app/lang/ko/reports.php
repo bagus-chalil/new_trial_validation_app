@@ -27,7 +27,7 @@ return [
         'card_description' => '필터를 적용한 전체 트라이얼 요약입니다.',
         'description' => '전체 트라이얼 검증 요약입니다.',
         'current_step' => '현재 단계',
-        'all_product_types' => '전체 제품 유형',
+        'all_product_types' => '전체 포장 유형',
         'all_scopes' => '전체 범위',
         'all_machines' => '전체 설비',
         'product_name_placeholder' => '제품명',

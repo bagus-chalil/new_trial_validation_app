@@ -37,7 +37,7 @@ return [
         'fg_code' => 'Finish Good Code',
         'validation_category' => 'Kategori Validasi',
         'validation_scope' => 'Cakupan Validasi',
-        'product_type' => 'Tipe Produk',
+        'product_type' => 'Packaging Type',
         'validation_date' => 'Tanggal Validasi',
         'risk_level' => 'Tingkat Risiko',
         'machine_used' => 'Mesin yang Digunakan',

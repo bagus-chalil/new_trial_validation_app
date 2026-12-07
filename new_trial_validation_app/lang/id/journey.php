@@ -135,8 +135,10 @@ return [
     ],
 
     'form' => [
-        'pm_ready_date' => 'Tanggal PM Ready',
-        'bulk_ready_date' => 'Tanggal Bulk Ready',
+        'pm_ready_date' => 'Tanggal Packaging Trial diterima',
+        'bulk_ready_date' => 'Tanggal Bulk Trial diterima',
+        'bulk_ready_na' => 'Bulk N/A (tidak ada bulk baru)',
+        'received_hint' => 'Wajib sebelum Submit for Review (Bulk boleh N/A). Tersinkron dengan Assessment Case-nya.',
     ],
 
     'kpi' => [

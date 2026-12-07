@@ -66,12 +66,18 @@ class SaveValidationAssessmentRequest extends FormRequest
             'brand' => ['nullable', 'string', 'max:150'],
             'sales_month' => ['nullable', 'date_format:Y-m'],
             'qty_po' => ['nullable', 'integer', 'min:0'],
+            // Piloting #5: PO quantity as free text ("5,000/sku"); wins over qty_po.
+            'qty_po_text' => ['nullable', 'string', 'max:60'],
+            // Piloting #8: PM / Bulk trial received dates. Optional here (they can
+            // also be filled on the trial form), but required before Submit for Review.
+            'pm_received_date' => ['nullable', 'date'],
+            'bulk_received_date' => ['nullable', 'date'],
+            'bulk_na' => ['nullable', 'boolean'],
             'packaging_type' => ['required', 'string', $masterOption('product_type')],
             'validation_scope' => ['required', 'array', 'min:1'],
             'validation_scope.*' => ['string', $masterOption('validation_scope')],
             'recommended_machine' => ['nullable', 'string', 'max:255'],
-            // QCO is "Coming soon" (D19) and PM / Bulk received dates live on the trial
-            // form, so none of them is accepted here any more.
+            // QCO is "Coming soon" (D19), so it is not accepted here.
             'risk_level' => ['required', Rule::in(['Low', 'Medium', 'High'])],
             'notes' => ['nullable', 'string', 'max:2000'],
         ];

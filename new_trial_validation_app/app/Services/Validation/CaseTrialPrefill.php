@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Schema;
 class CaseTrialPrefill
 {
     /**
-     * @return array{product_id: int|null, machine_used: array<int, string>, validation_scope: array<int, string>, product_type: string|null, validation_category: string|null, risk_level: string|null, pm_ready_date: string|null, bulk_ready_date: string|null, bulk_code: string|null, bom: string|null, reason: string|null}
+     * @return array{product_id: int|null, machine_used: array<int, string>, validation_scope: array<int, string>, product_type: string|null, validation_category: string|null, risk_level: string|null, pm_ready_date: string|null, bulk_ready_date: string|null, bulk_ready_na: bool, bulk_code: string|null, bom: string|null, reason: string|null}
      */
     public function build(ValidationCase $case): array
     {
@@ -57,6 +57,7 @@ class CaseTrialPrefill
             'risk_level' => $assessment !== null ? $assessment->risk_level : $tooling?->risk_level,
             'pm_ready_date' => $assessment?->pm_na ? null : $assessment?->pm_received_date?->toDateString(),
             'bulk_ready_date' => $assessment?->bulk_na ? null : $assessment?->bulk_received_date?->toDateString(),
+            'bulk_ready_na' => (bool) $assessment?->bulk_na,
             'bulk_code' => $bulkCodes === [] ? null : implode(', ', $bulkCodes),
             'bom' => $pmCodes === [] ? null : implode(', ', $pmCodes),
             'reason' => $this->reason($assessment, $tooling),

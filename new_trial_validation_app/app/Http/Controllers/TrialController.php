@@ -6,6 +6,7 @@ use App\Actions\Projects\LinkProjectStageTrial;
 use App\Actions\Trials\CreateTrial;
 use App\Actions\Trials\UpdateTrial;
 use App\Actions\Validation\EnsureCaseForTrial;
+use App\Actions\Validation\SaveTrialMeta;
 use App\Http\Requests\Trials\StoreTrialRequest;
 use App\Http\Requests\Trials\UpdateTrialRequest;
 use App\Models\MasterOption;
@@ -206,6 +207,7 @@ class TrialController extends Controller
             if ($case !== null) {
                 try {
                     app(EnsureCaseForTrial::class)->linkTo($trial, $case, $user->id);
+                    app(SaveTrialMeta::class)->syncToAssessment($trial, $data);
                 } catch (\Throwable $e) {
                     report($e);
                 }
@@ -249,6 +251,7 @@ class TrialController extends Controller
         $meta = Schema::hasTable('vd_trial_meta') ? ValidationTrialMeta::query()->where('trial_id', $trial->id)->first() : null;
         $trial->setAttribute('pm_ready_date', $meta ? $meta->pm_ready_date?->toDateString() : null);
         $trial->setAttribute('bulk_ready_date', $meta ? $meta->bulk_ready_date?->toDateString() : null);
+        $trial->setAttribute('bulk_ready_na', $meta !== null && $meta->bulk_ready_na);
 
         return Inertia::render('trials/form', [
             'mode' => 'edit',

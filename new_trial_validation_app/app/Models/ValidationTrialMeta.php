@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
  * @property int $trial_id
  * @property Carbon|null $pm_ready_date
  * @property Carbon|null $bulk_ready_date
+ * @property bool $bulk_ready_na
  * @property bool $dates_defaulted
  * @property bool $client_approved
  * @property string|null $client_approval_note
@@ -29,6 +30,7 @@ class ValidationTrialMeta extends Model
         return [
             'pm_ready_date' => 'date:Y-m-d',
             'bulk_ready_date' => 'date:Y-m-d',
+            'bulk_ready_na' => 'boolean',
             'dates_defaulted' => 'boolean',
             'client_approved' => 'boolean',
             'client_approved_at' => 'datetime',

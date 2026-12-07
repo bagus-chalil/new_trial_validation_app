@@ -201,7 +201,7 @@ return [
 
     'attributes' => [
         'product_id' => 'product',
-        'product_type' => 'product type',
+        'product_type' => 'packaging type',
         'validation_date' => 'validation date',
         'validation_category' => 'validation category',
         'risk_level' => 'risk level',

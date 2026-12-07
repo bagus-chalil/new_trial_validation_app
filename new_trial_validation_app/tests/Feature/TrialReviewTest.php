@@ -7,13 +7,14 @@ use App\Models\Trial;
 use App\Models\TrialReview;
 use App\Models\User;
 use App\Models\ValidationParameter;
+use App\Models\ValidationTrialMeta;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 function makeReviewableTrial(array $attributes = []): Trial
 {
-    return Trial::create([
+    $trial = Trial::create([
         'trial_code' => $attributes['trial_code'] ?? 'TRIAL-REVIEW-1',
         'product_name' => 'Sample Product',
         'product_type' => $attributes['product_type'] ?? 'Tube',
@@ -29,6 +30,11 @@ function makeReviewableTrial(array $attributes = []): Trial
         'revision_no' => $attributes['revision_no'] ?? 0,
         'approver_user_id' => $attributes['approver_user_id'] ?? null,
     ]);
+
+    // Piloting #8: PM / Bulk trial received dates are part of completeness.
+    ValidationTrialMeta::create(['trial_id' => $trial->id, 'pm_ready_date' => '2026-12-01', 'bulk_ready_date' => '2026-12-01']);
+
+    return $trial;
 }
 
 function makeCompleteTrial(array $attributes = []): Trial

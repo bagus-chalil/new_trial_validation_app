@@ -37,7 +37,7 @@ return [
         'fg_code' => 'Finish Good Code',
         'validation_category' => 'Validation Category',
         'validation_scope' => 'Validation Scope',
-        'product_type' => 'Product Type',
+        'product_type' => 'Packaging Type',
         'validation_date' => 'Validation Date',
         'risk_level' => 'Risk Level',
         'machine_used' => 'Machine Used',

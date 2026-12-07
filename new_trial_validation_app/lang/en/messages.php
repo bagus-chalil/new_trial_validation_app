@@ -37,7 +37,9 @@ return [
 
     'completeness' => [
         'required' => ':field is required.',
-        'no_parameters' => 'No validation parameters have been configured for product type :type yet.',
+        'no_parameters' => 'No validation parameters have been configured for packaging type :type yet.',
+        'pm_received_missing' => 'Packaging trial received date is required.',
+        'bulk_received_missing' => 'Bulk trial received date is required, or mark Bulk N/A.',
         'no_decision' => 'Parameter :name has no decision yet.',
         'not_ok_incomplete' => 'Parameter :name is NOT OK and must have a result and remark.',
     ],

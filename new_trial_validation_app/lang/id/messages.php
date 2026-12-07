@@ -37,7 +37,9 @@ return [
 
     'completeness' => [
         'required' => ':field wajib diisi.',
-        'no_parameters' => 'Parameter validasi untuk product type :type belum dikonfigurasi.',
+        'no_parameters' => 'Parameter validasi untuk packaging type :type belum dikonfigurasi.',
+        'pm_received_missing' => 'Tanggal Packaging Trial diterima wajib diisi.',
+        'bulk_received_missing' => 'Tanggal Bulk Trial diterima wajib diisi, atau tandai Bulk N/A.',
         'no_decision' => 'Parameter :name belum memiliki decision.',
         'not_ok_incomplete' => 'Parameter :name NOT OK wajib punya result dan remark.',
     ],

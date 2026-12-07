@@ -8,7 +8,7 @@ return [
         'trial_code' => 'Trial ID',
         'product_name' => 'Product Name',
         'finish_good_code' => 'Finished Good Code',
-        'product_type' => 'Product Type',
+        'product_type' => 'Packaging Type',
         'validation_scope' => 'Trial Type',
         'status' => 'Status',
         'progress' => 'Progress',
@@ -44,7 +44,7 @@ return [
         'filters' => [
             'search' => 'Search',
             'status' => 'Status',
-            'product_type' => 'Product Type',
+            'product_type' => 'Packaging Type',
             'validation_scope' => 'Trial Type',
             'all_validation_scopes' => 'All trial types',
             'date_from' => 'Date From',
@@ -80,7 +80,7 @@ return [
         'search_placeholder' => 'Search by trial ID or product',
         'trial' => 'Trial',
         'product' => 'Product',
-        'product_type' => 'Product Type',
+        'product_type' => 'Packaging Type',
         'status' => 'Status',
     ],
 
