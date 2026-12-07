@@ -2,8 +2,9 @@
 
 Sumber: `docs/Feedback_Piloting_Trial_Validation_v2.xlsx` (17 baris + 15 screenshot tertempel).
 `docs/Feedback_Piloting_Trial_Validation_v2_rev2.xlsx` masih template kosong (tidak ada isi).
-Dibuat 2026-12-07. Status per 2026-12-07: Fase A selesai dan sudah di-commit + push; Fase B bagian 1
-(yang tidak menunggu jawaban user mapping) selesai, belum di-commit. Jawaban pertanyaan bagian 3 belum ada.
+Dibuat 2026-12-07. Status per 2026-12-07: Fase A selesai dan sudah di-commit + push; Fase B bagian 1 selesai
+(commit `6bfc9b1`); #2 drill-down dashboard dan #4 Summarize BOM selesai, belum di-commit. Dari pertanyaan bagian 3
+baru Q1 (#4) yang dijawab; sisanya belum.
 
 Aturan yang tetap berlaku: migrasi hanya additive (kolom/tabel baru, `Schema::hasTable`/`hasColumn` guard),
 tidak ada kolom lama yang dihapus atau diubah tipe; field yang "dihapus" cukup disembunyikan dari form.
@@ -14,9 +15,9 @@ Verifikasi di `new_trial_validation_system` lokal, tes di sqlite. id/en/ko untuk
 | No | Area | Isi masukan (ditafsirkan) | Ukuran | Fase |
 |---|---|---|---|---|
 | 1 | Dashboard | "Breakdown by Product Type": buang kategori Mixing (trial lama ber-`product_type='Mixing'`) | S | A |
-| 2 | Dashboard | Chart bisa diklik → daftar semua SKU kategori itu (mis. klik Cushion → semua SKU cushion), berlaku semua kategori | M | C |
+| 2 | Dashboard | Chart bisa diklik → daftar semua SKU kategori itu (mis. klik Cushion → semua SKU cushion), berlaku semua kategori | M | C ✔ |
 | 3 | Assessment | Teks "FG not there yet? Add it in FG Master" jadi tombol yang terlihat | S | A |
-| 4 | Assessment / FG master | Bulk & Packaging Material digabung jadi satu "Summarize BOM" (screenshot = dialog Add Finished Good) | M | B |
+| 4 | Assessment / FG master | Bulk & Packaging Material digabung jadi satu "Summarize BOM" (screenshot = dialog Add Finished Good) | M | B ✔ |
 | 5 | Assessment | PO Quantity jadi teks bebas angka+huruf (contoh "5,000/sku") | S | B1 ✔ |
 | 6 | Assessment | Hapus Recommended machine/line, Bulk Code, PM Code dari Assessment; Recommendation Line pindah ke form report trial | M | B1 ✔ (hapus) / C (Recommendation Line) |
 | 7, 11 | Trial form | Label "Product Type" diganti "Packaging Type"; buat list baru "Product Type" (Face wash, dst.) | M | B1 ✔ (label) / B2 (list baru, Q2) |
@@ -79,8 +80,15 @@ Rencana awal:
   `validation_parameters` tidak berubah. Label FG master (`central_master`), Check Tooling dan Mixing tidak disentuh.
 - Tes: `tests/Feature/PilotingFeedbackPhaseBTest.php` (6); `TrialReviewTest` kini mengisi tanggal PM/Bulk di helper trial-nya.
 
+**#4 Summarize BOM — SELESAI 2026-12-07 (belum di-commit), tanpa skema.** Jawaban Q1 dari user: "dijadikan kolom BOM aja bulk dan
+PM code". Dialog Tambah/Ubah Finished Good (dipakai Master Data dan dialog "FG belum ada?" di Assessment) kini punya satu blok
+"Summarize BOM": daftar baris Jenis (Bulk / PM) + Kode, bisa ditambah/dihapus. Kode Bulk diketik (yang belum ada dibuat otomatis,
+Bulk pertama = utama), kode PM dipilih dari master PM. Blok ini tetap mengirim `bulk_codes` + `pm_codes[]`, jadi endpoint dan relasi
+`md_fg_bulks` / `md_fg_packaging_materials` tidak berubah. Tabel FG: kolom Bulk dan PM digabung jadi satu kolom "BOM". Belum ada:
+tampilan BOM read-only di Assessment/trial (tidak diminta). Catatan: master PM lokal masih kosong.
+
 **B2 — menunggu jawaban:** list Product Type baru + sumbernya (Q2), Sales Date tanggal penuh + Brand (Q3), urutan field final,
-Summarize BOM #4 (Q1), penyesuaian impor IN sheet untuk kolom baru.
+penyesuaian impor IN sheet untuk kolom baru.
 
 Rencana awal (acuan B1 + B2):
 Field Assessment baru (urutan sesuai #8, "(F)" = field):
@@ -112,7 +120,14 @@ Pekerjaan:
 - **#10 Validation Date bertingkat:** tabel baru `vd_trial_validation_dates` (trial_id, urutan, scope mis. Filling/Sealing, trial_date, pm_date, catatan). Form trial: daftar "Trial 1 / Trial 2 ..." yang bisa ditambah. `trials_header.validation_date` tetap diisi tanggal trial pertama (kompatibel legacy + KPI).
 - **Recommendation Line** (dari #6) masuk form trial/report (side table, picker mesin/line dari Machine Master).
 - **#15 Report Summary:** blok "Timeline" di halaman Report Summary dan PDF: Sales Date, Trial Request Date (receive date / tanggal request plan), Actual Date PM / Bulk / Trial, Trial Category, Result, Plan/Remarks. Juga tersedia sebagai tabel daftar (export Excel) mengikuti format screenshot.
-- **#2 Drill-down dashboard:** klik irisan pie / bar → dialog atau halaman daftar SKU (product name, FG code, status, tanggal) terfilter kategori + periode dashboard yang aktif; berlaku untuk semua chart kategori.
+- **#2 Drill-down dashboard — SELESAI 2026-12-07 (belum di-commit), tanpa skema.** Keputusan user: dialog, satu baris per SKU.
+  Klik bar/irisan/kotak status → dialog berisi FG Code, Nama SKU, Packaging Type, Jumlah, data terakhir (link) + status + tanggal,
+  dengan kotak cari; subjudul "N data · M SKU · periode". Endpoint JSON `GET /dashboard/drilldown` (`DashboardDrilldown`) memakai
+  query yang sama dengan chart (akses user + periode aktif), jadi angka daftar = angka chart. Berlaku untuk: Breakdown & Proporsi
+  Packaging Type (termasuk "Lainnya"), Status, Pending review per departemen, Packaging Type NPD, kartu status NPD / Improvement /
+  Mixing, kartu Risk (daftar Assessment, hanya bagi yang boleh membuka register), Mesin / Risk / Tipe Mixing. Tidak ikut: chart
+  tren (deret waktu), tab Project (sudah punya pop-up), kartu Line Configuration (sudah link ke daftar). FG code isian "N/A"/"-"
+  dihitung sebagai belum ada FG (dikelompokkan per nama). Tes `DashboardDrilldownTest.php` (10).
 
 ### Fase D: Validation Plan mingguan (1-2 sesi)
 - Tampilan mengikuti "Validation Filpack Plan of NPD (W50)": No, Sales Month, Client, Product Name, Qty, Primary PM, Secondary PM, Bulk (Ready / n/a / belum), Remark; filter per minggu (W50 dst.), export Excel/PDF.
@@ -126,10 +141,10 @@ Pekerjaan:
 
 ## 3. Pertanyaan untuk user mapping sebelum build
 
-Status 2026-12-07: belum dijawab. Q6 sudah tidak perlu dijawab (Fase A membuat keduanya). Yang masih memblokir: Q1 (#4), Q2-Q3 (B2), Q4 (#10), Q5 (#12), Q7 (#15), Q8 (#16), Q9 (#17). Yang tidak bergantung pertanyaan dan belum dikerjakan: #2 drill-down dashboard (Fase C).
+Status 2026-12-07: Q1 dijawab (BOM = satu kolom/daftar kode Bulk + PM di dialog FG, sudah dibuat). Q6 tidak perlu dijawab (Fase A membuat keduanya). Yang masih memblokir: Q2-Q3 (B2), Q4 (#10), Q5 (#12), Q7 (#15), Q8 (#16), Q9 (#17). Semua item yang tidak bergantung jawaban sudah dikerjakan.
 
 
-1. **#4**: "Summarize BOM" itu di dialog FG Master (screenshot), di Assessment, atau keduanya? Isinya cukup daftar kode Bulk + PM, atau perlu qty/komponen?
+1. ~~**#4**: "Summarize BOM" itu di dialog FG Master, di Assessment, atau keduanya? Isinya cukup kode Bulk + PM?~~ Dijawab 2026-12-07: di dialog FG, cukup kode Bulk + PM.
 2. **#7/#8**: daftar nilai Product Type baru (Face wash, ...) dan Packaging Type: ada di iERP (kolom apa di file export iERP?) atau perlu dibuat master manual dulu? Teks "PM Type" di baris #7 terpotong: apakah ada list ketiga "PM Type"?
 3. **#8**: Brand tidak disebut di daftar field, tetap dipertahankan? "Sales Date" sekarang tanggal penuh, bukan bulan, benar?
 4. **#10**: jumlah trial per SKU bebas (Trial 1, 2, 3, ...) dan scope-nya bebas (Filling, Sealing, ...)? "PM" di situ = tanggal PM diterima untuk trial itu?

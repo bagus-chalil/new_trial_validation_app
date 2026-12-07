@@ -9,13 +9,16 @@ use App\Models\Tooling;
 use App\Models\Trial;
 use App\Models\TrialReview;
 use App\Models\User;
+use App\Models\ValidationAssessment;
 use App\Services\Projects\ProjectDashboard;
 use App\Services\Projects\ToolingWorkflow;
 use App\Services\Validation\CaseJourney;
 use App\Services\Validation\CaseToolingCodes;
+use App\Services\Validation\DashboardDrilldown;
 use App\Services\Validation\DashboardValidationOverview;
 use App\Services\Validation\TrialDeleteState;
 use App\Support\ToolingOptions;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
@@ -99,6 +102,8 @@ class DashboardController extends Controller
 
         return Inertia::render('dashboard', [
             'validationOverview' => DashboardValidationOverview::build($user, $period),
+            // Risk drill-down lists Assessments (piloting feedback #2).
+            'canDrillAssessments' => Gate::forUser($user)->allows('viewAny', ValidationAssessment::class),
             // Last dashboard tab: ?tab= first, then the dashboard_tab cookie (set by the page), else Fillpack.
             'initialTab' => collect([$request->query('tab'), $request->cookie('dashboard_tab')])
                 ->first(fn ($t) => in_array($t, ['project', 'fillpack', 'mixing'], true), 'fillpack'),
@@ -115,6 +120,23 @@ class DashboardController extends Controller
                 'to' => $period['to'] ?? '',
             ],
         ]);
+    }
+
+    /**
+     * Piloting feedback #2: the SKUs behind one category of a dashboard chart,
+     * scoped like the chart itself (visibleTo + the active overview period).
+     */
+    public function drilldown(Request $request): JsonResponse
+    {
+        $chart = (string) $request->query('chart', '');
+        $value = trim((string) $request->query('value', ''));
+
+        abort_unless(in_array($chart, DashboardDrilldown::CHARTS, true) && $value !== '', 404);
+
+        $result = DashboardDrilldown::build($request->user(), $chart, $value, $this->overviewPeriod($request));
+        abort_if($result === null, 404);
+
+        return response()->json($result);
     }
 
     /**

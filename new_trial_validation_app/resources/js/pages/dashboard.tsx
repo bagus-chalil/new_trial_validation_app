@@ -17,6 +17,8 @@ import {
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { CategoryBarChart } from '@/components/dashboard/category-bar-chart';
+import { DrilldownDialog } from '@/components/dashboard/drilldown-dialog';
+import type { DrilldownTarget } from '@/components/dashboard/drilldown-dialog';
 import { KpiTile } from '@/components/dashboard/kpi-tile';
 import { DashboardPeriodFilter } from '@/components/dashboard/period-filter';
 import type { DashboardPeriod } from '@/components/dashboard/period-filter';
@@ -93,6 +95,8 @@ type PageProps = {
     overview: Overview;
     period: DashboardPeriod;
     validationOverview: ValidationOverviewData;
+    /** Risk drill-down lists Assessments: only for users who may open the register. */
+    canDrillAssessments?: boolean;
     initialTab?: string;
     leadTime: {
         avg_days: number | null;
@@ -186,8 +190,16 @@ export default function Dashboard({
     validationOverview,
     leadTime,
     initialTab,
+    canDrillAssessments = false,
 }: PageProps) {
     const { t, intlLocale } = useTranslation();
+    // Piloting feedback #2: the chart category whose SKU list is open.
+    const [drillTarget, setDrillTarget] = useState<DrilldownTarget | null>(
+        null,
+    );
+    const drill =
+        (chart: string, chartTitle: string) => (value: string, label: string) =>
+            setDrillTarget({ chart, chartTitle, value, label });
     const [form, setForm] = useState<Filters>(filters);
     const [tab, setTab] = useState<DashboardTab>(
         isDashboardTab(initialTab) ? initialTab : 'fillpack',
@@ -350,6 +362,7 @@ export default function Dashboard({
                     <ValidationOverview
                         data={validationOverview}
                         section="mixing"
+                        onDrill={setDrillTarget}
                     />
                 )}
 
@@ -470,6 +483,8 @@ export default function Dashboard({
                         <ValidationOverview
                             data={validationOverview}
                             section="fillpack"
+                            onDrill={setDrillTarget}
+                            canDrillRisk={canDrillAssessments}
                         />
 
                         <section className="grid items-stretch gap-4 lg:grid-cols-2">
@@ -514,6 +529,10 @@ export default function Dashboard({
                                 <CardContent className="flex flex-1 items-center">
                                     <StatusDistributionChart
                                         data={overview.statusBreakdown}
+                                        onSelect={drill(
+                                            'status',
+                                            t('dashboard.charts.status_title'),
+                                        )}
                                     />
                                 </CardContent>
                             </Card>
@@ -531,11 +550,18 @@ export default function Dashboard({
                                         data={overview.productTypeBreakdown.map(
                                             (row) => ({
                                                 label: otherBucket(row.label),
+                                                value: row.label,
                                                 count: row.count,
                                             }),
                                         )}
                                         emptyMessage={t(
                                             'dashboard.charts.empty_trials',
+                                        )}
+                                        onSelect={drill(
+                                            'packaging_type',
+                                            t(
+                                                'dashboard.charts.product_type_title',
+                                            ),
                                         )}
                                     />
                                 </CardContent>
@@ -554,6 +580,12 @@ export default function Dashboard({
                                         data={overview.productTypePie}
                                         emptyMessage={t(
                                             'dashboard.charts.empty_trials',
+                                        )}
+                                        onSelect={drill(
+                                            'packaging_type_share',
+                                            t(
+                                                'dashboard.charts.product_type_share_title',
+                                            ),
                                         )}
                                     />
                                 </CardContent>
@@ -608,6 +640,12 @@ export default function Dashboard({
                                         )}
                                         emptyMessage={t(
                                             'dashboard.charts.empty_pending_reviews',
+                                        )}
+                                        onSelect={drill(
+                                            'department_pending',
+                                            t(
+                                                'dashboard.charts.department_pending_title',
+                                            ),
                                         )}
                                     />
                                 </CardContent>
@@ -697,6 +735,16 @@ export default function Dashboard({
                     </>
                 )}
             </div>
+            <DrilldownDialog
+                key={
+                    drillTarget
+                        ? `${drillTarget.chart}|${drillTarget.value}`
+                        : 'closed'
+                }
+                target={drillTarget}
+                period={period}
+                onClose={() => setDrillTarget(null)}
+            />
         </>
     );
 }

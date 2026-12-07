@@ -6,6 +6,7 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
+import { DrilldownHint } from '@/components/dashboard/drilldown-hint';
 import {
     ChartContainer,
     ChartTooltip,
@@ -17,11 +18,15 @@ import { useTranslation } from '@/hooks/use-translation';
 export type CategoryBarDatum = {
     label: string;
     count: number;
+    /** Stored value sent to the drill-down when it differs from the shown label. */
+    value?: string;
 };
 
 type CategoryBarChartProps = {
     data: CategoryBarDatum[];
     emptyMessage: string;
+    /** Makes each bar clickable (dashboard drill-down). */
+    onSelect?: (value: string, label: string) => void;
 };
 
 // Single-hue horizontal bars: the axis labels already carry each category's
@@ -30,6 +35,7 @@ type CategoryBarChartProps = {
 export function CategoryBarChart({
     data,
     emptyMessage,
+    onSelect,
 }: CategoryBarChartProps) {
     const { t } = useTranslation();
     const chartConfig = {
@@ -49,44 +55,65 @@ export function CategoryBarChart({
     }
 
     return (
-        <ChartContainer
-            config={chartConfig}
-            className="w-full"
-            style={{ height: Math.max(224, nonZero.length * 40) }}
-        >
-            <BarChart
-                data={nonZero}
-                layout="vertical"
-                margin={{ left: 8, right: 24 }}
-                barCategoryGap="22%"
+        <div className="w-full">
+            <ChartContainer
+                config={chartConfig}
+                className={
+                    onSelect
+                        ? 'w-full [&_.recharts-rectangle]:cursor-pointer [&_.recharts-yAxis-tick-labels]:cursor-pointer'
+                        : 'w-full'
+                }
+                style={{ height: Math.max(224, nonZero.length * 40) }}
             >
-                <CartesianGrid horizontal={false} />
-                <XAxis type="number" hide />
-                <YAxis
-                    type="category"
-                    dataKey="label"
-                    tickLine={false}
-                    axisLine={false}
-                    width={110}
-                />
-                <ChartTooltip
-                    cursor={false}
-                    content={<ChartTooltipContent hideLabel />}
-                />
-                <Bar
-                    dataKey="count"
-                    fill="var(--color-count)"
-                    radius={4}
-                    barSize={26}
+                <BarChart
+                    data={nonZero}
+                    layout="vertical"
+                    margin={{ left: 8, right: 24 }}
+                    barCategoryGap="22%"
                 >
-                    <LabelList
-                        dataKey="count"
-                        position="right"
-                        className="fill-foreground"
-                        fontSize={12}
+                    <CartesianGrid horizontal={false} />
+                    <XAxis type="number" hide />
+                    <YAxis
+                        type="category"
+                        dataKey="label"
+                        tickLine={false}
+                        axisLine={false}
+                        width={110}
                     />
-                </Bar>
-            </BarChart>
-        </ChartContainer>
+                    <ChartTooltip
+                        cursor={false}
+                        content={<ChartTooltipContent hideLabel />}
+                    />
+                    <Bar
+                        dataKey="count"
+                        fill="var(--color-count)"
+                        radius={4}
+                        barSize={26}
+                        onClick={
+                            onSelect
+                                ? (entry: { payload?: CategoryBarDatum }) => {
+                                      const row = entry.payload;
+
+                                      if (row) {
+                                          onSelect(
+                                              row.value ?? row.label,
+                                              row.label,
+                                          );
+                                      }
+                                  }
+                                : undefined
+                        }
+                    >
+                        <LabelList
+                            dataKey="count"
+                            position="right"
+                            className="fill-foreground"
+                            fontSize={12}
+                        />
+                    </Bar>
+                </BarChart>
+            </ChartContainer>
+            {onSelect && <DrilldownHint />}
+        </div>
     );
 }

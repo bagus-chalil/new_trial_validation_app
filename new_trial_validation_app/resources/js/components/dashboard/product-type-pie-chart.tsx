@@ -1,4 +1,5 @@
 import { Cell, Pie, PieChart as RechartsPieChart } from 'recharts';
+import { DrilldownHint } from '@/components/dashboard/drilldown-hint';
 import {
     ChartContainer,
     ChartLegend,
@@ -17,6 +18,8 @@ export type ProductTypePieDatum = {
 type ProductTypePieChartProps = {
     data: ProductTypePieDatum[];
     emptyMessage: string;
+    /** Makes each slice clickable (dashboard drill-down); gets the stored label. */
+    onSelect?: (value: string, label: string) => void;
 };
 
 // Fixed order, capped at 3 real categories + an "Lainnya" catch-all — the
@@ -49,12 +52,14 @@ function colorFor(label: string, index: number): string {
 export function ProductTypePieChart({
     data,
     emptyMessage,
+    onSelect,
 }: ProductTypePieChartProps) {
     const { t } = useTranslation();
     const nonZero = data
         .filter((row) => row.count > 0)
         .map((row, index) => ({
             ...row,
+            value: row.label,
             color: colorFor(row.label, index),
             label:
                 row.label === OTHER_BUCKET
@@ -85,31 +90,64 @@ export function ProductTypePieChart({
     }
 
     return (
-        <ChartContainer config={chartConfig} className="h-64 w-full">
-            <RechartsPieChart>
-                <ChartTooltip
-                    content={<ChartTooltipContent hideLabel nameKey="label" />}
-                />
-                <Pie
-                    data={nonZero}
-                    dataKey="count"
-                    nameKey="label"
-                    innerRadius={55}
-                    outerRadius={90}
-                    paddingAngle={2}
-                    stroke="var(--card)"
-                    strokeWidth={2}
-                    label={({ percent }) =>
-                        percent >= 0.06 ? `${Math.round(percent * 100)}%` : ''
-                    }
-                    labelLine={false}
-                >
-                    {nonZero.map((row) => (
-                        <Cell key={row.label} fill={row.color} />
-                    ))}
-                </Pie>
-                <ChartLegend content={<ChartLegendContent nameKey="label" />} />
-            </RechartsPieChart>
-        </ChartContainer>
+        <div className="w-full">
+            <ChartContainer
+                config={chartConfig}
+                className={
+                    onSelect
+                        ? 'h-64 w-full [&_.recharts-sector]:cursor-pointer'
+                        : 'h-64 w-full'
+                }
+            >
+                <RechartsPieChart>
+                    <ChartTooltip
+                        content={
+                            <ChartTooltipContent hideLabel nameKey="label" />
+                        }
+                    />
+                    <Pie
+                        data={nonZero}
+                        dataKey="count"
+                        nameKey="label"
+                        innerRadius={55}
+                        outerRadius={90}
+                        paddingAngle={2}
+                        stroke="var(--card)"
+                        strokeWidth={2}
+                        label={({ percent }) =>
+                            percent >= 0.06
+                                ? `${Math.round(percent * 100)}%`
+                                : ''
+                        }
+                        labelLine={false}
+                        onClick={
+                            onSelect
+                                ? (entry: {
+                                      payload?: {
+                                          value: string;
+                                          label: string;
+                                      };
+                                  }) => {
+                                      if (entry.payload) {
+                                          onSelect(
+                                              entry.payload.value,
+                                              entry.payload.label,
+                                          );
+                                      }
+                                  }
+                                : undefined
+                        }
+                    >
+                        {nonZero.map((row) => (
+                            <Cell key={row.label} fill={row.color} />
+                        ))}
+                    </Pie>
+                    <ChartLegend
+                        content={<ChartLegendContent nameKey="label" />}
+                    />
+                </RechartsPieChart>
+            </ChartContainer>
+            {onSelect && <DrilldownHint />}
+        </div>
     );
 }

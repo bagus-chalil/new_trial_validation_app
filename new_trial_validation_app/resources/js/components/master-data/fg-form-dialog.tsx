@@ -2,7 +2,7 @@ import { Form } from '@inertiajs/react';
 import { useState } from 'react';
 import MasterDataController from '@/actions/App/Http/Controllers/MasterDataController';
 import InputError from '@/components/input-error';
-import { MultiSelect } from '@/components/multi-select';
+import { BomEditor } from '@/components/master-data/bom-editor';
 import type { MultiSelectOption } from '@/components/multi-select';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,7 +14,6 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
 
 export type FgFormRow = {
@@ -75,14 +74,13 @@ export function FgFormDialog({
     errorBag?: string;
 }) {
     const { t } = useTranslation();
-    const [pmCodes, setPmCodes] = useState<string[]>(row?.pm_codes ?? []);
     const [fgCode, setFgCode] = useState(row?.fg_code ?? '');
     const [name, setName] = useState(row?.name ?? '');
     const id = (field: string) => `${idPrefix}_${field}`;
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>
                         {row
@@ -171,59 +169,25 @@ export function FgFormDialog({
                                 </Field>
                             </div>
                             <Field
-                                id={id('bulk_codes')}
-                                label={t('central_master.form.bulk_codes')}
-                                hint={t('central_master.form.bulk_codes_hint')}
+                                id={id('bom_code_0')}
+                                label={t('central_master.form.bom')}
+                                hint={t('central_master.form.bom_hint')}
                                 error={
                                     errors.bulk_codes ??
                                     errors['bulk_codes.0'] ??
-                                    errors.primary_bulk_code
+                                    errors.primary_bulk_code ??
+                                    errors.pm_codes ??
+                                    errors['pm_codes.0']
                                 }
                             >
-                                <Textarea
-                                    id={id('bulk_codes')}
-                                    name="bulk_codes"
-                                    rows={2}
-                                    className="font-mono"
-                                    defaultValue={(row?.bulks ?? [])
-                                        .map((b) => b.code)
-                                        .join(' ')}
+                                <BomEditor
+                                    idPrefix={idPrefix}
+                                    initialBulks={(row?.bulks ?? []).map(
+                                        (b) => b.code,
+                                    )}
+                                    initialPms={row?.pm_codes ?? []}
+                                    pmOptions={pmOptions}
                                 />
-                            </Field>
-                            <Field
-                                id={id('pm_codes')}
-                                label={t('central_master.form.pm_codes')}
-                                error={errors.pm_codes}
-                            >
-                                <MultiSelect
-                                    options={pmOptions}
-                                    value={pmCodes}
-                                    onChange={setPmCodes}
-                                    placeholder={t(
-                                        'central_master.form.pm_placeholder',
-                                    )}
-                                    searchPlaceholder={t(
-                                        'central_master.form.pm_search',
-                                    )}
-                                    emptyMessage={t(
-                                        'central_master.form.pm_empty',
-                                    )}
-                                />
-                                {pmCodes.map((code) => (
-                                    <input
-                                        key={code}
-                                        type="hidden"
-                                        name="pm_codes[]"
-                                        value={code}
-                                    />
-                                ))}
-                                {pmCodes.length === 0 && (
-                                    <input
-                                        type="hidden"
-                                        name="pm_codes"
-                                        value=""
-                                    />
-                                )}
                             </Field>
                             {!row && (
                                 <p className="text-xs text-muted-foreground">

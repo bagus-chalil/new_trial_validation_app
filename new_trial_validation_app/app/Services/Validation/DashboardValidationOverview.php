@@ -6,6 +6,7 @@ use App\Models\Trial;
 use App\Models\TrialLineConfigurationReport;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\Schema;
 class DashboardValidationOverview
 {
     /** Stored trial status => bucket key shown on the dashboard. */
-    private const STATUS_BUCKETS = [
+    public const STATUS_BUCKETS = [
         'In Review' => 'in_review',
         'Ready for Approval' => 'awaiting_approval',
         'Approved' => 'done',
@@ -111,7 +112,7 @@ class DashboardValidationOverview
      * @param  array{from: string, to: string}|null  $period
      * @return Builder<Trial>
      */
-    private static function trialsOfCaseType(User $user, string $caseType, ?array $period): Builder
+    public static function trialsOfCaseType(User $user, string $caseType, ?array $period): Builder
     {
         // visibleTo() can add a join + "select distinct trials_header.*" (reviewer scope), which breaks
         // GROUP BY under only_full_group_by. Scope the ids in a subquery so callers get a clean builder.
@@ -188,10 +189,7 @@ class DashboardValidationOverview
     {
         // Scope the ids in a subquery: visibleTo() may add "select distinct trials_header.*" (reviewer scope),
         // which breaks GROUP BY under only_full_group_by.
-        $base = fn () => Trial::query()->whereIn(
-            'trials_header.id',
-            Trial::query()->visibleTo($user)->createdWithin($period)->where('product_type', 'Mixing')->select('trials_header.id'),
-        );
+        $base = fn () => self::legacyMixingTrials($user, $period);
 
         $counts = $base()
             ->whereIn('progress_status', array_keys(self::STATUS_BUCKETS))
@@ -200,14 +198,7 @@ class DashboardValidationOverview
             ->pluck('c', 'progress_status');
 
         // Mixing v2 (vd_mixings, Tahap 4) counts next to the older Mixing-type trials.
-        $v2 = Schema::hasTable('vd_mixings')
-            ? DB::table('vd_mixings')
-                ->whereNull('deleted_at')
-                ->where(fn ($w) => $w->where('progress_status', '!=', 'Draft')
-                    ->orWhere('created_by', $user->email)
-                    ->when($user->isAdmin(), fn ($x) => $x->orWhereRaw('1 = 1')))
-                ->when($period !== null, fn ($q) => $q->whereBetween('created_at', self::range($period)))
-            : null;
+        $v2 = self::mixingV2($user, $period);
         $v2Counts = $v2 === null ? collect() : (clone $v2)
             ->whereIn('progress_status', array_keys(self::STATUS_BUCKETS))
             ->selectRaw('progress_status, COUNT(*) as c')
@@ -273,10 +264,46 @@ class DashboardValidationOverview
     }
 
     /**
+     * Older Mixing trials (trials_header.product_type = "Mixing") the user may see, created in the period.
+     * Ids are scoped in a subquery: visibleTo() may add "select distinct trials_header.*" (reviewer scope),
+     * which breaks GROUP BY under only_full_group_by.
+     *
+     * @param  array{from: string, to: string}|null  $period
+     * @return Builder<Trial>
+     */
+    public static function legacyMixingTrials(User $user, ?array $period): Builder
+    {
+        return Trial::query()->whereIn(
+            'trials_header.id',
+            Trial::query()->visibleTo($user)->createdWithin($period)->where('product_type', 'Mixing')->select('trials_header.id'),
+        );
+    }
+
+    /**
+     * Mixing v2 records (vd_mixings) the user may see on the dashboard, created in the period;
+     * null when the table does not exist.
+     *
+     * @param  array{from: string, to: string}|null  $period
+     */
+    public static function mixingV2(User $user, ?array $period): ?QueryBuilder
+    {
+        if (! Schema::hasTable('vd_mixings')) {
+            return null;
+        }
+
+        return DB::table('vd_mixings')
+            ->whereNull('deleted_at')
+            ->where(fn ($w) => $w->where('progress_status', '!=', 'Draft')
+                ->orWhere('created_by', $user->email)
+                ->when($user->isAdmin(), fn ($x) => $x->orWhereRaw('1 = 1')))
+            ->when($period !== null, fn ($q) => $q->whereBetween('created_at', self::range($period)));
+    }
+
+    /**
      * @param  array{from: string, to: string}  $period
      * @return array{0: string, 1: string}
      */
-    private static function range(array $period): array
+    public static function range(array $period): array
     {
         return [$period['from'].' 00:00:00', $period['to'].' 23:59:59'];
     }

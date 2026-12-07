@@ -391,6 +391,61 @@ function ToggleActive({
     );
 }
 
+/**
+ * Piloting feedback #4: one "BOM" column with the FG's Bulk and PM codes.
+ * A star marks the primary bulk when there is more than one.
+ */
+function BomSummary({
+    bulks,
+    pmCodes,
+}: {
+    bulks: { code: string; primary: boolean }[];
+    pmCodes: string[];
+}) {
+    const { t } = useTranslation();
+
+    if (bulks.length === 0 && pmCodes.length === 0) {
+        return <span className="text-muted-foreground">—</span>;
+    }
+
+    const shownPm = pmCodes.slice(0, 4);
+
+    return (
+        <div className="grid gap-0.5">
+            {bulks.map((b) => (
+                <div key={`b-${b.code}`} className="flex items-center gap-1.5">
+                    <span className="w-9 shrink-0 text-[10px] text-muted-foreground uppercase">
+                        {t('central_master.form.bom_bulk')}
+                    </span>
+                    <span className="font-mono">
+                        {b.code}
+                        {b.primary && bulks.length > 1 && (
+                            <span className="ml-1 text-muted-foreground">
+                                *
+                            </span>
+                        )}
+                    </span>
+                </div>
+            ))}
+            {shownPm.map((code) => (
+                <div key={`p-${code}`} className="flex items-center gap-1.5">
+                    <span className="w-9 shrink-0 text-[10px] text-muted-foreground uppercase">
+                        {t('central_master.form.bom_pm')}
+                    </span>
+                    <span className="font-mono">{code}</span>
+                </div>
+            ))}
+            {pmCodes.length > shownPm.length && (
+                <span className="text-muted-foreground">
+                    {t('central_master.form.bom_more', {
+                        count: pmCodes.length - shownPm.length,
+                    })}
+                </span>
+            )}
+        </div>
+    );
+}
+
 export default function MasterDataIndex({
     tab,
     filters,
@@ -560,10 +615,7 @@ export default function MasterDataIndex({
                                             )}
                                         </TableHead>
                                         <TableHead>
-                                            {t('central_master.columns.bulks')}
-                                        </TableHead>
-                                        <TableHead>
-                                            {t('central_master.columns.pms')}
+                                            {t('central_master.columns.bom')}
                                         </TableHead>
                                         <TableHead>
                                             {t('central_master.columns.status')}
@@ -661,25 +713,11 @@ export default function MasterDataIndex({
                                             <TableCell>
                                                 {row.brand_customer ?? '—'}
                                             </TableCell>
-                                            <TableCell className="font-mono text-xs">
-                                                {row.bulks.length === 0
-                                                    ? '—'
-                                                    : row.bulks.map((b) => (
-                                                          <div key={b.code}>
-                                                              {b.code}
-                                                              {b.primary &&
-                                                                  row.bulks
-                                                                      .length >
-                                                                      1 && (
-                                                                      <span className="ml-1 text-muted-foreground">
-                                                                          *
-                                                                      </span>
-                                                                  )}
-                                                          </div>
-                                                      ))}
-                                            </TableCell>
                                             <TableCell className="text-xs">
-                                                {row.pm_codes.length}
+                                                <BomSummary
+                                                    bulks={row.bulks}
+                                                    pmCodes={row.pm_codes}
+                                                />
                                             </TableCell>
                                             <TableCell>
                                                 <div className="flex flex-wrap gap-1">
