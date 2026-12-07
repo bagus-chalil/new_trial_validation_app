@@ -68,8 +68,8 @@ function ReasonForm({ url, options, submitLabel }: { url: string; options: { val
 }
 
 /** IM rules pinned to this batch + PASS/FAIL/REVIEW outcomes. Advisory only: QC (Approver L1 / Admin) can confirm, QA decides when the IM changed. */
-export function ImRulesCard({ batchId, rules }: { batchId: number; rules: ImRules }) {
-    if (!rules.snapshot) return null;
+export function ImRulesCard({ batchId, rules }: { batchId: number; rules: ImRules | null | undefined }) {
+    if (!rules?.snapshot) return null;
 
     return (
         <div className="border-border-soft bg-card flex flex-col gap-3 rounded-3xl border p-5 shadow-sm">

@@ -11,6 +11,7 @@ use App\Models\MasterTestType;
 use App\Models\PackingCheck;
 use App\Models\StartupCheck;
 use App\Models\StartupInspectionItem;
+use App\Services\ImRules\ImRulesPanel;
 use App\Services\Verification\VerificationQrCode;
 use Illuminate\Support\Facades\Storage;
 
@@ -319,6 +320,23 @@ trait BuildsIpcReportPayloads
      * @return array{0: string, 1: array<string, mixed>, 2: string}
      */
     private function resolveReportPdf(IpcBatch $batch, string $stage): array
+    {
+        [$view, $data, $filename] = $this->resolveReportPdfView($batch, $stage);
+
+        // "Hasil Aturan IM" box under the report (pdf.layout), only on the reports that carry it
+        // and only when the batch has a pinned IM: older reports stay exactly as they were.
+        $data['imRulesPdf'] = ImRulesPanel::pdfShowsBox($batch, $stage) ? app(ImRulesPanel::class)->forPdf($batch) : null;
+        // Fillpack places it itself, at the end of the portrait Filling + Packing part: after the
+        // landscape Finished Good page it would spill onto an extra, nearly empty page.
+        $data['imRulesInline'] = $stage === IpcReportDocument::KEY_FILLING_PACKING_FG;
+
+        return [$view, $data, $filename];
+    }
+
+    /**
+     * @return array{0: string, 1: array<string, mixed>, 2: string}
+     */
+    private function resolveReportPdfView(IpcBatch $batch, string $stage): array
     {
         // Packing + FG prints as 3 forms: Startup (FR.QAC.182.03), Packing (FR.QAC.193.00), Finished.
         if ($batch->flow_type === IpcBatch::FLOW_PACKING_FG && in_array($stage, [IpcApproval::STAGE_STARTUP, IpcApproval::STAGE_PACKING], true)) {

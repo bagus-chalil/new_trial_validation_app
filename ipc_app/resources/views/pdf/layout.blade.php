@@ -398,5 +398,9 @@
     </div>
 
     @yield('content')
+
+    @if (! empty($imRulesPdf) && empty($imRulesInline))
+        @include('pdf._im-outcomes')
+    @endif
 </body>
 </html>

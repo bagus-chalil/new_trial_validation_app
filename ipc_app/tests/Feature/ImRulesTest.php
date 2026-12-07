@@ -6,14 +6,18 @@ use App\Actions\ImRules\RefreshBatchImRules;
 use App\Models\FillingCheck;
 use App\Models\FillingCheckRevision;
 use App\Models\FillingCheckRevisionSample;
+use App\Models\FinishedCheck;
 use App\Models\ImEvent;
 use App\Models\ImOutcome;
 use App\Models\ImSnapshot;
 use App\Models\IpcBatch;
 use App\Models\MasterLine;
 use App\Models\MasterProduct;
+use App\Models\PackingCheck;
+use App\Models\StartupCheck;
 use App\Models\User;
 use App\Services\ImRules\ImRuleEvaluator;
+use App\Services\ImRules\ImRulesPanel;
 use App\Services\ImRules\ImSnapshotService;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Schema\Blueprint;
@@ -323,5 +327,68 @@ class ImRulesTest extends TestCase
                 ->where('imRules.current.revision_no', 2)
                 ->has('imRules.outcomes', 2),
         );
+    }
+
+    public function test_approval_pages_carry_the_im_rules_card_where_the_report_has_the_box(): void
+    {
+        $this->addRevision(1, 'Effective');
+        $batch = $this->makeBatch(['current_stage' => IpcBatch::STAGE_APPROVAL]);
+        app(ImSnapshotService::class)->capture($batch);
+        app(ImRuleEvaluator::class)->recompute($batch);
+        $approver = User::factory()->approver()->create();
+        foreach ([StartupCheck::class, FillingCheck::class, PackingCheck::class, FinishedCheck::class] as $check) {
+            $check::create(['ipc_batch_id' => $batch->id, 'user_id' => $batch->created_by, 'completed_at' => now()]);
+        }
+
+        $this->actingAs($approver)->get("/batches/{$batch->id}/approval")->assertOk()->assertInertia(
+            fn ($page) => $page->where('imRules.snapshot.im_number', 'IM-A REV1')->where('imRules.can_decide', true)->has('imRules.outcomes', 2),
+        );
+        $this->actingAs($approver)->get("/batches/{$batch->id}/approval/startup")->assertOk()->assertInertia(
+            fn ($page) => $page->where('imRules.snapshot.revision_no', 1),
+        );
+        $this->actingAs($approver)->get("/batches/{$batch->id}/approval/filling_packing_fg")->assertOk()->assertInertia(
+            fn ($page) => $page->where('imRules.snapshot.revision_no', 1),
+        );
+        $this->actingAs($approver)->get("/batches/{$batch->id}/approval/finished")->assertOk()->assertInertia(
+            fn ($page) => $page->missing('imRules'),
+        );
+    }
+
+    public function test_pdf_box_is_only_on_startup_and_filling_reports_and_shows_outcomes_and_confirmation(): void
+    {
+        $this->addRevision(1, 'Effective');
+        $batch = $this->makeBatch();
+        $this->addFillingSamples($batch, [105, 120]);
+        app(ImSnapshotService::class)->capture($batch);
+        app(ImRuleEvaluator::class)->recompute($batch);
+        $qc = User::factory()->approver()->create(['name' => 'QC Satu']);
+        ImOutcome::query()->where('ipc_batch_id', $batch->id)->where('rule_key', 'weight_filling')->update([
+            'confirmed_decision' => 'pass', 'confirmed_for_outcome' => 'fail', 'confirmed_reason' => 'Ditimbang ulang', 'confirmed_by' => $qc->id, 'confirmed_at' => now(),
+        ]);
+
+        $this->assertTrue(ImRulesPanel::pdfShowsBox($batch, 'startup'));
+        $this->assertTrue(ImRulesPanel::pdfShowsBox($batch, 'filling'));
+        $this->assertTrue(ImRulesPanel::pdfShowsBox($batch, 'filling_packing_fg'));
+        $this->assertFalse(ImRulesPanel::pdfShowsBox($batch, 'packing'));
+        $this->assertFalse(ImRulesPanel::pdfShowsBox($batch, 'finished'));
+        $batch->flow_type = IpcBatch::FLOW_PACKING_FG;
+        $this->assertFalse(ImRulesPanel::pdfShowsBox($batch, 'filling_packing_fg'));
+
+        $data = app(ImRulesPanel::class)->forPdf($batch);
+        $this->assertSame('IM-A REV1', $data['im_number']);
+        $this->assertSame('01/11/2026', $data['effective_from']);
+
+        $html = view('pdf._im-outcomes', ['imRulesPdf' => $data])->render();
+        $this->assertStringContainsString('Hasil Aturan IM', $html);
+        $this->assertStringContainsString('FAIL', $html);
+        $this->assertStringContainsString('Dikonfirmasi PASS oleh QC Satu', $html);
+        $this->assertStringContainsString('Ditimbang ulang', $html);
+    }
+
+    public function test_pdf_box_is_absent_for_a_batch_without_a_pinned_im(): void
+    {
+        $batch = $this->makeBatch();
+
+        $this->assertNull(app(ImRulesPanel::class)->forPdf($batch));
     }
 }

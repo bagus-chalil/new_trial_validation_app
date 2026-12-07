@@ -1,5 +1,6 @@
 import { ApprovalActionCard, InfoField, PrintPreviewButton, type StageInfo } from '@/components/ipc/approval-report';
 import { BatchNavList } from '@/components/ipc/batch-nav-list';
+import { ImRulesCard, type ImRules } from '@/components/ipc/im-rules-card';
 import { TwoPane } from '@/components/ipc/two-pane';
 import { WorkflowIntro } from '@/components/ipc/workflow-form';
 import { IpcShell } from '@/layouts/ipc-shell';
@@ -25,11 +26,13 @@ export default function ApprovalFillpack({
     stage,
     decisions,
     reviseOptions,
+    imRules,
 }: {
     batch: Batch;
     stage: StageInfo;
     decisions: string[];
     reviseOptions: { value: string; label: string }[];
+    imRules: ImRules | null;
 }) {
     const { props } = usePage<SharedData>();
     const recentBatches = (props.recentBatches ?? []) as RecentBatch[];
@@ -60,6 +63,8 @@ export default function ApprovalFillpack({
                         Form gabungan FR.QAC.193.00 ({stage.label}). Buka Preview Cetak di kanan atas untuk memeriksa dokumennya, lalu putuskan di
                         bawah — satu keputusan berlaku untuk semua tahap di dalamnya.
                     </p>
+
+                    <ImRulesCard batchId={batch.id} rules={imRules} />
 
                     <ApprovalActionCard batchId={batch.id} decisions={decisions} stage={stage} reviseOptions={reviseOptions} />
                 </div>

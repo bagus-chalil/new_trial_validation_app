@@ -9,6 +9,7 @@ use App\Http\Requests\SaveApprovalRequest;
 use App\Models\IpcApproval;
 use App\Models\IpcBatch;
 use App\Models\IpcReportDocument;
+use App\Services\ImRules\ImRulesPanel;
 use App\Services\Insights\BatchSummaryAnalyzer;
 use App\Services\Insights\BatchSummaryBuilder;
 use App\Services\Pdf\PdfService;
@@ -46,6 +47,7 @@ class ApprovalController extends Controller
             // Rule-based digest for the approver (always shown) + the optional AI paragraph (button).
             'summary' => $summary->build($batch),
             'aiSummaryEnabled' => (bool) config('vision.batch_summary.enabled'),
+            'imRules' => $this->imRulesFor($batch, null),
         ]);
     }
 
@@ -88,6 +90,7 @@ class ApprovalController extends Controller
             'batch' => $batch,
             'stage' => $this->stageInfo($batch, IpcApproval::STAGE_STARTUP),
             'decisions' => IpcApproval::DECISIONS,
+            'imRules' => $this->imRulesFor($batch, IpcApproval::STAGE_STARTUP),
             ...$this->startupPayload($batch, $this->photoUrls($batch, ['startup'])),
         ]);
     }
@@ -122,6 +125,7 @@ class ApprovalController extends Controller
             'batch' => $batch,
             'stage' => $this->stageInfo($batch, $side),
             'decisions' => IpcApproval::DECISIONS,
+            'imRules' => $this->imRulesFor($batch, $side),
             ...$this->fillingPackingPayload($batch, $this->photoUrls($batch, ['startup', $side]), $side),
         ]);
     }
@@ -168,6 +172,7 @@ class ApprovalController extends Controller
                 'approval' => $batch->approvals->firstWhere('stage', IpcApproval::STAGE_FINISHED),
             ],
             'decisions' => IpcApproval::DECISIONS,
+            'imRules' => $this->imRulesFor($batch, IpcReportDocument::KEY_FILLING_PACKING_FG),
             'reviseOptions' => collect(IpcApproval::combinedStagesFor($batch))
                 ->map(fn (string $part) => ['value' => $part, 'label' => IpcApproval::STAGE_LABELS[$part]])
                 ->values(),
@@ -272,6 +277,22 @@ class ApprovalController extends Controller
             'ready' => IpcApproval::stageReady($batch, $stage),
             'approval' => $batch->approvals->firstWhere('stage', $stage),
         ];
+    }
+
+    /**
+     * The "Aturan IM batch ini" card (same as Detail Batch, so Approver L1 can confirm FAIL / REVIEW
+     * or decide on a changed IM here). Overview (`$stage` null) always gets it; a stage page only
+     * when its report carries the IM box too (Startup and the reports holding Filling).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function imRulesFor(IpcBatch $batch, ?string $stage): ?array
+    {
+        if ($stage !== null && ! ImRulesPanel::pdfShowsBox($batch, $stage)) {
+            return null;
+        }
+
+        return app(ImRulesPanel::class)->forPage($batch);
     }
 
     private function combinedLabel(IpcBatch $batch): string

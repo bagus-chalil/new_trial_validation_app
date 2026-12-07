@@ -14,6 +14,7 @@ import {
 } from '@/components/ipc/approval-report';
 import { BatchNavList } from '@/components/ipc/batch-nav-list';
 import { StatusChip } from '@/components/ipc/chip-toggle-group';
+import { ImRulesCard, type ImRules } from '@/components/ipc/im-rules-card';
 import { TwoPane } from '@/components/ipc/two-pane';
 import { WorkflowIntro } from '@/components/ipc/workflow-form';
 import { IpcShell } from '@/layouts/ipc-shell';
@@ -77,6 +78,7 @@ export default function ApprovalStartup({
     startupChecklistGroups,
     startupInspectionParameterKeys,
     testTypesByCategory,
+    imRules,
 }: {
     batch: Batch;
     startupCheck: StartupCheckData | null;
@@ -87,6 +89,7 @@ export default function ApprovalStartup({
     startupChecklistGroups: ChecklistGroup[];
     startupInspectionParameterKeys: string[];
     testTypesByCategory: Record<string, TestTypeRow[]>;
+    imRules: ImRules | null;
 }) {
     const { props } = usePage<SharedData>();
     const recentBatches = (props.recentBatches ?? []) as RecentBatch[];
@@ -249,6 +252,8 @@ export default function ApprovalStartup({
                     ) : (
                         <EmptyNote>Start Inspection belum diisi (opsional).</EmptyNote>
                     )}
+
+                    <ImRulesCard batchId={batch.id} rules={imRules} />
 
                     <ApprovalActionCard batchId={batch.id} decisions={decisions} stage={stage} />
                 </div>

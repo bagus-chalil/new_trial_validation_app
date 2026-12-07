@@ -242,6 +242,10 @@
     @endforeach
 </div>
 
+@if (! empty($imRulesPdf))
+    @include('pdf._im-outcomes')
+@endif
+
 {{-- Page 2 (landscape): Finished Good, the second paper page of FR.QAC.193.00, with its own header. --}}
 <div class="fg-page">
     @php

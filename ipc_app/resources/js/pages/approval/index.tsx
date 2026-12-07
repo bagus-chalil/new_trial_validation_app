@@ -1,6 +1,7 @@
 import { formatDateTime, InfoField, type ApprovalData, type StageInfo } from '@/components/ipc/approval-report';
 import { BatchNavList } from '@/components/ipc/batch-nav-list';
 import { BatchSummaryCard, type BatchSummary } from '@/components/ipc/batch-summary-card';
+import { ImRulesCard, type ImRules } from '@/components/ipc/im-rules-card';
 import { BatchPatternsCard, type NotOkPattern } from '@/components/ipc/not-ok-patterns';
 import { TwoPane } from '@/components/ipc/two-pane';
 import { WorkflowIntro } from '@/components/ipc/workflow-form';
@@ -127,11 +128,13 @@ export default function ApprovalOverview({
     stages,
     summary,
     aiSummaryEnabled,
+    imRules,
 }: {
     batch: Batch;
     stages: StageInfo[];
     summary: BatchSummary & { findings: NotOkPattern[] };
     aiSummaryEnabled: boolean;
+    imRules: ImRules | null;
 }) {
     const { props } = usePage<SharedData>();
     const recentBatches = (props.recentBatches ?? []) as RecentBatch[];
@@ -155,6 +158,7 @@ export default function ApprovalOverview({
 
                     <BatchSummaryCard batchId={batch.id} summary={summary} aiEnabled={aiSummaryEnabled} />
                     <BatchPatternsCard patterns={summary.findings} className="rounded-[20px] p-[18px] shadow-none" />
+                    <ImRulesCard batchId={batch.id} rules={imRules} />
 
                     <p className="text-muted-foreground/70 -mb-1 text-[12.5px] font-medium">
                         Pilih salah satu tahap untuk melihat detail lengkap, memutuskan Approve/Reject, dan preview cetak.

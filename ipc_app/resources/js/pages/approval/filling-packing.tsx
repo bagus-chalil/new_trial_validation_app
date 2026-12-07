@@ -13,6 +13,7 @@ import {
     type StageInfo,
 } from '@/components/ipc/approval-report';
 import { BatchNavList } from '@/components/ipc/batch-nav-list';
+import { ImRulesCard, type ImRules } from '@/components/ipc/im-rules-card';
 import { TwoPane } from '@/components/ipc/two-pane';
 import { WorkflowIntro } from '@/components/ipc/workflow-form';
 import { IpcShell } from '@/layouts/ipc-shell';
@@ -91,6 +92,7 @@ export default function ApprovalFillingPacking({
     stage,
     decisions,
     packingChecklistGroups,
+    imRules,
 }: {
     batch: Batch;
     side: 'filling' | 'packing';
@@ -101,6 +103,7 @@ export default function ApprovalFillingPacking({
     stage: StageInfo;
     decisions: string[];
     packingChecklistGroups: ChecklistGroup[];
+    imRules: ImRules | null;
 }) {
     const { props } = usePage<SharedData>();
     const sideLabel = side === 'filling' ? 'Filling' : 'Packing';
@@ -287,6 +290,8 @@ export default function ApprovalFillingPacking({
                             renderRemarks={(rev) => rev.remarks}
                         />
                     )}
+
+                    <ImRulesCard batchId={batch.id} rules={imRules} />
 
                     <ApprovalActionCard batchId={batch.id} decisions={decisions} stage={stage} />
                 </div>

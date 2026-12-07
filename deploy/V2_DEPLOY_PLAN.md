@@ -47,7 +47,7 @@ tanpa file `.env.<nama>`. Perubahan skema hanya additive (tabel baru dengan `Sch
 
 Pipeline menjalankan `migrate --force`; semua migrasi di bawah additive dan idempoten (`hasTable` guard).
 
-### 2a. `new_trial_validation_app` (19 migrasi v2.0)
+### 2a. `new_trial_validation_app` (21 migrasi v2.0)
 
 | Migrasi | Isi |
 |---------|-----|
@@ -69,6 +69,8 @@ Pipeline menjalankan `migrate --force`; semua migrasi di bawah additive dan idem
 | `2026_12_09_000001` | `vd_mixings.type` + `risk` (nullable; baris lama tetap NULL) |
 | `2026_12_10_000001` | `md_customers` + `md_brands`, kolom `brand` di tabel IM/Assessment/QCO; menyalin `vd_im_brand_codes` ke `md_customers` |
 | `2026_12_10_000002` | `pm_toolings.client_name/brand`, `trial_line_configuration_reports.client_brand` |
+| `2026_12_11_000001` | `ai_bot_interactions.routed_intent` (routing LLM lapis kedua untuk pertanyaan bot yang tidak dikenali) |
+| `2026_12_12_000001` | `pm_improvements.source` (default `other_department` untuk baris lama) + `source_trial_id`; mengisi master `improvement_type` (4 baris, hanya bila belum ada) |
 
 ### 2b. `ipc_app` (setelah 2a, karena IPC membaca DB Trial)
 
@@ -91,7 +93,7 @@ Semua perintah menulis ke DB bersama; jalankan **atas perintah eksplisit**. `--d
 
 **3a-2. Customer dan Brand (baru 2026-12-03):**
 1. Siapkan file khusus: salin **hanya sheet `Client`** dari `Beautysycn_issue_tracke.xlsx` ke file baru. Jangan unggah file aslinya: sheet `User` berisi kata sandi bawaan dan file itu sengaja tidak di-commit.
-2. `php artisan master:import-customers <file> --dry-run` lalu tanpa flag. Acuan lokal: 444 customer unik (447 baris), 205 brand; idempoten, tidak menghapus.
+2. `php artisan master:import-customers <file> --dry-run` lalu tanpa flag. Acuan lokal: 444 customer unik (447 baris), 205 brand; idempoten, tidak menghapus. File siap pakai dibuat 2026-12-07 (hanya sheet `Client`, 448 baris termasuk kepala, sudah dicek tanpa sheet lain, kata sandi atau email); dry-run lokal: 0 baru / 447 diperbarui / 0 brand baru. Dev: belum (2026-12-07 perintah pertama gagal karena path contoh). Prod: belum. G4 dev: keempat migrasi `2026_11_19_*` sudah Ran (dicek 2026-12-07).
 3. Jalankan **sebelum** UAT form IM / Assessment / QCO / Line Configuration / Check Tooling, karena dropdown Customer dibaca dari `md_customers` (kosong = dropdown kosong).
 
 **3b. Case dan nomor:**
@@ -188,7 +190,7 @@ Perubahan additive, jadi **jangan restore backup penuh** (menghapus data yang ma
 
 | Kandidat | Ukuran | Ketergantungan | Usulan |
 |----------|--------|----------------|--------|
-| Hasil IM (PASS/FAIL/REVIEW) di halaman Approval dan PDF IPC | Sedang | Outcome IM sudah tersimpan (ipc_app `2026_12_02_300000`) | v2.1 awal; perubahan tampilan + PDF |
+| Hasil IM (PASS/FAIL/REVIEW) di halaman Approval dan PDF IPC | Sedang | Outcome IM sudah tersimpan (ipc_app `2026_12_02_300000`) | **Dibangun 2026-12-07** (lokal, belum di-commit): kartu di Approval (overview, Startup, Filling, Fillpack) + kotak PDF Startup / Filling / Fillpack; tanpa migrasi |
 | Bulk lot no + qty terpakai per batch | Sedang | Keputusan field di Startup/Filling dengan QC | v2.1, setelah feedback UAT |
 | Halaman unggah nomor batch FG iERP | Kecil | `fg-batches:import` sudah ada (CLI) | v2.1; bungkus UI + dry-run + laporan |
 | Umur simpan resmi di IM | Kecil-sedang | Aturan QA tentang sumber kebenaran (IM vs master produk IPC) | Butuh keputusan QA dulu |

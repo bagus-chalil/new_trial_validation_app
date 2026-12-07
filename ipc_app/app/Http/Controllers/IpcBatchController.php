@@ -5,13 +5,11 @@ namespace App\Http\Controllers;
 use App\Actions\Batches\AssignBatchRunReferences;
 use App\Actions\Vision\AttachScannedLabelBulk;
 use App\Http\Requests\StoreIpcBatchRequest;
-use App\Models\ImEvent;
-use App\Models\ImOutcome;
 use App\Models\IpcBatch;
 use App\Models\MasterProduct;
 use App\Models\MasterProductBulkCode;
 use App\Services\CentralMaster\ImDirectory;
-use App\Services\ImRules\ImSnapshotService;
+use App\Services\ImRules\ImRulesPanel;
 use App\Services\Insights\NotOkPatternAnalyzer;
 use App\Support\BatchFilter;
 use Illuminate\Http\RedirectResponse;
@@ -157,38 +155,13 @@ class IpcBatchController extends Controller
             'batch' => $batch,
             // Advisory only (Tahap 7b): is the typed Nomor IM the effective one in the QA IM master?
             'imCheck' => ImDirectory::panelFor($batch),
-            'imRules' => $this->imRules($batch),
+            'imRules' => app(ImRulesPanel::class)->forPage($batch),
             'stages' => $stages,
             // NOT OK items of this batch and how often they came back on the same product / line.
             'notOkPatterns' => $patterns->forBatch($batch),
             // "Rekomendasi AI" card (Startup photos); same gate as its JSON endpoints.
             'showAiCard' => (bool) config('vision.startup_ai.enabled') && Gate::allows('update', $batch),
         ]);
-    }
-
-    /**
-     * Pinned IM snapshot, rule outcomes and the pending QA decision for the Detail Batch card.
-     *
-     * @return array<string, mixed>
-     */
-    private function imRules(IpcBatch $batch): array
-    {
-        $state = app(ImSnapshotService::class)->state($batch);
-
-        return [
-            'snapshot' => $state['snapshot'] ? $state['snapshot']->only(['im_number', 'revision_no', 'effective_from', 'captured_at']) : null,
-            'current' => $state['current'],
-            'change_pending' => $state['change_pending'],
-            'can_decide' => Gate::allows('approve-ipc-l1'),
-            'outcomes' => ImOutcome::query()->where('ipc_batch_id', $batch->id)->with('confirmer:id,name')->orderBy('id')->get()->map(fn (ImOutcome $o) => [
-                'rule_key' => $o->rule_key, 'label' => $o->label, 'outcome' => $o->outcome, 'expected' => $o->expected, 'actual' => $o->actual,
-                'detail' => $o->detail, 'confirmed' => $o->isConfirmed(), 'confirmed_decision' => $o->isConfirmed() ? $o->confirmed_decision : null,
-                'confirmed_reason' => $o->isConfirmed() ? $o->confirmed_reason : null, 'confirmed_by' => $o->isConfirmed() ? $o->confirmer?->name : null,
-            ])->values(),
-            'events' => ImEvent::query()->where('ipc_batch_id', $batch->id)->with('user:id,name')->latest('id')->limit(10)->get()->map(fn (ImEvent $e) => [
-                'event' => $e->event, 'user' => $e->user?->name, 'reason' => $e->reason, 'at' => $e->created_at?->toIso8601String(),
-            ])->values(),
-        ];
     }
 
     public function create(Request $request): Response

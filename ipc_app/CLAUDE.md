@@ -8,6 +8,13 @@ Its predecessor is a Microsoft Power Apps/Dataverse app (a production quality-in
 
 ## Status
 
+### IM rule outcomes on the Approval pages and report PDFs — 2026-12-07 (not committed yet)
+v2.1 item 1 of `../deploy/V2_DEPLOY_PLAN.md` §8. No migration; reads the Tahap 7c tables below.
+- **One source:** `App\Services\ImRules\ImRulesPanel` (`forPage()` = the `ImRulesCard` data that used to live in `IpcBatchController::imRules()`, `forPdf()` = plain rows for the PDF, `pdfShowsBox()`). Detail Batch, Approval and the PDFs all read it.
+- **Approval (user decision: L1 can act here):** the same `ImRulesCard` (confirm FAIL/REVIEW, QA keep/switch; actions still go to `ImRuleController`, which redirects back) on the Approval overview, the Startup page, the Filling page and the Fillpack page. Not on Packing-only or Finished pages (prop absent).
+- **PDF (user decision: Startup + reports holding Filling):** box "Hasil Aturan IM" (`pdf/_im-outcomes.blade.php`: pinned IM + revision + date, PASS/FAIL/REVIEW per rule, limit/actual, QC confirmation, pending IM change). Added by `BuildsIpcReportPayloads::resolveReportPdf()` (now a wrapper around `resolveReportPdfView()`) as `imRulesPdf` for `startup`, `filling` and Fillpack of flow Lengkap; `pdf.layout` appends it after the content, except Fillpack (`imRulesInline`), which places it before the landscape FG page (otherwise a 4th, nearly empty page). Batches without a snapshot get no box, so old reports are unchanged.
+- Tests: `ImRulesTest` +3 (13 total); 124 related tests pass on `ipc_system_testing`. Real PDFs of batch 684 rendered with temporary snapshot rows inside a rolled-back transaction (local DB has 0 snapshots and no Effective IM yet): Startup 2 pages, Fillpack still 3. Times print in UTC like every other PDF box (`APP_TIMEZONE=UTC`, pre-existing).
+
 ### IM snapshot per batch, rule outcomes and QA disposition — 2026-12-02 (not committed yet)
 Trial Validation v2.0 Tahap 7c (plan: `../TRIAL_VALIDATION_V2_PLAN.md` "Hasil Tahap 7c"). Advisory, never blocks the operator.
 - **Snapshot:** `ImSnapshotService::capture()` pins the Effective IM (header + all parameters, from `ImDirectory::effectiveRevision()`) to the batch on the first Startup save (via `Actions\ImRules\RefreshBatchImRules`, which swallows every failure). Tables `ipc_batch_im_snapshots` / `ipc_batch_im_outcomes` / `ipc_batch_im_events` (migration `2026_12_02_300000`, additive, no cross-DB FK).
