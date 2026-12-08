@@ -20,6 +20,7 @@ Schedule::command('projects:sync-trial-stages')->hourly()->withoutOverlapping();
 
 // IM (QA): an approved future revision becomes Effective on its release date.
 Schedule::command('validation:im-release')->hourly()->withoutOverlapping();
+Schedule::command('validation:plans-carry-over')->weeklyOn(1, '06:00')->withoutOverlapping();
 
 // Archive finished trials after a year (reversible from Admin > Archive).
 Schedule::command('trials:auto-archive')->dailyAt('03:30')->withoutOverlapping();

@@ -107,6 +107,7 @@ return [
         'delete_blocked' => 'Tidak bisa dihapus: Case sudah punya dokumen tertaut.',
         'plan_requested' => 'Permintaan jadwal dikirim ke PPIC.',
         'plan_confirmed' => 'Jadwal dikonfirmasi.',
+        'plan_reason_saved' => 'Alasan jadwal dicatat.',
         'plan_cancelled' => 'Permintaan jadwal dibatalkan.',
         'tooling_linked' => 'Cek Tooling ditautkan ke Case.',
         'tooling_unlinked' => 'Tautan Cek Tooling dilepas.',
@@ -167,6 +168,10 @@ return [
     ],
 
     'plan' => [
+        'carried_badge' => 'Geser dari minggu lalu',
+        'carry_reason' => 'Alasan geser',
+        'carry_unfilled' => 'Belum diisi',
+        'carry_save' => 'Simpan',
         'title' => 'Validation Plan',
         'description' => 'Permintaan jadwal trial mingguan dari PIE ke PPIC.',
         'add' => 'Minta Jadwal',

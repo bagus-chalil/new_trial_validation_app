@@ -107,6 +107,7 @@ return [
         'delete_blocked' => 'Cannot delete: the Case already has linked documents.',
         'plan_requested' => 'Schedule request sent to PPIC.',
         'plan_confirmed' => 'Schedule confirmed.',
+        'plan_reason_saved' => 'Reason saved.',
         'plan_cancelled' => 'Schedule request cancelled.',
         'tooling_linked' => 'Check Tooling linked to the Case.',
         'tooling_unlinked' => 'Check Tooling link removed.',
@@ -167,6 +168,10 @@ return [
     ],
 
     'plan' => [
+        'carried_badge' => 'Carried over from last week',
+        'carry_reason' => 'Carry-over reason',
+        'carry_unfilled' => 'Not filled',
+        'carry_save' => 'Save',
         'title' => 'Validation Plan',
         'description' => 'Weekly trial schedule requests from PIE to PPIC.',
         'add' => 'Request Schedule',

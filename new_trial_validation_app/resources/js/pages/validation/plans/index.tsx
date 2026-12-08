@@ -44,6 +44,9 @@ type Row = {
     status: string;
     notes: string | null;
     ppic_note: string | null;
+    carried_from_id: number | null;
+    carry_reason: string | null;
+    can_edit_reason: boolean;
     requested_by_name: string;
     confirmed_by_name: string;
     confirmed_at: string | null;
@@ -292,6 +295,47 @@ export default function PlansIndex({
                                             {[row.notes, row.ppic_note]
                                                 .filter(Boolean)
                                                 .join(' / ') || '-'}
+                                            {row.carried_from_id !== null && (
+                                                <div className="mt-1 space-y-1">
+                                                    <Badge variant="outline">
+                                                        {t(
+                                                            'assessment.plan.carried_badge',
+                                                        )}
+                                                    </Badge>
+                                                    {row.can_edit_reason ? (
+                                                        <Form
+                                                            {...ValidationPlanController.reason.form(
+                                                                row.id,
+                                                            )}
+                                                            className="flex gap-1"
+                                                        >
+                                                            <Input
+                                                                name="carry_reason"
+                                                                defaultValue={
+                                                                    row.carry_reason ??
+                                                                    ''
+                                                                }
+                                                                aria-label={t(
+                                                                    'assessment.plan.carry_reason',
+                                                                )}
+                                                            />
+                                                            <Button
+                                                                type="submit"
+                                                                size="sm"
+                                                                variant="outline"
+                                                            >
+                                                                {t(
+                                                                    'assessment.plan.carry_save',
+                                                                )}
+                                                            </Button>
+                                                        </Form>
+                                                    ) : (
+                                                        <p className="text-xs text-muted-foreground">
+                                                            {row.carry_reason}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            )}
                                         </TableCell>
                                         <TableCell>
                                             <div className="flex gap-2">

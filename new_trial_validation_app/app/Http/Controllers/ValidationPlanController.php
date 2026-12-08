@@ -57,6 +57,9 @@ class ValidationPlanController extends Controller
             'status' => $p->status,
             'notes' => $p->notes,
             'ppic_note' => $p->ppic_note,
+            'carried_from_id' => $p->carried_from_id,
+            'carry_reason' => $p->carry_reason,
+            'can_edit_reason' => $p->carried_from_id !== null && $policy->allows('create', ValidationPlan::class),
             'requested_by_name' => $p->requested_by_name,
             'confirmed_by_name' => $p->confirmed_by_name,
             'confirmed_at' => $p->confirmed_at?->toDateString(),
@@ -124,6 +127,22 @@ class ValidationPlanController extends Controller
         $action->confirm($model, $data['ppic_note'] ?? null, $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('assessment.toast.plan_confirmed')]);
+
+        return back();
+    }
+
+    /** PIE completes (or corrects) why a carried-over plan slipped. */
+    public function reason(Request $request, int $plan): RedirectResponse
+    {
+        $model = ValidationPlan::query()->whereNull('deleted_at')->findOrFail($plan);
+        Gate::authorize('create', ValidationPlan::class);
+        abort_unless($model->carried_from_id !== null, 422);
+
+        $data = $request->validate(['carry_reason' => ['required', 'string', 'max:255']]);
+        $model->carry_reason = trim($data['carry_reason']);
+        $model->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('assessment.toast.plan_reason_saved')]);
 
         return back();
     }

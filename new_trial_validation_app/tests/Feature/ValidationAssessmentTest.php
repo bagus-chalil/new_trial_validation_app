@@ -2,6 +2,7 @@
 
 use App\Actions\Improvements\SaveImprovement;
 use App\Actions\Validation\AssignImprovementNumber;
+use App\Actions\Validation\CarryOverValidationPlans;
 use App\Actions\Validation\LinkCaseImprovement;
 use App\Actions\Validation\LinkCaseTooling;
 use App\Models\Improvement;
@@ -605,4 +606,50 @@ test('the trial reason does not repeat the Check Tooling number when the Assessm
     $assessment->notes = 'Catatan PIE';
     $assessment->save();
     expect($prefill->build($case->fresh())['reason'])->toBe("Catatan PIE\nCheck Tooling TLG-010");
+});
+
+test('carry-over copies an unexecuted past plan into this week, skips executed ones and runs once', function () {
+    $pie = vaUser('PIE');
+    $a1 = vaAssessment($pie);
+    $a2 = vaAssessment($pie, ['product_name' => 'Other Serum']);
+
+    $old = fn ($a) => ValidationPlan::create([
+        'case_id' => $a->case_id, 'product_id' => $a->product_id, 'product_name' => 'P',
+        'week_start' => '2026-12-07', 'status' => 'Confirmed', 'requested_by_user_id' => $pie->id, 'requested_by_name' => $pie->name,
+    ]);
+    $p1 = $old($a1);
+    $p2 = $old($a2);
+    $a1->pm_received_date = null;
+    $a1->pm_na = false;
+    $a1->bulk_received_date = Carbon::parse('2026-12-01');
+    $a1->save();
+
+    // Plan 2 was executed: a linked trial left Draft.
+    $trial = Trial::create([
+        'trial_code' => 'TRIAL-CO-1', 'product_name' => 'P', 'finish_good_code' => 'FG-A1', 'product_type' => 'Tube',
+        'progress_status' => 'In Review', 'revision_no' => 0, 'created_by' => $pie->email,
+    ]);
+    ValidationCaseLink::create(['case_id' => $a2->case_id, 'kind' => 'trial', 'ref_id' => $trial->id, 'ref_key' => (string) $trial->id]);
+
+    $this->artisan('validation:plans-carry-over', ['--dry-run' => true])->assertSuccessful();
+    expect(ValidationPlan::count())->toBe(2);
+
+    $created = app(CarryOverValidationPlans::class)(Carbon::parse('2026-12-14'));
+    expect($created)->toBe(1);
+
+    $copy = ValidationPlan::where('carried_from_id', $p1->id)->firstOrFail();
+    expect($copy->week_start->toDateString())->toBe('2026-12-14')
+        ->and($copy->status)->toBe('Confirmed')
+        ->and($copy->carry_reason)->toBe('PM belum diterima')
+        ->and($p1->fresh()->carried_over_at)->not->toBeNull()
+        ->and(ValidationPlan::where('carried_from_id', $p2->id)->exists())->toBeFalse();
+
+    // Second run is a no-op for the origin, and the new plan is not past yet.
+    expect(app(CarryOverValidationPlans::class)(Carbon::parse('2026-12-14')))->toBe(0);
+
+    // PIE completes the reason; a non-PIE cannot.
+    $this->actingAs($pie)->post(route('validation.plans.reason', $copy), ['carry_reason' => 'Line penuh'])->assertRedirect();
+    expect($copy->fresh()->carry_reason)->toBe('Line penuh');
+    $this->actingAs(vaUser('QA'))->post(route('validation.plans.reason', $copy), ['carry_reason' => 'x'])->assertForbidden();
+    $this->actingAs($pie)->post(route('validation.plans.reason', $p2), ['carry_reason' => 'x'])->assertStatus(422);
 });

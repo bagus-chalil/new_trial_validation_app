@@ -107,6 +107,7 @@ return [
         'delete_blocked' => '삭제할 수 없습니다. Case에 연결된 문서가 있습니다.',
         'plan_requested' => '일정 요청이 PPIC에 전달되었습니다.',
         'plan_confirmed' => '일정이 확정되었습니다.',
+        'plan_reason_saved' => '사유가 저장되었습니다.',
         'plan_cancelled' => '일정 요청이 취소되었습니다.',
         'tooling_linked' => 'Check Tooling이 Case에 연결되었습니다.',
         'tooling_unlinked' => 'Check Tooling 연결이 해제되었습니다.',
@@ -167,6 +168,10 @@ return [
     ],
 
     'plan' => [
+        'carried_badge' => '지난주에서 이월',
+        'carry_reason' => '이월 사유',
+        'carry_unfilled' => '미입력',
+        'carry_save' => '저장',
         'title' => 'Validation Plan',
         'description' => 'PIE가 PPIC에 요청하는 주간 트라이얼 일정입니다.',
         'add' => '일정 요청',

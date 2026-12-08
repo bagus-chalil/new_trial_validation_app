@@ -73,6 +73,7 @@ Route::middleware(['auth', 'verified'])->prefix('validation')->as('validation.')
     Route::get('plans', [ValidationPlanController::class, 'index'])->name('plans.index');
     Route::post('plans', [ValidationPlanController::class, 'store'])->name('plans.store');
     Route::post('plans/{plan}/confirm', [ValidationPlanController::class, 'confirm'])->whereNumber('plan')->name('plans.confirm');
+    Route::post('plans/{plan}/reason', [ValidationPlanController::class, 'reason'])->whereNumber('plan')->name('plans.reason');
     Route::post('plans/{plan}/cancel', [ValidationPlanController::class, 'cancel'])->whereNumber('plan')->name('plans.cancel');
 
     // Tahap 3: QCO (PRNI) and IM (QA) number registers.
