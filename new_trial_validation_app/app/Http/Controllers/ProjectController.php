@@ -17,6 +17,7 @@ use App\Models\PurchaseOrder;
 use App\Models\Tooling;
 use App\Models\Trial;
 use App\Models\User;
+use App\Services\MasterData\ProductPicker;
 use App\Support\ProjectOptions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -561,8 +562,7 @@ class ProjectController extends Controller
             'machines' => MasterOption::query()->where('type', 'machine_used')->where('is_active', 1)->whereNull('deleted_at')
                 ->orderBy('sort_order')->orderBy('name')->get(['id', 'name'])
                 ->map(fn (MasterOption $m) => ['value' => (string) $m->id, 'label' => $m->name]),
-            'products' => Product::query()->where('is_active', 1)->whereNull('deleted_at')
-                ->orderBy('product_name')->get(['id', 'product_name', 'finish_good_code'])
+            'products' => ProductPicker::all()
                 ->map(fn (Product $p) => ['value' => (string) $p->id, 'label' => $p->product_name.($p->finish_good_code ? ' · '.$p->finish_good_code : '')]),
         ];
     }

@@ -9,6 +9,7 @@ use App\Models\MdCustomer;
 use App\Models\Product;
 use App\Models\ValidationCaseLink;
 use App\Services\MasterData\CustomerCatalog;
+use App\Services\MasterData\ProductPicker;
 use App\Services\Validation\ValidationRoles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -99,7 +100,7 @@ class ValidationImController extends Controller
             'statuses' => ImNumber::STATUSES,
             'customers' => $ready ? CustomerCatalog::options() : [],
             'products' => $canIssue
-                ? Product::query()->whereNull('deleted_at')->where('is_active', true)->orderBy('product_name')->limit(1000)->get(['id', 'product_name', 'finish_good_code'])
+                ? ProductPicker::all(1000)
                     ->map(fn (Product $p) => ['id' => $p->id, 'label' => trim($p->product_name.' · '.$p->finish_good_code, ' ·'), 'name' => $p->product_name, 'fg' => $p->finish_good_code])->values()
                 : [],
             'ready' => $ready,

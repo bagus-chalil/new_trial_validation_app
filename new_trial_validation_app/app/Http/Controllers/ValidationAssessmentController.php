@@ -11,12 +11,12 @@ use App\Models\Improvement;
 use App\Models\MasterOption;
 use App\Models\MdFinishedGood;
 use App\Models\MdPackagingMaterial;
-use App\Models\Product;
 use App\Models\Tooling;
 use App\Models\ValidationAssessment;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
 use App\Services\MasterData\CustomerCatalog;
+use App\Services\MasterData\ProductPicker;
 use App\Services\Validation\AssessmentSourcePrefill;
 use App\Services\Validation\CaseRiskLock;
 use App\Support\ValidationCaseType;
@@ -135,8 +135,7 @@ class ValidationAssessmentController extends Controller
             ],
             'filters' => $f,
             'customers' => CustomerCatalog::options(),
-            'products' => Product::query()->where('is_active', 1)->whereNull('deleted_at')
-                ->orderBy('product_name')->get(['id', 'product_name', 'finish_good_code']),
+            'products' => ProductPicker::all(),
             'masterOptions' => [
                 'product_type' => $option('product_type'),
                 'validation_scope' => $option('validation_scope'),

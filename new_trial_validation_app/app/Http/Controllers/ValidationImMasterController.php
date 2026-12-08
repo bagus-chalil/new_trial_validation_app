@@ -10,6 +10,7 @@ use App\Models\ImRevision;
 use App\Models\Product;
 use App\Models\ValidationCase;
 use App\Services\MasterData\CustomerCatalog;
+use App\Services\MasterData\ProductPicker;
 use App\Services\Validation\ValidationRoles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -102,7 +103,7 @@ class ValidationImMasterController extends Controller
             'prefillNumberId' => $canCreate && $request->filled('number') ? (int) $request->query('number') : null,
             'customers' => $ready && $canCreate ? CustomerCatalog::options() : [],
             'products' => $ready && $canCreate
-                ? Product::query()->whereNull('deleted_at')->where('is_active', true)->orderBy('product_name')->limit(1000)->get(['id', 'product_name', 'finish_good_code'])
+                ? ProductPicker::all(1000)
                     ->map(fn (Product $p) => ['id' => $p->id, 'label' => trim($p->product_name.' · '.$p->finish_good_code, ' ·'), 'fg' => $p->finish_good_code])->values()
                 : [],
             'issuedNumbers' => $ready && $canCreate

@@ -10,7 +10,6 @@ use App\Actions\Validation\SaveTrialMeta;
 use App\Http\Requests\Trials\StoreTrialRequest;
 use App\Http\Requests\Trials\UpdateTrialRequest;
 use App\Models\MasterOption;
-use App\Models\Product;
 use App\Models\Project;
 use App\Models\ProjectStage;
 use App\Models\Trial;
@@ -19,6 +18,7 @@ use App\Models\ValidationAssessment;
 use App\Models\ValidationCase;
 use App\Models\ValidationTrialMeta;
 use App\Services\Machines\TrialMachineChoices;
+use App\Services\MasterData\ProductPicker;
 use App\Services\Validation\CaseTrialPrefill;
 use App\Services\Validation\TrialDeleteState;
 use Illuminate\Http\RedirectResponse;
@@ -81,11 +81,7 @@ class TrialController extends Controller
             ->pluck('name');
 
         return [
-            'products' => Product::query()
-                ->where('is_active', 1)
-                ->whereNull('deleted_at')
-                ->orderBy('product_name')
-                ->get(['id', 'product_name', 'finish_good_code']),
+            'products' => ProductPicker::all(),
             'masterOptions' => [
                 'product_type' => $option('product_type'),
                 'validation_category' => $option('validation_category'),

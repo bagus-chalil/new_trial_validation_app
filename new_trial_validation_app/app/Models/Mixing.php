@@ -26,6 +26,11 @@ use Illuminate\Support\Carbon;
  * @property string|null $final_decision
  * @property string $created_by
  * @property Carbon|null $mixing_date
+ * @property string|null $first_batch_result
+ * @property string|null $br_change
+ * @property string|null $br_action_status
+ * @property Carbon|null $br_action_done_date
+ * @property Carbon|null $first_batch_updated_at
  * @property Carbon|null $approved_at
  * @property Carbon|null $rejected_at
  * @property string|null $approved_by

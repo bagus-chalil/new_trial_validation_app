@@ -39,7 +39,7 @@ class MixingMonitoringController extends Controller
                 ->where('progress_status', '!=', 'Draft');
 
             $years = (clone $base)->whereNotNull('mixing_date')->get(['mixing_date'])
-                ->map(fn (Mixing $m) => (int) $m->mixing_date->year)
+                ->map(fn (Mixing $m) => $m->mixing_date->year)
                 ->push(Carbon::now()->year)->unique()->sortDesc()->values()->all();
 
             $rows = (clone $base)
@@ -62,7 +62,7 @@ class MixingMonitoringController extends Controller
                 'product_name' => $m->product_name,
                 'batch_no' => $m->batch_no,
                 'mixing_date' => $m->mixing_date?->toDateString(),
-                'week' => $m->mixing_date ? (int) $m->mixing_date->isoWeek() : null,
+                'week' => $m->mixing_date ? (int) $m->mixing_date->format('W') : null,
                 'progress_status' => $m->progress_status,
                 'first_batch_result' => $m->first_batch_result,
                 'br_change' => $m->br_change,
@@ -120,18 +120,18 @@ class MixingMonitoringController extends Controller
 
     /**
      * @param  Collection<int, Mixing>  $rows
-     * @return list<array<string, int|string>>
+     * @return array<int, array<string, int|string>>
      */
     private function weekly($rows): array
     {
         return $rows->filter(fn (Mixing $m) => $m->mixing_date !== null)
-            ->groupBy(fn (Mixing $m) => (int) $m->mixing_date->isoWeek())
+            ->groupBy(fn (Mixing $m) => (int) $m->mixing_date->format('W'))
             ->sortKeys()
             ->map(fn ($g, $week) => ['week' => 'W'.$week, ...$this->counts($g)])
             ->values()->all();
     }
 
-    /** @return list<array<string, int|string>> */
+    /** @return array<int, array<string, int|string>> */
     private function yearly(bool $ready): array
     {
         if (! $ready) {
@@ -141,7 +141,7 @@ class MixingMonitoringController extends Controller
         return Mixing::query()->whereNull('deleted_at')
             ->where('mixing_type', 'first_batch')->where('progress_status', '!=', 'Draft')
             ->whereNotNull('mixing_date')->get()
-            ->groupBy(fn (Mixing $m) => (int) $m->mixing_date->year)
+            ->groupBy(fn (Mixing $m) => $m->mixing_date->year)
             ->sortKeysDesc()
             ->map(fn ($g, $y) => ['year' => $y, ...$this->counts($g)])
             ->values()->all();

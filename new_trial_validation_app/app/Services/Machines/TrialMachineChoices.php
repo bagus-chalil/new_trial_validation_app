@@ -17,7 +17,7 @@ class TrialMachineChoices
 {
     public const EXCLUDED_CATEGORY = 'Mixing';
 
-    /** @return list<string> */
+    /** @return array<int, string> */
     public static function values(): array
     {
         if (! Schema::hasTable('mc_equipment') || ! Schema::hasTable('mc_lines')) {
@@ -42,7 +42,7 @@ class TrialMachineChoices
      * so the person picks it from the master.
      *
      * @param  list<string>  $names
-     * @return list<string>
+     * @return array<int, string>
      */
     public static function resolve(array $names): array
     {

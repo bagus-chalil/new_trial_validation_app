@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Models\ValidationCase;
 use App\Models\ValidationParameter;
+use App\Services\MasterData\ProductPicker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -218,8 +219,7 @@ class MixingController extends Controller
     private function formOptions(): array
     {
         return [
-            'products' => Product::query()->where('is_active', 1)->whereNull('deleted_at')
-                ->orderBy('product_name')->get(['id', 'product_name', 'finish_good_code'])
+            'products' => ProductPicker::all()
                 ->map(fn (Product $p) => ['value' => (string) $p->id, 'label' => $p->product_name.($p->finish_good_code ? ' ('.$p->finish_good_code.')' : '')])
                 ->values(),
             'mixingMachines' => $this->mixingMachines(),
