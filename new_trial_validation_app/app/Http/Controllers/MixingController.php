@@ -26,7 +26,7 @@ use Inertia\Response;
  */
 class MixingController extends Controller
 {
-    public const STATUSES = ['Draft', 'In Review', 'Ready for Approval', 'Approved', 'Need Revision', 'Rejected'];
+    public const STATUSES = ['Draft', 'RNI Check', 'Need Revision RNI', 'In Review', 'Ready for Approval', 'Approved', 'Need Revision', 'Rejected'];
 
     public function index(Request $request): Response
     {
@@ -187,6 +187,7 @@ class MixingController extends Controller
             'myPendingReviews' => $myPending,
             'canApprove' => Gate::forUser($user)->allows('approve', $mixing),
             'canEdit' => Gate::forUser($user)->allows('update', $mixing),
+            'canRniCheck' => Gate::forUser($user)->allows('rniCheck', $mixing),
         ]);
     }
 
@@ -280,6 +281,9 @@ class MixingController extends Controller
             'approval_comment' => $m->approval_comment,
             'approver_name' => $approver,
             'files_count' => $m->files()->count(),
+            'rni_check_comment' => $m->rni_check_comment,
+            'rni_checked_by' => $m->rni_checked_by,
+            'rni_checked_at' => $m->rni_checked_at?->toDateTimeString(),
         ];
     }
 }

@@ -24,6 +24,8 @@ return [
 
     'status' => [
         'Draft' => 'Draft',
+        'RNI Check' => 'Menunggu RNI Check',
+        'Need Revision RNI' => 'Perlu Revisi RNI',
         'In Review' => 'Sedang Direview',
         'Ready for Approval' => 'Siap Approval',
         'Approved' => 'Disetujui',
@@ -119,11 +121,11 @@ return [
     ],
 
     'review' => [
-        'title' => 'Kirim untuk Review',
+        'title' => 'Kirim ke RNI Check',
         'departments' => 'Departemen Reviewer',
         'approver' => 'Approver',
         'select_approver' => 'Pilih approver',
-        'submit' => 'Kirim untuk Review',
+        'submit' => 'Kirim ke RNI Check',
         'incomplete' => 'Data belum lengkap:',
         'locked' => 'Mixing ini sudah dikirim atau tidak dapat diubah oleh Anda.',
         'invalid_approver' => 'Approver tidak valid.',
@@ -180,13 +182,27 @@ return [
         'not_allowed' => 'File ":name" bukan gambar atau PDF yang diizinkan.',
     ],
 
+    'rni' => [
+        'title' => 'Hasil RNI Check',
+        'comment' => 'Komentar RNI (wajib jika perlu perbaikan)',
+        'comment_required' => 'Komentar wajib diisi bila Mixing perlu perbaikan.',
+        'photos' => 'Gambar / file pendukung (opsional)',
+        'ok' => 'OK, lanjut ke review',
+        'revise' => 'Perlu perbaikan',
+        'banner_title' => 'RNI Check',
+        'checked_by' => 'Dikembalikan oleh :name',
+        'banner_hint' => 'PIE: perbaiki Mixing sesuai komentar ini, lalu kirim ulang ke RNI Check.',
+    ],
+
     'toast' => [
+        'rni_ok' => 'RNI check selesai, Mixing masuk review.',
+        'rni_revise' => 'Mixing dikembalikan ke PIE untuk diperbaiki.',
         'saved' => 'Data Mixing disimpan.',
         'deleted' => 'Draft Mixing dihapus.',
         'validation_saved' => 'Hasil validasi disimpan.',
         'files_saved' => ':count file diunggah.',
         'file_deleted' => 'Lampiran dihapus.',
-        'submitted' => 'Mixing dikirim untuk review.',
+        'submitted' => 'Mixing dikirim ke RNI Check.',
         'review_saved' => 'Review disimpan.',
         'decided' => 'Keputusan disimpan.',
     ],

@@ -54,10 +54,80 @@ class MixingWorkflow
         return $errors;
     }
 
-    /** @param list<string> $departments */
+    /**
+     * PIE sends the Mixing to RNI. The chosen review departments and approver
+     * wait on the record; department review starts only after RNI says OK.
+     *
+     * @param  list<string>  $departments
+     */
     public function submit(Mixing $mixing, array $departments, User $approver, User $by): Mixing
     {
         DB::transaction(function () use ($mixing, $departments, $approver, $by) {
+            $mixing->progress_status = 'RNI Check';
+            $mixing->current_step = 'Review';
+            $mixing->pending_with = 'RNI';
+            $mixing->approver_user_id = $approver->id;
+            $mixing->planned_departments = $departments;
+            $mixing->final_decision = null;
+            $mixing->save();
+
+            $this->log($by, 'SUBMIT_RNI_CHECK', $mixing, ['departments' => $departments, 'approver' => $approver->email]);
+        });
+
+        (new CreateNotification)([
+            'role_target' => 'Reviewer',
+            'department_target' => 'RNI',
+            'title' => 'New Mixing Waiting for RNI Check',
+            'message' => "Mixing {$mixing->mixing_code} - {$mixing->product_name} menunggu RNI check.",
+            'type' => 'review',
+        ]);
+
+        return $mixing->fresh() ?? $mixing;
+    }
+
+    /**
+     * RNI decision before review: OK moves the Mixing on to department review
+     * (the plan PIE chose), otherwise it goes back to PIE as "Need Revision RNI"
+     * with the comment (images are attached by the controller).
+     *
+     * @param  'ok'|'revise'  $outcome
+     */
+    public function rniCheck(Mixing $mixing, string $outcome, ?string $comment, User $by): Mixing
+    {
+        $name = $by->name ?: $by->email;
+
+        if ($outcome === 'revise') {
+            DB::transaction(function () use ($mixing, $comment, $name, $by) {
+                $mixing->progress_status = 'Need Revision RNI';
+                $mixing->current_step = 'Revision';
+                $mixing->pending_with = 'Staff';
+                $mixing->rni_check_comment = $comment;
+                $mixing->rni_checked_by = $name;
+                $mixing->rni_checked_at = Carbon::now();
+                $mixing->save();
+
+                $this->log($by, 'RNI_NEED_REVISION', $mixing, ['comment' => $comment]);
+            });
+
+            $owner = User::query()->where('is_active', 1)
+                ->whereRaw('LOWER(TRIM(email)) = ?', [strtolower(trim((string) $mixing->created_by))])
+                ->first();
+            if ($owner !== null) {
+                (new CreateNotification)([
+                    'user_id' => $owner->id,
+                    'title' => 'Mixing Need Revision RNI',
+                    'message' => "Mixing {$mixing->mixing_code} - {$mixing->product_name} dikembalikan RNI untuk diperbaiki.",
+                    'type' => 'info',
+                ]);
+            }
+
+            return $mixing->fresh() ?? $mixing;
+        }
+
+        /** @var list<string> $departments */
+        $departments = array_values((array) $mixing->planned_departments);
+
+        DB::transaction(function () use ($mixing, $departments, $comment, $name, $by) {
             $round = $mixing->currentReviewRound();
 
             foreach ($departments as $department) {
@@ -70,11 +140,12 @@ class MixingWorkflow
             $mixing->progress_status = 'In Review';
             $mixing->current_step = 'Review';
             $mixing->pending_with = implode(',', $departments);
-            $mixing->approver_user_id = $approver->id;
-            $mixing->final_decision = null;
+            $mixing->rni_check_comment = $comment;
+            $mixing->rni_checked_by = $name;
+            $mixing->rni_checked_at = Carbon::now();
             $mixing->save();
 
-            $this->log($by, 'SUBMIT_REVIEW', $mixing, ['round' => $round, 'departments' => $departments, 'approver' => $approver->email]);
+            $this->log($by, 'RNI_OK', $mixing, ['round' => $round, 'departments' => $departments]);
         });
 
         foreach ($departments as $department) {

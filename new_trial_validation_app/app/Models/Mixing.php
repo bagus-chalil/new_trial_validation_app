@@ -31,6 +31,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $br_action_status
  * @property Carbon|null $br_action_done_date
  * @property Carbon|null $first_batch_updated_at
+ * @property array<int, string>|null $planned_departments
+ * @property string|null $rni_check_comment
+ * @property string|null $rni_checked_by
+ * @property Carbon|null $rni_checked_at
  * @property Carbon|null $approved_at
  * @property Carbon|null $rejected_at
  * @property string|null $approved_by
@@ -55,6 +59,9 @@ class Mixing extends Model
 
     public const BR_ACTIONS = ['Not yet', 'On progress', 'Done'];
 
+    /** Statuses in which the owner may still change the record. */
+    public const EDITABLE_STATUSES = ['Draft', 'Need Revision', 'Need Revision RNI'];
+
     protected $guarded = [];
 
     protected function casts(): array
@@ -64,6 +71,8 @@ class Mixing extends Model
             'mixing_date' => 'date',
             'br_action_done_date' => 'date',
             'first_batch_updated_at' => 'datetime',
+            'planned_departments' => 'array',
+            'rni_checked_at' => 'datetime',
             'approved_at' => 'datetime',
             'rejected_at' => 'datetime',
             'deleted_at' => 'datetime',

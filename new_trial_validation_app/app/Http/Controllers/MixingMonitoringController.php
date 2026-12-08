@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Mixing;
+use App\Models\User;
 use App\Services\Validation\ValidationRoles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,7 +54,7 @@ class MixingMonitoringController extends Controller
             'ready' => $ready,
             'year' => $year,
             'years' => $years,
-            'canUpdate' => ValidationRoles::isRni($user),
+            'canUpdate' => $this->canFollowUp($user),
             'results' => Mixing::FIRST_BATCH_RESULTS,
             'brChanges' => Mixing::BR_CHANGES,
             'brActions' => Mixing::BR_ACTIONS,
@@ -76,9 +77,15 @@ class MixingMonitoringController extends Controller
         ]);
     }
 
+    /** PIE and RNI both record the 1st batch follow-up. */
+    private function canFollowUp(User $user): bool
+    {
+        return ! $user->isViewer() && (ValidationRoles::isRni($user) || ValidationRoles::isPie($user));
+    }
+
     public function update(Request $request, int $mixing): RedirectResponse
     {
-        abort_unless(ValidationRoles::isRni($request->user()), 403);
+        abort_unless($this->canFollowUp($request->user()), 403);
 
         $record = Mixing::query()->whereNull('deleted_at')->findOrFail($mixing);
         abort_if($record->progress_status === 'Draft', 403);

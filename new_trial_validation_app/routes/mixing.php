@@ -30,6 +30,7 @@ Route::middleware(['auth', 'verified'])->prefix('mixings')->as('mixings.')->grou
 
     Route::get('{mixing}/review', [MixingStepController::class, 'reviewEdit'])->whereNumber('mixing')->name('review.edit');
     Route::post('{mixing}/review', [MixingStepController::class, 'submit'])->whereNumber('mixing')->name('review.submit');
+    Route::post('{mixing}/rni-check', [MixingStepController::class, 'rniCheck'])->whereNumber('mixing')->name('rni-check');
     Route::post('reviews/{review}', [MixingStepController::class, 'reviewSave'])->whereNumber('review')->name('review.save');
     Route::post('{mixing}/decision', [MixingStepController::class, 'decide'])->whereNumber('mixing')->name('decision');
 });

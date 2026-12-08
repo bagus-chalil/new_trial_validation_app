@@ -221,6 +221,41 @@ class MixingStepController extends Controller
         return to_route('mixings.show', $mixing->id);
     }
 
+    /** RNI check before department review: OK, or send back with a comment and images. */
+    public function rniCheck(Request $request, int $mixing, MixingWorkflow $workflow, SaveMixingFiles $files): RedirectResponse
+    {
+        $mixing = $this->find($mixing);
+        Gate::authorize('rniCheck', $mixing);
+
+        $data = $request->validate([
+            'outcome' => ['required', Rule::in(['ok', 'revise'])],
+            'comment' => ['nullable', 'string', 'max:5000'],
+            'photos' => ['nullable', 'array', 'max:10'],
+            'photos.*' => ['nullable', 'file'],
+        ]);
+
+        $comment = trim((string) ($data['comment'] ?? ''));
+        if ($data['outcome'] === 'revise' && $comment === '') {
+            throw ValidationException::withMessages(['comment' => __('mixing.rni.comment_required')]);
+        }
+
+        $uploads = array_values(array_filter((array) $request->file('photos', [])));
+        if ($data['outcome'] === 'revise' && $uploads !== []) {
+            $result = $files->store($mixing, MixingFile::RNI_CATEGORY, $uploads, null, $request->user());
+            if ($result['errors'] !== []) {
+                Inertia::flash('toast', ['type' => 'warning', 'message' => implode(' | ', $result['errors'])]);
+            }
+        }
+
+        /** @var 'ok'|'revise' $outcome */
+        $outcome = $data['outcome'];
+        $workflow->rniCheck($mixing, $outcome, $comment === '' ? null : $comment, $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($outcome === 'ok' ? 'mixing.toast.rni_ok' : 'mixing.toast.rni_revise')]);
+
+        return back();
+    }
+
     public function reviewSave(Request $request, int $review, MixingWorkflow $workflow): RedirectResponse
     {
         $review = MixingReview::query()->with('mixing')->findOrFail($review);
@@ -267,7 +302,7 @@ class MixingStepController extends Controller
 
     private function canSubmit(User $user, Mixing $mixing): bool
     {
-        return in_array($mixing->progress_status, ['Draft', 'Need Revision'], true) && Gate::forUser($user)->allows('update', $mixing);
+        return in_array($mixing->progress_status, Mixing::EDITABLE_STATUSES, true) && Gate::forUser($user)->allows('update', $mixing);
     }
 
     /** @return array<string, mixed> */

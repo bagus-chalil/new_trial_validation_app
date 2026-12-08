@@ -43,6 +43,9 @@ type PageProps = {
         approval_comment: string | null;
         approver_name: string | null;
         final_decision: string | null;
+        rni_check_comment: string | null;
+        rni_checked_by: string | null;
+        rni_checked_at: string | null;
     };
     caseNo: string | null;
     results: {
@@ -69,6 +72,7 @@ type PageProps = {
     myPendingReviews: { id: number; department: string }[];
     canApprove: boolean;
     canEdit: boolean;
+    canRniCheck: boolean;
 };
 
 function Field({ label, value }: { label: string; value: string | null }) {
@@ -89,6 +93,7 @@ export default function MixingShow({
     myPendingReviews,
     canApprove,
     canEdit,
+    canRniCheck,
 }: PageProps) {
     const { t } = useTranslation();
 
@@ -463,6 +468,98 @@ export default function MixingShow({
                                                 disabled={processing}
                                             >
                                                 {t('mixing.show.reject')}
+                                            </Button>
+                                        </div>
+                                    </>
+                                )}
+                            </Form>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {mixing.progress_status === 'Need Revision RNI' &&
+                    mixing.rni_check_comment && (
+                        <Card className="border-amber-300">
+                            <CardHeader>
+                                <CardTitle>
+                                    {t('mixing.rni.banner_title')}
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-2">
+                                <p className="text-sm text-muted-foreground">
+                                    {t('mixing.rni.checked_by', {
+                                        name: mixing.rni_checked_by ?? '-',
+                                    })}
+                                </p>
+                                <p className="whitespace-pre-wrap">
+                                    {mixing.rni_check_comment}
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                    {t('mixing.rni.banner_hint')}
+                                </p>
+                            </CardContent>
+                        </Card>
+                    )}
+
+                {canRniCheck && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>{t('mixing.rni.title')}</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <Form
+                                action={`/mixings/${mixing.id}/rni-check`}
+                                method="post"
+                                className="space-y-3"
+                            >
+                                {({ errors, processing }) => (
+                                    <>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="rni_comment">
+                                                {t('mixing.rni.comment')}
+                                            </Label>
+                                            <Textarea
+                                                id="rni_comment"
+                                                name="comment"
+                                                rows={3}
+                                            />
+                                            <InputError
+                                                message={errors.comment}
+                                            />
+                                        </div>
+                                        <div className="grid max-w-sm gap-2">
+                                            <Label htmlFor="rni_photos">
+                                                {t('mixing.rni.photos')}
+                                            </Label>
+                                            <Input
+                                                id="rni_photos"
+                                                name="photos[]"
+                                                type="file"
+                                                multiple
+                                                accept="image/*,application/pdf"
+                                            />
+                                            <InputError
+                                                message={errors.photos}
+                                            />
+                                        </div>
+                                        <InputError message={errors.outcome} />
+                                        <div className="flex flex-wrap gap-2">
+                                            <Button
+                                                type="submit"
+                                                name="outcome"
+                                                value="ok"
+                                                disabled={processing}
+                                            >
+                                                {t('mixing.rni.ok')}
+                                            </Button>
+                                            <Button
+                                                type="submit"
+                                                name="outcome"
+                                                value="revise"
+                                                variant="outline"
+                                                disabled={processing}
+                                            >
+                                                {t('mixing.rni.revise')}
                                             </Button>
                                         </div>
                                     </>

@@ -56,9 +56,11 @@ export function resolveMixingCompletedSteps(
 export function mixingStatusClassName(status: string): string {
     switch (status) {
         case 'In Review':
+        case 'RNI Check':
             return 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200';
         case 'Ready for Approval':
         case 'Need Revision':
+        case 'Need Revision RNI':
             return 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200';
         case 'Approved':
             return 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200';

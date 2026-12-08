@@ -24,6 +24,8 @@ return [
 
     'status' => [
         'Draft' => 'Draft',
+        'RNI Check' => 'Waiting for RNI Check',
+        'Need Revision RNI' => 'Need Revision RNI',
         'In Review' => 'In Review',
         'Ready for Approval' => 'Ready for Approval',
         'Approved' => 'Approved',
@@ -119,11 +121,11 @@ return [
     ],
 
     'review' => [
-        'title' => 'Submit for Review',
+        'title' => 'Send to RNI Check',
         'departments' => 'Reviewer Departments',
         'approver' => 'Approver',
         'select_approver' => 'Select approver',
-        'submit' => 'Submit for Review',
+        'submit' => 'Send to RNI Check',
         'incomplete' => 'Data is not complete:',
         'locked' => 'This Mixing was already submitted or you cannot change it.',
         'invalid_approver' => 'Invalid approver.',
@@ -180,7 +182,21 @@ return [
         'not_allowed' => 'File ":name" is not an allowed image or PDF.',
     ],
 
+    'rni' => [
+        'title' => 'RNI Check result',
+        'comment' => 'RNI comment (required when it needs correction)',
+        'comment_required' => 'A comment is required when the Mixing needs correction.',
+        'photos' => 'Supporting images / files (optional)',
+        'ok' => 'OK, continue to review',
+        'revise' => 'Needs correction',
+        'banner_title' => 'RNI Check',
+        'checked_by' => 'Returned by :name',
+        'banner_hint' => 'PIE: correct the Mixing as this comment says, then send it to RNI Check again.',
+    ],
+
     'toast' => [
+        'rni_ok' => 'RNI check done, the Mixing goes to review.',
+        'rni_revise' => 'Mixing sent back to PIE for correction.',
         'saved' => 'Mixing data saved.',
         'deleted' => 'Mixing draft deleted.',
         'validation_saved' => 'Validation results saved.',

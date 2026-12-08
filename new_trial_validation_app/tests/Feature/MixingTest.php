@@ -218,6 +218,12 @@ function mxReadyDraft(User $owner): Mixing
     return $mixing->fresh();
 }
 
+function mxRniOk(Mixing $mixing): void
+{
+    $rni = User::factory()->role('Staff', 'RNI')->create();
+    test()->actingAs($rni)->post(route('mixings.rni-check', $mixing), ['outcome' => 'ok'])->assertRedirect();
+}
+
 test('submitting for review creates pending reviews and an incomplete mixing is rejected', function () {
     $owner = mxStaff();
     $approver = User::factory()->role('Manager QAC')->create();
@@ -231,6 +237,15 @@ test('submitting for review creates pending reviews and an incomplete mixing is 
     $ready = mxReadyDraft($owner);
     $this->actingAs($owner)->post(route('mixings.review.submit', $ready), ['departments' => ['PROD', 'QAC'], 'approver_user_id' => $approver->id])
         ->assertRedirect(route('mixings.show', $ready));
+
+    // PIE's submit only reaches RNI Check; no department review exists yet.
+    $ready->refresh();
+    expect($ready->progress_status)->toBe('RNI Check')
+        ->and($ready->pending_with)->toBe('RNI')
+        ->and($ready->planned_departments)->toBe(['PROD', 'QAC'])
+        ->and(MixingReview::where('mixing_id', $ready->id)->count())->toBe(0);
+
+    mxRniOk($ready);
 
     $ready->refresh();
     expect($ready->progress_status)->toBe('In Review')
@@ -247,6 +262,7 @@ test('review then approval moves the mixing to approved with the e-signature pas
     $approver = User::factory()->role('Manager QAC')->create();
     $ready = mxReadyDraft($owner);
     $this->actingAs($owner)->post(route('mixings.review.submit', $ready), ['departments' => ['PROD', 'QAC'], 'approver_user_id' => $approver->id]);
+    mxRniOk($ready);
 
     $prod = User::factory()->reviewUnit('PROD')->create();
     $qac = User::factory()->reviewUnit('QAC')->create();
@@ -285,6 +301,7 @@ test('need revision returns the mixing to the owner and bumps the review round',
     $approver = User::factory()->role('Manager QAC')->create();
     $ready = mxReadyDraft($owner);
     $this->actingAs($owner)->post(route('mixings.review.submit', $ready), ['departments' => ['PROD'], 'approver_user_id' => $approver->id]);
+    mxRniOk($ready);
     $prod = User::factory()->reviewUnit('PROD')->create();
     $this->actingAs($prod)->post(route('mixings.review.save', MixingReview::where('mixing_id', $ready->id)->firstOrFail()), ['comment' => 'ok']);
 
@@ -296,6 +313,7 @@ test('need revision returns the mixing to the owner and bumps the review round',
     // The owner can edit and resubmit, which opens round 2.
     $this->actingAs($owner)->put(route('mixings.update', $ready), mxHeader(mxProduct('Base Cream'), ['batch_record_revision' => 'R3']))->assertRedirect();
     $this->actingAs($owner)->post(route('mixings.review.submit', $ready), ['departments' => ['PROD'], 'approver_user_id' => $approver->id])->assertRedirect();
+    mxRniOk($ready);
     expect(MixingReview::where('mixing_id', $ready->id)->where('review_round', 2)->where('status', 'Pending')->count())->toBe(1);
 });
 
@@ -380,4 +398,46 @@ test('the mixing machine must come from the Machine Master', function () {
     $this->actingAs(mxStaff())
         ->post(route('mixings.store'), mxHeader(mxProduct(), ['mixing_machine' => 'Typed by hand']))
         ->assertSessionHasErrors('mixing_machine');
+});
+
+test('RNI sends a Mixing back with a comment and an image, PIE fixes it and resubmits', function () {
+    Storage::fake('local');
+    $owner = mxStaff();
+    $approver = User::factory()->role('Manager QAC')->create();
+    $ready = mxReadyDraft($owner);
+    $this->actingAs($owner)->post(route('mixings.review.submit', $ready), ['departments' => ['PROD'], 'approver_user_id' => $approver->id]);
+    $rni = User::factory()->role('Staff', 'RNI')->create();
+
+    // Only RNI may check; other staff and the owner are refused.
+    $this->actingAs(mxStaff())->post(route('mixings.rni-check', $ready), ['outcome' => 'ok'])->assertForbidden();
+    $this->actingAs($owner)->post(route('mixings.rni-check', $ready), ['outcome' => 'ok'])->assertForbidden();
+
+    // "Needs correction" needs a comment.
+    $this->actingAs($rni)->post(route('mixings.rni-check', $ready), ['outcome' => 'revise', 'comment' => ''])->assertSessionHasErrors('comment');
+
+    $this->actingAs($rni)->post(route('mixings.rni-check', $ready), [
+        'outcome' => 'revise',
+        'comment' => 'Mixing time too short',
+        'photos' => [UploadedFile::fake()->image('batch.png')],
+    ])->assertRedirect();
+
+    $ready->refresh();
+    expect($ready->progress_status)->toBe('Need Revision RNI')
+        ->and($ready->pending_with)->toBe('Staff')
+        ->and($ready->rni_check_comment)->toBe('Mixing time too short')
+        ->and($ready->rni_checked_at)->not->toBeNull()
+        ->and(MixingFile::where('mixing_id', $ready->id)->where('category', MixingFile::RNI_CATEGORY)->count())->toBe(1)
+        ->and(MixingReview::where('mixing_id', $ready->id)->count())->toBe(0);
+
+    // PIE can edit again and resubmit; RNI then says OK and review starts.
+    $this->actingAs($owner)->put(route('mixings.update', $ready), mxHeader(mxProduct('Base Cream'), ['batch_record_revision' => 'R4']))->assertRedirect();
+    $this->actingAs($owner)->post(route('mixings.review.submit', $ready), ['departments' => ['PROD'], 'approver_user_id' => $approver->id])->assertRedirect();
+    expect($ready->fresh()->progress_status)->toBe('RNI Check');
+
+    mxRniOk($ready);
+    expect($ready->fresh()->progress_status)->toBe('In Review')
+        ->and(MixingReview::where('mixing_id', $ready->id)->where('status', 'Pending')->count())->toBe(1);
+
+    // An RNI check cannot be repeated once the Mixing left RNI Check.
+    $this->actingAs($rni)->post(route('mixings.rni-check', $ready), ['outcome' => 'ok'])->assertForbidden();
 });

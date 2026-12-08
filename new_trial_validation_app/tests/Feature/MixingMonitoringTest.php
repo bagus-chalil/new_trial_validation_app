@@ -62,13 +62,23 @@ test('No change clears the batch record action', function () {
 
 test('other departments cannot update and invalid values are rejected', function () {
     $m = mmMixing();
-    $pie = User::factory()->role('Staff', 'PIE')->create();
+    $prod = User::factory()->role('Staff', 'PROD')->create();
 
-    $this->actingAs($pie)->put("/mixings/{$m->id}/monitoring", ['first_batch_result' => 'Pass'])->assertForbidden();
+    $this->actingAs($prod)->put("/mixings/{$m->id}/monitoring", ['first_batch_result' => 'Pass'])->assertForbidden();
 
     $this->actingAs(mmRni())
         ->put("/mixings/{$m->id}/monitoring", ['first_batch_result' => 'Maybe'])
         ->assertSessionHasErrors('first_batch_result');
+});
+
+test('PIE can record the follow-up too', function () {
+    $m = mmMixing();
+    $pie = User::factory()->role('Staff', 'PIE')->create();
+
+    $this->actingAs($pie)->put("/mixings/{$m->id}/monitoring", ['first_batch_result' => 'Pass'])->assertRedirect();
+
+    expect($m->fresh()->first_batch_result)->toBe('Pass');
+    $this->actingAs($pie)->get('/mixings/monitoring')->assertInertia(fn ($page) => $page->where('canUpdate', true));
 });
 
 test('a Draft mixing cannot be followed up', function () {
@@ -106,4 +116,15 @@ test('the monitoring page renders when 1st batch rows exist', function () {
             ->where('year', 2026)
             ->where('years', fn ($years) => collect($years)->contains(2025) && collect($years)->contains(2026))
             ->has('rows', 1));
+});
+
+test('the monitoring page renders when there are no dated 1st batch rows at all', function () {
+    // Regression: an empty Eloquent collection stays Eloquent after map(), so
+    // pushing the current year and calling unique() crashed with a 500.
+    $this->actingAs(mmRni())
+        ->get('/mixings/monitoring')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('years', [Carbon\Carbon::now()->year])
+            ->has('rows', 0));
 });

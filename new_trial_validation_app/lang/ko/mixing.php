@@ -24,6 +24,8 @@ return [
 
     'status' => [
         'Draft' => '초안',
+        'RNI Check' => 'RNI 확인 대기',
+        'Need Revision RNI' => 'RNI 수정 필요',
         'In Review' => '리뷰 중',
         'Ready for Approval' => '승인 대기',
         'Approved' => '승인됨',
@@ -119,11 +121,11 @@ return [
     ],
 
     'review' => [
-        'title' => '리뷰 제출',
+        'title' => 'RNI 확인으로 보내기',
         'departments' => '리뷰 부서',
         'approver' => '승인자',
         'select_approver' => '승인자 선택',
-        'submit' => '리뷰 제출',
+        'submit' => 'RNI 확인으로 보내기',
         'incomplete' => '데이터가 완전하지 않습니다:',
         'locked' => '이미 제출되었거나 수정할 수 없는 믹싱입니다.',
         'invalid_approver' => '유효하지 않은 승인자입니다.',
@@ -180,7 +182,21 @@ return [
         'not_allowed' => '파일 ":name"은(는) 허용된 이미지 또는 PDF가 아닙니다.',
     ],
 
+    'rni' => [
+        'title' => 'RNI 확인 결과',
+        'comment' => 'RNI 의견 (수정이 필요하면 필수)',
+        'comment_required' => '수정이 필요한 경우 의견을 입력해야 합니다.',
+        'photos' => '참고 이미지 / 파일 (선택)',
+        'ok' => 'OK, 리뷰로 진행',
+        'revise' => '수정 필요',
+        'banner_title' => 'RNI 확인',
+        'checked_by' => ':name 님이 반려',
+        'banner_hint' => 'PIE: 이 의견에 따라 Mixing을 수정한 뒤 RNI 확인으로 다시 보내세요.',
+    ],
+
     'toast' => [
+        'rni_ok' => 'RNI 확인 완료, Mixing이 리뷰로 넘어갑니다.',
+        'rni_revise' => 'Mixing이 수정을 위해 PIE로 반려되었습니다.',
         'saved' => '믹싱 정보를 저장했습니다.',
         'deleted' => '믹싱 초안을 삭제했습니다.',
         'validation_saved' => '검증 결과를 저장했습니다.',
