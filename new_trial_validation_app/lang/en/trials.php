@@ -114,4 +114,11 @@ return [
         'summary' => ':count awaiting your action',
         'empty' => 'No trials are awaiting your approval.',
     ],
+
+    'mixing_queue' => [
+        'title' => 'Mixing waiting for you',
+        'description' => 'Mixing records waiting for your action in this queue.',
+        'action' => 'Open Mixing',
+        'batch' => 'Batch',
+    ],
 ];

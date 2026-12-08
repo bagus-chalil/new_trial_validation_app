@@ -4,6 +4,8 @@ import { useState } from 'react';
 import TrialReportController from '@/actions/App/Http/Controllers/TrialReportController';
 import { FilterBar } from '@/components/filter-bar';
 import Heading from '@/components/heading';
+import { MixingQueueCard } from '@/components/mixing-queue-card';
+import type { MixingQueueItem } from '@/components/mixing-queue-card';
 import { PaginationFooter } from '@/components/pagination-footer';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -37,10 +39,15 @@ type Filters = {
 
 type PageProps = {
     items: Paginated<ReviewItem>;
+    mixingItems: MixingQueueItem[];
     filters: Filters;
 };
 
-export default function ReviewsIndex({ items, filters }: PageProps) {
+export default function ReviewsIndex({
+    items,
+    mixingItems,
+    filters,
+}: PageProps) {
     const { t } = useTranslation();
     const [form, setForm] = useState<Filters>(filters);
     const url = reviewsIndex().url;
@@ -82,6 +89,8 @@ export default function ReviewsIndex({ items, filters }: PageProps) {
                     onReset={reset}
                     hasActiveFilters={Boolean(filters.q)}
                 />
+
+                <MixingQueueCard items={mixingItems} />
 
                 <Card>
                     <CardContent>

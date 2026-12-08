@@ -5,6 +5,8 @@ import { useState } from 'react';
 import TrialReportController from '@/actions/App/Http/Controllers/TrialReportController';
 import { FilterBar } from '@/components/filter-bar';
 import Heading from '@/components/heading';
+import { MixingQueueCard } from '@/components/mixing-queue-card';
+import type { MixingQueueItem } from '@/components/mixing-queue-card';
 import { PaginationFooter } from '@/components/pagination-footer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -51,6 +53,7 @@ type Filters = {
 type PageProps = {
     items: Paginated<ApprovalItem>;
     lineConfigItems: LineConfigItem[];
+    mixingItems: MixingQueueItem[];
     filters: Filters;
 };
 
@@ -81,6 +84,7 @@ function SectionHeader({
 export default function ApprovalsIndex({
     items,
     lineConfigItems,
+    mixingItems,
     filters,
 }: PageProps) {
     const { t } = useTranslation();
@@ -180,6 +184,8 @@ export default function ApprovalsIndex({
                         </CardContent>
                     </Card>
                 )}
+
+                <MixingQueueCard items={mixingItems} />
 
                 <FilterBar
                     searchValue={form.q}

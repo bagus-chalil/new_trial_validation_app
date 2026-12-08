@@ -114,4 +114,11 @@ return [
         'summary' => ':count menunggu tindakan Anda',
         'empty' => 'Tidak ada trial yang menunggu approval dari Anda.',
     ],
+
+    'mixing_queue' => [
+        'title' => 'Mixing menunggu Anda',
+        'description' => 'Mixing yang menunggu tindakan Anda di antrean ini.',
+        'action' => 'Buka Mixing',
+        'batch' => 'Batch',
+    ],
 ];

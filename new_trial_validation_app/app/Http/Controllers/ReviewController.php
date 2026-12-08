@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Trials\SaveDepartmentReview;
 use App\Http\Requests\Reviews\SaveDepartmentReviewRequest;
 use App\Models\TrialReview;
+use App\Support\MixingQueue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -61,6 +62,7 @@ class ReviewController extends Controller
 
         return Inertia::render('reviews/index', [
             'items' => $reviews,
+            'mixingItems' => MixingQueue::forReview($request->user(), $q),
             'filters' => ['q' => $q],
         ]);
     }

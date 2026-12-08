@@ -114,4 +114,11 @@ return [
         'summary' => '귀하의 조치 대기 :count건',
         'empty' => '귀하의 승인을 기다리는 트라이얼이 없습니다.',
     ],
+
+    'mixing_queue' => [
+        'title' => '대기 중인 Mixing',
+        'description' => '이 대기열에서 귀하의 조치를 기다리는 Mixing입니다.',
+        'action' => 'Mixing 열기',
+        'batch' => 'Batch',
+    ],
 ];

@@ -7,6 +7,7 @@ use App\Http\Requests\Approvals\SaveApprovalDecisionRequest;
 use App\Models\LineConfigurationLane;
 use App\Models\Trial;
 use App\Models\TrialLineConfigurationReport;
+use App\Support\MixingQueue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -53,6 +54,7 @@ class ApprovalController extends Controller
         return Inertia::render('approvals/index', [
             'lineConfigItems' => $lineConfigItems,
             'items' => $items,
+            'mixingItems' => MixingQueue::forApproval($user, $q),
             'filters' => ['q' => $q],
         ]);
     }

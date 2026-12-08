@@ -441,3 +441,28 @@ test('RNI sends a Mixing back with a comment and an image, PIE fixes it and resu
     // An RNI check cannot be repeated once the Mixing left RNI Check.
     $this->actingAs($rni)->post(route('mixings.rni-check', $ready), ['outcome' => 'ok'])->assertForbidden();
 });
+
+test('Need Review and Need Approval queues list the Mixing the user can act on', function () {
+    $owner = mxStaff();
+    $approver = User::factory()->role('Manager QAC')->create();
+    $ready = mxReadyDraft($owner);
+    $this->actingAs($owner)->post(route('mixings.review.submit', $ready), ['departments' => ['PROD'], 'approver_user_id' => $approver->id]);
+    mxRniOk($ready);
+
+    $prod = User::factory()->reviewUnit('PROD')->create();
+    $qac = User::factory()->reviewUnit('QAC')->create();
+
+    $this->actingAs($prod)->get(route('reviews.index'))->assertOk()
+        ->assertInertia(fn ($page) => $page->has('mixingItems', 1)->where('mixingItems.0.id', $ready->id));
+    $this->actingAs($prod)->get(route('reviews.index', ['q' => 'no-such-thing']))->assertOk()
+        ->assertInertia(fn ($page) => $page->has('mixingItems', 0));
+    // A reviewer of another department does not see it.
+    $this->actingAs($qac)->get(route('reviews.index'))->assertInertia(fn ($page) => $page->has('mixingItems', 0));
+
+    $review = MixingReview::where('mixing_id', $ready->id)->firstOrFail();
+    $this->actingAs($prod)->post(route('mixings.review.save', $review), ['comment' => 'ok']);
+
+    $this->actingAs($approver)->get(route('approvals.index'))->assertOk()
+        ->assertInertia(fn ($page) => $page->has('mixingItems', 1)->where('mixingItems.0.id', $ready->id));
+    $this->actingAs($prod)->get(route('reviews.index'))->assertInertia(fn ($page) => $page->has('mixingItems', 0));
+});
