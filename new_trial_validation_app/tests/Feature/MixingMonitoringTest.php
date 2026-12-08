@@ -1,0 +1,96 @@
+<?php
+
+use App\Models\Mixing;
+use App\Models\User;
+
+/*
+ * Piloting feedback #16 (Fase E): 1st batch mixing follow-up by RNI.
+ */
+
+function mmMixing(array $attrs = []): Mixing
+{
+    static $n = 0;
+    $n++;
+
+    return Mixing::create($attrs + [
+        'mixing_code' => 'MIX-TEST-'.$n,
+        'product_name' => 'Base Cream '.$n,
+        'mixing_type' => 'first_batch',
+        'batch_no' => 'B'.$n,
+        'mixing_date' => '2026-03-10',
+        'progress_status' => 'Approved',
+        'created_by' => 'someone@local.test',
+    ]);
+}
+
+function mmRni(): User
+{
+    return User::factory()->role('Staff', 'RNI')->create();
+}
+
+test('RNI records the follow-up of a 1st batch', function () {
+    $m = mmMixing();
+
+    $this->actingAs(mmRni())
+        ->put("/mixings/{$m->id}/monitoring", [
+            'first_batch_result' => 'Pass',
+            'br_change' => 'Change',
+            'br_action_status' => 'Done',
+        ])->assertRedirect();
+
+    $m->refresh();
+    expect($m->first_batch_result)->toBe('Pass')
+        ->and($m->br_change)->toBe('Change')
+        ->and($m->br_action_status)->toBe('Done')
+        ->and($m->br_action_done_date)->not->toBeNull()
+        ->and($m->first_batch_updated_by)->not->toBeNull();
+});
+
+test('No change clears the batch record action', function () {
+    $m = mmMixing(['br_change' => 'Change', 'br_action_status' => 'On progress']);
+
+    $this->actingAs(mmRni())
+        ->put("/mixings/{$m->id}/monitoring", [
+            'first_batch_result' => 'Fail',
+            'br_change' => 'No change',
+            'br_action_status' => 'Done',
+        ])->assertRedirect();
+
+    expect($m->fresh()->br_action_status)->toBeNull()
+        ->and($m->fresh()->br_action_done_date)->toBeNull();
+});
+
+test('other departments cannot update and invalid values are rejected', function () {
+    $m = mmMixing();
+    $pie = User::factory()->role('Staff', 'PIE')->create();
+
+    $this->actingAs($pie)->put("/mixings/{$m->id}/monitoring", ['first_batch_result' => 'Pass'])->assertForbidden();
+
+    $this->actingAs(mmRni())
+        ->put("/mixings/{$m->id}/monitoring", ['first_batch_result' => 'Maybe'])
+        ->assertSessionHasErrors('first_batch_result');
+});
+
+test('a Draft mixing cannot be followed up', function () {
+    $m = mmMixing(['progress_status' => 'Draft']);
+
+    $this->actingAs(mmRni())->put("/mixings/{$m->id}/monitoring", ['first_batch_result' => 'Pass'])->assertForbidden();
+});
+
+test('monitoring page lists 1st batches of the year with weekly and yearly counts', function () {
+    mmMixing(['first_batch_result' => 'Pass', 'br_change' => 'Change', 'br_action_status' => 'Done']);
+    mmMixing(['first_batch_result' => 'Fail', 'br_change' => 'Change', 'br_action_status' => 'On progress']);
+    mmMixing(['mixing_type' => 'pilot']);
+    mmMixing(['progress_status' => 'Draft']);
+
+    $this->actingAs(mmRni())
+        ->get('/mixings/monitoring?year=2026')
+        ->assertInertia(fn ($page) => $page
+            ->component('mixing/monitoring')
+            ->where('canUpdate', true)
+            ->has('rows', 2)
+            ->where('weekly.0.executed', 2)
+            ->where('weekly.0.pass', 1)
+            ->where('weekly.0.fail', 1)
+            ->where('yearly.0.percent_done', 50));
+});

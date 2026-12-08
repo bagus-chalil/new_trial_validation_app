@@ -18,6 +18,7 @@ import {
     CheckCircle2,
     CircleCheckBig,
     ClipboardCheck,
+    ChartColumn,
     FlaskConical,
     History,
     FileCheck,
@@ -27,7 +28,6 @@ import {
     Building2,
     Database,
     Factory,
-    Package,
     Printer,
     Route as RouteIcon,
     Search,
@@ -61,7 +61,6 @@ import { index as machinesIndex } from '@/routes/admin/machines';
 import { index as mastersIndex } from '@/routes/admin/masters';
 import { index as notificationsIndex } from '@/routes/admin/notifications';
 import { index as parametersIndex } from '@/routes/admin/parameters';
-import { index as productsIndex } from '@/routes/admin/products';
 import { index as trashIndex } from '@/routes/admin/trash';
 import { index as usersIndex } from '@/routes/admin/users';
 import { index as approvalsIndex } from '@/routes/approvals';
@@ -231,7 +230,13 @@ export function AppSidebar() {
                     title: t('mixing.nav'),
                     href: '/mixings',
                     icon: FlaskConical,
-                    activePattern: /^\/mixings(\/|$)/,
+                    activePattern: /^\/mixings(?!\/monitoring)(\/|$)/,
+                },
+                {
+                    title: t('mixing.monitoring.nav'),
+                    href: '/mixings/monitoring',
+                    icon: ChartColumn,
+                    activePattern: /^\/mixings\/monitoring/,
                 },
             ],
         },
@@ -329,11 +334,6 @@ export function AppSidebar() {
                               href: machinesIndex(),
                               icon: Factory,
                               activePattern: /^\/admin\/machines(\/|$)/,
-                          },
-                          {
-                              title: t('common.nav.products'),
-                              href: productsIndex(),
-                              icon: Package,
                           },
                           {
                               title: t('common.nav.parameters'),

@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Models\ValidationAssessment;
 use App\Models\ValidationCase;
 use App\Models\ValidationTrialMeta;
+use App\Services\Machines\TrialMachineChoices;
 use App\Services\Validation\CaseTrialPrefill;
 use App\Services\Validation\TrialDeleteState;
 use Illuminate\Http\RedirectResponse;
@@ -89,7 +90,7 @@ class TrialController extends Controller
                 'product_type' => $option('product_type'),
                 'validation_category' => $option('validation_category'),
                 'validation_scope' => $option('validation_scope'),
-                'machine_used' => $option('machine_used'),
+                'machine_used' => TrialMachineChoices::values(),
             ],
             'riskLevels' => ['Low', 'Medium', 'High'],
         ];
@@ -125,7 +126,7 @@ class TrialController extends Controller
             ];
             $prefill = [
                 'product_id' => $product && $product->is_active && $product->deleted_at === null ? $product->id : null,
-                'machine_used' => $machine && $machine->is_active && $machine->deleted_at === null ? [$machine->name] : [],
+                'machine_used' => $machine && $machine->is_active && $machine->deleted_at === null ? TrialMachineChoices::resolve([$machine->name]) : [],
             ];
         }
 

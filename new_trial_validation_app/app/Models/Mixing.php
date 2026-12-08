@@ -43,6 +43,13 @@ class Mixing extends Model
 
     public const RISKS = ['Low', 'Medium', 'High'];
 
+    /** RNI follow-up of a 1st batch (piloting #16). */
+    public const FIRST_BATCH_RESULTS = ['Pass', 'Fail', 'Re-mix'];
+
+    public const BR_CHANGES = ['No change', 'Change'];
+
+    public const BR_ACTIONS = ['Not yet', 'On progress', 'Done'];
+
     protected $guarded = [];
 
     protected function casts(): array
@@ -50,6 +57,8 @@ class Mixing extends Model
         return [
             'batch_size_kg' => 'decimal:2',
             'mixing_date' => 'date',
+            'br_action_done_date' => 'date',
+            'first_batch_updated_at' => 'datetime',
             'approved_at' => 'datetime',
             'rejected_at' => 'datetime',
             'deleted_at' => 'datetime',

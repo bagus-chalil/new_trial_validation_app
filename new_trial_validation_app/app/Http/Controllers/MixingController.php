@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Mixing\SaveMixingHeader;
+use App\Models\MachineLine;
 use App\Models\MasterOption;
 use App\Models\Mixing;
 use App\Models\Product;
@@ -11,6 +12,7 @@ use App\Models\ValidationCase;
 use App\Models\ValidationParameter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -119,7 +121,7 @@ class MixingController extends Controller
         $mixing = Mixing::query()->whereNull('deleted_at')->findOrFail($mixing);
         Gate::authorize('update', $mixing);
 
-        $action->update($mixing, $this->validated($request), $request->user());
+        $action->update($mixing, $this->validated($request, $mixing->mixing_machine), $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('mixing.toast.saved')]);
 
@@ -188,8 +190,14 @@ class MixingController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function validated(Request $request): array
+    private function validated(Request $request, ?string $currentMachine = null): array
     {
+        // Machine comes from the Machine Master (category Mixing); a legacy free-text value stays valid while unchanged.
+        $machines = $this->mixingMachines()->pluck('value')->all();
+        if (trim((string) $currentMachine) !== '') {
+            $machines[] = trim((string) $currentMachine);
+        }
+
         return $request->validate([
             'product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('is_active', 1)->whereNull('deleted_at')],
             'product_type' => ['required', 'string', 'max:100', Rule::exists('master_options', 'name')->where('type', 'product_type')->where('is_active', 1)],
@@ -197,7 +205,7 @@ class MixingController extends Controller
             'risk_level' => ['required', Rule::in(Mixing::RISKS)],
             'batch_no' => ['required', 'string', 'max:100'],
             'batch_size_kg' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
-            'mixing_machine' => ['nullable', 'string', 'max:150'],
+            'mixing_machine' => ['nullable', 'string', 'max:150', Rule::in($machines)],
             'mixing_date' => ['required', 'date'],
             'objective' => ['nullable', 'string', 'max:5000'],
             'batch_record_no' => ['nullable', 'string', 'max:100'],
@@ -214,11 +222,21 @@ class MixingController extends Controller
                 ->orderBy('product_name')->get(['id', 'product_name', 'finish_good_code'])
                 ->map(fn (Product $p) => ['value' => (string) $p->id, 'label' => $p->product_name.($p->finish_good_code ? ' ('.$p->finish_good_code.')' : '')])
                 ->values(),
+            'mixingMachines' => $this->mixingMachines(),
             'mixingTypes' => Mixing::TYPES,
             'riskLevels' => Mixing::RISKS,
             'productTypes' => MasterOption::query()->where('type', 'product_type')->where('is_active', 1)
                 ->orderBy('sort_order')->orderBy('name')->pluck('name')->values(),
         ];
+    }
+
+    /** @return Collection<int, array{value: string, label: string}> */
+    private function mixingMachines()
+    {
+        return MachineLine::query()->where('category', 'Mixing')->where('is_active', 1)
+            ->orderBy('line_code')->get(['line_code', 'name'])
+            ->map(fn (MachineLine $l) => ['value' => (string) $l->name, 'label' => $l->line_code.' - '.$l->name])
+            ->values();
     }
 
     /** @return array<string, mixed> */

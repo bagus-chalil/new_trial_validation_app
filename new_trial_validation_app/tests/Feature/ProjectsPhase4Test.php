@@ -35,6 +35,7 @@ function p4SeedOptions(): MasterOption
         }
     }
 
+    machineChoice('Line A');
     MasterOption::create(['type' => 'machine_used', 'name' => 'Line B', 'sort_order' => 1, 'is_active' => true]);
 
     return MasterOption::create(['type' => 'machine_used', 'name' => 'Line A', 'sort_order' => 0, 'is_active' => true]);
@@ -49,7 +50,7 @@ function p4TrialPayload(Product $product, array $overrides = []): array
         'validation_category' => 'New Product',
         'risk_level' => 'Low',
         'validation_scope' => ['Retail'],
-        'machine_used' => ['Line A'],
+        'machine_used' => [machineChoice('Line A')],
         'estimate_qty' => 100,
         'batch_number' => 'B-1',
         'bulk_code' => 'BULK-1',
@@ -156,7 +157,7 @@ test('the trial form opened from a Validation stage is pre-filled from the proje
             ->where('projectStage.id', $stage->id)
             ->where('projectStage.project_name', 'New filling machine')
             ->where('prefill.product_id', $product->id)
-            ->where('prefill.machine_used', ['Line A']));
+            ->where('prefill.machine_used', [machineChoice('Line A')]));
 });
 
 test('creating a draft trial from a stage links it and syncs the stage', function () {

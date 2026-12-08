@@ -1,12 +1,15 @@
 <?php
 
 use App\Http\Controllers\MixingController;
+use App\Http\Controllers\MixingMonitoringController;
 use App\Http\Controllers\MixingStepController;
 use Illuminate\Support\Facades\Route;
 
 // Trial Validation v2.0 Tahap 4: Mixing (Case kind MIX).
 Route::middleware(['auth', 'verified'])->prefix('mixings')->as('mixings.')->group(function () {
     Route::get('/', [MixingController::class, 'index'])->name('index');
+    Route::get('monitoring', [MixingMonitoringController::class, 'index'])->name('monitoring');
+    Route::put('{mixing}/monitoring', [MixingMonitoringController::class, 'update'])->whereNumber('mixing')->name('monitoring.update');
     Route::get('create', [MixingController::class, 'create'])->name('create');
     Route::post('/', [MixingController::class, 'store'])->name('store');
 

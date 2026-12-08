@@ -20,6 +20,8 @@ class UpdateTrialRequest extends FormRequest
      */
     public function rules(): array
     {
-        return TrialRequestRules::rules();
+        $trial = Trial::whereNull('deleted_at')->find($this->route('trial'));
+
+        return TrialRequestRules::rules(array_values(array_filter((array) ($trial?->machine_used ?? []), 'is_string')));
     }
 }

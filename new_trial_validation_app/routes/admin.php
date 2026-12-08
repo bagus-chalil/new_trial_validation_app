@@ -11,7 +11,6 @@ use App\Http\Controllers\Admin\MachineOptionMapController;
 use App\Http\Controllers\Admin\MasterOptionController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\ParameterController;
-use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\TrashController;
 use App\Http\Controllers\Admin\TrialArchiveController;
 use App\Http\Controllers\Admin\UserController;
@@ -27,9 +26,8 @@ Route::middleware(['auth'])->prefix('admin')->as('admin.')->group(function () {
     // authorization is the session's stored impersonator id, not a Gate.
     Route::post('impersonate/leave', [ImpersonationController::class, 'destroy'])->name('impersonate.leave');
 
-    Route::get('products', [ProductController::class, 'index'])->name('products.index');
-    Route::post('products', [ProductController::class, 'store'])->name('products.store');
-    Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+    // Master Produk was taken down: the central FG master (/master-data) is the single source of truth.
+    Route::redirect('products', '/master-data', 301)->name('products.index');
 
     Route::get('parameters', [ParameterController::class, 'index'])->name('parameters.index');
     Route::post('parameters', [ParameterController::class, 'store'])->name('parameters.store');

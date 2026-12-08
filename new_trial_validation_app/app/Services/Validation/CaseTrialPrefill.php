@@ -8,6 +8,7 @@ use App\Models\Tooling;
 use App\Models\ValidationAssessment;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
+use App\Services\Machines\TrialMachineChoices;
 use App\Support\ValidationCaseType;
 use Illuminate\Support\Facades\Schema;
 
@@ -32,13 +33,13 @@ class CaseTrialPrefill
 
         $machines = $assessment === null
             ? []
-            : $this->onlyActive('machine_used', preg_split('/[,;\n]+/', $assessment->recommended_machine) ?: []);
+            : TrialMachineChoices::resolve(preg_split('/[,;\n]+/', $assessment->recommended_machine) ?: []);
 
         // Check Tooling linked to the Case fills what the Assessment left empty.
         $tooling = $this->linkedTooling($case);
 
         if ($machines === [] && $tooling !== null) {
-            $machines = $this->onlyActive('machine_used', preg_split('/[,;\n]+/', $tooling->recommended_machine) ?: []);
+            $machines = TrialMachineChoices::resolve(preg_split('/[,;\n]+/', $tooling->recommended_machine) ?: []);
         }
 
         $productType = $assessment === null ? null : ($this->onlyActive('product_type', [$assessment->packaging_type])[0] ?? null);

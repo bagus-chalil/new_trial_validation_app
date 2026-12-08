@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\Equipment;
+use App\Models\MachineLine;
+use App\Services\Machines\TrialMachineChoices;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,4 +50,17 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * Seed one Machine Master equipment (non-Mixing line) and return the value a
+ * Trial stores for it: "{name} ({line code})".
+ */
+function machineChoice(string $name = 'Line A'): string
+{
+    $code = 'TST-'.strtoupper(substr(md5($name), 0, 4));
+    $line = MachineLine::firstOrCreate(['line_code' => $code], ['category' => 'Skincare', 'name' => 'Test line '.$name, 'status' => 'Active', 'is_active' => true]);
+    Equipment::firstOrCreate(['equipment_code' => $code.'-E01'], ['line_id' => $line->id, 'name' => $name, 'is_active' => true]);
+
+    return TrialMachineChoices::value($name, $code);
 }

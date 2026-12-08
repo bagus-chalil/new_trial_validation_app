@@ -46,6 +46,7 @@ type PageProps = {
     defaultProductId: number | null;
     canEdit?: boolean;
     products: { value: string; label: string }[];
+    mixingMachines: { value: string; label: string }[];
     productTypes: string[];
     mixingTypes: string[];
     riskLevels: string[];
@@ -58,11 +59,18 @@ export default function MixingForm({
     defaultProductId,
     canEdit = true,
     products,
+    mixingMachines,
     productTypes,
     mixingTypes,
     riskLevels,
 }: PageProps) {
     const { t } = useTranslation();
+    const [machine, setMachine] = useState(mixing?.mixing_machine ?? '');
+    // A legacy free-text machine stays selectable until the user picks one from the master.
+    const machineOptions =
+        machine !== '' && !mixingMachines.some((m) => m.value === machine)
+            ? [{ value: machine, label: machine }, ...mixingMachines]
+            : mixingMachines;
     const [productId, setProductId] = useState(
         String(mixing?.product_id ?? defaultProductId ?? ''),
     );
@@ -274,13 +282,22 @@ export default function MixingForm({
                                         <Label htmlFor="mixing_machine">
                                             {t('mixing.fields.mixing_machine')}
                                         </Label>
-                                        <Input
-                                            id="mixing_machine"
-                                            name="mixing_machine"
-                                            defaultValue={
-                                                mixing?.mixing_machine
-                                            }
+                                        <Combobox
+                                            options={machineOptions}
+                                            value={machine}
+                                            onChange={setMachine}
+                                            placeholder={t(
+                                                'mixing.form.select_machine',
+                                            )}
                                             disabled={!canEdit}
+                                        />
+                                        <input
+                                            type="hidden"
+                                            name="mixing_machine"
+                                            value={machine}
+                                        />
+                                        <InputError
+                                            message={errors.mixing_machine}
                                         />
                                     </div>
                                     <div className="grid gap-2">

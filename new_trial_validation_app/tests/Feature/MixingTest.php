@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\ActivityLog;
+use App\Models\MachineLine;
 use App\Models\MasterOption;
 use App\Models\Mixing;
 use App\Models\MixingFile;
@@ -36,6 +37,7 @@ function mxProduct(string $name = 'Base Cream'): Product
 function mxSetupMasters(): void
 {
     MasterOption::firstOrCreate(['type' => 'product_type', 'name' => 'Mixing'], ['sort_order' => 1, 'is_active' => true]);
+    MachineLine::firstOrCreate(['line_code' => 'MX-TEST01'], ['category' => 'Mixing', 'name' => 'Mixer 1', 'is_active' => true]);
 }
 
 function mxParameter(string $name = 'Viscosity'): ValidationParameter
@@ -370,4 +372,12 @@ test('mixing type and risk are required, restricted to the known values, and sav
 
     $this->actingAs($owner)->get(route('mixings.show', $mixing))
         ->assertInertia(fn ($page) => $page->where('mixing.mixing_type', 'rework')->where('mixing.risk_level', 'Low'));
+});
+
+test('the mixing machine must come from the Machine Master', function () {
+    mxSetupMasters();
+
+    $this->actingAs(mxStaff())
+        ->post(route('mixings.store'), mxHeader(mxProduct(), ['mixing_machine' => 'Typed by hand']))
+        ->assertSessionHasErrors('mixing_machine');
 });

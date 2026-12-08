@@ -602,12 +602,17 @@ function TrialFormBody({
                                             {t('report.info.machine_used')}
                                         </Label>
                                         <MultiSelect
-                                            options={masterOptions.machine_used.map(
-                                                (value) => ({
-                                                    value,
-                                                    label: value,
-                                                }),
-                                            )}
+                                            options={[
+                                                ...new Set([
+                                                    ...masterOptions.machine_used,
+                                                    // legacy free text stays selectable until replaced from the master
+                                                    ...(trial?.machine_used ??
+                                                        []),
+                                                ]),
+                                            ].map((value) => ({
+                                                value,
+                                                label: value,
+                                            }))}
                                             value={machineUsed}
                                             onChange={setMachineUsed}
                                             placeholder={t(

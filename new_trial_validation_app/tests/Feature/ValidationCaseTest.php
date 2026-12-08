@@ -266,6 +266,7 @@ test('realized lead time KPI counts real and default H-1 NPD dates', function ()
 test('creating a trial saves the ready dates and puts it under a case', function () {
     $staff = User::factory()->role('Staff')->create();
     $product = vdProduct();
+    machineChoice('Line A');
     foreach (['product_type' => 'Tube', 'validation_category' => 'Trial NPD base on sales forecast', 'validation_scope' => 'Retail', 'machine_used' => 'Line A'] as $type => $name) {
         MasterOption::create(['type' => $type, 'name' => $name, 'sort_order' => 0, 'is_active' => true]);
     }
@@ -277,7 +278,7 @@ test('creating a trial saves the ready dates and puts it under a case', function
         'validation_category' => 'Trial NPD base on sales forecast',
         'risk_level' => 'Low',
         'validation_scope' => ['Retail'],
-        'machine_used' => ['Line A'],
+        'machine_used' => [machineChoice('Line A')],
         'estimate_qty' => 100,
         'batch_number' => 'B-1',
         'bulk_code' => 'BULK-1',

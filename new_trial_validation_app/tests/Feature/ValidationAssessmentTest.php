@@ -45,6 +45,7 @@ function vaProduct(string $name = 'Serum Tube 30ml', string $fg = 'FG-A1'): Prod
 
 function vaOptions(): void
 {
+    machineChoice('Line A');
     foreach (['product_type' => 'Tube', 'validation_scope' => 'Retail', 'machine_used' => 'Line A', 'validation_category' => 'Trial NPD base on sales forecast'] as $type => $name) {
         MasterOption::query()->firstOrCreate(['type' => $type, 'name' => $name], ['sort_order' => 0, 'is_active' => true]);
     }
@@ -311,7 +312,7 @@ test('creating a trial from a Case pre-fills from the assessment and joins that 
             ->where('prefill.product_type', 'Tube')
             ->where('prefill.risk_level', 'High')
             ->where('prefill.validation_scope', ['Retail'])
-            ->where('prefill.machine_used', ['Line A'])
+            ->where('prefill.machine_used', [machineChoice('Line A')])
             ->where('prefill.validation_category', 'Trial NPD base on sales forecast')
             ->where('prefill.pm_ready_date', null));
 
@@ -344,7 +345,7 @@ test('creating a trial from a Case pre-fills from the assessment and joins that 
         'validation_category' => 'Trial NPD base on sales forecast',
         'risk_level' => 'High',
         'validation_scope' => ['Retail'],
-        'machine_used' => ['Line A'],
+        'machine_used' => [machineChoice('Line A')],
         'estimate_qty' => 100,
         'batch_number' => 'B-1',
         'bulk_code' => 'BULK-1',
@@ -378,7 +379,7 @@ test('a trial created for a Case of another type still joins the chosen Case', f
         'validation_category' => 'Trial NPD base on sales forecast',
         'risk_level' => 'Low',
         'validation_scope' => ['Retail'],
-        'machine_used' => ['Line A'],
+        'machine_used' => [machineChoice('Line A')],
         'estimate_qty' => 1,
         'batch_number' => 'B',
         'bulk_code' => 'C',
@@ -519,7 +520,7 @@ test('an Assessment can start from a Check Tooling and links it to the new Case'
 
     // The trial form of that Case now falls back on the tooling for missing data.
     $this->actingAs($pie)->get(route('trials.create', ['case' => $assessment->case_id]))
-        ->assertInertia(fn ($page) => $page->where('prefill.machine_used', ['Line A']));
+        ->assertInertia(fn ($page) => $page->where('prefill.machine_used', [machineChoice('Line A')]));
 });
 
 test('an Assessment can start from an Improvement and links it to the new Case', function () {

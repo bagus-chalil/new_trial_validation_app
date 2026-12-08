@@ -176,6 +176,7 @@ test('derived case status follows the trials', function () {
 
 function f3Payload(array $overrides = []): array
 {
+    machineChoice('Line A');
     foreach (['product_type' => 'Tube', 'validation_scope' => 'Retail', 'machine_used' => 'Line A'] as $type => $name) {
         MasterOption::query()->firstOrCreate(['type' => $type, 'name' => $name], ['sort_order' => 0, 'is_active' => true]);
     }
@@ -224,8 +225,9 @@ test('assessment stores SKU name, FG, PM codes and bulk codes linked to the FG',
 
     $assessment = ValidationAssessment::with(['extra', 'items'])->firstOrFail();
     expect($assessment->extra->fg_code)->toBe('FG-M1')
+        // The central FG master is the source of truth: its name wins over the typed SKU name.
         ->and($assessment->extra->sku_name)->toBe('Meeting SKU')
-        ->and($assessment->product_name)->toBe('Meeting SKU')
+        ->and($assessment->product_name)->toBe('Master One')
         ->and($assessment->items->where('kind', 'pm')->pluck('code')->all())->toBe(['PM-1'])
         ->and($assessment->items->where('kind', 'bulk')->pluck('code')->all())->toBe(['BLK-1']);
 

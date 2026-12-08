@@ -148,9 +148,9 @@ test('the IN sheet import does not duplicate a row whose Assessment took the mas
     }
 
     $user = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
-    MdFinishedGood::create(['fg_code' => '111', 'name' => 'ABC Serum 30ml', 'is_active' => true]);
     // Same FG code, different name: the Assessment will carry this product's name.
     Product::create(['product_name' => 'ABC Serum 30ml (Master Name)', 'finish_good_code' => '111', 'is_active' => true]);
+    MdFinishedGood::create(['fg_code' => '111', 'name' => 'ABC Serum 30ml', 'is_active' => true]);
     $file = inSheetFile([[13 => 'DECEMBER', 15 => 'Tube', 16 => 'ABC', 17 => 'ABC Serum 30ml', 21 => 'LOW']]);
     $import = app(ImportInSheetAssessments::class);
     $rows = fn () => app(InSheetAnalyzer::class)->analyze($file)['rows'];

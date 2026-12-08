@@ -21,6 +21,7 @@ use App\Services\Validation\CaseTrialPrefill;
 
 function pbOptions(): void
 {
+    machineChoice('Line A');
     foreach (['product_type' => 'Tube', 'validation_scope' => 'Retail', 'machine_used' => 'Line A', 'validation_category' => 'New Product'] as $type => $name) {
         MasterOption::query()->firstOrCreate(['type' => $type, 'name' => $name], ['sort_order' => 0, 'is_active' => true]);
     }
@@ -62,7 +63,7 @@ function pbTrialPayload(array $overrides = []): array
         'validation_category' => 'New Product',
         'risk_level' => 'Low',
         'validation_scope' => ['Retail'],
-        'machine_used' => ['Line A'],
+        'machine_used' => [machineChoice('Line A')],
         'estimate_qty' => 100,
         'batch_number' => 'B-001',
         'bulk_code' => 'BULK-001',

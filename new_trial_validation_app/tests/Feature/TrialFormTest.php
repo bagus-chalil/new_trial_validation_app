@@ -35,6 +35,8 @@ function seedTrialMasterOptions(): void
         'validation_scope' => ['Retail', 'Bulk'],
         'machine_used' => ['Line A', 'Line B'],
     ];
+    machineChoice('Line A');
+    machineChoice('Line B');
 
     foreach ($seed as $type => $names) {
         foreach ($names as $i => $name) {
@@ -52,7 +54,7 @@ function validTrialPayload(Product $product): array
         'validation_category' => 'New Product',
         'risk_level' => 'Low',
         'validation_scope' => ['Retail'],
-        'machine_used' => ['Line A'],
+        'machine_used' => [machineChoice('Line A')],
         'estimate_qty' => 100,
         'batch_number' => 'B-001',
         'bulk_code' => 'BULK-001',

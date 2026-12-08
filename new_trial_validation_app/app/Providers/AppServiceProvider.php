@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use App\Models\ImSignoff;
 use App\Models\LineConfigurationLane;
+use App\Models\MdFinishedGood;
 use App\Models\User;
 use App\Policies\ImRevisionPolicy;
+use App\Services\MasterData\FgProductMirror;
 use App\Services\Pdf\BrowsershotPdfRenderer;
 use App\Services\Pdf\PdfRenderer;
 use App\Services\Projects\ToolingWorkflow;
@@ -34,6 +36,13 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureGates();
+
+        // Central FG master is the source of truth; keep the legacy products mirror in step.
+        MdFinishedGood::saved(function (MdFinishedGood $fg): void {
+            if (! in_array($fg->source, FgProductMirror::SKIP_SOURCES, true)) {
+                FgProductMirror::ensure($fg);
+            }
+        });
     }
 
     /**

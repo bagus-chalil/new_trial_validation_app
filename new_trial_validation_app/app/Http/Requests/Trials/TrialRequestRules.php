@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Trials;
 
+use App\Services\Machines\TrialMachineChoices;
 use Illuminate\Validation\Rule;
 
 /**
@@ -14,10 +15,14 @@ use Illuminate\Validation\Rule;
 class TrialRequestRules
 {
     /**
+     * @param  list<string>  $currentMachines  machine_used already saved on the trial being edited: legacy free text stays valid while unchanged
      * @return array<string, array<int, mixed>>
      */
-    public static function rules(): array
+    public static function rules(array $currentMachines = []): array
     {
+        // Machines come from the Machine Master (Mixing excluded), never typed by hand.
+        $machines = array_values(array_unique([...TrialMachineChoices::values(), ...$currentMachines]));
+
         $masterOption = fn (string $type) => Rule::exists('master_options', 'name')
             ->where('type', $type)
             ->where('is_active', 1);
@@ -35,7 +40,7 @@ class TrialRequestRules
             'validation_scope' => ['required', 'array', 'min:1'],
             'validation_scope.*' => ['string', $masterOption('validation_scope')],
             'machine_used' => ['required', 'array', 'min:1'],
-            'machine_used.*' => ['string', $masterOption('machine_used')],
+            'machine_used.*' => ['string', Rule::in($machines)],
             'estimate_qty' => ['required', 'numeric', 'min:0'],
             'batch_number' => ['required', 'string', 'max:200'],
             'bulk_code' => ['required', 'string', 'max:200'],
