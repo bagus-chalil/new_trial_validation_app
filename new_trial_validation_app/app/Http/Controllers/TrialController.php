@@ -16,6 +16,7 @@ use App\Models\Trial;
 use App\Models\User;
 use App\Models\ValidationAssessment;
 use App\Models\ValidationCase;
+use App\Models\ValidationTrialDate;
 use App\Models\ValidationTrialMeta;
 use App\Services\Machines\TrialMachineChoices;
 use App\Services\MasterData\ProductPicker;
@@ -249,6 +250,15 @@ class TrialController extends Controller
         $trial->setAttribute('pm_ready_date', $meta ? $meta->pm_ready_date?->toDateString() : null);
         $trial->setAttribute('bulk_ready_date', $meta ? $meta->bulk_ready_date?->toDateString() : null);
         $trial->setAttribute('bulk_ready_na', $meta !== null && $meta->bulk_ready_na);
+        $trial->setAttribute('validation_dates', Schema::hasTable('vd_trial_validation_dates')
+            ? ValidationTrialDate::query()->where('trial_id', $trial->id)->orderBy('seq')->get(['seq', 'scope', 'trial_date', 'pm_date', 'note'])
+                ->map(fn (ValidationTrialDate $d) => [
+                    'scope' => $d->scope,
+                    'trial_date' => $d->trial_date->toDateString(),
+                    'pm_date' => $d->pm_date?->toDateString(),
+                    'note' => $d->note,
+                ])->values()->all()
+            : []);
 
         return Inertia::render('trials/form', [
             'mode' => 'edit',

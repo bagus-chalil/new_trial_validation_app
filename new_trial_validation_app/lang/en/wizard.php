@@ -8,6 +8,17 @@ return [
     'progress_note' => 'This trial has already progressed to the :step step.',
 
     'form' => [
+        'runs' => [
+            'title' => 'Trial schedule',
+            'trial_n' => 'Trial :n',
+            'scope' => 'Scope (e.g. Filling)',
+            'trial_date' => 'Trial date',
+            'pm_date' => 'PM date',
+            'note' => 'Note',
+            'remove' => 'Remove',
+            'add' => 'Add trial',
+            'hint' => 'The first trial date becomes the Validation Date of this trial.',
+        ],
         'title_new' => 'New Trial',
         'title_edit' => 'Edit Trial — :code',
         'description' => 'Complete the trial header information. Validation, weighing, review, and approval follow on separate screens.',

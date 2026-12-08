@@ -13,6 +13,11 @@ class StoreTrialRequest extends FormRequest
         return Gate::allows('create', Trial::class);
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge(TrialRequestRules::withHeaderDate($this));
+    }
+
     /**
      * @return array<string, array<int, mixed>>
      */

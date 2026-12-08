@@ -3,6 +3,7 @@
 namespace App\Actions\Trials;
 
 use App\Actions\Validation\SaveTrialMeta;
+use App\Actions\Validation\SaveTrialValidationDates;
 use App\Models\ActivityLog;
 use App\Models\Product;
 use App\Models\Trial;
@@ -23,9 +24,10 @@ class UpdateTrial
     public function __invoke(Trial $trial, array $data, User $user): Trial
     {
         $dates = Arr::only($data, ['pm_ready_date', 'bulk_ready_date', 'bulk_ready_na']);
-        $data = Arr::except($data, ['pm_ready_date', 'bulk_ready_date', 'bulk_ready_na']);
+        $runs = array_key_exists('validation_dates', $data) ? (array) $data['validation_dates'] : null;
+        $data = Arr::except($data, ['pm_ready_date', 'bulk_ready_date', 'bulk_ready_na', 'validation_dates']);
 
-        return DB::transaction(function () use ($trial, $data, $dates, $user) {
+        return DB::transaction(function () use ($trial, $data, $dates, $runs, $user) {
             $oldData = $trial->only(array_keys($data));
 
             $product = Product::where('id', $data['product_id'])->firstOrFail();
@@ -50,6 +52,9 @@ class UpdateTrial
             ]);
 
             app(SaveTrialMeta::class)->saveDates($trial, $dates);
+            if ($runs !== null) {
+                app(SaveTrialValidationDates::class)($trial, $runs);
+            }
             app(SaveTrialMeta::class)->syncToAssessment($trial, $dates);
 
             return $trial;

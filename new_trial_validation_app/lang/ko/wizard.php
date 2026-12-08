@@ -8,6 +8,17 @@ return [
     'progress_note' => '이 트라이얼은 이미 :step 단계까지 진행되었습니다.',
 
     'form' => [
+        'runs' => [
+            'title' => '트라이얼 일정',
+            'trial_n' => '트라이얼 :n',
+            'scope' => '범위 (예: Filling)',
+            'trial_date' => '트라이얼 날짜',
+            'pm_date' => 'PM 날짜',
+            'note' => '비고',
+            'remove' => '삭제',
+            'add' => '트라이얼 추가',
+            'hint' => '첫 번째 트라이얼 날짜가 이 트라이얼의 검증 날짜가 됩니다.',
+        ],
         'title_new' => '신규 트라이얼',
         'title_edit' => '트라이얼 수정 — :code',
         'description' => '트라이얼 기본 정보를 입력해 주십시오. 검증, 계량, 검토 및 승인은 이후 별도 화면에서 진행됩니다.',

@@ -15,6 +15,11 @@ class UpdateTrialRequest extends FormRequest
         return Gate::allows('update', $trial);
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge(TrialRequestRules::withHeaderDate($this));
+    }
+
     /**
      * @return array<string, array<int, mixed>>
      */

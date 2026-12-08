@@ -8,6 +8,17 @@ return [
     'progress_note' => 'Progres trial ini sudah sampai tahap :step.',
 
     'form' => [
+        'runs' => [
+            'title' => 'Jadwal Trial',
+            'trial_n' => 'Trial :n',
+            'scope' => 'Scope (mis. Filling)',
+            'trial_date' => 'Tanggal trial',
+            'pm_date' => 'Tanggal PM',
+            'note' => 'Catatan',
+            'remove' => 'Hapus',
+            'add' => 'Tambah trial',
+            'hint' => 'Tanggal trial pertama menjadi Tanggal Validasi trial ini.',
+        ],
         'title_new' => 'Trial Baru',
         'title_edit' => 'Ubah Trial — :code',
         'description' => 'Lengkapi informasi header trial. Langkah validasi, penimbangan, review, dan approval menyusul di layar terpisah.',

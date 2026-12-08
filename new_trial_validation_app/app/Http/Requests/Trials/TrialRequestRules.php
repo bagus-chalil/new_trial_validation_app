@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Trials;
 
 use App\Services\Machines\TrialMachineChoices;
+use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
@@ -35,6 +36,12 @@ class TrialRequestRules
             ],
             'product_type' => ['required', 'string', $masterOption('product_type')],
             'validation_date' => ['required', 'date'],
+            // Piloting #10: dated validation runs (Trial 1 Filling, Trial 2 Sealing, ...).
+            'validation_dates' => ['nullable', 'array', 'max:10'],
+            'validation_dates.*.scope' => ['nullable', 'string', 'max:100'],
+            'validation_dates.*.trial_date' => ['required', 'date'],
+            'validation_dates.*.pm_date' => ['nullable', 'date'],
+            'validation_dates.*.note' => ['nullable', 'string', 'max:255'],
             'validation_category' => ['required', 'string', $masterOption('validation_category')],
             'risk_level' => ['required', Rule::in(['Low', 'Medium', 'High'])],
             'validation_scope' => ['required', 'array', 'min:1'],
@@ -54,5 +61,19 @@ class TrialRequestRules
             // Piloting #8: the trial uses no new bulk, so no Bulk date is needed.
             'bulk_ready_na' => ['nullable', 'boolean'],
         ];
+    }
+
+    /**
+     * The header date follows the first dated run, so the old single date
+     * (legacy app, KPI lead time) stays filled. Posts without runs are untouched.
+     *
+     * @return array<string, mixed>
+     */
+    public static function withHeaderDate(Request $request): array
+    {
+        $rows = array_values(array_filter((array) $request->input('validation_dates', []), 'is_array'));
+        $first = $rows[0]['trial_date'] ?? null;
+
+        return filled($first) ? ['validation_date' => $first] : [];
     }
 }

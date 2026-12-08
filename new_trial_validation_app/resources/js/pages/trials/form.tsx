@@ -37,6 +37,13 @@ type Product = {
     finish_good_code: string;
 };
 
+type ValidationRun = {
+    scope: string | null;
+    trial_date: string;
+    pm_date: string | null;
+    note: string | null;
+};
+
 type TrialData = {
     id: number;
     trial_code: string;
@@ -61,6 +68,7 @@ type TrialData = {
     pm_ready_date?: string | null;
     bulk_ready_date?: string | null;
     bulk_ready_na?: boolean;
+    validation_dates?: ValidationRun[];
 };
 
 type PageProps = {
@@ -142,6 +150,23 @@ function TrialFormBody({
     const [bulkNa, setBulkNa] = useState<boolean>(
         trial?.bulk_ready_na ?? prefill?.bulk_ready_na ?? false,
     );
+    // Piloting #10: dated validation runs (Trial 1 Filling, Trial 2 Sealing, ...).
+    const [runs, setRuns] = useState<ValidationRun[]>(() =>
+        trial?.validation_dates && trial.validation_dates.length > 0
+            ? trial.validation_dates
+            : [
+                  {
+                      scope: null,
+                      trial_date: trial?.validation_date?.slice(0, 10) ?? '',
+                      pm_date: null,
+                      note: null,
+                  },
+              ],
+    );
+    const updateRun = (i: number, patch: Partial<ValidationRun>) =>
+        setRuns((prev) =>
+            prev.map((r, idx) => (idx === i ? { ...r, ...patch } : r)),
+        );
     const [machineUsed, setMachineUsed] = useState<string[]>(
         trial?.machine_used ?? prefill?.machine_used ?? [],
     );
@@ -392,22 +417,184 @@ function TrialFormBody({
                                         />
                                     </div>
 
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="validation_date">
-                                            {t('report.info.validation_date')}
+                                    <div className="grid gap-2 sm:col-span-2">
+                                        <Label>
+                                            {t('wizard.form.runs.title')}
                                         </Label>
-                                        <Input
-                                            id="validation_date"
-                                            name="validation_date"
-                                            type="date"
-                                            defaultValue={trial?.validation_date?.slice(
-                                                0,
-                                                10,
+                                        <datalist id="run-scopes">
+                                            {masterOptions.validation_scope.map(
+                                                (scope) => (
+                                                    <option
+                                                        key={scope}
+                                                        value={scope}
+                                                    />
+                                                ),
                                             )}
-                                            aria-invalid={Boolean(
-                                                errors.validation_date,
+                                        </datalist>
+                                        <div className="space-y-2">
+                                            {runs.map((run, i) => (
+                                                <div
+                                                    key={i}
+                                                    className="grid items-end gap-2 rounded-md border p-3 sm:grid-cols-[auto_1fr_1fr_1fr_1fr_auto]"
+                                                >
+                                                    <span className="text-sm font-medium">
+                                                        {t(
+                                                            'wizard.form.runs.trial_n',
+                                                            { n: i + 1 },
+                                                        )}
+                                                    </span>
+                                                    <div className="grid gap-1">
+                                                        <Label className="text-xs text-muted-foreground">
+                                                            {t(
+                                                                'wizard.form.runs.scope',
+                                                            )}
+                                                        </Label>
+                                                        <Input
+                                                            name={`validation_dates[${i}][scope]`}
+                                                            list="run-scopes"
+                                                            maxLength={100}
+                                                            value={
+                                                                run.scope ?? ''
+                                                            }
+                                                            onChange={(e) =>
+                                                                updateRun(i, {
+                                                                    scope: e
+                                                                        .target
+                                                                        .value,
+                                                                })
+                                                            }
+                                                        />
+                                                    </div>
+                                                    <div className="grid gap-1">
+                                                        <Label className="text-xs text-muted-foreground">
+                                                            {t(
+                                                                'wizard.form.runs.trial_date',
+                                                            )}
+                                                        </Label>
+                                                        <Input
+                                                            name={`validation_dates[${i}][trial_date]`}
+                                                            type="date"
+                                                            value={
+                                                                run.trial_date
+                                                            }
+                                                            onChange={(e) =>
+                                                                updateRun(i, {
+                                                                    trial_date:
+                                                                        e.target
+                                                                            .value,
+                                                                })
+                                                            }
+                                                            aria-invalid={Boolean(
+                                                                errors[
+                                                                    `validation_dates.${i}.trial_date`
+                                                                ],
+                                                            )}
+                                                        />
+                                                        <InputError
+                                                            message={
+                                                                errors[
+                                                                    `validation_dates.${i}.trial_date`
+                                                                ]
+                                                            }
+                                                        />
+                                                    </div>
+                                                    <div className="grid gap-1">
+                                                        <Label className="text-xs text-muted-foreground">
+                                                            {t(
+                                                                'wizard.form.runs.pm_date',
+                                                            )}
+                                                        </Label>
+                                                        <Input
+                                                            name={`validation_dates[${i}][pm_date]`}
+                                                            type="date"
+                                                            value={
+                                                                run.pm_date ??
+                                                                ''
+                                                            }
+                                                            onChange={(e) =>
+                                                                updateRun(i, {
+                                                                    pm_date:
+                                                                        e.target
+                                                                            .value,
+                                                                })
+                                                            }
+                                                        />
+                                                    </div>
+                                                    <div className="grid gap-1">
+                                                        <Label className="text-xs text-muted-foreground">
+                                                            {t(
+                                                                'wizard.form.runs.note',
+                                                            )}
+                                                        </Label>
+                                                        <Input
+                                                            name={`validation_dates[${i}][note]`}
+                                                            maxLength={255}
+                                                            value={
+                                                                run.note ?? ''
+                                                            }
+                                                            onChange={(e) =>
+                                                                updateRun(i, {
+                                                                    note: e
+                                                                        .target
+                                                                        .value,
+                                                                })
+                                                            }
+                                                        />
+                                                    </div>
+                                                    {runs.length > 1 ? (
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                setRuns(
+                                                                    (prev) =>
+                                                                        prev.filter(
+                                                                            (
+                                                                                _,
+                                                                                idx,
+                                                                            ) =>
+                                                                                idx !==
+                                                                                i,
+                                                                        ),
+                                                                )
+                                                            }
+                                                        >
+                                                            {t(
+                                                                'wizard.form.runs.remove',
+                                                            )}
+                                                        </Button>
+                                                    ) : (
+                                                        <span />
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+                                        <div className="flex items-center gap-3">
+                                            {runs.length < 10 && (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        setRuns((prev) => [
+                                                            ...prev,
+                                                            {
+                                                                scope: null,
+                                                                trial_date: '',
+                                                                pm_date: null,
+                                                                note: null,
+                                                            },
+                                                        ])
+                                                    }
+                                                >
+                                                    {t('wizard.form.runs.add')}
+                                                </Button>
                                             )}
-                                        />
+                                            <p className="text-xs text-muted-foreground">
+                                                {t('wizard.form.runs.hint')}
+                                            </p>
+                                        </div>
                                         <InputError
                                             message={errors.validation_date}
                                         />
