@@ -25,12 +25,18 @@ class MachinesNormalizeTrialMachines extends Command
         $map = [];
         foreach (MachineOptionMap::query()->whereIn('status', $statuses)->whereNotNull('equipment_id')->get() as $row) {
             $e = $equipment->get($row->equipment_id);
-            if ($e && $e->line && $e->line->category !== TrialMachineChoices::EXCLUDED_CATEGORY) {
+            if ($e && $e->line) {
                 $map[$row->option_name] = TrialMachineChoices::value($e->name, (string) $e->line->line_code);
             }
         }
 
-        $valid = array_flip(TrialMachineChoices::values());
+        // Mixer equipment is not offered in the Trial picker, but a trial that already used one is clean.
+        $valid = [];
+        foreach ($equipment as $e) {
+            if ($e->line && $e->is_active) {
+                $valid[TrialMachineChoices::value($e->name, (string) $e->line->line_code)] = true;
+            }
+        }
         $unmapped = [];
         $changed = 0;
         $untouched = 0;
