@@ -39,6 +39,7 @@ class MixingMonitoringController extends Controller
                 ->where('progress_status', '!=', 'Draft');
 
             $years = (clone $base)->whereNotNull('mixing_date')->get(['mixing_date'])
+                ->toBase()
                 ->map(fn (Mixing $m) => $m->mixing_date->year)
                 ->push(Carbon::now()->year)->unique()->sortDesc()->values()->all();
 

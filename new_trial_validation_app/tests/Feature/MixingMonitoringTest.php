@@ -94,3 +94,16 @@ test('monitoring page lists 1st batches of the year with weekly and yearly count
             ->where('weekly.0.fail', 1)
             ->where('yearly.0.percent_done', 50));
 });
+
+test('the monitoring page renders when 1st batch rows exist', function () {
+    mmMixing(['mixing_date' => '2026-03-10']);
+    mmMixing(['mixing_date' => '2025-07-01']);
+
+    $this->actingAs(mmRni())
+        ->get('/mixings/monitoring?year=2026')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('year', 2026)
+            ->where('years', fn ($years) => collect($years)->contains(2025) && collect($years)->contains(2026))
+            ->has('rows', 1));
+});
