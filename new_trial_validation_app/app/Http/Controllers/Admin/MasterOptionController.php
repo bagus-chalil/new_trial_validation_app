@@ -47,10 +47,20 @@ class MasterOptionController extends Controller
 
         $isSuperAdmin = $request->user()->isSuperAdmin();
 
-        $options = MasterOption::query()
+        $visible = fn () => MasterOption::query()
             ->where('is_active', 1)
             ->whereNull('deleted_at')
-            ->when(! $isSuperAdmin, fn ($query) => $query->whereNotIn('type', self::PRIVILEGED_TYPES))
+            ->when(! $isSuperAdmin, fn ($query) => $query->whereNotIn('type', self::PRIVILEGED_TYPES));
+
+        $allTypes = $isSuperAdmin ? array_merge(self::BASE_TYPES, self::PRIVILEGED_TYPES) : self::BASE_TYPES;
+        $typeFilter = in_array($request->query('type'), $allTypes, true) ? (string) $request->query('type') : null;
+        $search = trim((string) $request->query('q', ''));
+
+        $typeCounts = $visible()->selectRaw('type, COUNT(*) as total')->groupBy('type')->pluck('total', 'type');
+
+        $options = $visible()
+            ->when($typeFilter, fn ($query) => $query->where('type', $typeFilter))
+            ->when($search !== '', fn ($query) => $query->where('name', 'like', '%'.$search.'%'))
             ->orderBy('type')
             ->orderBy('sort_order')
             ->orderBy('name')
@@ -72,6 +82,8 @@ class MasterOptionController extends Controller
             'options' => $options,
             'editOption' => $editOption,
             'types' => self::BASE_TYPES,
+            'filters' => ['type' => $typeFilter, 'q' => $search],
+            'typeCounts' => $typeCounts,
         ]);
     }
 

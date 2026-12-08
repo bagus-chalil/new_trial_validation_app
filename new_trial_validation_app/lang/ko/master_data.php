@@ -64,6 +64,9 @@ return [
         'delete_description' => ':type — :name 항목이 드롭다운 목록에서 삭제됩니다. 이 값을 이미 사용 중인 기존 데이터는 삭제되지 않습니다.',
         'empty' => '활성화된 마스터 항목이 없습니다.',
         'item_label' => '항목',
+        'filter_all' => '전체',
+        'search_placeholder' => '옵션 이름 검색',
+        'machine_hint' => '트라이얼·믹싱 양식의 설비는 이제 설비 마스터에서 가져옵니다. 이 유형은 기존 값만 유지합니다.',
         // 저장된 master_options.type 값의 표시용 라벨.
         'types' => [
             'validation_category' => '검증 구분',
@@ -72,6 +75,8 @@ return [
             'product_type' => '포장 유형',
             'attachment_category' => '첨부 파일 구분',
             'improvement_type' => '개선 유형',
+            'project_category' => '프로젝트 카테고리',
+            'project_vendor' => '프로젝트 벤더',
             'role_category' => '역할 구분',
             'reviewer_department' => '검토 부서',
         ],

@@ -64,6 +64,9 @@ return [
         'delete_description' => ':type — :name will be removed from the dropdown list. Existing data that already uses this value is not deleted.',
         'empty' => 'No active master options yet.',
         'item_label' => 'options',
+        'filter_all' => 'All',
+        'search_placeholder' => 'Search option name',
+        'machine_hint' => 'Machines for the Trial and Mixing forms now come from the Machine Master. This type only keeps legacy values.',
         // Display labels for the stored master_options.type values.
         'types' => [
             'validation_category' => 'Validation Category',
@@ -72,6 +75,8 @@ return [
             'product_type' => 'Packaging Type',
             'attachment_category' => 'Attachment Category',
             'improvement_type' => 'Improvement Type',
+            'project_category' => 'Project Category',
+            'project_vendor' => 'Project Vendor',
             'role_category' => 'Role Category',
             'reviewer_department' => 'Reviewer Department',
         ],

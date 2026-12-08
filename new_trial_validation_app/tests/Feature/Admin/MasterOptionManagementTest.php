@@ -221,3 +221,23 @@ test('privileged type master options are visible to super admins in the list', f
     $response->assertInertia(fn ($page) => $page
         ->where('options.data', fn ($data) => collect($data)->pluck('name')->contains('QAC CUSTOM')));
 });
+
+test('the master list can be filtered by type and searched by name', function () {
+    $admin = User::factory()->role('Admin')->create();
+    MasterOption::create(['type' => 'machine_used', 'name' => 'Filter Mesin Satu', 'sort_order' => 1, 'is_active' => 1]);
+    MasterOption::create(['type' => 'improvement_type', 'name' => 'Filter Jenis Satu', 'sort_order' => 1, 'is_active' => 1]);
+
+    $this->actingAs($admin)
+        ->get('/admin/masters?type=machine_used&q=Filter')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('filters.type', 'machine_used')
+            ->has('options.data', 1)
+            ->where('options.data.0.name', 'Filter Mesin Satu')
+            ->where('typeCounts.improvement_type', MasterOption::where('type', 'improvement_type')->where('is_active', 1)->count()));
+
+    $this->actingAs($admin)
+        ->get('/admin/masters?type=role_category')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('filters.type', null));
+});

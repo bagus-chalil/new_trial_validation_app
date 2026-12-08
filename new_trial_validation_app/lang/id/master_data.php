@@ -64,6 +64,9 @@ return [
         'delete_description' => ':type — :name akan dihapus dari daftar dropdown. Data lama yang sudah memakai nilai ini tidak ikut terhapus.',
         'empty' => 'Belum ada master option aktif.',
         'item_label' => 'opsi',
+        'filter_all' => 'Semua',
+        'search_placeholder' => 'Cari nama opsi',
+        'machine_hint' => 'Mesin untuk form Trial dan Mixing kini diambil dari Master Mesin. Tipe ini hanya dipakai untuk nilai lama.',
         // Label tampilan untuk nilai master_options.type yang tersimpan.
         'types' => [
             'validation_category' => 'Kategori Validasi',
@@ -72,6 +75,8 @@ return [
             'product_type' => 'Packaging Type',
             'attachment_category' => 'Kategori Lampiran',
             'improvement_type' => 'Jenis Improvement',
+            'project_category' => 'Kategori Proyek',
+            'project_vendor' => 'Vendor Proyek',
             'role_category' => 'Kategori Role',
             'reviewer_department' => 'Departemen Reviewer',
         ],

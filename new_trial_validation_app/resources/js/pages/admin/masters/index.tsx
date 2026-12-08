@@ -1,10 +1,11 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import MasterOptionController from '@/actions/App/Http/Controllers/Admin/MasterOptionController';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { PaginationFooter } from '@/components/pagination-footer';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import {
@@ -46,6 +47,8 @@ type MasterOption = {
 type PageProps = {
     options: Paginated<MasterOption>;
     types: string[];
+    filters: { type: string | null; q: string };
+    typeCounts: Record<string, number>;
 };
 
 // Display-only label for a stored master_options.type value; the raw value
@@ -62,16 +65,26 @@ function MasterOptionFormDialog({
     onOpenChange,
     editingOption,
     types,
+    defaultType,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     editingOption: MasterOption | null;
     types: string[];
+    defaultType: string | null;
 }) {
     const { t } = useTranslation();
+    const [picked, setPicked] = useState<string | null>(null);
+    const selectedType =
+        picked ?? editingOption?.type ?? defaultType ?? types[0];
+
+    function handleOpenChange(next: boolean) {
+        setPicked(null);
+        onOpenChange(next);
+    }
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>
@@ -83,7 +96,7 @@ function MasterOptionFormDialog({
                 <Form
                     {...MasterOptionController.store.form()}
                     options={{ preserveScroll: true }}
-                    onSuccess={() => onOpenChange(false)}
+                    onSuccess={() => handleOpenChange(false)}
                     resetOnSuccess={['type', 'name', 'sort_order']}
                     className="grid gap-4"
                 >
@@ -103,11 +116,10 @@ function MasterOptionFormDialog({
                                 </Label>
                                 <Select
                                     name="type"
-                                    defaultValue={
-                                        editingOption?.type ?? types[0]
-                                    }
+                                    value={selectedType}
+                                    onValueChange={setPicked}
                                 >
-                                    <SelectTrigger id="type">
+                                    <SelectTrigger id="type" className="w-full">
                                         <SelectValue
                                             placeholder={t(
                                                 'master_data.masters.type_placeholder',
@@ -168,12 +180,38 @@ function MasterOptionFormDialog({
     );
 }
 
-export default function AdminMastersIndex({ options, types }: PageProps) {
+export default function AdminMastersIndex({
+    options,
+    types,
+    filters,
+    typeCounts,
+}: PageProps) {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingOption, setEditingOption] = useState<MasterOption | null>(
         null,
     );
     const { t } = useTranslation();
+    const [search, setSearch] = useState(filters.q);
+
+    function applyFilters(next: { type?: string | null; q?: string }) {
+        const type = next.type === undefined ? filters.type : next.type;
+        const q = next.q === undefined ? filters.q : next.q;
+
+        router.get(
+            mastersIndex().url,
+            { ...(type ? { type } : {}), ...(q ? { q } : {}) },
+            { preserveScroll: true, preserveState: true },
+        );
+    }
+
+    const allTypes = [
+        ...types,
+        ...Object.keys(typeCounts).filter((type) => !types.includes(type)),
+    ];
+    const totalCount = Object.values(typeCounts).reduce(
+        (sum, n) => sum + Number(n),
+        0,
+    );
 
     function openCreate() {
         setEditingOption(null);
@@ -200,6 +238,7 @@ export default function AdminMastersIndex({ options, types }: PageProps) {
                     onOpenChange={setDialogOpen}
                     editingOption={editingOption}
                     types={types}
+                    defaultType={filters.type}
                 />
 
                 <Card>
@@ -209,6 +248,54 @@ export default function AdminMastersIndex({ options, types }: PageProps) {
                         </Button>
                     </CardHeader>
                     <CardContent className="space-y-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                            {[null, ...allTypes].map((type) => (
+                                <Button
+                                    key={type ?? 'all'}
+                                    type="button"
+                                    size="sm"
+                                    variant={
+                                        filters.type === type
+                                            ? 'default'
+                                            : 'outline'
+                                    }
+                                    onClick={() => applyFilters({ type })}
+                                >
+                                    {type === null
+                                        ? t('master_data.masters.filter_all')
+                                        : masterTypeLabel(t, type)}
+                                    <Badge
+                                        variant="secondary"
+                                        className="ml-1.5"
+                                    >
+                                        {type === null
+                                            ? totalCount
+                                            : (typeCounts[type] ?? 0)}
+                                    </Badge>
+                                </Button>
+                            ))}
+                        </div>
+                        <form
+                            className="max-w-sm"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                applyFilters({ q: search.trim() });
+                            }}
+                        >
+                            <Input
+                                type="search"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                placeholder={t(
+                                    'master_data.masters.search_placeholder',
+                                )}
+                            />
+                        </form>
+                        {filters.type === 'machine_used' && (
+                            <p className="rounded-md border bg-muted/50 p-3 text-sm text-muted-foreground">
+                                {t('master_data.masters.machine_hint')}
+                            </p>
+                        )}
                         <Table>
                             <TableHeader>
                                 <TableRow>
