@@ -1095,9 +1095,13 @@ dijalankan atas perintah eksplisit pemilik; kerjakan di development dulu dengan 
    `php artisan migrate --force --path=database/migrations/2026_12_02_000001_create_mc_machine_tables.php` lalu
    `--path=database/migrations/2026_12_03_000001_create_mc_option_maps_table.php`. Jangan `migrate:fresh`/`db:wipe`.
 2. Dry-run impor: `php artisan machines:import-excel /tmp/cosmax-line-spec.xlsx --dry-run`. Harus melapor
-   `Read 66 line(s), 97 equipment row(s)` tanpa peringatan.
+   `Read 66 line(s), 100 equipment row(s)` tanpa peringatan (Excel final 9 Des 2026; duplikat SC-13 / SC-13-E01 sudah dibuang,
+   bila muncul peringatan duplikat berarti file lama yang dipakai).
 3. Impor sungguhan: `php artisan machines:import-excel /tmp/cosmax-line-spec.xlsx` (idempoten: kunci Line ID / Equipment ID;
-   dijalankan ulang = memperbarui, tidak menggandakan). Hasil: `Lines: 66 created`, `Equipment: 97 created`.
+   dijalankan ulang = memperbarui, tidak menggandakan). Hasil di DB kosong: `Lines: 66 created`, `Equipment: 100 created`.
+   **Impor tidak pernah menghapus.** Baris lama yang tidak ada di Excel (di lokal: 16 line + 52 equipment, antara lain PK-01, MU-01..12,
+   MC-MANUAL, MC-AUTO, LEG-01) harus di-soft-delete terpisah (`deleted_at`) dengan persetujuan pemilik. Beberapa di antaranya tertaut
+   ke IPC (`ipc_category`); sebelum `lines:sync-machine-master` dijalankan di ipc_app, cek batch IPC lama yang memakai line itu.
 4. Plant (bagian e).
 5. Pemetaan opsi Trial: `php artisan machines:map-trial-options` (dry-run, tabel saran) → tinjau →
    `php artisan machines:map-trial-options --apply`. Menulis hanya `mc_option_maps` (status `auto` skor ≥ 0.95, sisanya
