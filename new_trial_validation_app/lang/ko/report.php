@@ -181,6 +181,21 @@ return [
         'line_configuration_none' => '이 트라이얼에는 Line Configuration 보고서가 없습니다.',
         'download' => '다운로드',
     ],
+    'timeline' => [
+        'title' => '타임라인',
+        'sales_date' => '판매일',
+        'trial_request_date' => '트라이얼 요청일',
+        'actual_pm_date' => 'PM 실제 일자',
+        'actual_bulk_date' => '벌크 실제 일자',
+        'actual_trial_date' => '트라이얼 실제 일자',
+        'trial_category' => '트라이얼 구분',
+        'result' => '결과',
+        'plan_remarks' => '계획 / 비고',
+        'plan_week' => ':date 주 계획',
+        'na' => '해당 없음',
+        'run' => '트라이얼 :n',
+    ],
+
     'bom' => [
         'title' => 'BOM',
         'code' => '코드',

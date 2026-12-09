@@ -181,6 +181,21 @@ return [
         'line_configuration_none' => 'Trial ini belum memiliki Line Configuration Report.',
         'download' => 'Unduh',
     ],
+    'timeline' => [
+        'title' => 'Timeline',
+        'sales_date' => 'Sales Date',
+        'trial_request_date' => 'Trial Request Date',
+        'actual_pm_date' => 'Actual Date PM',
+        'actual_bulk_date' => 'Actual Date Bulk',
+        'actual_trial_date' => 'Actual Date Trial',
+        'trial_category' => 'Trial Category',
+        'result' => 'Result',
+        'plan_remarks' => 'Plan / Remarks',
+        'plan_week' => 'Plan minggu :date',
+        'na' => 'N/A',
+        'run' => 'Trial :n',
+    ],
+
     'bom' => [
         'title' => 'BOM',
         'code' => 'Kode',

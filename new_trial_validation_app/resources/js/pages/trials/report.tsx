@@ -126,6 +126,25 @@ type EditableReview = {
     editsRemaining: number;
 };
 
+interface TrialTimeline {
+    sales_date: string | null;
+    trial_request_date: string | null;
+    actual_pm_date: string | null;
+    actual_bulk_date: string | null;
+    actual_bulk_na: boolean;
+    runs: {
+        seq: number;
+        scope: string | null;
+        trial_date: string | null;
+        pm_date: string | null;
+        note: string | null;
+    }[];
+    trial_category: string | null;
+    result: string;
+    plan_week: string | null;
+    remarks: string | null;
+}
+
 type PageProps = {
     aiSummary: TrialSummary | null;
     readOnlyMode: boolean;
@@ -145,6 +164,8 @@ type PageProps = {
     weighingSections: WeighingSection[];
     /** Piloting feedback #4: trial.bom read into Bulk / PM rows (empty when no code was found). */
     bomItems: BomItem[];
+    /** Piloting #15: dates, category, result and plan / remarks of the trial. */
+    timeline?: TrialTimeline;
     attachments: Record<string, AttachmentFile[]>;
     reviews: ReviewItem[];
     approvedByName: string | null;
@@ -239,6 +260,7 @@ export default function TrialReport({
     results,
     weighingSections,
     bomItems = [],
+    timeline,
     attachments,
     reviews,
     approvedByName,
@@ -558,6 +580,119 @@ export default function TrialReport({
                                 </div>
                             ))}
                         </div>
+
+                        {timeline && (
+                            <div>
+                                <h3 className="mb-2 text-base font-semibold">
+                                    {t('report.timeline.title')}
+                                </h3>
+                                <div className="grid gap-2 sm:grid-cols-3">
+                                    {(
+                                        [
+                                            ['sales_date', timeline.sales_date],
+                                            [
+                                                'trial_request_date',
+                                                timeline.trial_request_date
+                                                    ? formatDateOnly(
+                                                          timeline.trial_request_date,
+                                                      )
+                                                    : null,
+                                            ],
+                                            [
+                                                'actual_pm_date',
+                                                timeline.actual_pm_date
+                                                    ? formatDateOnly(
+                                                          timeline.actual_pm_date,
+                                                      )
+                                                    : null,
+                                            ],
+                                            [
+                                                'actual_bulk_date',
+                                                timeline.actual_bulk_na
+                                                    ? t('report.timeline.na')
+                                                    : timeline.actual_bulk_date
+                                                      ? formatDateOnly(
+                                                            timeline.actual_bulk_date,
+                                                        )
+                                                      : null,
+                                            ],
+                                            [
+                                                'trial_category',
+                                                timeline.trial_category,
+                                            ],
+                                            ['result', timeline.result],
+                                        ] as [string, string | null][]
+                                    ).map(([key, value]) => (
+                                        <div
+                                            key={key}
+                                            className="rounded-md border p-3"
+                                        >
+                                            <div className="text-xs tracking-wide text-muted-foreground uppercase">
+                                                {t(`report.timeline.${key}`)}
+                                            </div>
+                                            <div className="font-medium">
+                                                {value || '-'}
+                                            </div>
+                                        </div>
+                                    ))}
+                                    <div className="rounded-md border p-3 sm:col-span-3">
+                                        <div className="text-xs tracking-wide text-muted-foreground uppercase">
+                                            {t(
+                                                'report.timeline.actual_trial_date',
+                                            )}
+                                        </div>
+                                        {timeline.runs.length > 0 ? (
+                                            <ul className="font-medium">
+                                                {timeline.runs.map((run) => (
+                                                    <li key={run.seq}>
+                                                        {t(
+                                                            'report.timeline.run',
+                                                            { n: run.seq },
+                                                        )}
+                                                        {run.scope
+                                                            ? ` (${run.scope})`
+                                                            : ''}
+                                                        :{' '}
+                                                        {run.trial_date
+                                                            ? formatDateOnly(
+                                                                  run.trial_date,
+                                                              )
+                                                            : '-'}
+                                                        {run.pm_date
+                                                            ? ` · PM ${formatDateOnly(run.pm_date)}`
+                                                            : ''}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        ) : (
+                                            <div className="font-medium">-</div>
+                                        )}
+                                    </div>
+                                    <div className="rounded-md border p-3 sm:col-span-3">
+                                        <div className="text-xs tracking-wide text-muted-foreground uppercase">
+                                            {t('report.timeline.plan_remarks')}
+                                        </div>
+                                        <div className="font-medium">
+                                            {[
+                                                timeline.plan_week
+                                                    ? t(
+                                                          'report.timeline.plan_week',
+                                                          {
+                                                              date: formatDateOnly(
+                                                                  timeline.plan_week,
+                                                              ),
+                                                          },
+                                                      )
+                                                    : null,
+                                                timeline.remarks,
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' · ') || '-'}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
 
                         <div>
                             <h3 className="mb-2 text-base font-semibold">

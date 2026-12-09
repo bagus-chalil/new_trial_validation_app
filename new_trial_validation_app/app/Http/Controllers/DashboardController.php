@@ -17,6 +17,7 @@ use App\Services\Validation\CaseToolingCodes;
 use App\Services\Validation\DashboardDrilldown;
 use App\Services\Validation\DashboardValidationOverview;
 use App\Services\Validation\TrialDeleteState;
+use App\Support\MixingQueue;
 use App\Support\ToolingOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -243,6 +244,10 @@ class DashboardController extends Controller
                 ->get();
         }
 
+        // Mixing items waiting on this user (policy-scoped, same rule as the queues).
+        $mixingReviews = MixingQueue::forReview($user);
+        $mixingApprovals = MixingQueue::forApproval($user);
+
         $pendingApprovals = collect();
         $pendingApprovalsTotal = 0;
         $recentlyDecided = collect();
@@ -373,6 +378,10 @@ class DashboardController extends Controller
                 'department' => $r->department,
             ])->values(),
             'pendingReviewsTotal' => $pendingReviewsTotal,
+            'mixingReviews' => array_slice($mixingReviews, 0, 5),
+            'mixingReviewsTotal' => count($mixingReviews),
+            'mixingApprovals' => array_slice($mixingApprovals, 0, 5),
+            'mixingApprovalsTotal' => count($mixingApprovals),
             'recentlyReviewed' => $recentlyReviewed->map(fn (TrialReview $r) => [
                 'id' => $r->id,
                 'trial_id' => $r->trial_id,

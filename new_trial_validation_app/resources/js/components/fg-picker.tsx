@@ -65,7 +65,7 @@ export function FgPicker({
     }, [query, open, searchUrl]);
 
     return (
-        <div className="grid gap-2">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
             {value !== '' && (
                 <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
                     <span className="min-w-0 truncate">

@@ -59,6 +59,7 @@ return [
         'sheets' => [
             'info' => 'Trial Info',
             'bom' => 'BOM',
+            'timeline' => 'Timeline',
             'validation' => 'Validation',
             'weighing' => 'Weighing',
             'review' => 'Department Review',

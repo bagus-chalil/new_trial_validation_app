@@ -21,6 +21,7 @@ use App\Services\Ai\TrialSummaryBuilder;
 use App\Services\Pdf\ExportFormat;
 use App\Services\Pdf\PdfService;
 use App\Services\Validation\CaseToolingCodes;
+use App\Services\Validation\TrialTimeline;
 use App\Support\BomText;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -228,6 +229,7 @@ class TrialReportController extends Controller
             'additionalAttachmentLimit' => TrialAdditionalAttachment::MAX_PER_TRIAL,
             'results' => $core['results'],
             'bomItems' => $core['bomItems'],
+            'timeline' => $core['timeline'],
             'weighingSections' => $core['weighingSections'],
             'attachments' => $attachments,
             'reviews' => $core['reviews'],
@@ -372,6 +374,7 @@ class TrialReportController extends Controller
             'trial' => $trial,
             'results' => $core['results'],
             'bomItems' => $core['bomItems'],
+            'timeline' => $core['timeline'],
             'weighingSections' => $core['weighingSections'],
             'includeAttachments' => $includeAttachments,
             'attachments' => $attachments,
@@ -448,6 +451,18 @@ class TrialReportController extends Controller
             [$this->label('report.header.selected_approver'), $trial->approver ? ($trial->approver->name ?: $trial->approver->email) : null],
             [$this->label('report.header.revision_no'), $trial->revision_no],
             [$this->label('report.info.approval_status'), $displayDecision],
+        ]);
+
+        $tl = $core['timeline'];
+        $this->writeKeyValueSheet($spreadsheet->createSheet(), $this->sheetTitle('timeline'), $this->label('report.timeline.title'), [
+            [$this->label('report.timeline.sales_date'), $tl['sales_date']],
+            [$this->label('report.timeline.trial_request_date'), $tl['trial_request_date'] ? ExportFormat::date($tl['trial_request_date']) : null],
+            [$this->label('report.timeline.actual_pm_date'), $tl['actual_pm_date'] ? ExportFormat::date($tl['actual_pm_date']) : null],
+            [$this->label('report.timeline.actual_bulk_date'), $tl['actual_bulk_na'] ? $this->label('report.timeline.na') : ($tl['actual_bulk_date'] ? ExportFormat::date($tl['actual_bulk_date']) : null)],
+            [$this->label('report.timeline.actual_trial_date'), collect($tl['runs'])->map(fn (array $r) => $this->label('report.timeline.run', ['n' => $r['seq']]).': '.($r['trial_date'] ? ExportFormat::date($r['trial_date']) : '-'))->implode('; ')],
+            [$this->label('report.timeline.trial_category'), $tl['trial_category']],
+            [$this->label('report.timeline.result'), $tl['result']],
+            [$this->label('report.timeline.plan_remarks'), collect([$tl['plan_week'] ? $this->label('report.timeline.plan_week', ['date' => ExportFormat::date($tl['plan_week'])]) : null, $tl['remarks']])->filter()->implode(' · ')],
         ]);
 
         $this->writeTableSheet($spreadsheet->createSheet(), $this->sheetTitle('bom'), [
@@ -573,9 +588,9 @@ class TrialReportController extends Controller
         $sheet->freezePane('A2');
     }
 
-    private function label(string $key): string
+    private function label(string $key, array $replace = []): string
     {
-        $line = __($key);
+        $line = __($key, $replace);
 
         return is_string($line) ? $line : $key;
     }
@@ -666,6 +681,8 @@ class TrialReportController extends Controller
             ])->values(),
             // Piloting feedback #4: the iERP BOM paste read into Bulk / PM rows (text itself unchanged).
             'bomItems' => BomText::parse($trial->bom)['items'],
+            // Piloting #15: Timeline block (dates, category, result, plan / remarks).
+            'timeline' => TrialTimeline::for($trial),
             'approvedByName' => $trial->approved_by ? User::displayName($trial->approved_by) : null,
             'rejectedByName' => $trial->rejected_by ? User::displayName($trial->rejected_by) : null,
         ];

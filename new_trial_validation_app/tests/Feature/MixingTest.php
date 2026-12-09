@@ -469,6 +469,31 @@ test('Need Review and Need Approval queues list the Mixing the user can act on',
     $this->actingAs($prod)->get(route('reviews.index'))->assertInertia(fn ($page) => $page->has('mixingItems', 0));
 });
 
+test('My Work lists the Mixing waiting for review or approval of the user', function () {
+    $owner = mxStaff();
+    $approver = User::factory()->role('Manager QAC')->create();
+    $ready = mxReadyDraft($owner);
+    $this->actingAs($owner)->post(route('mixings.review.submit', $ready), ['departments' => ['PROD'], 'approver_user_id' => $approver->id]);
+    mxRniOk($ready);
+
+    $prod = User::factory()->reviewUnit('PROD')->create();
+    $qac = User::factory()->reviewUnit('QAC')->create();
+
+    $this->actingAs($prod)->get(route('my-work'))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('myWork.mixingReviewsTotal', 1)
+            ->where('myWork.mixingReviews.0.id', $ready->id)
+            ->where('myWork.mixingApprovalsTotal', 0));
+    $this->actingAs($qac)->get(route('my-work'))
+        ->assertInertia(fn ($page) => $page->where('myWork.mixingReviewsTotal', 0));
+
+    $review = MixingReview::where('mixing_id', $ready->id)->firstOrFail();
+    $this->actingAs($prod)->post(route('mixings.review.save', $review), ['comment' => 'ok']);
+
+    $this->actingAs($approver)->get(route('my-work'))
+        ->assertInertia(fn ($page) => $page->where('myWork.mixingApprovalsTotal', 1)
+            ->where('myWork.mixingApprovals.0.id', $ready->id));
+});
+
 it('sets the revision summary to N/A and clears the revision date when the batch record has no change', function () {
     $owner = mxStaff();
     $product = mxProduct();

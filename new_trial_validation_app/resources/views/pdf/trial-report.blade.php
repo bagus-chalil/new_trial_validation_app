@@ -52,6 +52,53 @@
         @endforeach
     </div>
 
+    @if (! empty($timeline))
+        {{-- Piloting #15: Timeline block. --}}
+        @php
+            $tlPlan = collect([
+                $timeline['plan_week'] ? __('report.timeline.plan_week', ['date' => $fmt::date($timeline['plan_week'])]) : null,
+                $timeline['remarks'],
+            ])->filter()->implode(' · ');
+        @endphp
+        <div class="section-title">{{ __('report.timeline.title') }}</div>
+        <table>
+            <tbody>
+                <tr>
+                    <td><strong>{{ __('report.timeline.sales_date') }}</strong></td>
+                    <td>{{ $timeline['sales_date'] ?: '-' }}</td>
+                    <td><strong>{{ __('report.timeline.trial_request_date') }}</strong></td>
+                    <td>{{ $timeline['trial_request_date'] ? $fmt::date($timeline['trial_request_date']) : '-' }}</td>
+                </tr>
+                <tr>
+                    <td><strong>{{ __('report.timeline.actual_pm_date') }}</strong></td>
+                    <td>{{ $timeline['actual_pm_date'] ? $fmt::date($timeline['actual_pm_date']) : '-' }}</td>
+                    <td><strong>{{ __('report.timeline.actual_bulk_date') }}</strong></td>
+                    <td>{{ $timeline['actual_bulk_na'] ? __('report.timeline.na') : ($timeline['actual_bulk_date'] ? $fmt::date($timeline['actual_bulk_date']) : '-') }}</td>
+                </tr>
+                <tr>
+                    <td><strong>{{ __('report.timeline.actual_trial_date') }}</strong></td>
+                    <td colspan="3">
+                        @forelse ($timeline['runs'] as $run)
+                            {{ __('report.timeline.run', ['n' => $run['seq']]) }}@if ($run['scope']) ({{ $run['scope'] }})@endif: {{ $run['trial_date'] ? $fmt::date($run['trial_date']) : '-' }}@if ($run['pm_date']) · PM {{ $fmt::date($run['pm_date']) }}@endif<br>
+                        @empty
+                            -
+                        @endforelse
+                    </td>
+                </tr>
+                <tr>
+                    <td><strong>{{ __('report.timeline.trial_category') }}</strong></td>
+                    <td>{{ $timeline['trial_category'] ?: '-' }}</td>
+                    <td><strong>{{ __('report.timeline.result') }}</strong></td>
+                    <td>{{ $timeline['result'] }}</td>
+                </tr>
+                <tr>
+                    <td><strong>{{ __('report.timeline.plan_remarks') }}</strong></td>
+                    <td colspan="3">{{ $tlPlan !== '' ? $tlPlan : '-' }}</td>
+                </tr>
+            </tbody>
+        </table>
+    @endif
+
     <div class="section-title">{{ __('report.header.title') }}</div>
     <table>
         <tbody>

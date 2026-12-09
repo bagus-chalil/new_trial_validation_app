@@ -100,6 +100,7 @@ test('the Excel export uses translated sheet names and labels', function () {
 
     expect($spreadsheet->getSheetNames())->toBe([
         __('exports.excel.sheets.info'),
+        __('exports.excel.sheets.timeline'),
         __('exports.excel.sheets.bom'),
         __('exports.excel.sheets.validation'),
         __('exports.excel.sheets.weighing'),

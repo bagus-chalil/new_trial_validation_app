@@ -24,6 +24,7 @@ import {
     trialStatusLabel,
 } from '@/lib/trial-status';
 import { index as approvalsIndex } from '@/routes/approvals';
+import { show as mixingShow } from '@/routes/mixings';
 import { index as projectsIndex, show as projectShow } from '@/routes/projects';
 import {
     index as improvementsIndex,
@@ -109,6 +110,35 @@ type MyTooling = {
     due_date: string | null;
 };
 
+type MyMixing = {
+    id: number;
+    mixing_code: string;
+    product_name: string;
+    batch_no: string;
+};
+
+function MixingRows({ items }: { items: MyMixing[] }) {
+    return items.map((m) => (
+        <div
+            key={`mixing-${m.id}`}
+            className="space-y-1 border-b pb-2 last:border-b-0 last:pb-0"
+        >
+            <div className="flex items-center justify-between gap-2">
+                <Link
+                    href={mixingShow(m.id).url}
+                    className="text-sm font-medium underline-offset-2 hover:underline"
+                >
+                    {m.mixing_code}
+                </Link>
+                <Badge variant="outline">Mixing</Badge>
+            </div>
+            <p className="truncate text-xs text-muted-foreground">
+                {m.product_name} · {m.batch_no}
+            </p>
+        </div>
+    ));
+}
+
 export type MyWork = {
     myToolings: MyTooling[];
     myToolingsTotal: number;
@@ -126,6 +156,10 @@ export type MyWork = {
     inProgressTrialsTotal: number;
     pendingReviews: PendingReview[];
     pendingReviewsTotal: number;
+    mixingReviews: MyMixing[];
+    mixingReviewsTotal: number;
+    mixingApprovals: MyMixing[];
+    mixingApprovalsTotal: number;
     recentlyReviewed: RecentlyReviewed[];
     pendingApprovals: PendingApproval[];
     pendingApprovalsTotal: number;
@@ -338,8 +372,8 @@ export function MyWorkSection({ myWork }: { myWork: MyWork }) {
     const showDrafts = myWork.draftTrialsTotal > 0;
     const showNeedsRevision = myWork.needsRevisionTrialsTotal > 0;
     const showInProgress = myWork.inProgressTrialsTotal > 0;
-    const showReviews = canReviewTrials;
-    const showApprovals = canApproveTrials;
+    const showReviews = canReviewTrials || myWork.mixingReviewsTotal > 0;
+    const showApprovals = canApproveTrials || myWork.mixingApprovalsTotal > 0;
     const showProjects = myWork.myProjectsTotal > 0;
     const showImprovements =
         myWork.myImprovementsTotal > 0 || myWork.improvementsToReviewTotal > 0;
@@ -567,35 +601,42 @@ export function MyWorkSection({ myWork }: { myWork: MyWork }) {
                             <ClipboardCheck className="size-4 text-muted-foreground" />
                             <CardTitle className="text-sm">
                                 {t('dashboard.my_work.reviews_title')} (
-                                {myWork.pendingReviewsTotal})
+                                {myWork.pendingReviewsTotal +
+                                    myWork.mixingReviewsTotal}
+                                )
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            {myWork.pendingReviews.length === 0 ? (
+                            {myWork.pendingReviews.length +
+                                myWork.mixingReviews.length ===
+                            0 ? (
                                 <p className="text-sm text-muted-foreground">
                                     {t('dashboard.my_work.reviews_empty')}
                                 </p>
                             ) : (
-                                myWork.pendingReviews.map((item) => (
-                                    <div
-                                        key={item.id}
-                                        className="space-y-1 border-b pb-2 last:border-b-0 last:pb-0"
-                                    >
-                                        <div className="flex items-center justify-between gap-2">
-                                            {reportLink(
-                                                item.trial_id,
-                                                item.trial_code,
-                                            )}
-                                            <span className="text-xs text-muted-foreground">
-                                                {item.department}
-                                            </span>
+                                <>
+                                    <MixingRows items={myWork.mixingReviews} />
+                                    {myWork.pendingReviews.map((item) => (
+                                        <div
+                                            key={item.id}
+                                            className="space-y-1 border-b pb-2 last:border-b-0 last:pb-0"
+                                        >
+                                            <div className="flex items-center justify-between gap-2">
+                                                {reportLink(
+                                                    item.trial_id,
+                                                    item.trial_code,
+                                                )}
+                                                <span className="text-xs text-muted-foreground">
+                                                    {item.department}
+                                                </span>
+                                            </div>
+                                            <TrialMeta
+                                                productName={item.product_name}
+                                                item={item}
+                                            />
                                         </div>
-                                        <TrialMeta
-                                            productName={item.product_name}
-                                            item={item}
-                                        />
-                                    </div>
-                                ))
+                                    ))}
+                                </>
                             )}
                             <div className="flex items-center justify-between gap-2 pt-1">
                                 <Link
@@ -624,27 +665,39 @@ export function MyWorkSection({ myWork }: { myWork: MyWork }) {
                             <CircleCheckBig className="size-4 text-muted-foreground" />
                             <CardTitle className="text-sm">
                                 {t('dashboard.my_work.approvals_title')} (
-                                {myWork.pendingApprovalsTotal})
+                                {myWork.pendingApprovalsTotal +
+                                    myWork.mixingApprovalsTotal}
+                                )
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            {myWork.pendingApprovals.length === 0 ? (
+                            {myWork.pendingApprovals.length +
+                                myWork.mixingApprovals.length ===
+                            0 ? (
                                 <p className="text-sm text-muted-foreground">
                                     {t('dashboard.my_work.approvals_empty')}
                                 </p>
                             ) : (
-                                myWork.pendingApprovals.map((item) => (
-                                    <div
-                                        key={item.id}
-                                        className="space-y-1 border-b pb-2 last:border-b-0 last:pb-0"
-                                    >
-                                        {reportLink(item.id, item.trial_code)}
-                                        <TrialMeta
-                                            productName={item.product_name}
-                                            item={item}
-                                        />
-                                    </div>
-                                ))
+                                <>
+                                    <MixingRows
+                                        items={myWork.mixingApprovals}
+                                    />
+                                    {myWork.pendingApprovals.map((item) => (
+                                        <div
+                                            key={item.id}
+                                            className="space-y-1 border-b pb-2 last:border-b-0 last:pb-0"
+                                        >
+                                            {reportLink(
+                                                item.id,
+                                                item.trial_code,
+                                            )}
+                                            <TrialMeta
+                                                productName={item.product_name}
+                                                item={item}
+                                            />
+                                        </div>
+                                    ))}
+                                </>
                             )}
                             <div className="flex items-center justify-between gap-2 pt-1">
                                 <Link

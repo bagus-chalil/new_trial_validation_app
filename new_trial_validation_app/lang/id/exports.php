@@ -59,6 +59,7 @@ return [
         'sheets' => [
             'info' => 'Info Trial',
             'bom' => 'BOM',
+            'timeline' => 'Timeline',
             'validation' => 'Validasi',
             'weighing' => 'Penimbangan',
             'review' => 'Review Departemen',

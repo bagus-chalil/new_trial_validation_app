@@ -59,6 +59,7 @@ return [
         'sheets' => [
             'info' => '트라이얼 정보',
             'bom' => 'BOM',
+            'timeline' => '타임라인',
             'validation' => '검증',
             'weighing' => '계량',
             'review' => '부서별 검토',

@@ -416,7 +416,7 @@ function AssessmentDialog({
                                     </div>
                                 )}
 
-                                <div className="grid min-w-0 gap-2 sm:col-span-2">
+                                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 sm:col-span-2">
                                     <Label>
                                         {t('assessment.form.fg')}{' '}
                                         <FgVerifiedBadge
