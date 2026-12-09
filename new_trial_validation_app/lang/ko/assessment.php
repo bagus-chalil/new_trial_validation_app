@@ -42,6 +42,8 @@ return [
         'client' => '고객사',
         'sales_month' => '판매 월',
         'sales_date' => '판매일',
+        'qco_no' => 'QCO 번호',
+        'qco_link' => 'QCO 링크',
         'product_type_ierp' => '제품 유형 (iERP)',
         'qty_po' => 'PO 수량',
         'packaging_type' => '포장 유형',

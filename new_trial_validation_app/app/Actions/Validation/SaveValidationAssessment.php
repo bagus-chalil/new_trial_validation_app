@@ -62,6 +62,13 @@ class SaveValidationAssessment
                 'notes' => $data['notes'] ?? null,
             ];
 
+            // Piloting #8: manual QCO number / link, only when the caller sent them.
+            foreach (['qco_no', 'qco_link'] as $qcoKey) {
+                if (array_key_exists($qcoKey, $data)) {
+                    $attributes[$qcoKey] = trim((string) $data[$qcoKey]);
+                }
+            }
+
             // Piloting #8: only touch the received dates when the caller sent them,
             // so a re-run of the IN sheet import never wipes dates typed later.
             if (array_key_exists('pm_received_date', $data)) {

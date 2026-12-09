@@ -42,6 +42,8 @@ return [
         'client' => 'Customer',
         'sales_month' => 'Sales month',
         'sales_date' => 'Sales date',
+        'qco_no' => 'QCO number',
+        'qco_link' => 'QCO link',
         'product_type_ierp' => 'Product Type (iERP)',
         'qty_po' => 'PO quantity',
         'packaging_type' => 'Packaging type',

@@ -67,6 +67,8 @@ type Row = {
     sales_month: string | null;
     qty_po: number | null;
     qty_po_text: string | null;
+    qco_no: string | null;
+    qco_link: string | null;
     pm_received_date: string | null;
     bulk_received_date: string | null;
     bulk_na: boolean;
@@ -635,50 +637,6 @@ function AssessmentDialog({
                                     />
                                 </div>
 
-                                <div className="grid gap-2">
-                                    <Label htmlFor="risk_level">
-                                        {t('assessment.form.risk_level')}
-                                    </Label>
-                                    <Select
-                                        name={
-                                            editing?.risk_locked
-                                                ? undefined
-                                                : 'risk_level'
-                                        }
-                                        disabled={editing?.risk_locked}
-                                        defaultValue={
-                                            editing?.risk_level ??
-                                            source?.values.risk_level ??
-                                            'Medium'
-                                        }
-                                    >
-                                        <SelectTrigger
-                                            id="risk_level"
-                                            className="w-full"
-                                        >
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {riskLevels.map((level) => (
-                                                <SelectItem
-                                                    key={level}
-                                                    value={level}
-                                                >
-                                                    {t(
-                                                        `assessment.risk.${level}`,
-                                                    )}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <p className="text-xs text-muted-foreground">
-                                        {editing?.risk_locked
-                                            ? t('assessment.form.risk_locked')
-                                            : t('assessment.form.risk_hint')}
-                                    </p>
-                                    <InputError message={errors.risk_level} />
-                                </div>
-
                                 <div className="grid min-w-0 gap-2 sm:col-span-2">
                                     <Label>
                                         {t('assessment.form.validation_scope')}
@@ -699,6 +657,32 @@ function AssessmentDialog({
                                     <InputError
                                         message={errors.validation_scope}
                                     />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="qco_no">
+                                        {t('assessment.form.qco_no')}
+                                    </Label>
+                                    <Input
+                                        id="qco_no"
+                                        name="qco_no"
+                                        maxLength={80}
+                                        defaultValue={editing?.qco_no ?? ''}
+                                    />
+                                    <InputError message={errors.qco_no} />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="qco_link">
+                                        {t('assessment.form.qco_link')}
+                                    </Label>
+                                    <Input
+                                        id="qco_link"
+                                        name="qco_link"
+                                        maxLength={500}
+                                        defaultValue={editing?.qco_link ?? ''}
+                                    />
+                                    <InputError message={errors.qco_link} />
                                 </div>
 
                                 <div className="grid content-start gap-2">
@@ -754,6 +738,50 @@ function AssessmentDialog({
                                     <InputError
                                         message={errors.bulk_received_date}
                                     />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="risk_level">
+                                        {t('assessment.form.risk_level')}
+                                    </Label>
+                                    <Select
+                                        name={
+                                            editing?.risk_locked
+                                                ? undefined
+                                                : 'risk_level'
+                                        }
+                                        disabled={editing?.risk_locked}
+                                        defaultValue={
+                                            editing?.risk_level ??
+                                            source?.values.risk_level ??
+                                            'Medium'
+                                        }
+                                    >
+                                        <SelectTrigger
+                                            id="risk_level"
+                                            className="w-full"
+                                        >
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {riskLevels.map((level) => (
+                                                <SelectItem
+                                                    key={level}
+                                                    value={level}
+                                                >
+                                                    {t(
+                                                        `assessment.risk.${level}`,
+                                                    )}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <p className="text-xs text-muted-foreground">
+                                        {editing?.risk_locked
+                                            ? t('assessment.form.risk_locked')
+                                            : t('assessment.form.risk_hint')}
+                                    </p>
+                                    <InputError message={errors.risk_level} />
                                 </div>
 
                                 <p className="text-xs text-muted-foreground sm:col-span-2">

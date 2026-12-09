@@ -122,6 +122,20 @@ test('a full Sales Date is stored and keeps sales_month in sync', function () {
         ->and($a->sales_month)->toBe('2027-03');
 });
 
+test('the manual QCO number and link are stored and an import without them keeps them', function () {
+    vaOptions();
+    $pie = vaUser('PIE');
+
+    $this->actingAs($pie)->post(route('validation.assessments.store'), vaPayload(['qco_no' => 'QCO-2026-0042', 'qco_link' => 'https://qco.example/42']))
+        ->assertSessionHasNoErrors();
+
+    $a = ValidationAssessment::firstOrFail();
+    expect($a->qco_no)->toBe('QCO-2026-0042')->and($a->qco_link)->toBe('https://qco.example/42');
+
+    $this->actingAs($pie)->get(route('validation.assessments.index'))
+        ->assertInertia(fn ($page) => $page->where('assessments.data.0.qco_no', 'QCO-2026-0042'));
+});
+
 test('only PIE or Admin creates; everybody logged in reads', function () {
     vaOptions();
 

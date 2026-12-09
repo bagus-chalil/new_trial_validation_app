@@ -107,7 +107,9 @@ class ValidationAssessmentController extends Controller
             'packaging_type' => $a->packaging_type,
             'validation_scope' => $a->validation_scope ?? [],
             'recommended_machine' => $a->recommended_machine,
-            // QCO is "Coming soon" (D19); the old values stay in the table, unused.
+            // QCO is typed by hand for now (piloting #8); integration stays "Coming soon" (D19).
+            'qco_no' => $a->qco_no,
+            'qco_link' => $a->qco_link,
             'sku_name' => $a->extra?->sku_name ?: $a->product_name,
             'fg_code' => $a->extra?->fg_code,
             'fg_name' => $a->extra?->fg_code ? $fgs->get($a->extra->fg_code)?->name : null,

@@ -65,6 +65,9 @@ class SaveValidationAssessmentRequest extends FormRequest
             // Customer and Brand are optional (piloting): they are filled in the master data instead.
             'client' => ['nullable', 'string', 'max:150'],
             'brand' => ['nullable', 'string', 'max:150'],
+            // Piloting #8: QCO number / link typed by hand until QCO is integrated.
+            'qco_no' => ['nullable', 'string', 'max:80'],
+            'qco_link' => ['nullable', 'string', 'max:500'],
             // Piloting #8: full Sales Date; sales_month is derived from it.
             'sales_date' => ['nullable', 'date'],
             'sales_month' => ['nullable', 'date_format:Y-m'],
