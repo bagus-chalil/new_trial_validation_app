@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int $id
  * @property string $line_code
  * @property int|null $deleted_by
+ * @property int|null $no_qty_count withCount alias: equipment rows without a Qty
+ * @property int|string|null $qty_sum withSum alias: total Qty of the equipment
  */
 class MachineLine extends Model
 {

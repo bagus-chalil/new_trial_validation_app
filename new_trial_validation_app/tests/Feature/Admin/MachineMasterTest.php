@@ -114,11 +114,14 @@ test('importer reads the maintainers workbook idempotently', function () {
 
     $importer = app(MachineMasterImporter::class);
     $plan = $importer->plan($file);
-    expect($plan['warnings'])->toBe([])->and($plan['lines'])->toHaveCount(66)->and($plan['equipment'])->toHaveCount(97);
+    // The 2026-12 workbook lists SC-13 / SC-13-E01 twice (Line_Master rows 17+71, Equipment_List rows 22+105):
+    // 67 / 101 rows become 66 lines / 100 equipment, and the importer says so instead of hiding it.
+    expect($plan['warnings'])->toBe(['Duplicate Line ID in Line_Master.', 'Duplicate Equipment ID in Equipment_List.'])
+        ->and($plan['lines'])->toHaveCount(67)->and($plan['equipment'])->toHaveCount(101);
 
     $importer->apply($plan);
     $second = $importer->apply($plan);
 
-    expect(MachineLine::count())->toBe(66)->and(Equipment::count())->toBe(97)
+    expect(MachineLine::count())->toBe(66)->and(Equipment::count())->toBe(100)
         ->and($second['lines_created'])->toBe(0)->and($second['equipment_created'])->toBe(0);
 });
