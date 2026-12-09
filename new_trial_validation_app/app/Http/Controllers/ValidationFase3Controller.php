@@ -159,6 +159,7 @@ class ValidationFase3Controller extends Controller
             'name' => $model->name,
             'brand_customer' => $model->brand_customer,
             'product_type' => $model->product_type,
+            'ierp_item_type' => $model->ierp_item_type ?? null,
             'is_verified' => $model->is_verified,
             'missing' => $missing,
             'bulks' => $bulks->map(fn ($b) => ['code' => $b->bulk_code, 'name' => (string) $b->name, 'primary' => (bool) data_get($b, 'pivot.is_primary')])->values(),

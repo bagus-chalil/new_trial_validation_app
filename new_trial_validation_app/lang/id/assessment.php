@@ -42,6 +42,7 @@ return [
         'client' => 'Customer',
         'sales_month' => 'Bulan sales',
         'sales_date' => 'Tanggal sales',
+        'product_type_ierp' => 'Product Type (iERP)',
         'qty_po' => 'Qty PO',
         'packaging_type' => 'Packaging type',
         'qty_po_hint' => 'Teks bebas, contoh: 5,000/sku.',

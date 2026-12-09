@@ -14,6 +14,8 @@ export type FgDetail = FgOption & {
     id: number;
     brand_customer: string | null;
     product_type: string | null;
+    /** iERP management type (read only, filled by master:import-ierp-items). */
+    ierp_item_type?: string | null;
     /** Master fields still empty for this FG: product_type / bulk / pm. */
     missing: string[];
     bulks: { code: string; name: string; primary?: boolean }[];

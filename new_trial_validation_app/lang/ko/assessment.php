@@ -42,6 +42,7 @@ return [
         'client' => '고객사',
         'sales_month' => '판매 월',
         'sales_date' => '판매일',
+        'product_type_ierp' => '제품 유형 (iERP)',
         'qty_po' => 'PO 수량',
         'packaging_type' => '포장 유형',
         'qty_po_hint' => '자유 입력, 예: 5,000/sku.',

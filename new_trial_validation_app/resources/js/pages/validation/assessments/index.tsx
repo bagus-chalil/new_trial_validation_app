@@ -457,6 +457,18 @@ function AssessmentDialog({
                                             )}
                                         </p>
                                     )}
+                                    {fgCode !== '' &&
+                                        fgDetail?.ierp_item_type && (
+                                            <p className="text-sm">
+                                                <span className="text-muted-foreground">
+                                                    {t(
+                                                        'assessment.form.product_type_ierp',
+                                                    )}
+                                                    :{' '}
+                                                </span>
+                                                {fgDetail.ierp_item_type}
+                                            </p>
+                                        )}
                                     {fgCode !== '' && fgMissing.length > 0 && (
                                         <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
                                             <span>
