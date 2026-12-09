@@ -51,7 +51,9 @@ class SaveValidationAssessment
                 'receive_date' => $data['receive_date'] ?? null,
                 'client' => trim((string) ($data['client'] ?? '')),
                 'brand' => trim((string) ($data['brand'] ?? '')) ?: null,
-                'sales_month' => $data['sales_month'] ?? null,
+                'sales_date' => ! empty($data['sales_date']) ? $data['sales_date'] : null,
+                // The month stays in sync with the date so old filters / KPIs keep working.
+                'sales_month' => ! empty($data['sales_date']) ? substr((string) $data['sales_date'], 0, 7) : ($data['sales_month'] ?? null),
                 'qty_po' => $this->qtyNumber($data),
                 'packaging_type' => trim((string) ($data['packaging_type'] ?? '')),
                 'validation_scope' => array_values($data['validation_scope'] ?? []),

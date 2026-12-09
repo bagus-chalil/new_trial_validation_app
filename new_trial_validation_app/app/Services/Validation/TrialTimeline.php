@@ -76,7 +76,7 @@ class TrialTimeline
         $bulkNa = (bool) $meta?->bulk_ready_na;
 
         return [
-            'sales_date' => filled($assessment?->sales_month) ? (string) $assessment->sales_month : null,
+            'sales_date' => $assessment?->sales_date?->toDateString() ?? (filled($assessment?->sales_month) ? (string) $assessment->sales_month : null),
             'trial_request_date' => $assessment?->receive_date?->toDateString(),
             'actual_pm_date' => $meta?->pm_ready_date?->toDateString(),
             'actual_pm_na' => false,

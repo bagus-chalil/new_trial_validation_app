@@ -142,6 +142,7 @@ class CaseJourney
                 'id' => $assessment->id,
                 'receive_date' => $assessment->receive_date?->toDateString(),
                 'client' => $assessment->client,
+                'sales_date' => $assessment->sales_date?->toDateString(),
                 'sales_month' => $assessment->sales_month,
                 'qty_po' => $assessment->qty_po,
                 'packaging_type' => $assessment->packaging_type,

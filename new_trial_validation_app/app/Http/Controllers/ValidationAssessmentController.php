@@ -96,6 +96,7 @@ class ValidationAssessmentController extends Controller
             'receive_date' => $a->receive_date?->toDateString(),
             'client' => $a->client,
             'brand' => $a->brand,
+            'sales_date' => $a->sales_date?->toDateString(),
             'sales_month' => $a->sales_month,
             'qty_po' => $a->qty_po,
             // PO quantity as typed ("5,000/sku"); older rows only have the number.

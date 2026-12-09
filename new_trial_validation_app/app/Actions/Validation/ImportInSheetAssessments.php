@@ -159,6 +159,7 @@ class ImportInSheetAssessments
             'fg_code' => $row['fg_exact'],
             'receive_date' => $row['receive_date'],
             'client' => $row['client'],
+            'sales_date' => $row['sales_date'] ?? null,
             'sales_month' => $row['sales_month'],
             'qty_po' => $row['qty_po'],
             'packaging_type' => $row['packaging_type'],

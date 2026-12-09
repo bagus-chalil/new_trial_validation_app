@@ -63,6 +63,7 @@ type Row = {
     receive_date: string | null;
     client: string;
     brand: string | null;
+    sales_date: string | null;
     sales_month: string | null;
     qty_po: number | null;
     qty_po_text: string | null;
@@ -556,18 +557,26 @@ function AssessmentDialog({
                                 />
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="sales_month">
-                                        {t('assessment.form.sales_month')}
+                                    <Label htmlFor="sales_date">
+                                        {t('assessment.form.sales_date')}
                                     </Label>
                                     <Input
-                                        id="sales_month"
-                                        name="sales_month"
-                                        type="month"
+                                        id="sales_date"
+                                        name="sales_date"
+                                        type="date"
                                         defaultValue={
-                                            editing?.sales_month ?? ''
+                                            editing?.sales_date ??
+                                            (editing?.sales_month
+                                                ? `${editing.sales_month}-01`
+                                                : '')
                                         }
                                     />
-                                    <InputError message={errors.sales_month} />
+                                    <InputError
+                                        message={
+                                            errors.sales_date ??
+                                            errors.sales_month
+                                        }
+                                    />
                                 </div>
 
                                 <div className="grid gap-2">

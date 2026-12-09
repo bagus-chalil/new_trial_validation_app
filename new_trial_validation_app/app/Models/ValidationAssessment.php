@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $receive_date
  * @property string $client
  * @property string|null $brand
+ * @property Carbon|null $sales_date
  * @property string|null $sales_month
  * @property int|null $qty_po
  * @property string $packaging_type
@@ -45,6 +46,7 @@ class ValidationAssessment extends Model
     {
         return [
             'receive_date' => 'date',
+            'sales_date' => 'date',
             'pm_received_date' => 'date',
             'bulk_received_date' => 'date',
             'pm_na' => 'boolean',

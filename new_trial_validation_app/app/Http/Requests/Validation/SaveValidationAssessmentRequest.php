@@ -65,6 +65,8 @@ class SaveValidationAssessmentRequest extends FormRequest
             // Customer and Brand are optional (piloting): they are filled in the master data instead.
             'client' => ['nullable', 'string', 'max:150'],
             'brand' => ['nullable', 'string', 'max:150'],
+            // Piloting #8: full Sales Date; sales_month is derived from it.
+            'sales_date' => ['nullable', 'date'],
             'sales_month' => ['nullable', 'date_format:Y-m'],
             'qty_po' => ['nullable', 'integer', 'min:0'],
             // Piloting #5: PO quantity as free text ("5,000/sku"); wins over qty_po.

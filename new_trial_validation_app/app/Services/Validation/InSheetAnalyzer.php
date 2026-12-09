@@ -150,6 +150,7 @@ class InSheetAnalyzer
             'qco_link' => trim(preg_replace('/\s+/', ' ', (string) ($r[20] ?? '')) ?? ''),
             'note' => $note,
             'trial_category' => $scopeHint,
+            'sales_date' => $this->date($r[13] ?? null),
             'sales_month' => $this->salesMonth($r[13] ?? null),
             'risk' => $risk,
             'packaging_type' => $packaging,

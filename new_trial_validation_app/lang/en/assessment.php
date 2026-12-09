@@ -41,6 +41,7 @@ return [
         'receive_date' => 'Receive date',
         'client' => 'Customer',
         'sales_month' => 'Sales month',
+        'sales_date' => 'Sales date',
         'qty_po' => 'PO quantity',
         'packaging_type' => 'Packaging type',
         'qty_po_hint' => 'Free text, e.g. 5,000/sku.',

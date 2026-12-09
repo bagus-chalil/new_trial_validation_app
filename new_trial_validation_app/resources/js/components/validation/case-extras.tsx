@@ -19,6 +19,7 @@ export type CaseAssessment = {
     id: number;
     receive_date: string | null;
     client: string;
+    sales_date?: string | null;
     sales_month: string | null;
     qty_po: number | null;
     packaging_type: string;
@@ -140,8 +141,12 @@ export function CaseExtras({
                                 }
                             />
                             <Field
-                                label={t('assessment.form.sales_month')}
-                                value={assessment.sales_month ?? ''}
+                                label={t('assessment.form.sales_date')}
+                                value={
+                                    assessment.sales_date
+                                        ? formatDateOnly(assessment.sales_date)
+                                        : (assessment.sales_month ?? '')
+                                }
                             />
                             <Field
                                 label={t('assessment.form.qty_po')}

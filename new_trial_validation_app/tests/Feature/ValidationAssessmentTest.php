@@ -110,6 +110,18 @@ test('PIE saves an assessment, which creates the Case with its number', function
     expect(DB::table('activity_logs')->where('module', 'VALIDATION_ASSESSMENT')->where('action', 'CREATE')->count())->toBe(2);
 });
 
+test('a full Sales Date is stored and keeps sales_month in sync', function () {
+    vaOptions();
+    $pie = vaUser('PIE');
+
+    $this->actingAs($pie)->post(route('validation.assessments.store'), vaPayload(['sales_month' => null, 'sales_date' => '2027-03-15']))
+        ->assertSessionHasNoErrors();
+
+    $a = ValidationAssessment::firstOrFail();
+    expect($a->sales_date->toDateString())->toBe('2027-03-15')
+        ->and($a->sales_month)->toBe('2027-03');
+});
+
 test('only PIE or Admin creates; everybody logged in reads', function () {
     vaOptions();
 

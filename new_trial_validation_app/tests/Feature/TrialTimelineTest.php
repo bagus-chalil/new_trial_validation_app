@@ -28,6 +28,16 @@ function timelineTrial(): Trial
     return Trial::firstOrFail();
 }
 
+test('the timeline prefers the full sales date over the month', function () {
+    $trial = timelineTrial();
+    $case = ValidationCase::findOrFail(ValidationCaseLink::where('kind', 'trial')->where('ref_key', (string) $trial->id)->value('case_id'));
+    ValidationAssessment::create([
+        'case_id' => $case->id, 'product_name' => 'x', 'receive_date' => '2026-12-01', 'sales_month' => '2027-02', 'sales_date' => '2027-02-18',
+    ]);
+
+    expect(TrialTimeline::for($trial)['sales_date'])->toBe('2027-02-18');
+});
+
 test('the timeline reads the assessment, the trial meta, the dated runs and the plan', function () {
     $trial = timelineTrial();
     // Saving a trial already opens its Case and links it.
