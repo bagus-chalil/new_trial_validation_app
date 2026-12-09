@@ -74,6 +74,7 @@ return [
             'machine_used' => '사용 설비',
             'product_type' => '포장 유형',
             'attachment_category' => '첨부 파일 구분',
+            'product_category' => '제품 카테고리',
             'improvement_type' => '개선 유형',
             'project_category' => '프로젝트 카테고리',
             'project_vendor' => '프로젝트 벤더',

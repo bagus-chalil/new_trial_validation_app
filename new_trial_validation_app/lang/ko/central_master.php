@@ -121,4 +121,10 @@ return [
     ],
     'trial_no_fg' => '이 제품은 마스터에 FG 코드가 아직 없습니다.',
     'open_master' => 'FG 마스터 열기',
+    'auto_filled' => 'FG 마스터에서 자동 입력됨: :fields. 수정할 수 있습니다.',
+    'auto' => [
+        'packaging_type' => '포장 유형',
+        'bulk_code' => '벌크 코드',
+        'bom' => 'BOM',
+    ],
 ];

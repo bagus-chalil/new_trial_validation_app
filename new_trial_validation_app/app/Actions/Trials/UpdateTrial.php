@@ -25,9 +25,10 @@ class UpdateTrial
     {
         $dates = Arr::only($data, ['pm_ready_date', 'bulk_ready_date', 'bulk_ready_na']);
         $runs = array_key_exists('validation_dates', $data) ? (array) $data['validation_dates'] : null;
-        $data = Arr::except($data, ['pm_ready_date', 'bulk_ready_date', 'bulk_ready_na', 'validation_dates']);
+        $recommendation = array_key_exists('recommendation_line', $data) ? (string) $data['recommendation_line'] : null;
+        $data = Arr::except($data, ['pm_ready_date', 'bulk_ready_date', 'bulk_ready_na', 'validation_dates', 'recommendation_line']);
 
-        return DB::transaction(function () use ($trial, $data, $dates, $runs, $user) {
+        return DB::transaction(function () use ($trial, $data, $dates, $runs, $recommendation, $user) {
             $oldData = $trial->only(array_keys($data));
 
             $product = Product::where('id', $data['product_id'])->firstOrFail();
@@ -52,6 +53,9 @@ class UpdateTrial
             ]);
 
             app(SaveTrialMeta::class)->saveDates($trial, $dates);
+            if ($recommendation !== null) {
+                app(SaveTrialMeta::class)->saveRecommendationLine($trial, $recommendation);
+            }
             if ($runs !== null) {
                 app(SaveTrialValidationDates::class)($trial, $runs);
             }

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import TrialController from '@/actions/App/Http/Controllers/TrialController';
 import ValidationFase3Controller from '@/actions/App/Http/Controllers/ValidationFase3Controller';
 import { Combobox } from '@/components/combobox';
+import type { FgDetail } from '@/components/fg-picker';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { MultiSelect } from '@/components/multi-select';
@@ -57,6 +58,7 @@ type TrialData = {
     risk_level: string;
     validation_scope: string[];
     machine_used: string[];
+    recommendation_line?: string | null;
     estimate_qty: string;
     batch_number: string | null;
     bulk_code: string | null;
@@ -94,6 +96,7 @@ type PageProps = {
     prefill?: {
         product_id: number | null;
         machine_used: string[];
+        recommendation_line?: string | null;
         validation_scope?: string[];
         product_type?: string | null;
         validation_category?: string | null;
@@ -168,6 +171,9 @@ function TrialFormBody({
         setRuns((prev) =>
             prev.map((r, idx) => (idx === i ? { ...r, ...patch } : r)),
         );
+    const [recommendationLine, setRecommendationLine] = useState(
+        trial?.recommendation_line ?? prefill?.recommendation_line ?? '',
+    );
     const [machineUsed, setMachineUsed] = useState<string[]>(
         trial?.machine_used ?? prefill?.machine_used ?? [],
     );
@@ -179,6 +185,11 @@ function TrialFormBody({
     const [bulkCode, setBulkCode] = useState(
         trial?.bulk_code ?? prefill?.bulk_code ?? '',
     );
+    const [packagingType, setPackagingType] = useState<string>(
+        trial?.product_type ?? prefill?.product_type ?? '',
+    );
+    // What was filled from the FG master (shown as a hint, never overwrites typed values).
+    const [autoFilled, setAutoFilled] = useState<string[]>([]);
     const parsedBom = useMemo(() => parseBom(bom), [bom]);
     const bomBulks = useMemo(() => bomBulkCodes(bom), [bom]);
     const bulkFromBom = bomBulks.join(', ');
@@ -208,16 +219,46 @@ function TrialFormBody({
             headers: { Accept: 'application/json' },
         })
             .then((r) => (r.ok ? r.json() : null))
-            .then((d: { missing?: string[] } | null) => {
-                if (!cancelled) {
-                    setFgMissing(d?.missing ?? []);
+            .then((d: FgDetail | null) => {
+                if (cancelled || !d) {
+                    return;
                 }
+
+                setFgMissing(d.missing ?? []);
+                const filled: string[] = [];
+
+                if (
+                    packagingType === '' &&
+                    d.product_type &&
+                    masterOptions.product_type.includes(d.product_type)
+                ) {
+                    setPackagingType(d.product_type);
+                    filled.push('packaging_type');
+                }
+
+                if (isPlaceholderBulk(bulkCode) && d.bulks.length > 0) {
+                    setBulkCode(d.bulks.map((b) => b.code).join(', '));
+                    filled.push('bulk_code');
+                }
+
+                if (bom.trim() === '' && d.bulks.length + d.pms.length > 0) {
+                    setBom(
+                        [...d.bulks, ...d.pms]
+                            .map((x) => `${x.code} ${x.name}`.trim())
+                            .join('\n'),
+                    );
+                    filled.push('bom');
+                }
+
+                setAutoFilled(filled);
             })
             .catch(() => undefined);
 
         return () => {
             cancelled = true;
         };
+        // Runs only when the FG changes: typed values must never be overwritten later.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedFgCode]);
     const fgIncomplete =
         selectedProduct !== undefined &&
@@ -403,6 +444,20 @@ function TrialFormBody({
                                         />
                                     </div>
 
+                                    {autoFilled.length > 0 && (
+                                        <p className="text-xs text-muted-foreground sm:col-span-2">
+                                            {t('central_master.auto_filled', {
+                                                fields: autoFilled
+                                                    .map((k) =>
+                                                        t(
+                                                            `central_master.auto.${k}`,
+                                                        ),
+                                                    )
+                                                    .join(', '),
+                                            })}
+                                        </p>
+                                    )}
+
                                     {fgIncomplete && (
                                         <Alert className="sm:col-span-2">
                                             <AlertDescription>
@@ -442,11 +497,8 @@ function TrialFormBody({
                                         </Label>
                                         <Select
                                             name="product_type"
-                                            defaultValue={
-                                                trial?.product_type ??
-                                                prefill?.product_type ??
-                                                undefined
-                                            }
+                                            value={packagingType || undefined}
+                                            onValueChange={setPackagingType}
                                         >
                                             <SelectTrigger
                                                 id="product_type"
@@ -843,6 +895,44 @@ function TrialFormBody({
                                         />
                                         <InputError
                                             message={errors.validation_scope}
+                                        />
+                                    </div>
+
+                                    <div className="grid min-w-0 gap-2">
+                                        <Label htmlFor="recommendation_line">
+                                            {t(
+                                                'report.info.recommendation_line',
+                                            )}
+                                        </Label>
+                                        <input
+                                            type="hidden"
+                                            name="recommendation_line"
+                                            value={recommendationLine}
+                                        />
+                                        <Combobox
+                                            options={[
+                                                ...new Set([
+                                                    ...masterOptions.machine_used,
+                                                    ...(recommendationLine !==
+                                                    ''
+                                                        ? [recommendationLine]
+                                                        : []),
+                                                ]),
+                                            ].map((value) => ({
+                                                value,
+                                                label: value,
+                                            }))}
+                                            value={recommendationLine}
+                                            onChange={setRecommendationLine}
+                                            placeholder={t(
+                                                'wizard.form.placeholders.machine_used',
+                                            )}
+                                            searchPlaceholder={t(
+                                                'wizard.form.placeholders.machine_used_search',
+                                            )}
+                                        />
+                                        <InputError
+                                            message={errors.recommendation_line}
                                         />
                                     </div>
 

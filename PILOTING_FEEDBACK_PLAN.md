@@ -1,5 +1,7 @@
 # Plan: Feedback Piloting Trial Validation v2.0 (putaran 1)
 
+> **Pembaruan 2026-12-09:** spreadsheet kini 20 item. Selesai tambahan: #10 (Validation Date bertingkat), #12 (carry-over Validation Plan, tampilan tabel W50 + export belum dicek), #17.2, #17.3, #19, #20, Recommendation Line (#6), auto-fill form Trial dari Master FG, Customer/Brand opsional + peringatan FG lengkap. Masih terbuka: #7/#11 (list Product Type baru), #8 sisa (Sales Date kalender, urutan field), #15 (blok tanggal Report Summary, Q7), #18 (report mana? butuh screenshot), status kolom di spreadsheet. Detail: `new_trial_validation_app/CLAUDE.md` -> "sesi 2026-12-09".
+
 Sumber: `docs/Feedback_Piloting_Trial_Validation_v2.xlsx` (17 baris + 15 screenshot tertempel).
 `docs/Feedback_Piloting_Trial_Validation_v2_rev2.xlsx` masih template kosong (tidak ada isi).
 Dibuat 2026-12-07. Status per 2026-12-07: Fase A selesai dan sudah di-commit + push; Fase B bagian 1 selesai

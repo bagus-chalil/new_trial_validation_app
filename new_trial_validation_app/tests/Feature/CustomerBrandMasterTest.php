@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\ImNumber;
+use App\Models\MasterOption;
 use App\Models\MdBrand;
 use App\Models\MdCustomer;
 use App\Models\User;
@@ -83,4 +84,28 @@ test('the Customer & Brand admin page lists, saves with brands, and switches a c
 
     $this->actingAs($admin)->get(route('master-data.customers.index', ['q' => 'youtube']))->assertOk()
         ->assertInertia(fn ($page) => $page->component('master-data/customers')->where('customers.total', 1));
+});
+
+test('product category import reads the Product sheet and is idempotent', function () {
+    if (! class_exists(ZipArchive::class)) {
+        $this->markTestSkipped('ZipArchive extension not enabled.');
+    }
+
+    $book = new Spreadsheet;
+    $sheet = $book->getActiveSheet()->setTitle('Product');
+    $sheet->fromArray([
+        ['Product Name', 'Category', 'Category Code'],
+        ['Blusher (Liquid)', 'Make up', null],
+        ['Serum', 'Skin Care', null],
+        ['Bronzer', 'Make up', null],
+    ], null, 'A1');
+    $path = sys_get_temp_dir().'/product_categories_'.uniqid().'.xlsx';
+    (new Xlsx($book))->save($path);
+
+    $this->artisan('master:import-product-categories', ['file' => $path])->assertSuccessful();
+    $this->artisan('master:import-product-categories', ['file' => $path])->assertSuccessful();
+    @unlink($path);
+
+    expect(MasterOption::where('type', 'product_category')->orderBy('sort_order')->pluck('name')->all())
+        ->toBe(['Make up', 'Skin Care']);
 });

@@ -57,6 +57,7 @@ class SaveMixingHeader
         $mixing->product_id = $product->id;
         $mixing->product_name = (string) $product->product_name;
         $mixing->product_type = (string) $data['product_type'];
+        $mixing->product_category = ($data['product_category'] ?? null) ?: null;
         $mixing->mixing_type = (string) $data['mixing_type'];
         $mixing->risk_level = (string) $data['risk_level'];
         $mixing->batch_no = (string) ($data['batch_no'] ?? '');

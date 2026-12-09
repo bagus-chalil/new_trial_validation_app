@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Trials\CheckTrialCompleteness;
 use App\Actions\Trials\RecordReportPrint;
+use App\Actions\Validation\SaveTrialMeta;
 use App\Models\LineConfigurationLane;
 use App\Models\Project;
 use App\Models\ProjectStage;
@@ -433,6 +434,7 @@ class TrialReportController extends Controller
             [$this->label('report.info.validation_date'), $trial->validation_date ? ExportFormat::date($trial->validation_date) : null],
             [$this->label('report.info.risk_level'), $trial->risk_level],
             [$this->label('report.info.machine_used'), implode(', ', $trial->machine_used ?? [])],
+            [$this->label('report.info.recommendation_line'), $trial->recommendation_line],
             [$this->label('report.header.batch_number'), $trial->batch_number],
             [$this->label('report.header.bulk_code'), $trial->bulk_code],
             [$this->label('report.header.estimate_qty'), $trial->estimate_qty],
@@ -607,6 +609,8 @@ class TrialReportController extends Controller
      */
     private function reportCore(Trial $trial): array
     {
+        $trial->setAttribute('recommendation_line', app(SaveTrialMeta::class)->recommendationLine($trial));
+
         // Scoped to the trial's current product_type so a trials_results row
         // left over from before product_type was changed (rows are never
         // deleted on change) doesn't surface as a validation result for a

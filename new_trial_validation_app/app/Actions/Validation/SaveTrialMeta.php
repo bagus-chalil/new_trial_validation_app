@@ -49,6 +49,34 @@ class SaveTrialMeta
         $meta->save();
     }
 
+    /** Piloting #6: the recommended line, kept next to the trial (vd_trial_meta). */
+    public function saveRecommendationLine(Trial $trial, ?string $line): void
+    {
+        if (! Schema::hasTable('vd_trial_meta') || ! Schema::hasColumn('vd_trial_meta', 'recommendation_line')) {
+            return;
+        }
+
+        $line = $line === null || trim($line) === '' ? null : trim($line);
+        $meta = ValidationTrialMeta::query()->where('trial_id', $trial->id)->first();
+
+        if ($meta === null && $line === null) {
+            return;
+        }
+
+        $meta ??= new ValidationTrialMeta(['trial_id' => $trial->id]);
+        $meta->recommendation_line = $line;
+        $meta->save();
+    }
+
+    public function recommendationLine(Trial $trial): ?string
+    {
+        if (! Schema::hasTable('vd_trial_meta') || ! Schema::hasColumn('vd_trial_meta', 'recommendation_line')) {
+            return null;
+        }
+
+        return ValidationTrialMeta::query()->where('trial_id', $trial->id)->value('recommendation_line');
+    }
+
     /**
      * Piloting #8: the dates just saved on the trial also fill its Case's
      * Assessment (last saved wins). Call after the trial is linked to its Case.

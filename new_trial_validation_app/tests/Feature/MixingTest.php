@@ -496,3 +496,16 @@ it('requires a summary when the batch record changes and rejects a revision date
         'br_revision_date' => '2026-11-01',
     ]))->assertSessionHasErrors(['revision_summary', 'br_revision_date']);
 });
+
+it('stores a product category from the master and rejects one that is not in it', function () {
+    $owner = mxStaff();
+    $product = mxProduct();
+    mxSetupMasters();
+    MasterOption::firstOrCreate(['type' => 'product_category', 'name' => 'Skin Care'], ['sort_order' => 1, 'is_active' => true]);
+
+    $this->actingAs($owner)->post(route('mixings.store'), mxHeader($product, ['product_category' => 'Skin Care']))->assertRedirect();
+    expect(Mixing::query()->latest('id')->firstOrFail()->product_category)->toBe('Skin Care');
+
+    $this->actingAs($owner)->post(route('mixings.store'), mxHeader($product, ['product_category' => 'Nope']))
+        ->assertSessionHasErrors('product_category');
+});

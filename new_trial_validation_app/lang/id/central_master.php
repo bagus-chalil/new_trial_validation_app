@@ -121,4 +121,10 @@ return [
     ],
     'trial_no_fg' => 'Produk ini belum punya kode FG di master.',
     'open_master' => 'Buka Master FG',
+    'auto_filled' => 'Terisi otomatis dari Master FG: :fields. Boleh diubah.',
+    'auto' => [
+        'packaging_type' => 'Packaging Type',
+        'bulk_code' => 'Kode Bulk',
+        'bom' => 'BOM',
+    ],
 ];

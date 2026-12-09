@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Schema;
 class CaseTrialPrefill
 {
     /**
-     * @return array{product_id: int|null, machine_used: array<int, string>, validation_scope: array<int, string>, product_type: string|null, validation_category: string|null, risk_level: string|null, pm_ready_date: string|null, bulk_ready_date: string|null, bulk_ready_na: bool, bulk_code: string|null, bom: string|null, reason: string|null}
+     * @return array{product_id: int|null, machine_used: array<int, string>, recommendation_line: string|null, validation_scope: array<int, string>, product_type: string|null, validation_category: string|null, risk_level: string|null, pm_ready_date: string|null, bulk_ready_date: string|null, bulk_ready_na: bool, bulk_code: string|null, bom: string|null, reason: string|null}
      */
     public function build(ValidationCase $case): array
     {
@@ -52,6 +52,8 @@ class CaseTrialPrefill
         return [
             'product_id' => $productId,
             'machine_used' => $machines,
+            // Piloting #6: the Assessment's / Check Tooling's recommended line seeds the trial's Recommendation Line.
+            'recommendation_line' => $machines === [] ? null : implode(', ', $machines),
             'validation_scope' => $assessment === null ? [] : $this->onlyActive('validation_scope', $assessment->validation_scope ?? []),
             'product_type' => $productType,
             'validation_category' => $this->category($case->case_type),

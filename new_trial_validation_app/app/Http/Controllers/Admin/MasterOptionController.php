@@ -32,6 +32,7 @@ class MasterOptionController extends Controller
         'validation_scope',
         'machine_used',
         'product_type',
+        'product_category',
         'attachment_category',
         'improvement_type',
     ];

@@ -24,6 +24,7 @@ type PageProps = {
         mixing_code: string;
         product_name: string;
         product_type: string;
+        product_category: string | null;
         mixing_type: string | null;
         risk_level: string | null;
         batch_no: string;
@@ -175,6 +176,10 @@ export default function MixingShow({
                         <Field
                             label={t('mixing.fields.mixing_date')}
                             value={mixing.mixing_date}
+                        />
+                        <Field
+                            label={t('mixing.fields.product_category')}
+                            value={mixing.product_category}
                         />
                         <Field
                             label={t('mixing.fields.mixing_machine')}

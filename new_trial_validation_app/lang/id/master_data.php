@@ -74,6 +74,7 @@ return [
             'machine_used' => 'Mesin yang Digunakan',
             'product_type' => 'Packaging Type',
             'attachment_category' => 'Kategori Lampiran',
+            'product_category' => 'Kategori Produk',
             'improvement_type' => 'Jenis Improvement',
             'project_category' => 'Kategori Proyek',
             'project_vendor' => 'Vendor Proyek',

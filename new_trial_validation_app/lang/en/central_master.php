@@ -121,4 +121,10 @@ return [
     ],
     'trial_no_fg' => 'This product has no FG code in the master yet.',
     'open_master' => 'Open FG Master',
+    'auto_filled' => 'Filled from the FG Master: :fields. You can change them.',
+    'auto' => [
+        'packaging_type' => 'Packaging Type',
+        'bulk_code' => 'Bulk Code',
+        'bom' => 'BOM',
+    ],
 ];

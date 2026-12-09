@@ -40,6 +40,7 @@ return [
         'product_type' => '포장 유형',
         'validation_date' => '검증일',
         'risk_level' => '위험 수준',
+        'recommendation_line' => '추천 라인',
         'machine_used' => '사용 설비',
         'tooling_codes' => '툴링 점검 코드',
         'created_by' => '작성자',

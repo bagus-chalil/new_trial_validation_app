@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $pm_ready_date
  * @property Carbon|null $bulk_ready_date
  * @property bool $bulk_ready_na
+ * @property string|null $recommendation_line
  * @property bool $dates_defaulted
  * @property bool $client_approved
  * @property string|null $client_approval_note

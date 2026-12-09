@@ -40,6 +40,7 @@ return [
         'product_type' => 'Packaging Type',
         'validation_date' => 'Validation Date',
         'risk_level' => 'Risk Level',
+        'recommendation_line' => 'Recommendation Line',
         'machine_used' => 'Machine Used',
         'tooling_codes' => 'Check Tooling Code',
         'created_by' => 'Created By',

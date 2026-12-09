@@ -74,6 +74,7 @@ return [
             'machine_used' => 'Machine Used',
             'product_type' => 'Packaging Type',
             'attachment_category' => 'Attachment Category',
+            'product_category' => 'Product Category',
             'improvement_type' => 'Improvement Type',
             'project_category' => 'Project Category',
             'project_vendor' => 'Project Vendor',

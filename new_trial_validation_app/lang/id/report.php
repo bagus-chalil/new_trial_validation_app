@@ -40,6 +40,7 @@ return [
         'product_type' => 'Packaging Type',
         'validation_date' => 'Tanggal Validasi',
         'risk_level' => 'Tingkat Risiko',
+        'recommendation_line' => 'Rekomendasi Line',
         'machine_used' => 'Mesin yang Digunakan',
         'tooling_codes' => 'Kode Check Tooling',
         'created_by' => 'Dibuat Oleh',

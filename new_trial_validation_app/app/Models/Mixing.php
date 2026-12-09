@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $mixing_date
  * @property string|null $first_batch_result
  * @property string|null $br_change
+ * @property string|null $product_category
  * @property Carbon|null $br_revision_date
  * @property string|null $br_action_status
  * @property Carbon|null $br_action_done_date

@@ -24,6 +24,7 @@ type Mixing = {
     id: number;
     product_id: number | null;
     product_type: string;
+    product_category: string | null;
     mixing_type: string | null;
     risk_level: string | null;
     batch_no: string;
@@ -50,6 +51,7 @@ type PageProps = {
     products: { value: string; label: string }[];
     mixingMachines: { value: string; label: string }[];
     productTypes: string[];
+    productCategories: string[];
     mixingTypes: string[];
     riskLevels: string[];
 };
@@ -63,6 +65,7 @@ export default function MixingForm({
     products,
     mixingMachines,
     productTypes,
+    productCategories,
     mixingTypes,
     riskLevels,
 }: PageProps) {
@@ -76,6 +79,9 @@ export default function MixingForm({
             : mixingMachines;
     const [productId, setProductId] = useState(
         String(mixing?.product_id ?? defaultProductId ?? ''),
+    );
+    const [productCategory, setProductCategory] = useState(
+        mixing?.product_category ?? '',
     );
     const [productType, setProductType] = useState(mixing?.product_type ?? '');
     const [mixingType, setMixingType] = useState(mixing?.mixing_type ?? '');
@@ -118,6 +124,11 @@ export default function MixingForm({
                                 type="hidden"
                                 name="product_type"
                                 value={productType}
+                            />
+                            <input
+                                type="hidden"
+                                name="product_category"
+                                value={productCategory}
                             />
                             <input
                                 type="hidden"
@@ -183,6 +194,39 @@ export default function MixingForm({
                                         </Select>
                                         <InputError
                                             message={errors.product_type}
+                                        />
+                                    </div>
+                                    <div className="grid min-w-0 gap-2">
+                                        <Label>
+                                            {t(
+                                                'mixing.fields.product_category',
+                                            )}
+                                        </Label>
+                                        <Select
+                                            value={productCategory}
+                                            onValueChange={setProductCategory}
+                                            disabled={!canEdit}
+                                        >
+                                            <SelectTrigger className="w-full">
+                                                <SelectValue
+                                                    placeholder={t(
+                                                        'mixing.form.select_type',
+                                                    )}
+                                                />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {productCategories.map((c) => (
+                                                    <SelectItem
+                                                        key={c}
+                                                        value={c}
+                                                    >
+                                                        {c}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <InputError
+                                            message={errors.product_category}
                                         />
                                     </div>
                                     <div className="grid min-w-0 gap-2">

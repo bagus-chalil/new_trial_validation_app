@@ -28,6 +28,7 @@
         __('report.info.validation_date') => $fmt::date($trial->validation_date),
         __('report.info.risk_level') => $trial->risk_level,
         __('report.info.machine_used') => implode(', ', $trial->machine_used ?? []),
+        __('report.info.recommendation_line') => $trial->recommendation_line ?: '-',
         __('report.info.created_by') => $trial->created_by ?? '-',
         __('report.info.estimate_qty') => $trial->estimate_qty ?? '-',
         __('report.info.approval_status') => $fmt::trialStatus($displayDecision),

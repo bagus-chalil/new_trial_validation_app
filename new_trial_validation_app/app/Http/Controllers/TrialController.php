@@ -250,6 +250,7 @@ class TrialController extends Controller
         $trial->setAttribute('pm_ready_date', $meta ? $meta->pm_ready_date?->toDateString() : null);
         $trial->setAttribute('bulk_ready_date', $meta ? $meta->bulk_ready_date?->toDateString() : null);
         $trial->setAttribute('bulk_ready_na', $meta !== null && $meta->bulk_ready_na);
+        $trial->setAttribute('recommendation_line', app(SaveTrialMeta::class)->recommendationLine($trial));
         $trial->setAttribute('validation_dates', Schema::hasTable('vd_trial_validation_dates')
             ? ValidationTrialDate::query()->where('trial_id', $trial->id)->orderBy('seq')->get(['seq', 'scope', 'trial_date', 'pm_date', 'note'])
                 ->map(fn (ValidationTrialDate $d) => [
