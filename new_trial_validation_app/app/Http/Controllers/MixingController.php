@@ -209,10 +209,11 @@ class MixingController extends Controller
             'batch_size_kg' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
             'mixing_machine' => ['nullable', 'string', 'max:150', Rule::in($machines)],
             'mixing_date' => ['required', 'date'],
-            'objective' => ['nullable', 'string', 'max:5000'],
             'batch_record_no' => ['nullable', 'string', 'max:100'],
             'batch_record_revision' => ['nullable', 'string', 'max:50'],
-            'revision_summary' => ['nullable', 'string', 'max:5000'],
+            'br_change' => ['required', Rule::in(Mixing::BR_CHANGES)],
+            'revision_summary' => ['nullable', 'required_if:br_change,Change', 'string', 'max:5000'],
+            'br_revision_date' => ['nullable', 'date', 'after_or_equal:mixing_date'],
         ]);
     }
 
@@ -269,7 +270,9 @@ class MixingController extends Controller
             'current_step' => $m->current_step,
             'batch_size_kg' => $m->batch_size_kg,
             'mixing_machine' => $m->mixing_machine,
-            'objective' => $m->objective,
+            'br_change' => $m->br_change,
+            'br_revision_date' => $m->br_revision_date?->toDateString(),
+            'rni_lead_time_days' => ($m->br_revision_date && $m->mixing_date) ? $m->mixing_date->diffInDays($m->br_revision_date) : null,
             'batch_record_no' => $m->batch_record_no,
             'batch_record_revision' => $m->batch_record_revision,
             'revision_summary' => $m->revision_summary,

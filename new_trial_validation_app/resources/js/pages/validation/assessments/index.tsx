@@ -206,6 +206,11 @@ function AssessmentDialog({
     const [pmCodes, setPmCodes] = useState<string[]>(editing?.pm_codes ?? []);
     // Piloting #8: Bulk may be N/A (no new bulk for this trial).
     const [bulkNa, setBulkNa] = useState<boolean>(editing?.bulk_na ?? false);
+    const [fgDetail, setFgDetail] = useState<FgDetail | null>(null);
+    const [fgRefresh, setFgRefresh] = useState(0);
+    const fgMissing = (fgDetail?.missing ?? []).filter(
+        (m) => !(m === 'bulk' && bulkNa),
+    );
 
     useEffect(() => {
         if (fgCode === '') {
@@ -220,13 +225,15 @@ function AssessmentDialog({
                 if (d) {
                     setFgLabel(d.name);
                     setFgVerified(d.is_verified);
+                    setFgDetail(d);
                 }
             })
             .catch(() => undefined);
-    }, [fgCode]);
+    }, [fgCode, fgRefresh]);
 
     function pickFg(fg: FgOption | null) {
         setFgCode(fg?.fg_code ?? '');
+        setFgDetail(null);
 
         if (fg && skuName.trim() === '') {
             setSkuName(fg.name);
@@ -247,6 +254,8 @@ function AssessmentDialog({
         : ValidationAssessmentController.store.form();
     // "FG not there yet?" — the FG form opens on top of this dialog, no new tab.
     const [fgDialogOpen, setFgDialogOpen] = useState(false);
+    // Completing an existing FG that lacks product type / Bulk / PM in the master.
+    const [fgEditOpen, setFgEditOpen] = useState(false);
 
     function openFgDialog() {
         setFgDialogOpen(true);
@@ -447,6 +456,55 @@ function AssessmentDialog({
                                             )}
                                         </p>
                                     )}
+                                    {fgCode !== '' && fgMissing.length > 0 && (
+                                        <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+                                            <span>
+                                                {t(
+                                                    'central_master.incomplete',
+                                                    {
+                                                        fields: fgMissing
+                                                            .map((m) =>
+                                                                t(
+                                                                    `central_master.missing.${m}`,
+                                                                ),
+                                                            )
+                                                            .join(', '),
+                                                    },
+                                                )}
+                                            </span>
+                                            {canManageMasterData ? (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() => {
+                                                        setFgEditOpen(true);
+
+                                                        if (
+                                                            fgPmOptions ===
+                                                            undefined
+                                                        ) {
+                                                            router.reload({
+                                                                only: [
+                                                                    'fgPmOptions',
+                                                                ],
+                                                            });
+                                                        }
+                                                    }}
+                                                >
+                                                    {t(
+                                                        'central_master.complete_now',
+                                                    )}
+                                                </Button>
+                                            ) : (
+                                                <span>
+                                                    {t(
+                                                        'central_master.complete_ask',
+                                                    )}
+                                                </span>
+                                            )}
+                                        </div>
+                                    )}
                                     <InputError message={errors.fg_code} />
                                 </div>
 
@@ -495,7 +553,6 @@ function AssessmentDialog({
                                     }
                                     defaultBrand={editing?.brand ?? ''}
                                     errors={errors}
-                                    required
                                 />
 
                                 <div className="grid gap-2">
@@ -707,6 +764,33 @@ function AssessmentDialog({
                         </>
                     )}
                 </Form>
+                {fgEditOpen && fgDetail && (
+                    <FgFormDialog
+                        open
+                        onOpenChange={(o) => {
+                            setFgEditOpen(o);
+
+                            if (!o) {
+                                setFgRefresh((n) => n + 1);
+                            }
+                        }}
+                        row={{
+                            id: fgDetail.id,
+                            fg_code: fgDetail.fg_code,
+                            name: fgDetail.name,
+                            brand_customer: fgDetail.brand_customer,
+                            product_type: fgDetail.product_type,
+                            bulks: fgDetail.bulks.map((b) => ({
+                                code: b.code,
+                                primary: Boolean(b.primary),
+                            })),
+                            pm_codes: fgDetail.pms.map((p) => p.code),
+                        }}
+                        pmOptions={fgPmOptions ?? []}
+                        idPrefix="assessment_edit_fg"
+                        errorBag="assessmentEditFg"
+                    />
+                )}
                 {fgDialogOpen && (
                     <FgFormDialog
                         open

@@ -50,9 +50,11 @@ return [
         'batch_size_kg' => 'Batch Size (kg)',
         'mixing_machine' => 'Mixing Machine',
         'mixing_date' => 'Mixing Date',
-        'objective' => 'Validation Objective',
         'batch_record_no' => 'Batch Record No.',
         'batch_record_revision' => 'Batch Record Revision',
+        'br_change' => 'Batch Record Change',
+        'br_revision_date' => 'Batch Record Revision Date',
+        'rni_lead_time' => 'RNI Lead Time',
         'revision_summary' => 'Batch Record Change Summary',
     ],
 
@@ -68,12 +70,17 @@ return [
         'High' => 'High',
     ],
 
+    'lead_time_days' => ':days days',
+    'br_change_options' => [
+        'no_change' => 'No change (summary auto N/A)',
+        'change' => 'Change',
+    ],
     'not_recorded' => 'Not recorded',
 
     'form' => [
         'section_info' => 'Product & Batch',
         'section_batch_record' => 'Batch Record Revision',
-        'batch_record_hint' => 'Proof of the batch record revision is attached as a file in the Attachments step (category "Revisi Batch Record").',
+        'batch_record_hint' => 'Batch record proof is attached in the Attachments step: "BR Sebelum" (Before, dated by the mixing date) and "BR Sesudah" (After, dated by the revision date). RNI lead time = difference between the two dates.',
         'case' => 'Case',
         'select_product' => 'Select product',
         'select_machine' => 'Select mixing machine',
@@ -112,12 +119,14 @@ return [
         'next' => 'Continue to Review',
         'back' => 'Back',
         'category_names' => [
+            'BR Sebelum' => 'BR Before (batch record before revision)',
+            'BR Sesudah' => 'BR After (batch record after revision)',
             'Revisi Batch Record' => 'Batch Record Revision',
             'Foto Proses' => 'Process Photos',
             'Hasil Uji' => 'Test Results',
             'Lainnya' => 'Other',
         ],
-        'batch_record_missing' => 'No file in the "Revisi Batch Record" category yet.',
+        'batch_record_missing' => 'No batch record file yet (category "BR Sebelum" / "BR Sesudah").',
     ],
 
     'review' => [

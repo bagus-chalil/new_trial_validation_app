@@ -111,4 +111,14 @@ return [
     'item_label' => '건',
     'add_from_assessment' => 'FG가 없나요? FG 마스터에서 추가하세요',
     'add_from_assessment_ask' => 'FG가 없나요? PIE / 관리자에게 FG 마스터 추가를 요청하세요.',
+    'incomplete' => '이 FG는 마스터에 정보가 부족합니다: :fields.',
+    'complete_now' => 'FG 마스터에서 완성',
+    'complete_ask' => 'PIE / Admin에게 FG 마스터 보완을 요청하세요.',
+    'missing' => [
+        'product_type' => '제품 유형',
+        'bulk' => '벌크',
+        'pm' => '포장재',
+    ],
+    'trial_no_fg' => '이 제품은 마스터에 FG 코드가 아직 없습니다.',
+    'open_master' => 'FG 마스터 열기',
 ];

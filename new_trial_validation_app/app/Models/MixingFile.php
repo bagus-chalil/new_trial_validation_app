@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class MixingFile extends Model
 {
-    public const CATEGORIES = ['Revisi Batch Record', 'Foto Proses', 'Hasil Uji', 'Lainnya'];
+    public const CATEGORIES = ['BR Sebelum', 'BR Sesudah', 'Revisi Batch Record', 'Foto Proses', 'Hasil Uji', 'Lainnya'];
 
     /** Images / files RNI attaches to a "Need Revision RNI" comment (not offered in the PIE upload picker). */
     public const RNI_CATEGORY = 'Koreksi RNI';

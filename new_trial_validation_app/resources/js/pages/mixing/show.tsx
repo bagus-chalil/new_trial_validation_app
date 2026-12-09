@@ -30,7 +30,9 @@ type PageProps = {
         batch_size_kg: string | null;
         mixing_machine: string;
         mixing_date: string | null;
-        objective: string | null;
+        br_change: string | null;
+        br_revision_date: string | null;
+        rni_lead_time_days: number | null;
         batch_record_no: string;
         batch_record_revision: string;
         revision_summary: string | null;
@@ -190,12 +192,24 @@ export default function MixingShow({
                             label={t('mixing.show.waiting')}
                             value={mixing.pending_with}
                         />
-                        <div className="sm:col-span-2 lg:col-span-4">
-                            <Field
-                                label={t('mixing.fields.objective')}
-                                value={mixing.objective}
-                            />
-                        </div>
+                        <Field
+                            label={t('mixing.fields.br_change')}
+                            value={mixing.br_change}
+                        />
+                        <Field
+                            label={t('mixing.fields.br_revision_date')}
+                            value={mixing.br_revision_date}
+                        />
+                        <Field
+                            label={t('mixing.fields.rni_lead_time')}
+                            value={
+                                mixing.rni_lead_time_days === null
+                                    ? null
+                                    : t('mixing.lead_time_days', {
+                                          days: mixing.rni_lead_time_days,
+                                      })
+                            }
+                        />
                         <div className="sm:col-span-2 lg:col-span-4">
                             <Field
                                 label={t('mixing.fields.revision_summary')}

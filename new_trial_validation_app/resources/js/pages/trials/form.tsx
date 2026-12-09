@@ -1,6 +1,7 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import TrialController from '@/actions/App/Http/Controllers/TrialController';
+import ValidationFase3Controller from '@/actions/App/Http/Controllers/ValidationFase3Controller';
 import { Combobox } from '@/components/combobox';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -193,6 +194,34 @@ function TrialFormBody({
     };
 
     const selectedProduct = products.find((p) => String(p.id) === productId);
+    // Nudge the user to complete the FG in the master data (piloting): what the
+    // master lacks for the picked product's FG code.
+    const selectedFgCode = selectedProduct?.finish_good_code ?? '';
+    const [fgMissing, setFgMissing] = useState<string[]>([]);
+    useEffect(() => {
+        if (selectedFgCode === '') {
+            return;
+        }
+
+        let cancelled = false;
+        fetch(ValidationFase3Controller.fgDetail(selectedFgCode).url, {
+            headers: { Accept: 'application/json' },
+        })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d: { missing?: string[] } | null) => {
+                if (!cancelled) {
+                    setFgMissing(d?.missing ?? []);
+                }
+            })
+            .catch(() => undefined);
+
+        return () => {
+            cancelled = true;
+        };
+    }, [selectedFgCode]);
+    const fgIncomplete =
+        selectedProduct !== undefined &&
+        (selectedFgCode === '' || fgMissing.length > 0);
 
     const formProps =
         mode === 'edit' && trial
@@ -373,6 +402,39 @@ function TrialFormBody({
                                             readOnly
                                         />
                                     </div>
+
+                                    {fgIncomplete && (
+                                        <Alert className="sm:col-span-2">
+                                            <AlertDescription>
+                                                {selectedFgCode === ''
+                                                    ? t(
+                                                          'central_master.trial_no_fg',
+                                                      )
+                                                    : t(
+                                                          'central_master.incomplete',
+                                                          {
+                                                              fields: fgMissing
+                                                                  .map((m) =>
+                                                                      t(
+                                                                          `central_master.missing.${m}`,
+                                                                      ),
+                                                                  )
+                                                                  .join(', '),
+                                                          },
+                                                      )}{' '}
+                                                <a
+                                                    href="/master-data"
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="font-medium underline"
+                                                >
+                                                    {t(
+                                                        'central_master.open_master',
+                                                    )}
+                                                </a>
+                                            </AlertDescription>
+                                        </Alert>
+                                    )}
 
                                     <div className="grid gap-2">
                                         <Label htmlFor="product_type">

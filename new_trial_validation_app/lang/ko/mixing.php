@@ -50,9 +50,11 @@ return [
         'batch_size_kg' => '배치 크기 (kg)',
         'mixing_machine' => '믹싱 설비',
         'mixing_date' => '믹싱 일자',
-        'objective' => '검증 목적',
         'batch_record_no' => '배치 레코드 번호',
         'batch_record_revision' => '배치 레코드 개정',
+        'br_change' => '배치 레코드 변경',
+        'br_revision_date' => '배치 레코드 개정일',
+        'rni_lead_time' => 'RNI 리드타임',
         'revision_summary' => '배치 레코드 변경 요약',
     ],
 
@@ -68,12 +70,17 @@ return [
         'High' => '높음',
     ],
 
+    'lead_time_days' => ':days일',
+    'br_change_options' => [
+        'no_change' => '변경 없음 (요약 자동 N/A)',
+        'change' => '변경 있음',
+    ],
     'not_recorded' => '미기록',
 
     'form' => [
         'section_info' => '제품 및 배치',
         'section_batch_record' => '배치 레코드 개정',
-        'batch_record_hint' => '배치 레코드 개정 증빙은 첨부 단계에서 파일로 첨부합니다 (분류 "Revisi Batch Record").',
+        'batch_record_hint' => '배치 레코드 증빙은 첨부 단계에서 첨부합니다: "BR Sebelum"(개정 전, 믹싱일 기준)과 "BR Sesudah"(개정 후, 개정일 기준). RNI 리드타임 = 두 날짜의 차이.',
         'case' => 'Case',
         'select_product' => '제품 선택',
         'select_machine' => '믹싱 설비 선택',
@@ -112,12 +119,14 @@ return [
         'next' => '리뷰로 계속',
         'back' => '뒤로',
         'category_names' => [
+            'BR Sebelum' => 'BR 이전 (개정 전 배치 레코드)',
+            'BR Sesudah' => 'BR 이후 (개정 후 배치 레코드)',
             'Revisi Batch Record' => '배치 레코드 개정',
             'Foto Proses' => '공정 사진',
             'Hasil Uji' => '시험 결과',
             'Lainnya' => '기타',
         ],
-        'batch_record_missing' => '"Revisi Batch Record" 분류의 파일이 아직 없습니다.',
+        'batch_record_missing' => '배치 레코드 파일이 아직 없습니다 (분류 "BR Sebelum" / "BR Sesudah").',
     ],
 
     'review' => [

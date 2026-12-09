@@ -63,10 +63,18 @@ class SaveMixingHeader
         $mixing->batch_size_kg = $data['batch_size_kg'] ?? null;
         $mixing->mixing_machine = (string) ($data['mixing_machine'] ?? '');
         $mixing->mixing_date = $data['mixing_date'] ?? null;
-        $mixing->objective = $data['objective'] ?? null;
         $mixing->batch_record_no = (string) ($data['batch_record_no'] ?? '');
         $mixing->batch_record_revision = (string) ($data['batch_record_revision'] ?? '');
-        $mixing->revision_summary = $data['revision_summary'] ?? null;
+        // #19: "No change" means there is no revision to describe, so the summary is N/A.
+        $change = $data['br_change'] ?? null;
+        $mixing->br_change = $change ?: $mixing->br_change;
+        if ($change === 'No change') {
+            $mixing->revision_summary = 'N/A';
+            $mixing->br_revision_date = null;
+        } else {
+            $mixing->revision_summary = $data['revision_summary'] ?? null;
+            $mixing->br_revision_date = $data['br_revision_date'] ?? null;
+        }
     }
 
     private function newCode(): string

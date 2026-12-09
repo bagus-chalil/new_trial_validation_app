@@ -111,4 +111,14 @@ return [
     'item_label' => 'items',
     'add_from_assessment' => 'FG not there yet? Add it in FG Master',
     'add_from_assessment_ask' => 'FG not there yet? Ask PIE / Admin to add it in FG Master.',
+    'incomplete' => 'This FG is incomplete in the master: :fields.',
+    'complete_now' => 'Complete in FG Master',
+    'complete_ask' => 'Ask PIE / Admin to complete it in FG Master.',
+    'missing' => [
+        'product_type' => 'product type',
+        'bulk' => 'Bulk',
+        'pm' => 'Packaging Material',
+    ],
+    'trial_no_fg' => 'This product has no FG code in the master yet.',
+    'open_master' => 'Open FG Master',
 ];

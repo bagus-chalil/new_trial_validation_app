@@ -653,3 +653,13 @@ test('carry-over copies an unexecuted past plan into this week, skips executed o
     $this->actingAs(vaUser('QA'))->post(route('validation.plans.reason', $copy), ['carry_reason' => 'x'])->assertForbidden();
     $this->actingAs($pie)->post(route('validation.plans.reason', $p2), ['carry_reason' => 'x'])->assertStatus(422);
 });
+
+test('an assessment can be saved without customer or brand', function () {
+    $pie = vaUser('PIE');
+    vaOptions();
+
+    $this->actingAs($pie)->post(route('validation.assessments.store'), vaPayload(['client' => '', 'brand' => '']))
+        ->assertSessionHasNoErrors();
+
+    expect(ValidationAssessment::firstOrFail()->client)->toBe('');
+});

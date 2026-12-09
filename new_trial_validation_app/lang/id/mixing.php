@@ -50,9 +50,11 @@ return [
         'batch_size_kg' => 'Ukuran Batch (kg)',
         'mixing_machine' => 'Mesin Mixing',
         'mixing_date' => 'Tanggal Mixing',
-        'objective' => 'Tujuan Validasi',
         'batch_record_no' => 'Nomor Batch Record',
         'batch_record_revision' => 'Revisi Batch Record',
+        'br_change' => 'Perubahan Batch Record',
+        'br_revision_date' => 'Tanggal Revisi Batch Record',
+        'rni_lead_time' => 'Lead Time RNI',
         'revision_summary' => 'Ringkasan Perubahan Batch Record',
     ],
 
@@ -68,12 +70,17 @@ return [
         'High' => 'Tinggi',
     ],
 
+    'lead_time_days' => ':days hari',
+    'br_change_options' => [
+        'no_change' => 'Tidak ada perubahan (ringkasan otomatis N/A)',
+        'change' => 'Ada perubahan',
+    ],
     'not_recorded' => 'Belum dicatat',
 
     'form' => [
         'section_info' => 'Produk & Batch',
         'section_batch_record' => 'Revisi Batch Record',
-        'batch_record_hint' => 'Bukti revisi batch record dilampirkan sebagai file pada langkah Lampiran (kategori "Revisi Batch Record").',
+        'batch_record_hint' => 'Bukti batch record dilampirkan pada langkah Lampiran: "BR Sebelum" (tanggal = tanggal mixing) dan "BR Sesudah" (tanggal = tanggal revisi). Lead time RNI = selisih kedua tanggal.',
         'case' => 'Case',
         'select_product' => 'Pilih produk',
         'select_machine' => 'Pilih mesin mixing',
@@ -112,12 +119,14 @@ return [
         'next' => 'Lanjut ke Review',
         'back' => 'Kembali',
         'category_names' => [
+            'BR Sebelum' => 'BR Sebelum (batch record sebelum revisi)',
+            'BR Sesudah' => 'BR Sesudah (batch record setelah revisi)',
             'Revisi Batch Record' => 'Revisi Batch Record',
             'Foto Proses' => 'Foto Proses',
             'Hasil Uji' => 'Hasil Uji',
             'Lainnya' => 'Lainnya',
         ],
-        'batch_record_missing' => 'Belum ada file kategori "Revisi Batch Record".',
+        'batch_record_missing' => 'Belum ada file batch record (kategori "BR Sebelum" / "BR Sesudah").',
     ],
 
     'review' => [

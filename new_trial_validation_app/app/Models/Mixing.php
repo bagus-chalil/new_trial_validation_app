@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $mixing_date
  * @property string|null $first_batch_result
  * @property string|null $br_change
+ * @property Carbon|null $br_revision_date
  * @property string|null $br_action_status
  * @property Carbon|null $br_action_done_date
  * @property Carbon|null $first_batch_updated_at
@@ -70,6 +71,7 @@ class Mixing extends Model
             'batch_size_kg' => 'decimal:2',
             'mixing_date' => 'date',
             'br_action_done_date' => 'date',
+            'br_revision_date' => 'date',
             'first_batch_updated_at' => 'datetime',
             'planned_departments' => 'array',
             'rni_checked_at' => 'datetime',

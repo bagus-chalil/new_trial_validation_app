@@ -30,7 +30,9 @@ type Mixing = {
     batch_size_kg: string | null;
     mixing_machine: string;
     mixing_date: string | null;
-    objective: string | null;
+    br_change: string | null;
+    br_revision_date: string | null;
+    rni_lead_time_days: number | null;
     batch_record_no: string;
     batch_record_revision: string;
     revision_summary: string | null;
@@ -65,6 +67,7 @@ export default function MixingForm({
     riskLevels,
 }: PageProps) {
     const { t } = useTranslation();
+    const [brChange, setBrChange] = useState(mixing?.br_change ?? 'No change');
     const [machine, setMachine] = useState(mixing?.mixing_machine ?? '');
     // A legacy free-text machine stays selectable until the user picks one from the master.
     const machineOptions =
@@ -317,20 +320,6 @@ export default function MixingForm({
                                             message={errors.mixing_date}
                                         />
                                     </div>
-                                    <div className="grid gap-2 sm:col-span-2">
-                                        <Label htmlFor="objective">
-                                            {t('mixing.fields.objective')}
-                                        </Label>
-                                        <Textarea
-                                            id="objective"
-                                            name="objective"
-                                            rows={3}
-                                            defaultValue={
-                                                mixing?.objective ?? ''
-                                            }
-                                            disabled={!canEdit}
-                                        />
-                                    </div>
                                 </CardContent>
                             </Card>
 
@@ -373,21 +362,103 @@ export default function MixingForm({
                                         />
                                     </div>
                                     <div className="grid gap-2 sm:col-span-2">
-                                        <Label htmlFor="revision_summary">
-                                            {t(
-                                                'mixing.fields.revision_summary',
-                                            )}
+                                        <Label>
+                                            {t('mixing.fields.br_change')}
                                         </Label>
-                                        <Textarea
-                                            id="revision_summary"
-                                            name="revision_summary"
-                                            rows={3}
-                                            defaultValue={
-                                                mixing?.revision_summary ?? ''
-                                            }
+                                        <input
+                                            type="hidden"
+                                            name="br_change"
+                                            value={brChange}
+                                        />
+                                        <Select
+                                            value={brChange}
+                                            onValueChange={setBrChange}
                                             disabled={!canEdit}
+                                        >
+                                            <SelectTrigger className="w-full">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="No change">
+                                                    {t(
+                                                        'mixing.br_change_options.no_change',
+                                                    )}
+                                                </SelectItem>
+                                                <SelectItem value="Change">
+                                                    {t(
+                                                        'mixing.br_change_options.change',
+                                                    )}
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                        <InputError
+                                            message={errors.br_change}
                                         />
                                     </div>
+                                    {brChange === 'Change' ? (
+                                        <>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="br_revision_date">
+                                                    {t(
+                                                        'mixing.fields.br_revision_date',
+                                                    )}
+                                                </Label>
+                                                <Input
+                                                    id="br_revision_date"
+                                                    name="br_revision_date"
+                                                    type="date"
+                                                    defaultValue={
+                                                        mixing?.br_revision_date ??
+                                                        ''
+                                                    }
+                                                    disabled={!canEdit}
+                                                />
+                                                <InputError
+                                                    message={
+                                                        errors.br_revision_date
+                                                    }
+                                                />
+                                            </div>
+                                            <div className="grid gap-2 sm:col-span-2">
+                                                <Label htmlFor="revision_summary">
+                                                    {t(
+                                                        'mixing.fields.revision_summary',
+                                                    )}
+                                                </Label>
+                                                <Textarea
+                                                    id="revision_summary"
+                                                    name="revision_summary"
+                                                    rows={3}
+                                                    defaultValue={
+                                                        mixing?.revision_summary &&
+                                                        mixing.revision_summary !==
+                                                            'N/A'
+                                                            ? mixing.revision_summary
+                                                            : ''
+                                                    }
+                                                    disabled={!canEdit}
+                                                />
+                                                <InputError
+                                                    message={
+                                                        errors.revision_summary
+                                                    }
+                                                />
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <div className="grid gap-2 sm:col-span-2">
+                                            <Label>
+                                                {t(
+                                                    'mixing.fields.revision_summary',
+                                                )}
+                                            </Label>
+                                            <Input
+                                                value="N/A"
+                                                disabled
+                                                readOnly
+                                            />
+                                        </div>
+                                    )}
                                 </CardContent>
                             </Card>
 

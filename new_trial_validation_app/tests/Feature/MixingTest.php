@@ -56,7 +56,9 @@ function mxHeader(Product $product, array $overrides = []): array
         'batch_size_kg' => 500,
         'mixing_machine' => 'Mixer 1',
         'mixing_date' => '2026-11-20',
-        'objective' => 'Validate the revised batch record',
+        'br_change' => 'Change',
+        'revision_summary' => 'Added a rinse step',
+        'br_revision_date' => '2026-11-25',
         'batch_record_no' => 'BR-100',
         'batch_record_revision' => 'R2',
     ], $overrides);
@@ -465,4 +467,32 @@ test('Need Review and Need Approval queues list the Mixing the user can act on',
     $this->actingAs($approver)->get(route('approvals.index'))->assertOk()
         ->assertInertia(fn ($page) => $page->has('mixingItems', 1)->where('mixingItems.0.id', $ready->id));
     $this->actingAs($prod)->get(route('reviews.index'))->assertInertia(fn ($page) => $page->has('mixingItems', 0));
+});
+
+it('sets the revision summary to N/A and clears the revision date when the batch record has no change', function () {
+    $owner = mxStaff();
+    $product = mxProduct();
+    mxSetupMasters();
+
+    $this->actingAs($owner)->post(route('mixings.store'), mxHeader($product, [
+        'br_change' => 'No change',
+        'revision_summary' => 'ignored',
+        'br_revision_date' => '2026-11-25',
+    ]))->assertRedirect();
+
+    $m = Mixing::query()->latest('id')->firstOrFail();
+    expect($m->br_change)->toBe('No change')
+        ->and($m->revision_summary)->toBe('N/A')
+        ->and($m->br_revision_date)->toBeNull();
+});
+
+it('requires a summary when the batch record changes and rejects a revision date before the mixing date', function () {
+    $owner = mxStaff();
+    $product = mxProduct();
+    mxSetupMasters();
+
+    $this->actingAs($owner)->post(route('mixings.store'), mxHeader($product, [
+        'revision_summary' => '',
+        'br_revision_date' => '2026-11-01',
+    ]))->assertSessionHasErrors(['revision_summary', 'br_revision_date']);
 });

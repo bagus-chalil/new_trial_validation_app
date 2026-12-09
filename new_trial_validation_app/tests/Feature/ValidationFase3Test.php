@@ -316,7 +316,8 @@ test('FG typeahead and detail feed the Assessment form from the central master',
         ->assertOk()->assertJsonCount(1)->assertJsonPath('0.fg_code', 'FG-S1')->assertJsonPath('0.is_verified', true);
 
     $this->actingAs($pie)->getJson(route('validation.fg.detail', 'FG-S1'))
-        ->assertOk()->assertJsonPath('bulks.0.code', 'BLK-S1')->assertJsonPath('pms', []);
+        ->assertOk()->assertJsonPath('bulks.0.code', 'BLK-S1')->assertJsonPath('pms', [])
+        ->assertJsonPath('missing', ['product_type', 'pm']);
 
     $this->actingAs($pie)->getJson(route('validation.fg.detail', 'FG-NOPE'))->assertNotFound();
 });

@@ -265,8 +265,10 @@ function AttachmentsStep({
 }: PageProps) {
     const { t } = useTranslation();
     const [category, setCategory] = useState(categories[0] ?? '');
-    const hasBatchRecord = files.some(
-        (f) => f.category === 'Revisi Batch Record',
+    const hasBatchRecord = files.some((f) =>
+        ['BR Sebelum', 'BR Sesudah', 'Revisi Batch Record'].includes(
+            f.category,
+        ),
     );
 
     return (

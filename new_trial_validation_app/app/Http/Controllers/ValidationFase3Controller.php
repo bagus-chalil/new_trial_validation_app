@@ -143,14 +143,26 @@ class ValidationFase3Controller extends Controller
     {
         $model = MdFinishedGood::query()->where('fg_code', $fg)->firstOrFail();
 
+        $bulks = $model->bulks()->get(['md_bulks.bulk_code', 'md_bulks.name']);
+        $pms = $model->packagingMaterials()->get(['md_packaging_materials.pm_code', 'md_packaging_materials.name']);
+
+        // What the master still lacks for this FG; the form nudges the user to complete it (piloting).
+        $missing = array_values(array_filter([
+            trim((string) $model->product_type) === '' ? 'product_type' : null,
+            $bulks->isEmpty() ? 'bulk' : null,
+            $pms->isEmpty() ? 'pm' : null,
+        ]));
+
         return response()->json([
+            'id' => $model->id,
             'fg_code' => $model->fg_code,
             'name' => $model->name,
+            'brand_customer' => $model->brand_customer,
+            'product_type' => $model->product_type,
             'is_verified' => $model->is_verified,
-            'bulks' => $model->bulks()->get(['md_bulks.bulk_code', 'md_bulks.name'])
-                ->map(fn ($b) => ['code' => $b->bulk_code, 'name' => (string) $b->name])->values(),
-            'pms' => $model->packagingMaterials()->get(['md_packaging_materials.pm_code', 'md_packaging_materials.name'])
-                ->map(fn ($p) => ['code' => $p->pm_code, 'name' => (string) $p->name])->values(),
+            'missing' => $missing,
+            'bulks' => $bulks->map(fn ($b) => ['code' => $b->bulk_code, 'name' => (string) $b->name, 'primary' => (bool) data_get($b, 'pivot.is_primary')])->values(),
+            'pms' => $pms->map(fn ($p) => ['code' => $p->pm_code, 'name' => (string) $p->name])->values(),
         ]);
     }
 

@@ -11,7 +11,12 @@ export type FgOption = {
 };
 
 export type FgDetail = FgOption & {
-    bulks: { code: string; name: string }[];
+    id: number;
+    brand_customer: string | null;
+    product_type: string | null;
+    /** Master fields still empty for this FG: product_type / bulk / pm. */
+    missing: string[];
+    bulks: { code: string; name: string; primary?: boolean }[];
     pms: { code: string; name: string }[];
 };
 

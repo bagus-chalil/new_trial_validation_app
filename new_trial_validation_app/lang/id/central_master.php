@@ -111,4 +111,14 @@ return [
     'item_label' => 'data',
     'add_from_assessment' => 'FG belum ada? Tambahkan di Master FG',
     'add_from_assessment_ask' => 'FG belum ada? Minta PIE / Admin menambahkannya di Master FG.',
+    'incomplete' => 'FG ini belum lengkap di master: :fields.',
+    'complete_now' => 'Lengkapi di Master FG',
+    'complete_ask' => 'Minta PIE / Admin melengkapinya di Master FG.',
+    'missing' => [
+        'product_type' => 'tipe produk',
+        'bulk' => 'Bulk',
+        'pm' => 'Packaging Material',
+    ],
+    'trial_no_fg' => 'Produk ini belum punya kode FG di master.',
+    'open_master' => 'Buka Master FG',
 ];
