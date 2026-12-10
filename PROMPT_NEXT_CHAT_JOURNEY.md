@@ -19,7 +19,7 @@ Kita lanjutkan **Product Journey** di `new_trial_validation_app/` (Laravel + Ine
 - Badge "Menunggu saya" per tahap/kartu untuk departemen yang masih harus mengisi (Pekerjaan Saya dan pita tahap).
 - Rekomendasi trial otomatis menjadi draft scope Validation Plan (sudah sebagian: catatan Plan kosong terisi scope; lengkapi bila perlu).
 - LLM tidak perlu; bila ingin ringkasan "kenapa Medium", tanyakan dulu (Ollama bisa saya aktifkan).
-- Sisa kerapian UI: kartu ringkasan trial dan Linimasa trial di bawah halaman Journey masih selebar penuh; rapikan bila ada ide yang tidak membuat kolom sempit.
+- Tata letak halaman Journey sudah 2 kolom dan simetris (termasuk ringkasan trial | Linimasa di bawah); pertahankan: tidak ada ruang kosong, kartu sejajar, gaya modern dengan animasi halus (CSS/Tailwind, Ollama bisa saya aktifkan bila perlu).
 
 **Aturan keras repo ini (jangan dilanggar):**
 - Aplikasi live: hanya tabel baru/kolom additive, tidak ada `migrate:fresh`/`db:wipe`, jangan tulis ke `trial_validation_system_prod`. Verifikasi di DB lokal `new_trial_validation_system`; jangan sentuh dev/prod. Tes berjalan di sqlite.

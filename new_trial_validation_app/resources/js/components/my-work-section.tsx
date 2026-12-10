@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
+    Route as RouteIcon,
     CircleCheckBig,
     ClipboardCheck,
     Clock,
@@ -146,6 +147,12 @@ export type MyWork = {
     myProjectsTotal: number;
     myImprovements: MyImprovement[];
     myImprovementsTotal: number;
+    riskWaiting: {
+        case_id: number;
+        journey_no: string;
+        product_name: string;
+        waiting_me: string[];
+    }[];
     canReviewImprovements: boolean;
     improvementsToReviewTotal: number;
     draftTrials: MyTrial[];
@@ -378,6 +385,7 @@ export function MyWorkSection({ myWork }: { myWork: MyWork }) {
     const showImprovements =
         myWork.myImprovementsTotal > 0 || myWork.improvementsToReviewTotal > 0;
     const showToolings = myWork.myToolingsTotal > 0;
+    const showRisk = myWork.riskWaiting.length > 0;
 
     if (
         !showDrafts &&
@@ -387,7 +395,8 @@ export function MyWorkSection({ myWork }: { myWork: MyWork }) {
         !showApprovals &&
         !showProjects &&
         !showImprovements &&
-        !showToolings
+        !showToolings &&
+        !showRisk
     ) {
         return null;
     }
@@ -590,6 +599,52 @@ export function MyWorkSection({ myWork }: { myWork: MyWork }) {
                                 className="text-xs underline underline-offset-2"
                             >
                                 {t('projects.my_work.improvements_view_all')}
+                            </Link>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {showRisk && (
+                    <Card>
+                        <CardHeader className="flex-row items-center gap-2 space-y-0">
+                            <RouteIcon className="size-4 text-muted-foreground" />
+                            <CardTitle className="text-sm">
+                                {t('risk.my_work.title')} (
+                                {myWork.riskWaiting.length})
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                            {myWork.riskWaiting.slice(0, 5).map((item) => (
+                                <div
+                                    key={item.case_id}
+                                    className="flex items-center justify-between gap-2 border-b pb-2 last:border-b-0 last:pb-0"
+                                >
+                                    <Link
+                                        href={`/journey/${item.case_id}`}
+                                        className="font-medium underline underline-offset-2"
+                                    >
+                                        {item.journey_no}
+                                    </Link>
+                                    <span className="flex flex-wrap justify-end gap-1">
+                                        {item.waiting_me.map((w) => (
+                                            <Badge
+                                                key={w}
+                                                className="bg-brand/10 text-brand"
+                                                variant="outline"
+                                            >
+                                                {w === 'confirm'
+                                                    ? t('risk.waiting.confirm')
+                                                    : t(`risk.depts.${w}.name`)}
+                                            </Badge>
+                                        ))}
+                                    </span>
+                                </div>
+                            ))}
+                            <Link
+                                href="/validation/meeting"
+                                className="text-xs underline underline-offset-2"
+                            >
+                                {t('risk.my_work.open_meeting')}
                             </Link>
                         </CardContent>
                     </Card>

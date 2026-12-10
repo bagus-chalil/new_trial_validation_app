@@ -16,6 +16,7 @@ use App\Services\Validation\CaseJourney;
 use App\Services\Validation\CaseToolingCodes;
 use App\Services\Validation\DashboardDrilldown;
 use App\Services\Validation\DashboardValidationOverview;
+use App\Services\Validation\RiskAssessmentAgenda;
 use App\Services\Validation\TrialDeleteState;
 use App\Support\MixingQueue;
 use App\Support\ToolingOptions;
@@ -360,6 +361,7 @@ class DashboardController extends Controller
                 'due_date' => $row['tooling']->due_date?->toDateString(),
             ])->values(),
             'myToolingsTotal' => $myToolingRows->count(),
+            'riskWaiting' => array_slice(RiskAssessmentAgenda::waitingFor($user), 0, 50),
             'canReviewImprovements' => $canReviewImprovements,
             'improvementsToReviewTotal' => $improvementsToReviewTotal,
             'draftTrials' => $draftTrials->map($draftTrialSummary)->values(),

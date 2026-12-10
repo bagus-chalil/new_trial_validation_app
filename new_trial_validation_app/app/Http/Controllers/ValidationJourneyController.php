@@ -201,6 +201,7 @@ class ValidationJourneyController extends Controller
                 'risk' => $d?->risk,
                 'closed_at' => $d?->closed_at?->toDateTimeString(),
                 'canFill' => ! $ra->isFinal() && RiskRules::canFill($user, $key),
+                'waiting_me' => ! $ra->isFinal() && ! ($d?->isClosed() ?? false) && RiskRules::canFill($user, $key),
             ];
         }
 
@@ -217,6 +218,8 @@ class ValidationJourneyController extends Controller
             'confirmed_via' => $ra->confirmed_via,
             'confirmed_at' => $ra->confirmed_at?->toDateTimeString(),
             'suggested_risk' => RiskRules::highest($depts->pluck('risk')),
+            'meeting_reasons' => $agenda === 'meeting' ? RiskRules::meetingReasons($depts->values()) : [],
+            'waiting_me' => RiskRules::waitingFor($user, $ra, $depts->values()),
             'scope_draft' => RiskAssessmentWorkflow::scopeDraft($case),
             'canConfirm' => RiskRules::canConfirm($user),
             'canStart' => $canStart,

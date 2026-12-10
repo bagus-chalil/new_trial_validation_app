@@ -74,6 +74,18 @@ class ValidationRiskAssessmentController extends Controller
         return back();
     }
 
+    public function adjust(Request $request, int $case, string $dept, RiskAssessmentWorkflow $workflow): RedirectResponse
+    {
+        $case = $this->caseFor($case);
+        abort_unless(in_array($dept, Rules::DEPTS, true) && Rules::canConfirm($request->user()), 403);
+
+        $data = $request->validate(['trial_recommendation' => ['required', 'string', 'max:2000']]);
+        $workflow->adjustRecommendation($case, $dept, $data['trial_recommendation'], $request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('risk.toast.adjusted')]);
+
+        return back();
+    }
+
     public function reopen(Request $request, int $case, RiskAssessmentWorkflow $workflow): RedirectResponse
     {
         $case = $this->caseFor($case);

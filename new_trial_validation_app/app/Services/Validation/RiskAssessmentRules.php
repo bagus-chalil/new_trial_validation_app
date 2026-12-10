@@ -99,4 +99,71 @@ final class RiskAssessmentRules
 
         return 'direct';
     }
+
+    /**
+     * Why a Journey is on the meeting agenda: `high` (any card High),
+     * `not_compatible` (CT not compatible) and/or `differ` (opinions differ).
+     *
+     * @param  iterable<RiskAssessmentDept>  $depts
+     * @return list<string>
+     */
+    public static function meetingReasons(iterable $depts): array
+    {
+        $risks = [];
+        $ct = null;
+        foreach ($depts as $d) {
+            $risks[] = $d->risk;
+            if ($d->dept === 'rni_ct') {
+                $ct = $d->details['ct_conclusion'] ?? null;
+            }
+        }
+
+        $reasons = [];
+        if (in_array('High', $risks, true)) {
+            $reasons[] = 'high';
+        }
+        if ($ct === 'NOT COMPATIBLE') {
+            $reasons[] = 'not_compatible';
+        }
+        if (count(array_unique($risks)) > 1) {
+            $reasons[] = 'differ';
+        }
+
+        return $reasons;
+    }
+
+    /**
+     * What this user still has to do on an open Risk Assessment: the department
+     * cards they may fill that are not closed yet, plus `confirm` for PIE once
+     * every card is closed (agenda `direct` or `meeting`).
+     *
+     * @param  iterable<RiskAssessmentDept>  $depts
+     * @return list<string>
+     */
+    public static function waitingFor(User $user, RiskAssessment $ra, iterable $depts): array
+    {
+        if ($ra->isFinal()) {
+            return [];
+        }
+
+        $closed = [];
+        foreach ($depts as $d) {
+            if ($d->isClosed()) {
+                $closed[] = $d->dept;
+            }
+        }
+
+        $waiting = [];
+        foreach (self::DEPTS as $dept) {
+            if (! in_array($dept, $closed, true) && self::canFill($user, $dept)) {
+                $waiting[] = $dept;
+            }
+        }
+
+        if (self::canConfirm($user) && in_array(self::agendaState($ra, $depts), ['direct', 'meeting'], true)) {
+            $waiting[] = 'confirm';
+        }
+
+        return $waiting;
+    }
 }

@@ -39,6 +39,7 @@ export type RiskCard = {
     risk: 'Low' | 'Medium' | 'High' | null;
     closed_at: string | null;
     canFill: boolean;
+    waiting_me?: boolean;
 };
 
 export type RiskAssessmentData =
@@ -57,6 +58,8 @@ export type RiskAssessmentData =
           scope_draft: string | null;
           canConfirm: boolean;
           canStart: boolean;
+          meeting_reasons?: string[];
+          waiting_me?: string[];
           toolings: { label: string; status: string }[];
       };
 
@@ -326,11 +329,17 @@ function DeptTile({
             onClick={onOpen}
             style={{ animationDelay: `${index * 70}ms` }}
             className={cn(
-                'group flex animate-in flex-col gap-2 rounded-xl border p-4 text-left transition-all duration-300 fill-mode-backwards fade-in slide-in-from-bottom-2',
+                'group relative flex animate-in flex-col gap-2 rounded-xl border p-4 text-left transition-all duration-300 fill-mode-backwards fade-in slide-in-from-bottom-2',
                 'hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-md focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
                 card.closed && 'bg-emerald-500/5',
+                card.waiting_me && 'border-brand/60 ring-1 ring-brand/30',
             )}
         >
+            {card.waiting_me && (
+                <span className="absolute -top-2 right-3 animate-pulse rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold text-white shadow">
+                    {t('risk.waiting.badge')}
+                </span>
+            )}
             <div className="flex items-center justify-between">
                 <span className="flex items-center gap-2.5">
                     <span

@@ -17,6 +17,7 @@ import {
     ClipboardCheck,
     ChartColumn,
     FlaskConical,
+    Gavel,
     History,
     FileCheck,
     KeyRound,
@@ -125,6 +126,12 @@ export function AppSidebar() {
             label: t('common.nav.validation'),
             items: [
                 {
+                    title: t('risk.meeting.nav'),
+                    href: '/validation/meeting',
+                    icon: Gavel,
+                    activePattern: /^\/validation\/meeting(\/|$)/,
+                },
+                {
                     title: t('common.nav.validation_plan'),
                     href: plansIndex(),
                     icon: CalendarDays,
@@ -146,6 +153,26 @@ export function AppSidebar() {
                     title: t('common.nav.reports'),
                     href: reportsIndex(),
                     icon: Printer,
+                },
+
+                {
+                    title: t('numbers.nav.qco'),
+                    href: qcoIndex(),
+                    icon: Hash,
+                    activePattern: /^\/validation\/qco(\/|$)/,
+                },
+                {
+                    title: t('numbers.nav.im'),
+                    href: imIndex(),
+                    icon: FileText,
+                    activePattern: /^\/validation\/im(\/|$)/,
+                },
+                {
+                    title: t('im_master.nav'),
+                    href: imMastersIndex(),
+                    icon: FileCheck,
+                    activePattern:
+                        /^\/validation\/im-(masters|revisions)(\/|$)/,
                 },
             ],
         },
@@ -199,30 +226,6 @@ export function AppSidebar() {
                     href: '/mixings/monitoring',
                     icon: ChartColumn,
                     activePattern: /^\/mixings\/monitoring/,
-                },
-            ],
-        },
-        {
-            label: t('common.nav.numbering'),
-            items: [
-                {
-                    title: t('numbers.nav.qco'),
-                    href: qcoIndex(),
-                    icon: Hash,
-                    activePattern: /^\/validation\/qco(\/|$)/,
-                },
-                {
-                    title: t('numbers.nav.im'),
-                    href: imIndex(),
-                    icon: FileText,
-                    activePattern: /^\/validation\/im(\/|$)/,
-                },
-                {
-                    title: t('im_master.nav'),
-                    href: imMastersIndex(),
-                    icon: FileCheck,
-                    activePattern:
-                        /^\/validation\/im-(masters|revisions)(\/|$)/,
                 },
             ],
         },

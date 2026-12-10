@@ -15,6 +15,7 @@ export type JourneyStage = {
     key: 'journey' | 'pie' | 'trial' | 'im' | 'ipc' | 'surveillance';
     status: 'done' | 'active' | 'action' | 'todo';
     count: number;
+    waiting_me?: boolean;
 };
 
 const ICONS: Record<
@@ -72,6 +73,11 @@ export function JourneyStages({ stages }: { stages: JourneyStage[] }) {
                         <p className="text-xs opacity-80">
                             {t(`journey.stages.${stage.key}.hint`)}
                         </p>
+                        {stage.waiting_me && (
+                            <span className="absolute -top-2 right-2 animate-pulse rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold text-white shadow">
+                                {t('risk.waiting.badge')}
+                            </span>
+                        )}
                         <p className="mt-auto pt-1 text-xs font-medium">
                             {t(`journey.stages.status.${stage.status}`)}
                             {stage.count > 0 && ` · ${stage.count}`}

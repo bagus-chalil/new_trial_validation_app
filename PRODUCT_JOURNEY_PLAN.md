@@ -54,8 +54,8 @@ Layar "Mode Meeting" (antrean QCO siap dibahas, hanya yang butuh diskusi), pipel
 
 ## Keputusan yang masih terbuka
 
-- Boleh `--apply` backfill `journey_no` (lokal dulu)? User belum menjawab.
-- Grup sidebar Mixing (Mixing, Aktivitas Batch Pertama) dan Penomoran (Nomor QCO, Nomor IM, IM Master): disederhanakan atau dibiarkan? Belum diputuskan.
+- Backfill `journey_no` lokal: dijalankan 2026-12-10 (611 Case).
+- Grup sidebar Mixing (Mixing, Aktivitas Batch Pertama) dan Penomoran (Nomor QCO, Nomor IM, IM Master): diputuskan: Penomoran dilipat ke grup Validation, Mixing dibiarkan.
 - Perubahan setelah QCO selesai: cukup update assessment/rekomendasi yang terdampak? (usulan)
 - Kriteria Low/Med/High yang baku, format spesifikasi SG/viscosity.
 - Dev/prod: migrasi `2026_12_23_000001` belum dijalankan; push ke `development` memicu `migrate --force` di pipeline, jadi cek `migrate:status` server dulu.

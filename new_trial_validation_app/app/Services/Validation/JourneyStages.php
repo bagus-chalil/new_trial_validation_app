@@ -66,7 +66,7 @@ class JourneyStages
         $surveillance = $loops > 0 ? 'active' : 'todo';
 
         return [
-            ['key' => 'journey', 'status' => $journey, 'count' => $assessment !== null || $risk !== null ? 1 : 0],
+            ['key' => 'journey', 'status' => $journey, 'count' => $assessment !== null || $risk !== null ? 1 : 0, 'waiting_me' => $risk !== null && ($risk['waiting_me'] ?? []) !== []],
             ['key' => 'pie', 'status' => $pie, 'count' => $prep],
             ['key' => 'trial', 'status' => $trial, 'count' => $attempts],
             ['key' => 'im', 'status' => $im, 'count' => count($ims)],

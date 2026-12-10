@@ -12,6 +12,7 @@ use App\Http\Controllers\ValidationImMasterController;
 use App\Http\Controllers\ValidationImRevisionController;
 use App\Http\Controllers\ValidationJourneyController;
 use App\Http\Controllers\ValidationLineConfigurationController;
+use App\Http\Controllers\ValidationMeetingController;
 use App\Http\Controllers\ValidationOverviewController;
 use App\Http\Controllers\ValidationPlanController;
 use App\Http\Controllers\ValidationQcoController;
@@ -45,6 +46,8 @@ Route::middleware(['auth', 'verified'])->prefix('journey')->as('journey.')->grou
     Route::post('{case}/risk-assessment', [ValidationRiskAssessmentController::class, 'start'])->whereNumber('case')->name('risk.start');
     Route::put('{case}/risk-assessment/depts/{dept}', [ValidationRiskAssessmentController::class, 'save'])
         ->whereNumber('case')->whereIn('dept', ['prni', 'rni_formulator', 'rni_ct', 'pie'])->name('risk.save');
+    Route::put('{case}/risk-assessment/depts/{dept}/recommendation', [ValidationRiskAssessmentController::class, 'adjust'])
+        ->whereNumber('case')->whereIn('dept', ['prni', 'rni_formulator', 'rni_ct', 'pie'])->name('risk.adjust');
     Route::post('{case}/risk-assessment/confirm', [ValidationRiskAssessmentController::class, 'confirm'])->whereNumber('case')->name('risk.confirm');
     Route::post('{case}/risk-assessment/reopen', [ValidationRiskAssessmentController::class, 'reopen'])->whereNumber('case')->name('risk.reopen');
 
@@ -72,6 +75,9 @@ Route::middleware(['auth', 'verified'])->prefix('validation')->as('validation.')
         ->whereNumber('improvement')->name('improvements.evaluation');
 
     // Tahap 9: product readiness matrix per FG (PIE / Trial / IM / IPC).
+    // Product Journey phase 3: Meeting by Exception.
+    Route::get('meeting', [ValidationMeetingController::class, 'index'])->name('meeting.index');
+
     Route::get('readiness', [ValidationReadinessController::class, 'index'])->name('readiness.index');
     Route::get('overview', [ValidationOverviewController::class, 'index'])->name('overview.index');
     Route::post('overview/summary', [ValidationOverviewController::class, 'summary'])

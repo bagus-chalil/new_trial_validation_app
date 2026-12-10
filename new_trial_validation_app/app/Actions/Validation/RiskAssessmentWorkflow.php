@@ -131,6 +131,30 @@ class RiskAssessmentWorkflow
         return $ra;
     }
 
+    /**
+     * Meeting mode: PIE adjusts one department's trial recommendation without
+     * reopening its card (the risk level and closure stay as the department set them).
+     */
+    public function adjustRecommendation(ValidationCase $case, string $dept, string $text, User $user): RiskAssessmentDept
+    {
+        $ra = RiskAssessment::query()->where('case_id', $case->id)->firstOrFail();
+        if ($ra->isFinal()) {
+            throw ValidationException::withMessages(['dept' => __('risk.errors.final')]);
+        }
+
+        $text = trim($text);
+        if ($text === '') {
+            throw ValidationException::withMessages(['trial_recommendation' => __('risk.errors.recommendation_required')]);
+        }
+
+        $card = RiskAssessmentDept::query()
+            ->where('risk_assessment_id', $ra->id)->where('dept', $dept)->whereNotNull('closed_at')->firstOrFail();
+        $card->fill(['trial_recommendation' => $text, 'updated_by' => $user->id])->save();
+        $this->log($user, 'ADJUST_'.strtoupper($dept), $case, $card->risk);
+
+        return $card;
+    }
+
     public function reopen(ValidationCase $case, User $user): void
     {
         $ra = RiskAssessment::query()->where('case_id', $case->id)->firstOrFail();
