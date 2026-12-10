@@ -10,9 +10,11 @@ use App\Models\ActivityLog;
 use App\Models\Mixing;
 use App\Models\RiskAssessment;
 use App\Models\RiskAssessmentChange;
+use App\Models\Tooling;
 use App\Models\Trial;
 use App\Models\User;
 use App\Models\ValidationAssessment;
+use App\Models\ValidationAssessmentExtra;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
 use App\Services\Localization\Locales;
@@ -120,6 +122,10 @@ class ValidationJourneyController extends Controller
         Gate::authorize('view', $case);
 
         $built = $journey->build($case, $request->user());
+        $fgFallback = $this->assessmentFgCode($case);
+        if (($built['case']['finish_good_code'] ?? null) === null && $fgFallback !== null) {
+            $built['case']['finish_good_code'] = $fgFallback;
+        }
         $ipc = app(IpcBatchLookup::class)->forCase($case);
         $mixings = $journey->mixings($case);
         $extras = $journey->extras($case);
@@ -164,7 +170,7 @@ class ValidationJourneyController extends Controller
             'canClassify' => ValidationRoles::isPie($request->user()) || $request->user()->isStaff(),
             'cohort' => CaseCohort::forCase($case),
             'cohortCutoff' => CaseCohort::cutoff()->toDateString(),
-            'fgMapping' => FgMappingStatus::forProduct($case->product),
+            'fgMapping' => FgMappingStatus::forProduct($case->product, $fgFallback),
             'canVerifyFg' => ValidationRoles::isPie($request->user()) || ValidationRoles::isQa($request->user()),
             'caseStatus' => CaseStatus::forCase($case),
             'caseStatusOptions' => CaseStatus::MANUAL,
@@ -172,6 +178,20 @@ class ValidationJourneyController extends Controller
             'canRecordReason' => ValidationRoles::isPie($request->user()) || ValidationRoles::isRni($request->user()) || $request->user()->isStaff(),
             'reasonCategories' => SaveAttemptReason::CATEGORIES,
         ]);
+    }
+
+    /** FG code the Assessment stored while the Case still has no legacy product row. */
+    private function assessmentFgCode(ValidationCase $case): ?string
+    {
+        if ($case->product?->finish_good_code !== null && trim((string) $case->product->finish_good_code) !== '') {
+            return null;
+        }
+
+        $code = ValidationAssessmentExtra::query()
+            ->whereIn('assessment_id', ValidationAssessment::query()->where('case_id', $case->id)->select('id'))
+            ->value('fg_code');
+
+        return $code !== null && trim((string) $code) !== '' ? trim((string) $code) : null;
     }
 
     /**
@@ -193,16 +213,30 @@ class ValidationJourneyController extends Controller
         $depts = $ra->depts()->get()->keyBy('dept');
         $changeRows = RiskAssessmentChange::query()->where('risk_assessment_id', $ra->id)->orderByDesc('recorded_at')->orderByDesc('id')->get();
         $pendingReview = RiskAssessmentWorkflow::pendingReview($depts->values(), $changeRows);
+        $toolings = $extras['toolings'] ?? [];
+        $toolingOutcome = RiskRules::toolingOutcome($toolings);
+        $toolingNote = RiskRules::toolingNote($toolings);
         $cards = [];
         foreach (RiskRules::DEPTS as $key) {
             $d = $depts->get($key);
+            $details = $d === null ? [] : ($d->details ?? []);
+            if ($key === 'pie' && $toolings !== []) {
+                // Phase 8: the result is read live from the linked Check Tooling, never asked.
+                unset($details['tooling_result'], $details['tooling_note']);
+                if ($toolingOutcome !== null) {
+                    $details['tooling_result'] = $toolingOutcome;
+                }
+                if ($toolingNote !== null) {
+                    $details['tooling_note'] = $toolingNote;
+                }
+            }
             $cards[] = [
                 'dept' => $key,
                 'closed' => $d?->isClosed() ?? false,
                 'same_as_existing' => $d?->same_as_existing,
                 'existing_sku' => $d?->existing_sku,
                 'description' => $d?->description,
-                'details' => $d === null ? [] : ($d->details ?? []),
+                'details' => $details,
                 'trial_recommendation' => $d?->trial_recommendation,
                 'risk' => $d?->risk,
                 'closed_at' => $d?->closed_at?->toDateTimeString(),
@@ -241,7 +275,16 @@ class ValidationJourneyController extends Controller
                 'recorded_at' => $c->recorded_at->toDateTimeString(),
                 'by' => $c->recorded_by === null ? null : User::query()->whereKey($c->recorded_by)->value('name'),
             ])->values()->all(),
-            'toolings' => array_map(fn ($t) => ['label' => trim(($t['npd_no'] ?? '').' · '.($t['product_name'] ?? ''), ' ·'), 'status' => $t['status'] ?? ''], $extras['toolings'] ?? []),
+            'toolings' => array_map(fn ($t) => [
+                'id' => $t['id'],
+                'label' => trim(($t['npd_no'] ?? '').' · '.($t['product_name'] ?? ''), ' ·'),
+                'status' => $t['status'] ?? '',
+                'need_invest' => strtoupper(trim((string) ($t['need_invest'] ?? ''))),
+            ], $toolings),
+            'tooling_derived' => $toolings !== [],
+            'tooling_outcome' => $toolingOutcome,
+            'available_toolings' => RiskRules::canFill($user, 'pie') ? ($extras['availableToolings'] ?? []) : [],
+            'canCreateTooling' => Gate::forUser($user)->allows('create', Tooling::class),
         ];
     }
 

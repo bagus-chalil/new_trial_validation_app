@@ -250,3 +250,7 @@ The user (sole programmer, no HR KPI template exists for programmers) is draftin
 **Product Journey phase 5 (2026-12-10, not committed):** one cross-department comment thread per Journey (stage tag 1-6, department mentions with notifications, recorded Risk Assessment changes merged in); additive table `vd_journey_comments` (migration `2026_12_26_000001`, local DB only); empty change-note error now shows the lang text. Details in `new_trial_validation_app/CLAUDE.md`.
 
 **Product Journey phase 6 (2026-12-10, not committed, no migration):** stages 4-6 of the Journey strip show a one-line read-only summary (IM number/state, IPC batch count + latest outcome, open loops) or why the stage waits; details in `new_trial_validation_app/CLAUDE.md`.
+
+**Product Journey phase 7 (2026-12-10, not committed):** open Validation Plan notes follow the confirmed Risk Assessment scope (`SyncPlanScope`, additive column `vd_validation_plans.notes_scope`, migration `2026_12_27_000001`, local DB only); edited or confirmed plans are never overwritten, PPIC/PI are notified instead. Conservative rule approved by the user, not yet by Lomo. Details in `new_trial_validation_app/CLAUDE.md`.
+
+**Product Journey phase 8 (2026-12-10, not committed, no migration):** Check Tooling as one door: the PIE Risk Assessment card no longer asks Need invest when a Check Tooling is linked (read from it); otherwise it offers create-and-auto-link (`/projects/toolings/create?case=`), link existing, or a hidden manual fallback. Details in `new_trial_validation_app/CLAUDE.md`.

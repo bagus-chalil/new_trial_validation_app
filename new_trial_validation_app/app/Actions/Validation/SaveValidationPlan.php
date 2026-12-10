@@ -20,14 +20,19 @@ class SaveValidationPlan
     {
         $case->loadMissing('product');
 
+        // No redundant data entry: an empty note starts from the Risk Assessment trial scope
+        // and is remembered as auto-filled, so a later scope change may refresh it (SyncPlanScope).
+        $auto = $notes === null || trim($notes) === '';
+        $draft = $auto ? RiskAssessmentWorkflow::scopeDraft($case) : null;
+
         $plan = ValidationPlan::create([
             'case_id' => $case->id,
             'product_id' => $case->product_id,
             'product_name' => (string) ($case->product->product_name ?? $case->product_name),
             'week_start' => Carbon::parse($week)->startOfWeek(),
             'status' => 'Requested',
-            // No redundant data entry: an empty note starts from the Risk Assessment trial scope.
-            'notes' => ($notes !== null && trim($notes) !== '') ? $notes : RiskAssessmentWorkflow::scopeDraft($case),
+            'notes' => $auto ? $draft : $notes,
+            'notes_scope' => $draft,
             'requested_by_user_id' => $user->id,
             'requested_by_name' => $user->name,
         ]);

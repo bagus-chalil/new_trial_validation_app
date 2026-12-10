@@ -59,6 +59,13 @@ return [
         'risk' => '부서 리스크',
         'toolings' => '연결된 Check Tooling',
         'no_tooling' => '연결된 Check Tooling이 없습니다.',
+        'tooling_pending' => '결과 대기',
+        'tooling_auto' => '툴링 점검 결과는 위의 Check Tooling에서 가져옵니다: :result.',
+        'tooling_waiting' => '툴링 결과는 위의 Check Tooling를 따릅니다. PIE 단계 대기 중이며 카드는 닫을 수 있습니다.',
+        'tooling_create' => '새 Check Tooling 만들기',
+        'tooling_pick' => '기존 항목 연결…',
+        'tooling_link' => '연결',
+        'tooling_manual' => 'Check Tooling이 없나요? 결과를 직접 입력',
     ],
     'actions' => [
         'fill' => '작성',

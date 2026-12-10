@@ -25,9 +25,10 @@ final class FgMappingStatus
     public const MISSING = 'missing';
 
     /** @return array{status: string, fg_code: string|null, official_name: string|null} */
-    public static function forProduct(?Product $product): array
+    public static function forProduct(?Product $product, ?string $fallbackCode = null): array
     {
-        $code = $product === null ? '' : trim((string) $product->finish_good_code);
+        // An Assessment saved before its FG had a legacy mirror row keeps the code in its extras.
+        $code = $product === null ? trim((string) $fallbackCode) : trim((string) $product->finish_good_code);
 
         if ($code === '' || in_array(strtoupper($code), ['N/A', '0'], true)) {
             return ['status' => self::MISSING, 'fg_code' => null, 'official_name' => null];
@@ -39,10 +40,10 @@ final class FgMappingStatus
             return ['status' => self::MISSING, 'fg_code' => $code, 'official_name' => null];
         }
 
-        $sameProduct = $mapping->product_id !== null && (int) $mapping->product_id === (int) $product?->id;
+        $sameProduct = $mapping->product_id !== null && $product !== null && (int) $mapping->product_id === (int) $product->id;
 
         $status = match (true) {
-            $mapping->product_id !== null && ! $sameProduct => self::MISMATCH,
+            $mapping->product_id !== null && $product !== null && ! $sameProduct => self::MISMATCH,
             $mapping->verified_at !== null && $sameProduct => self::VERIFIED,
             default => self::UNVERIFIED,
         };

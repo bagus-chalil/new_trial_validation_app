@@ -31,6 +31,47 @@ final class RiskAssessmentRules
     /** Notification target department per card. */
     public const NOTIFY_DEPARTMENT = ['prni' => 'PRNI', 'rni_formulator' => 'RNI', 'rni_ct' => 'RNI', 'pie' => 'PI'];
 
+    /**
+     * Phase 8: the PIE card's tooling result comes from the linked Check Tooling
+     * instead of a question. Any linked tooling that needs investment wins; when
+     * every linked tooling answered NO the result is NO NEED INVEST; a tooling
+     * that has not reached the PIE check yet leaves it pending (null).
+     *
+     * @param  iterable<array{need_invest?: string|null}>  $toolings
+     */
+    public static function toolingOutcome(iterable $toolings): ?string
+    {
+        $values = [];
+        foreach ($toolings as $t) {
+            $values[] = strtoupper(trim((string) ($t['need_invest'] ?? '')));
+        }
+        if ($values === []) {
+            return null;
+        }
+        if (in_array('YES', $values, true)) {
+            return 'NEED INVEST';
+        }
+
+        return count(array_filter($values, fn ($v) => $v === 'NO')) === count($values) ? 'NO NEED INVEST' : null;
+    }
+
+    /**
+     * First non-empty Need invest note among the linked Check Tooling requests.
+     *
+     * @param  iterable<array{need_invest_note?: string|null}>  $toolings
+     */
+    public static function toolingNote(iterable $toolings): ?string
+    {
+        foreach ($toolings as $t) {
+            $note = trim((string) ($t['need_invest_note'] ?? ''));
+            if ($note !== '') {
+                return $note;
+            }
+        }
+
+        return null;
+    }
+
     public const CHANGE_TYPES = ['formula', 'pm', 'tooling'];
 
     /**

@@ -6,6 +6,7 @@ use App\Actions\Toolings\PromoteToolingToProject;
 use App\Actions\Toolings\SaveTooling;
 use App\Actions\Toolings\ToolingFiles;
 use App\Actions\Toolings\ToolingSteps;
+use App\Actions\Validation\LinkCaseTooling;
 use App\Http\Requests\Toolings\SaveToolingRequest;
 use App\Http\Requests\Toolings\ToolingStepRequest;
 use App\Models\ProjectFile;
@@ -95,6 +96,7 @@ class ToolingController extends Controller
         return Inertia::render('toolings/form', [
             'customers' => CustomerCatalog::options(),
             'tooling' => null,
+            'linkCase' => $this->caseToLink($request->query('case')),
             'defaults' => [
                 'npd_no' => ToolingWorkflow::nextNpdNo(),
                 'request_date' => Carbon::today()->toDateString(),
@@ -108,7 +110,13 @@ class ToolingController extends Controller
 
     public function store(SaveToolingRequest $request, SaveTooling $action, ToolingFiles $files): RedirectResponse
     {
-        $tooling = $action(null, Arr::except($request->validated(), 'drawings'), $request->user());
+        $tooling = $action(null, Arr::except($request->validated(), ['drawings', 'case_id']), $request->user());
+
+        // Product Journey phase 8: started from a Journey, the new request is tied to it at once.
+        $case = $this->caseToLink($request->input('case_id'), true);
+        if ($case !== null) {
+            app(LinkCaseTooling::class)->link($case, $tooling, $request->user());
+        }
 
         $failed = [];
         foreach ($request->file('drawings', []) as $upload) {
@@ -123,7 +131,26 @@ class ToolingController extends Controller
             ? ['type' => 'success', 'message' => __('toolings.toast.created')]
             : ['type' => 'warning', 'message' => __('toolings.toast.drawings_failed', ['errors' => implode(' ', $failed)])]);
 
-        return to_route('projects.toolings.show', $tooling);
+        return $case !== null ? to_route('journey.show', $case->id) : to_route('projects.toolings.show', $tooling);
+    }
+
+    /**
+     * The Journey a new Check Tooling is started from (`?case=`), or null.
+     *
+     * @return ($asModel is true ? ValidationCase|null : array{id: int, no: string, product: string}|null)
+     */
+    private function caseToLink(mixed $id, bool $asModel = false): ValidationCase|array|null
+    {
+        if (! Schema::hasTable('vd_case_links') || ! is_numeric($id)) {
+            return null;
+        }
+
+        $case = ValidationCase::query()->whereNull('deleted_at')->find((int) $id);
+        if ($case === null || ! Gate::forUser(auth()->user())->allows('view', $case)) {
+            return null;
+        }
+
+        return $asModel ? $case : ['id' => $case->id, 'no' => $case->displayNo(), 'product' => (string) $case->product_name];
     }
 
     public function show(Request $request, int $tooling): Response

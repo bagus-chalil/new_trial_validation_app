@@ -59,6 +59,13 @@ return [
         'risk' => 'Department risk',
         'toolings' => 'Linked Check Tooling',
         'no_tooling' => 'No Check Tooling is linked yet.',
+        'tooling_pending' => 'Waiting for result',
+        'tooling_auto' => 'Tooling result taken from the Check Tooling above: :result.',
+        'tooling_waiting' => 'The tooling result follows the Check Tooling above; waiting for the PIE step. The card can still be closed.',
+        'tooling_create' => 'Create new Check Tooling',
+        'tooling_pick' => 'Link an existing one…',
+        'tooling_link' => 'Link',
+        'tooling_manual' => 'No Check Tooling? Enter the result by hand',
     ],
     'actions' => [
         'fill' => 'Fill in',

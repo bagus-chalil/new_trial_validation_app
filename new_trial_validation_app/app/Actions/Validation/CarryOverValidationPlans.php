@@ -48,6 +48,7 @@ class CarryOverValidationPlans
                 'week_start' => $thisWeek->toDateString(),
                 'status' => $plan->status,
                 'notes' => $plan->notes,
+                'notes_scope' => $plan->notes_scope,
                 'requested_by_user_id' => $plan->requested_by_user_id,
                 'requested_by_name' => $plan->requested_by_name,
                 'carried_from_id' => $plan->id,

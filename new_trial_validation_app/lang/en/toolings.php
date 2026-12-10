@@ -233,6 +233,7 @@ return [
         'section_packaging' => 'Packaging',
         'section_refs' => 'References',
         'after_create_hint' => 'After saving, sign as PRNI and ship the sample from the detail page.',
+        'from_journey' => 'This Check Tooling is linked to Journey :no (:product) automatically.',
         'complete_to_continue' => 'Fill in all fields marked * on this step to continue.',
     ],
     'history' => [

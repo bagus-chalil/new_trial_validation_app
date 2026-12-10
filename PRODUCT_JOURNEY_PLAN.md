@@ -64,6 +64,14 @@ Satu utas diskusi per Journey di halaman Journey (`components/validation/journey
 
 Tahap Instruksi Mutu, IPC dan Quality Surveillance di pita kini punya satu baris ringkasan (`JourneyStages::details()`, kunci `detail` per tahap, teks `journey.stages.detail.*` id/en/ko, `DetailLine` di `journey-stages.tsx`): IM (menunggu trial lolos / siap disusun / IM berjalan / IM berlaku, tautan ke IM Master dengan nomornya), IPC (menunggu IM berlaku / belum ada batch / N batch dengan batch terakhir dan outcome terburuk PASS/REVIEW/FAIL, tautan ke kartu batch), Surveillance (menunggu batch IPC / tidak ada loop terbuka / N loop terbuka + Improvement, tautan ke kartu feedback loop). Murni turunan baca-saja dari data yang sudah ada; kartu IPC dan feedback loop diberi anchor `#journey-ipc` / `#journey-loops`. Belum teramati di data lokal: IM berlaku, outcome IPC dan loop terbuka (tidak ada datanya di DB lokal; dicakup tes unit `JourneyStageDetailTest`).
 
+## Fase 7, SELESAI 2026-12-10 (belum di-commit; migrasi `2026_12_27_000001` hanya di DB lokal; aturan konservatif disetujui user, belum dikonfirmasi Lomo): catatan Validation Plan mengikuti scope final
+
+Kolom additive `vd_validation_plans.notes_scope` mengingat scope yang dipakai mengisi catatan Plan. `SyncPlanScope` (dipanggil di akhir `RiskAssessmentWorkflow::confirm`, termasuk konfirmasi ulang setelah Catat perubahan dan konfirmasi via Mode Meeting): Plan `Requested` yang catatannya masih sama dengan scope otomatis diperbarui (notifikasi PPIC, log `SCOPE_SYNC`); Plan `Requested` yang catatannya disunting PIE, serta Plan `Confirmed`, tidak disentuh tetapi PPIC dan PI diberi tahu sekali per perubahan (log `SCOPE_CHANGED`); Plan `Cancelled` diabaikan; tidak ada Plan baru dibuat otomatis (week keputusan PIE). Qty dan kesiapan PM/Bulk sudah diturunkan dari Assessment di tabel W50, jadi tidak disalin. `SaveValidationPlan` mengisi `notes_scope` hanya bila catatan dikosongkan, carry-over ikut menyalinnya. Sisa: konfirmasi Lomo atas aturan ini.
+
+## Fase 8, SELESAI 2026-12-10 (belum di-commit; tanpa migrasi; permintaan user: Check Tooling satu pintu): hasil cek tooling tidak lagi ditanyakan
+
+Kartu PIE di Risk Assessment tidak menanyakan 'Need invest / No need invest' bila Journey sudah punya Check Tooling tertaut: hasilnya dibaca langsung dari Check Tooling (`RiskAssessmentRules::toolingOutcome`: ada YES -> NEED INVEST; semua NO -> NO NEED INVEST; belum ada jawaban -> menunggu, kartu tetap boleh ditutup karena cek tooling paralel). Tanpa Check Tooling tertaut, kartu menawarkan 'Buat Check Tooling baru' (`/projects/toolings/create?case=ID`, otomatis ditautkan ke Journey saat disimpan dan kembali ke Journey), 'Tautkan yang sudah ada', dan isian manual yang disembunyikan untuk Case yang memang tanpa Check Tooling. Tes di `JourneyCommentTest.php`.
+
 ## Keputusan yang masih terbuka
 
 - Backfill `journey_no` lokal: dijalankan 2026-12-10 (611 Case).

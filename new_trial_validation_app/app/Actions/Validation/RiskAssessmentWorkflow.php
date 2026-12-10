@@ -7,8 +7,10 @@ use App\Models\ActivityLog;
 use App\Models\RiskAssessment;
 use App\Models\RiskAssessmentChange;
 use App\Models\RiskAssessmentDept;
+use App\Models\Tooling;
 use App\Models\User;
 use App\Models\ValidationCase;
+use App\Models\ValidationCaseLink;
 use App\Services\Validation\RiskAssessmentRules as Rules;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -56,16 +58,31 @@ class RiskAssessmentWorkflow
             throw ValidationException::withMessages(['dept' => __('risk.errors.final')]);
         }
 
+        // Phase 8: with a Check Tooling linked, the PIE card is not asked for the result.
+        $toolings = $dept === 'pie' ? self::linkedToolings($case) : [];
+
         if ($close) {
-            $this->assertCloseable($dept, $data);
+            $this->assertCloseable($dept, $data, $toolings !== []);
         }
 
-        return DB::transaction(function () use ($ra, $case, $dept, $data, $close, $user) {
+        return DB::transaction(function () use ($ra, $case, $dept, $data, $close, $user, $toolings) {
             $details = [];
             foreach (Rules::DETAIL_KEYS[$dept] as $key) {
                 $value = isset($data[$key]) ? trim((string) $data[$key]) : '';
                 if ($value !== '') {
                     $details[$key] = $value;
+                }
+            }
+
+            if ($toolings !== []) {
+                $outcome = Rules::toolingOutcome($toolings);
+                unset($details['tooling_result'], $details['tooling_note']);
+                if ($outcome !== null) {
+                    $details['tooling_result'] = $outcome;
+                }
+                $note = Rules::toolingNote($toolings);
+                if ($note !== null) {
+                    $details['tooling_note'] = $note;
                 }
             }
 
@@ -128,6 +145,9 @@ class RiskAssessmentWorkflow
         ])->save();
 
         $this->log($user, 'CONFIRM', $case, $risk);
+
+        // Phase 7: open Validation Plans follow the confirmed scope (never overwriting edited notes).
+        app(SyncPlanScope::class)($case, $user);
 
         return $ra;
     }
@@ -270,6 +290,23 @@ class RiskAssessmentWorkflow
         return $lines === [] ? null : implode("\n", $lines);
     }
 
+    /**
+     * Check Tooling requests linked to the Case (id, need_invest, note).
+     *
+     * @return array<int, array{id: int, need_invest: string, need_invest_note: string|null}>
+     */
+    public static function linkedToolings(ValidationCase $case): array
+    {
+        $ids = ValidationCaseLink::query()->where('case_id', $case->id)->where('kind', 'tooling')->pluck('ref_id');
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        return Tooling::query()->whereNull('deleted_at')->whereIn('id', $ids)->get(['id', 'need_invest', 'need_invest_note'])
+            ->map(fn (Tooling $t) => ['id' => $t->id, 'need_invest' => $t->need_invest, 'need_invest_note' => $t->need_invest_note])
+            ->values()->all();
+    }
+
     private function allClosed(RiskAssessment $ra): bool
     {
         $closed = $ra->depts()->whereNotNull('closed_at')->pluck('dept')->all();
@@ -278,7 +315,7 @@ class RiskAssessmentWorkflow
     }
 
     /** @param  array<string, mixed>  $data */
-    private function assertCloseable(string $dept, array $data): void
+    private function assertCloseable(string $dept, array $data, bool $hasTooling = false): void
     {
         $errors = [];
         if (! in_array($data['risk'] ?? null, Rules::LEVELS, true)) {
@@ -300,7 +337,7 @@ class RiskAssessmentWorkflow
         if ($dept === 'rni_ct' && ! in_array($data['ct_conclusion'] ?? null, Rules::CT_CONCLUSIONS, true)) {
             $errors['ct_conclusion'] = __('risk.errors.ct_required');
         }
-        if ($dept === 'pie' && ! in_array($data['tooling_result'] ?? null, Rules::TOOLING_RESULTS, true)) {
+        if ($dept === 'pie' && ! $hasTooling && ! in_array($data['tooling_result'] ?? null, Rules::TOOLING_RESULTS, true)) {
             $errors['tooling_result'] = __('risk.errors.tooling_required');
         }
 

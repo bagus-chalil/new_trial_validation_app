@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $requested_by_name
  * @property string $confirmed_by_name
  * @property Carbon|null $confirmed_at
+ * @property string|null $notes_scope
  * @property-read ValidationCase $case
  */
 class ValidationPlan extends Model

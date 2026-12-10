@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form, router } from '@inertiajs/react';
 import {
     Boxes,
     CheckCircle2,
@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
+import ToolingController from '@/actions/App/Http/Controllers/ToolingController';
+import ValidationCaseToolingController from '@/actions/App/Http/Controllers/ValidationCaseToolingController';
 import ValidationRiskAssessmentController from '@/actions/App/Http/Controllers/ValidationRiskAssessmentController';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -75,8 +77,19 @@ export type RiskAssessmentData =
           changes?: RiskChange[];
           meeting_reasons?: string[];
           waiting_me?: string[];
-          toolings: { label: string; status: string }[];
+          toolings: RiskTooling[];
+          tooling_derived: boolean;
+          tooling_outcome: string | null;
+          available_toolings: { id: number; label: string }[];
+          canCreateTooling: boolean;
       };
+
+type RiskTooling = {
+    id: number;
+    label: string;
+    status: string;
+    need_invest: string;
+};
 
 type ExistingRisk = Extract<RiskAssessmentData, { exists: true }>;
 
@@ -250,7 +263,7 @@ export function RiskAssessmentPanel({
                     key={openCard.dept}
                     caseId={caseId}
                     card={openCard}
-                    toolings={risk.toolings}
+                    risk={risk}
                     onClose={() => setOpen(null)}
                 />
             )}
@@ -754,15 +767,179 @@ function Choice({
     );
 }
 
+const INVEST_LABEL: Record<string, string> = {
+    YES: 'risk.tooling_values.NEED INVEST',
+    NO: 'risk.tooling_values.NO NEED INVEST',
+};
+
+/**
+ * One door for Check Tooling: the PIE card shows the linked requests and takes
+ * the Need invest answer from them. It only asks for the answer by hand when
+ * the Journey has no Check Tooling at all.
+ */
+function ToolingBlock({
+    caseId,
+    risk,
+    detail,
+    editable,
+    errors,
+}: {
+    caseId: number;
+    risk: ExistingRisk;
+    detail: Record<string, string>;
+    editable: boolean;
+    errors: Record<string, string>;
+}) {
+    const { t } = useTranslation();
+    const [pick, setPick] = useState('');
+    const linked = risk.tooling_derived;
+
+    const link = () => {
+        if (pick) {
+            router.post(
+                ValidationCaseToolingController.store.url(caseId),
+                { tooling_id: pick },
+                { preserveScroll: true },
+            );
+        }
+    };
+
+    return (
+        <>
+            <Field label={t('risk.fields.toolings')} wide>
+                {linked ? (
+                    <ul className="grid gap-2">
+                        {risk.toolings.map((x) => (
+                            <li
+                                key={x.id}
+                                className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-sm"
+                            >
+                                <a
+                                    href={`/projects/toolings/${x.id}`}
+                                    className="font-medium underline underline-offset-2"
+                                >
+                                    {x.label}
+                                </a>
+                                {x.status && (
+                                    <span className="text-xs text-muted-foreground">
+                                        · {x.status}
+                                    </span>
+                                )}
+                                <span className="ml-auto rounded-full bg-background px-2 py-0.5 text-xs font-semibold ring-1 ring-border">
+                                    {INVEST_LABEL[x.need_invest]
+                                        ? t(INVEST_LABEL[x.need_invest])
+                                        : t('risk.fields.tooling_pending')}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <p className="text-sm text-muted-foreground">
+                        {t('risk.fields.no_tooling')}
+                    </p>
+                )}
+            </Field>
+
+            {linked ? (
+                <p className="col-span-full text-xs text-muted-foreground">
+                    {risk.tooling_outcome
+                        ? t('risk.fields.tooling_auto', {
+                              result: t(
+                                  `risk.tooling_values.${risk.tooling_outcome}`,
+                              ),
+                          })
+                        : t('risk.fields.tooling_waiting')}
+                </p>
+            ) : (
+                editable && (
+                    <>
+                        <div className="col-span-full flex flex-wrap items-center gap-2">
+                            {risk.canCreateTooling && (
+                                <Button asChild type="button" size="sm">
+                                    <a
+                                        href={
+                                            ToolingController.create({
+                                                query: { case: caseId },
+                                            }).url
+                                        }
+                                    >
+                                        {t('risk.fields.tooling_create')}
+                                    </a>
+                                </Button>
+                            )}
+                            {risk.available_toolings.length > 0 && (
+                                <>
+                                    <select
+                                        value={pick}
+                                        onChange={(e) =>
+                                            setPick(e.target.value)
+                                        }
+                                        className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
+                                    >
+                                        <option value="">
+                                            {t('risk.fields.tooling_pick')}
+                                        </option>
+                                        {risk.available_toolings.map((x) => (
+                                            <option key={x.id} value={x.id}>
+                                                {x.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={!pick}
+                                        onClick={link}
+                                    >
+                                        {t('risk.fields.tooling_link')}
+                                    </Button>
+                                </>
+                            )}
+                        </div>
+                        <details className="col-span-full rounded-lg border border-dashed p-3 text-sm">
+                            <summary className="cursor-pointer text-muted-foreground">
+                                {t('risk.fields.tooling_manual')}
+                            </summary>
+                            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                                <Field label={t('risk.fields.tooling_result')}>
+                                    <Choice
+                                        name="tooling_result"
+                                        value={detail.tooling_result ?? ''}
+                                        options={[
+                                            'NEED INVEST',
+                                            'NO NEED INVEST',
+                                        ]}
+                                        errors={errors}
+                                        label={(v) =>
+                                            t(`risk.tooling_values.${v}`)
+                                        }
+                                    />
+                                </Field>
+                                <Field label={t('risk.fields.tooling_note')}>
+                                    <Input
+                                        name="tooling_note"
+                                        defaultValue={detail.tooling_note ?? ''}
+                                    />
+                                </Field>
+                            </div>
+                        </details>
+                    </>
+                )
+            )}
+        </>
+    );
+}
+
 function DeptDialog({
     caseId,
     card,
-    toolings,
+    risk,
     onClose,
 }: {
     caseId: number;
     card: RiskCard;
-    toolings: { label: string; status: string }[];
+    risk: ExistingRisk;
     onClose: () => void;
 }) {
     const { t } = useTranslation();
@@ -1003,65 +1180,13 @@ function DeptDialog({
                                 )}
 
                                 {dept === 'pie' && (
-                                    <>
-                                        <Field
-                                            label={t('risk.fields.toolings')}
-                                            wide
-                                        >
-                                            {toolings.length === 0 ? (
-                                                <p className="text-sm text-muted-foreground">
-                                                    {t(
-                                                        'risk.fields.no_tooling',
-                                                    )}
-                                                </p>
-                                            ) : (
-                                                <ul className="flex flex-wrap gap-2">
-                                                    {toolings.map((x) => (
-                                                        <li
-                                                            key={x.label}
-                                                            className="rounded-full border bg-muted/40 px-3 py-1 text-xs"
-                                                        >
-                                                            {x.label}
-                                                            {x.status &&
-                                                                ` · ${x.status}`}
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            )}
-                                        </Field>
-                                        <Field
-                                            label={t(
-                                                'risk.fields.tooling_result',
-                                            )}
-                                        >
-                                            <Choice
-                                                name="tooling_result"
-                                                value={d.tooling_result ?? ''}
-                                                options={[
-                                                    'NEED INVEST',
-                                                    'NO NEED INVEST',
-                                                ]}
-                                                errors={errors}
-                                                label={(v) =>
-                                                    t(
-                                                        `risk.tooling_values.${v}`,
-                                                    )
-                                                }
-                                            />
-                                        </Field>
-                                        <Field
-                                            label={t(
-                                                'risk.fields.tooling_note',
-                                            )}
-                                        >
-                                            <Input
-                                                name="tooling_note"
-                                                defaultValue={
-                                                    d.tooling_note ?? ''
-                                                }
-                                            />
-                                        </Field>
-                                    </>
+                                    <ToolingBlock
+                                        caseId={caseId}
+                                        risk={risk}
+                                        detail={d}
+                                        editable={editable}
+                                        errors={errors}
+                                    />
                                 )}
 
                                 <Field

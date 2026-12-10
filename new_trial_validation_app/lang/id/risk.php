@@ -59,6 +59,13 @@ return [
         'risk' => 'Risiko departemen',
         'toolings' => 'Check Tooling terkait',
         'no_tooling' => 'Belum ada Check Tooling yang ditautkan.',
+        'tooling_pending' => 'Menunggu hasil',
+        'tooling_auto' => 'Hasil cek tooling dari Check Tooling di atas: :result.',
+        'tooling_waiting' => 'Hasil cek tooling mengikuti Check Tooling di atas; menunggu langkah PIE selesai. Kartu tetap bisa ditutup.',
+        'tooling_create' => 'Buat Check Tooling baru',
+        'tooling_pick' => 'Tautkan yang sudah ada…',
+        'tooling_link' => 'Tautkan',
+        'tooling_manual' => 'Tidak memakai Check Tooling? Isi hasil manual',
     ],
     'actions' => [
         'fill' => 'Isi',

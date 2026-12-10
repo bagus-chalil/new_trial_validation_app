@@ -61,6 +61,7 @@ type PageProps = {
     } | null;
     options: { product_types: string[] };
     uploadLimitMb?: number;
+    linkCase?: { id: number; no: string; product: string } | null;
 };
 
 const STEP_1_FIELDS = [
@@ -198,6 +199,7 @@ export default function ToolingForm({
     defaults,
     options,
     uploadLimitMb = 100,
+    linkCase = null,
 }: PageProps) {
     const { t } = useTranslation();
     const isEdit = tooling !== null;
@@ -296,6 +298,21 @@ export default function ToolingForm({
                 >
                     {({ processing, errors }) => (
                         <>
+                            {!isEdit && linkCase && (
+                                <>
+                                    <input
+                                        type="hidden"
+                                        name="case_id"
+                                        value={linkCase.id}
+                                    />
+                                    <p className="rounded-lg border bg-brand/5 px-4 py-2 text-sm">
+                                        {t('toolings.form.from_journey', {
+                                            no: linkCase.no,
+                                            product: linkCase.product,
+                                        })}
+                                    </p>
+                                </>
+                            )}
                             <StepJump errors={errors} onJump={setStep} />
                             <Stepper
                                 step={step}

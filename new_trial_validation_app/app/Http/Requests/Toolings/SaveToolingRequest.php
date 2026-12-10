@@ -32,6 +32,7 @@ class SaveToolingRequest extends FormRequest
         $text = ['nullable', 'string', 'max:5000'];
 
         return [
+            'case_id' => ['nullable', 'integer'],
             'drawings' => ['nullable', 'array', 'max:10'],
             'drawings.*' => ['file'],
             'npd_no' => ['required', 'string', 'max:120'],

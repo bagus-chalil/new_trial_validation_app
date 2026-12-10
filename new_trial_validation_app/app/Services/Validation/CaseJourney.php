@@ -116,7 +116,7 @@ class CaseJourney
         $linked = Tooling::query()
             ->whereNull('deleted_at')
             ->whereIn('id', $toolingIds)
-            ->get(['id', 'npd_no', 'product_name', 'status']);
+            ->get(['id', 'npd_no', 'product_name', 'status', 'need_invest', 'need_invest_note']);
 
         $taken = ValidationCaseLink::query()->where('kind', 'tooling')->pluck('ref_id');
 
@@ -163,6 +163,8 @@ class CaseJourney
                 'npd_no' => $t->npd_no,
                 'product_name' => $t->product_name,
                 'status' => $t->status,
+                'need_invest' => $t->need_invest,
+                'need_invest_note' => $t->need_invest_note,
             ])->values()->all(),
             // Not yet tied to any Case: the pick list of the link dialog.
             'availableToolings' => Tooling::query()

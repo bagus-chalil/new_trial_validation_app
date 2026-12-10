@@ -11,6 +11,7 @@ use App\Models\ValidationAssessmentExtra;
 use App\Models\ValidationAssessmentItem;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
+use App\Services\MasterData\FgProductMirror;
 use App\Services\Validation\CaseNumbering;
 use App\Services\Validation\CaseTrialDateSync;
 use Illuminate\Support\Carbon;
@@ -41,7 +42,7 @@ class SaveValidationAssessment
             // An existing product wins (explicit pick, else the one carrying the chosen FG code).
             $product = ! empty($data['product_id'])
                 ? Product::query()->where('id', $data['product_id'])->first()
-                : ($fg === null ? null : Product::query()->where('finish_good_code', $fg->fg_code)->whereNull('deleted_at')->first());
+                : ($fg === null ? null : FgProductMirror::ensure($fg));
 
             $skuName = trim((string) ($data['sku_name'] ?? $data['product_name'] ?? ''));
 
