@@ -67,7 +67,7 @@ Rencana awal:
 - Migrasi `2026_12_13_000001_add_piloting_phase_b_columns` (additive, guard `hasColumn`): `vd_assessment_extras.qty_po_text`
   (string 60) dan `vd_trial_meta.bulk_ready_na` (bool). Tanggal PM/Bulk Assessment memakai kolom `vd_assessments` yang sudah ada
   sejak Tahap 2 tapi tidak dipakai sejak fase 3 (`pm_received_date`, `bulk_received_date`, `bulk_na`). Sudah dijalankan di DB
-  lokal `new_trial_validation_system`; belum di dev/prod.
+  lokal `new_trial_validation_system`; status di dev/prod belum diverifikasi.
 - **#5** Qty PO teks bebas (`qty_po_text`); `qty_po` angka tetap diisi dari angka di awal teks ("5,000/sku" / "5.000 pcs" -> 5000),
   selain itu NULL. Kolom daftar "Qty PO" menampilkan teksnya (data lama: angkanya).
 - **#6** Recommended machine/line, Bulk Code, PM Code keluar dari form Assessment. Nilai lama tetap tersimpan (hidden input; kode
