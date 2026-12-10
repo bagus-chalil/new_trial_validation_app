@@ -98,7 +98,7 @@ export function CaseExtras({
 
     return (
         <>
-            <Card>
+            <Card className="lg:col-span-2">
                 <CardHeader>
                     <CardTitle>
                         {t('assessment.journey.assessment_title')}

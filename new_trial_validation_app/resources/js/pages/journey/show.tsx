@@ -537,15 +537,45 @@ export default function JourneyShow({
                     risk={riskAssessment}
                 />
 
-                <CaseTimeline events={timeline} />
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <CaseTimeline events={timeline} />
+                    <div className="grid gap-4">
+                        <CaseFeedbackLoops
+                            caseId={caseData.id}
+                            loops={feedbackLoops}
+                            candidates={loopCandidates}
+                            canManage={canManageLoops}
+                            ipcBatches={ipc.batches}
+                        />
 
-                <CaseFeedbackLoops
-                    caseId={caseData.id}
-                    loops={feedbackLoops}
-                    candidates={loopCandidates}
-                    canManage={canManageLoops}
-                    ipcBatches={ipc.batches}
-                />
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>
+                                    {t('journey.projects.title')}
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-2 text-sm">
+                                {projects.map((project) => (
+                                    <p key={project.id}>
+                                        <Link
+                                            href={projectShow(project.id).url}
+                                            className="text-primary underline-offset-4 hover:underline"
+                                        >
+                                            {project.code}
+                                        </Link>
+                                        {' · '}
+                                        {project.name} · {project.progress}%
+                                    </p>
+                                ))}
+                                {projects.length === 0 && (
+                                    <p className="text-muted-foreground">
+                                        {t('journey.projects.empty')}
+                                    </p>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </div>
+                </div>
 
                 <CaseAlignment
                     caseId={caseData.id}
@@ -558,32 +588,34 @@ export default function JourneyShow({
                     canVerifyFg={canVerifyFg}
                 />
 
-                <CaseExtras
-                    caseId={caseData.id}
-                    assessment={assessment}
-                    improvements={improvements}
-                    availableImprovements={availableImprovements}
-                    canEditAssessment={canEditAssessment}
-                    toolings={toolings}
-                    availableToolings={availableToolings}
-                    plans={plans}
-                    canManageCase={canManageCase}
-                />
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <CaseExtras
+                        caseId={caseData.id}
+                        assessment={assessment}
+                        improvements={improvements}
+                        availableImprovements={availableImprovements}
+                        canEditAssessment={canEditAssessment}
+                        toolings={toolings}
+                        availableToolings={availableToolings}
+                        plans={plans}
+                        canManageCase={canManageCase}
+                    />
 
-                <CaseNumbers
-                    caseId={caseData.id}
-                    numbers={numbers}
-                    available={availableNumbers}
-                    canLink={canLinkNumbers}
-                />
+                    <CaseNumbers
+                        caseId={caseData.id}
+                        numbers={numbers}
+                        available={availableNumbers}
+                        canLink={canLinkNumbers}
+                    />
 
-                <CaseMixings
-                    caseId={caseData.id}
-                    mixings={mixings}
-                    canCreate={canCreateMixing}
-                />
+                    <CaseMixings
+                        caseId={caseData.id}
+                        mixings={mixings}
+                        canCreate={canCreateMixing}
+                    />
 
-                <CaseIpcBatches ipc={ipc} />
+                    <CaseIpcBatches ipc={ipc} />
+                </div>
 
                 <Card>
                     <CardHeader>
@@ -819,31 +851,6 @@ export default function JourneyShow({
                                 </li>
                             )}
                         </ol>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle>{t('journey.projects.title')}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2 text-sm">
-                        {projects.map((project) => (
-                            <p key={project.id}>
-                                <Link
-                                    href={projectShow(project.id).url}
-                                    className="text-primary underline-offset-4 hover:underline"
-                                >
-                                    {project.code}
-                                </Link>
-                                {' · '}
-                                {project.name} · {project.progress}%
-                            </p>
-                        ))}
-                        {projects.length === 0 && (
-                            <p className="text-muted-foreground">
-                                {t('journey.projects.empty')}
-                            </p>
-                        )}
                     </CardContent>
                 </Card>
             </div>

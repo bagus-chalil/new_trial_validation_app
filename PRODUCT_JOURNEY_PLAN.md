@@ -25,9 +25,11 @@ Papan tulis (foto user, 2026-12-10) menegaskan alurnya: NPD -> QCO + check tools
 - Tombol "Mulai Journey Baru" di daftar Journey membuka dialog Assessment (`?new=1`). Daftar jenis Case di Assessment hanya NPD dan IMP (`ValidationCaseType::ASSESSMENT`); jenis MIX tetap ada untuk modul Mixing.
 - Sidebar disederhanakan: Quality Overview, Kesiapan Produk, Validation Assessment pindah jadi tombol di atas daftar Journey; Disetujui dan Ditolak keluar dari sidebar (ada di Laporan). Grup Project (Improvement, Check Tooling, Project) sengaja dibiarkan terpisah. Grup Mixing dan Penomoran belum diubah.
 
-## Fase 2: Risk Assessment (QCO Light), DIBANGUN 2026-12-10 (belum di-commit, migrasi belum dijalankan di DB lokal/dev/prod)
+## Fase 2: Risk Assessment (QCO Light), DIBANGUN 2026-12-10 (commit `0e88977` + polesan UI; migrasi `2026_12_24_000001` sudah dijalankan di DB lokal `new_trial_validation_system`, belum di dev/prod)
 
 Hasil: tabel additive `vd_risk_assessments` + `vd_risk_assessment_depts` (migrasi `2026_12_24_000001`, tanpa FK), `RiskAssessmentWorkflow` (start / simpan draft / tutup kartu / konfirmasi / buka kembali + notifikasi), `RiskAssessmentRules` (siapa mengisi kartu mana, status agenda `incomplete | waiting_ct | meeting | direct | final`), `ValidationRiskAssessmentController` (`journey.risk.*`), panel modern animasi di halaman Journey (`risk-assessment-panel.tsx`), lang `risk` id/en/ko. Assessment baru lewat UI otomatis memulai Risk Assessment (importer tidak); Case lama tanpa Risk Assessment tetap tahap 1 'done' dan PIE bisa menekan 'Mulai'. Tahap 1 selesai bila Risk Assessment final. Catatan Validation Plan kosong otomatis diisi trial scope (scope final, atau gabungan rekomendasi departemen). Peran: PRNI = kartu PRNI, RNI = kartu Formulator dan CT, PIE = kartu PIE dan konfirmasi akhir. Lampiran PDF CT diganti kolom referensi/link (upload belum dibangun). Keputusan default: perubahan setelah final = PIE membuka kembali.
+
+Polesan UI (2026-12-10, dicek di Chromium 1440px dengan login lokal): kartu Journey disusun 2 kolom (Cek Tooling | Improvement, Validation Plan | Nomor QCO & IM, Mixing | Batch IPC, Linimasa lintas modul | Feedback loop + Project terkait), kartu departemen punya baris bawah + tombol 'Isi' selalu tampak, risiko pakai segmented Low/Medium/High, dialog Assessment diperbaiki (field tanggal sejajar via `content-start`, Jenis Case selebar penuh, header berikon, footer menempel). Sisa yang sengaja belum dirapikan: kartu ringkasan trial dan Linimasa trial di bawah masih selebar penuh.
 
 ### Spesifikasi awal
 

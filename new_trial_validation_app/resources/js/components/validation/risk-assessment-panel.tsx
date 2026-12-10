@@ -239,6 +239,68 @@ export function RiskAssessmentPanel({
     );
 }
 
+function tileSummary(card: RiskCard): string {
+    const d = card.details;
+    const parts: string[] = [];
+
+    if (card.same_as_existing === true && card.existing_sku) {
+        parts.push(card.existing_sku);
+    } else if (card.same_as_existing === false && card.description) {
+        parts.push(card.description);
+    }
+
+    for (const key of [
+        'material_source',
+        'spec_sg',
+        'spec_viscosity',
+        'ct_summary',
+        'tooling_note',
+    ]) {
+        if (d[key]) {
+            parts.push(d[key]);
+        }
+    }
+
+    return parts.join(' · ');
+}
+
+function RiskSegment({
+    value,
+    onChange,
+}: {
+    value: string;
+    onChange: (v: string) => void;
+}) {
+    const tone: Record<string, string> = {
+        Low: 'bg-emerald-500 text-white',
+        Medium: 'bg-amber-500 text-white',
+        High: 'bg-rose-500 text-white',
+    };
+
+    return (
+        <>
+            <input type="hidden" name="risk" value={value} />
+            <div className="grid grid-cols-3 gap-1 rounded-lg border p-1">
+                {['Low', 'Medium', 'High'].map((l) => (
+                    <button
+                        key={l}
+                        type="button"
+                        onClick={() => onChange(l)}
+                        className={cn(
+                            'rounded-md py-1.5 text-sm font-semibold transition-all duration-200',
+                            value === l
+                                ? `${tone[l]} shadow`
+                                : 'text-muted-foreground hover:bg-muted',
+                        )}
+                    >
+                        {l}
+                    </button>
+                ))}
+            </div>
+        </>
+    );
+}
+
 function DeptTile({
     card,
     index,
@@ -312,14 +374,21 @@ function DeptTile({
                     </span>
                 )}
             </div>
-            {card.trial_recommendation && (
+            {tileSummary(card) && (
                 <p className="line-clamp-2 text-xs text-muted-foreground">
-                    {card.trial_recommendation}
+                    {tileSummary(card)}
                 </p>
             )}
-            <span className="mt-auto pt-1 text-xs font-semibold text-brand opacity-0 transition-opacity group-hover:opacity-100">
-                {card.canFill ? t('risk.actions.fill') : t('risk.actions.view')}{' '}
-                →
+            <span className="mt-auto flex items-center justify-between gap-2 border-t pt-2 text-xs font-semibold text-brand">
+                <span className="truncate font-normal text-muted-foreground">
+                    {card.trial_recommendation ?? ''}
+                </span>
+                <span className="shrink-0 transition-transform duration-200 group-hover:translate-x-0.5">
+                    {card.canFill
+                        ? t('risk.actions.fill')
+                        : t('risk.actions.view')}{' '}
+                    →
+                </span>
             </span>
         </button>
     );
@@ -503,7 +572,7 @@ function Choice({
     return (
         <>
             <select name={name} defaultValue={value} className={SELECT_CLASS}>
-                <option value="" />
+                <option value="">—</option>
                 {options.map((v) => (
                     <option key={v} value={v}>
                         {label(v)}
@@ -535,6 +604,7 @@ function DeptDialog({
     );
     const editable = card.canFill;
     const d = card.details;
+    const [riskValue, setRiskValue] = useState<string>(card.risk ?? '');
 
     const setClose = (v: string) => {
         if (closeRef.current) {
@@ -720,7 +790,6 @@ function DeptDialog({
                                             label={t(
                                                 'risk.fields.ct_conclusion',
                                             )}
-                                            wide
                                         >
                                             <Choice
                                                 name="ct_conclusion"
@@ -737,6 +806,18 @@ function DeptDialog({
                                             />
                                         </Field>
                                         <Field
+                                            label={t(
+                                                'risk.fields.ct_report_ref',
+                                            )}
+                                        >
+                                            <Input
+                                                name="ct_report_ref"
+                                                defaultValue={
+                                                    d.ct_report_ref ?? ''
+                                                }
+                                            />
+                                        </Field>
+                                        <Field
                                             label={t('risk.fields.ct_summary')}
                                             wide
                                         >
@@ -745,19 +826,6 @@ function DeptDialog({
                                                 rows={2}
                                                 defaultValue={
                                                     d.ct_summary ?? ''
-                                                }
-                                            />
-                                        </Field>
-                                        <Field
-                                            label={t(
-                                                'risk.fields.ct_report_ref',
-                                            )}
-                                            wide
-                                        >
-                                            <Input
-                                                name="ct_report_ref"
-                                                defaultValue={
-                                                    d.ct_report_ref ?? ''
                                                 }
                                             />
                                         </Field>
@@ -841,13 +909,14 @@ function DeptDialog({
                                         }
                                     />
                                 </Field>
-                                <Field label={t('risk.fields.risk')} wide>
-                                    <Choice
-                                        name="risk"
-                                        value={card.risk ?? ''}
-                                        options={['Low', 'Medium', 'High']}
-                                        errors={errors}
-                                        label={(v) => v}
+                                <Field
+                                    label={t('risk.fields.risk')}
+                                    error={errors.risk}
+                                    wide
+                                >
+                                    <RiskSegment
+                                        value={riskValue}
+                                        onChange={setRiskValue}
                                     />
                                 </Field>
                             </fieldset>

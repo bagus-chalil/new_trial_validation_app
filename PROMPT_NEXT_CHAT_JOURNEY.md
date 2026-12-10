@@ -1,4 +1,4 @@
-# Prompt untuk chat baru: Product Journey Fase 2 (Risk Assessment / QCO Light)
+# Prompt untuk chat baru: Product Journey Fase 3 (Meeting Mode)
 
 Salin blok di bawah ini sebagai pesan pertama di chat baru.
 
@@ -7,25 +7,27 @@ Salin blok di bawah ini sebagai pesan pertama di chat baru.
 Kita lanjutkan **Product Journey** di `new_trial_validation_app/` (Laravel + Inertia React). Jawab dalam Bahasa Indonesia. Branch `development`.
 
 **Baca dulu, berurutan:**
-1. `PRODUCT_JOURNEY_PLAN.md` (root repo): sumber kebenaran. Isinya alur 6 tahap, status Fase 1, spesifikasi Risk Assessment (QCO Light), aturan dari Lomo, dan keputusan yang masih terbuka.
-2. `new_trial_validation_app/CLAUDE.md` -> bagian "Product Journey phase 1" (paling bawah), lalu root `CLAUDE.md` -> "Product Journey single entry point".
-3. Kode yang relevan: `app/Services/Validation/JourneyStages.php`, `CaseNumbering.php`, `CaseJourney.php`, `app/Http/Controllers/ValidationJourneyController.php`, `ValidationAssessmentController.php`, `resources/js/pages/journey/{index,show}.tsx`, `resources/js/components/validation/journey-stages.tsx`.
+1. `PRODUCT_JOURNEY_PLAN.md` (root repo): sumber kebenaran. Alur 6 tahap, Fase 1 dan Fase 2 (sudah selesai), spesifikasi Fase 3, aturan dari Lomo, keputusan terbuka.
+2. `new_trial_validation_app/CLAUDE.md` -> bagian "Product Journey phase 1" dan "Phase 2" (paling bawah), lalu root `CLAUDE.md` -> "Product Journey single entry point".
+3. Kode Fase 2: `app/Actions/Validation/RiskAssessmentWorkflow.php`, `app/Services/Validation/RiskAssessmentRules.php` (status agenda `incomplete | waiting_ct | meeting | direct | final`), `ValidationRiskAssessmentController.php`, `ValidationJourneyController::riskPayload()`, `resources/js/components/validation/risk-assessment-panel.tsx`, `resources/js/pages/journey/show.tsx`, `lang/{id,en,ko}/risk.php`, `tests/Feature/RiskAssessmentTest.php` (jalankan bersama `ValidationAssessmentTest.php` karena helper `va*` ada di sana).
 
-**Sudah selesai (Fase 1, sudah di-commit dan di-push):** nomor formal `PJ-{NPD|IMP|MIX}-{YYMM}-{urut}` di `vd_cases.journey_no` (tanpa kode customer; `case_no` lama jadi alias), pita 6 tahap di halaman Journey, tombol "Mulai Journey Baru", Assessment hanya NPD/IMP, sidebar disederhanakan (Check Tooling, Improvement, Project tetap terpisah).
+**Sudah selesai:** Fase 1 (nomor `PJ-...`, pita 6 tahap, Mulai Journey Baru) dan Fase 2 (Risk Assessment / QCO Light: 4 kartu departemen paralel, tutup dengan Low/Medium/High, konfirmasi PIE, trial scope menjadi catatan Validation Plan, tata letak Journey 2 kolom). Commit `0e88977` + polesan UI. Migrasi `2026_12_24_000001` sudah jalan di DB lokal `new_trial_validation_system` saja.
 
-**Tugas sekarang: Fase 2, Risk Assessment (QCO Light)** per Journey, sesuai spesifikasi di `PRODUCT_JOURNEY_PLAN.md`:
-- Satu Risk Assessment per Journey; 4 kartu departemen (PRNI, RNI-Formulator, RNI-CT, PIE) yang boleh diisi paralel; tiap departemen menutup dengan Low/Medium/High; ada kesimpulan akhir (kategori risiko + trial scope bila Medium/High).
-- Aturan: CT belum selesai = tidak masuk agenda meeting; cek tooling paralel dan tidak memblokir; rekomendasi trial wajib tapi boleh di-adjust saat meeting, dan menjadi draft scope di Validation Plan; Meeting by Exception (konfirmasi langsung di aplikasi bila tidak ada beda pendapat).
-- Tampilkan sebagai panel di tahap 1 pada pita Journey, integrasikan ke `JourneyStages` (tahap 1 selesai bila risk assessment final) dan notifikasi departemen yang ditunggu.
-- Ikuti pola proyek: tabel baru additive (`Schema::hasTable` guard, tanpa FK ke tabel shared), Action classes, FormRequest, lang id/en/ko dengan paritas kunci, Pest test, Pint/Larastan/tsc/ESLint.
+**Tugas sekarang: Fase 3, Mode Meeting** (lihat plan, bagian Fase 3):
+- Layar "Mode Meeting": antrean Journey yang butuh dibahas (agenda `meeting`), terpisah dari yang `direct` (konfirmasi langsung) dan `waiting_ct` (tidak masuk agenda, muncul lagi di meeting berikutnya). Meeting by Exception: hanya yang High risk, CT tidak compatible, atau beda penilaian.
+- Dari layar itu PIE bisa menyesuaikan rekomendasi trial per departemen, lalu konfirmasi kesimpulan (`via_meeting`) tanpa pindah halaman.
+- Badge "Menunggu saya" per tahap/kartu untuk departemen yang masih harus mengisi (Pekerjaan Saya dan pita tahap).
+- Rekomendasi trial otomatis menjadi draft scope Validation Plan (sudah sebagian: catatan Plan kosong terisi scope; lengkapi bila perlu).
+- LLM tidak perlu; bila ingin ringkasan "kenapa Medium", tanyakan dulu (Ollama bisa saya aktifkan).
+- Sisa kerapian UI: kartu ringkasan trial dan Linimasa trial di bawah halaman Journey masih selebar penuh; rapikan bila ada ide yang tidak membuat kolom sempit.
 
 **Aturan keras repo ini (jangan dilanggar):**
-- Aplikasi sudah live: hanya tabel baru/kolom additive, tidak ada `migrate:fresh`/`db:wipe`, jangan tulis ke `trial_validation_system_prod`. Verifikasi di DB lokal `new_trial_validation_system` saja; jangan sentuh dev/prod. Tes berjalan di sqlite.
-- Jangan pakai factory di tinker (tinker menyentuh DB nyata).
-- Jangan `--apply` `validation:backfill-journey-numbers` tanpa persetujuan eksplisit saya.
+- Aplikasi live: hanya tabel baru/kolom additive, tidak ada `migrate:fresh`/`db:wipe`, jangan tulis ke `trial_validation_system_prod`. Verifikasi di DB lokal `new_trial_validation_system`; jangan sentuh dev/prod. Tes berjalan di sqlite.
+- Jangan pakai factory di tinker. Jangan `--apply` `validation:backfill-journey-numbers` tanpa persetujuan saya.
+- Login lokal untuk cek browser: minta kredensial akun lokal ke saya di awal (jangan ditulis ke file yang di-commit; jangan membuat akun sendiri). Playwright ada di `node_modules`; matikan `public/hot` sementara bila Vite dev tidak jalan, lalu kembalikan.
 - Jangan commit/push tanpa saya minta. Commit message berbahasa Inggris, akhiri dengan baris Co-Authored-By dari konteks sesi.
-- Sebelum mulai, ajukan **satu** pertanyaan ringkas bila ada keputusan terbuka di plan yang memblokir (misalnya apakah perubahan formula/PM/tooling setelah QCO selesai cukup memperbarui bagian yang terdampak), selebihnya ambil default yang masuk akal dan laporkan.
+- Sebelum mulai, ajukan **satu** pertanyaan ringkas hanya bila ada keputusan terbuka yang memblokir; selebihnya ambil default masuk akal dan laporkan.
 
-**Pertanyaan yang masih menunggu jawaban saya (tanyakan lagi di awal):** (1) boleh `--apply` backfill `journey_no` untuk 611 Case di DB lokal; (2) grup sidebar Mixing dan Penomoran disederhanakan atau dibiarkan; (3) cek server dev/prod: apakah migrasi `2026_12_23_000001` sudah ikut jalan (push ke `development` memicu `migrate --force`).
+**Pertanyaan yang masih menunggu jawaban saya:** (1) boleh `--apply` backfill `journey_no` untuk 611 Case di DB lokal; (2) grup sidebar Mixing dan Penomoran disederhanakan atau dibiarkan; (3) cek server dev/prod: apakah migrasi `2026_12_23_000001` dan `2026_12_24_000001` sudah ikut jalan (push ke `development` memicu `migrate --force` di pipeline). Tanyakan lagi di awal.
 
-Setelah Fase 2 selesai, verifikasi di browser nyata (Chromium headless seperti sesi sebelumnya), lalu update `PRODUCT_JOURNEY_PLAN.md`, kedua `CLAUDE.md`, dan checkpoint memory sebelum menawarkan commit.
+Setelah selesai: verifikasi di Chromium nyata, jalankan gate (Pint, Larastan untuk file baru, tsc, ESLint, Prettier, build, tes), update plan + kedua `CLAUDE.md` + checkpoint memory, baru tawarkan commit.

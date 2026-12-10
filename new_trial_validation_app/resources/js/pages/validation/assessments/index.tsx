@@ -383,9 +383,9 @@ function AssessmentDialog({
                                 />
                             )}
 
-                            <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2 [&_input]:transition-all [&_input:focus-visible]:shadow-md [&_label]:text-[11px] [&_label]:font-semibold [&_label]:tracking-wide [&_label]:text-muted-foreground [&_label]:uppercase [&>*]:animate-in [&>*]:transition-shadow [&>*]:duration-300 [&>*]:fill-mode-backwards [&>*]:fade-in [&>*]:slide-in-from-bottom-2">
+                            <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2 [&_input]:transition-all [&_input:focus-visible]:shadow-md [&_label]:text-[11px] [&_label]:font-semibold [&_label]:tracking-wide [&_label]:text-muted-foreground [&_label]:uppercase [&>*]:animate-in [&>*]:content-start [&>*]:transition-shadow [&>*]:duration-300 [&>*]:fill-mode-backwards [&>*]:fade-in [&>*]:slide-in-from-bottom-2">
                                 {!editing && !forCase && (
-                                    <div className="grid gap-2">
+                                    <div className="grid gap-2 sm:col-span-2">
                                         <Label htmlFor="case_type">
                                             {t('assessment.form.case_type')}
                                         </Label>
