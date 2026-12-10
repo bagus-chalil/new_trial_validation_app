@@ -4,6 +4,8 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import ValidationImMasterController from '@/actions/App/Http/Controllers/ValidationImMasterController';
 import { Combobox } from '@/components/combobox';
+import { FgProductPicker } from '@/components/fg-product-picker';
+import type { PickedFg } from '@/components/fg-product-picker';
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -69,20 +71,17 @@ type PageProps = {
     ready: boolean;
     can: { create: boolean };
     customers: CustomerOption[];
-    products: { id: number; label: string; fg: string | null }[];
     issuedNumbers: { id: number; number: string; fg: string }[];
     prefillNumberId: number | null;
 };
 
 function CreateDialog({
     customers,
-    products,
     issuedNumbers,
     prefillNumber,
     onClose,
 }: {
     customers: PageProps['customers'];
-    products: PageProps['products'];
     issuedNumbers: PageProps['issuedNumbers'];
     prefillNumber: PageProps['issuedNumbers'][number] | null;
     onClose: () => void;
@@ -98,13 +97,12 @@ function CreateDialog({
         prefillNumber ? String(prefillNumber.id) : '',
     );
 
-    function pickProduct(id: string) {
+    function pickProduct(id: string, picked: PickedFg | null) {
         setProductId(id);
-        const product = products.find((p) => String(p.id) === id);
 
-        if (product) {
-            setProductPart(product.label.split(' · ')[0] ?? product.label);
-            setFg(product.fg ?? '');
+        if (picked) {
+            setProductPart(picked.name);
+            setFg(picked.fg_code);
         }
     }
 
@@ -137,12 +135,8 @@ function CreateDialog({
 
                             <div className="grid gap-2">
                                 <Label>{t('im_master.create.product')}</Label>
-                                <Combobox
-                                    options={products.map((p) => ({
-                                        value: String(p.id),
-                                        label: p.label,
-                                    }))}
-                                    value={productId}
+                                <FgProductPicker
+                                    productId={productId}
                                     onChange={pickProduct}
                                 />
                                 <input
@@ -282,7 +276,6 @@ export default function ImMastersIndex({
     ready,
     can,
     customers,
-    products,
     issuedNumbers,
     prefillNumberId,
 }: PageProps) {
@@ -461,7 +454,6 @@ export default function ImMastersIndex({
             {creating && (
                 <CreateDialog
                     customers={customers}
-                    products={products}
                     issuedNumbers={issuedNumbers}
                     prefillNumber={prefillNumber}
                     onClose={() => setCreating(false)}

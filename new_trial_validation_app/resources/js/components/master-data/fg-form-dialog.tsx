@@ -20,7 +20,6 @@ export type FgFormRow = {
     id: number;
     fg_code: string;
     name: string;
-    brand_customer: string | null;
     product_type: string | null;
     bulks: { code: string; primary: boolean }[];
     pm_codes: string[];
@@ -140,34 +139,17 @@ export function FgFormDialog({
                                     onChange={(e) => setName(e.target.value)}
                                 />
                             </Field>
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <Field
-                                    id={id('brand_customer')}
-                                    label={t(
-                                        'central_master.columns.brand_customer',
-                                    )}
-                                    error={errors.brand_customer}
-                                >
-                                    <Input
-                                        id={id('brand_customer')}
-                                        name="brand_customer"
-                                        defaultValue={row?.brand_customer ?? ''}
-                                    />
-                                </Field>
-                                <Field
+                            <Field
+                                id={id('product_type')}
+                                label={t('central_master.columns.product_type')}
+                                error={errors.product_type}
+                            >
+                                <Input
                                     id={id('product_type')}
-                                    label={t(
-                                        'central_master.columns.product_type',
-                                    )}
-                                    error={errors.product_type}
-                                >
-                                    <Input
-                                        id={id('product_type')}
-                                        name="product_type"
-                                        defaultValue={row?.product_type ?? ''}
-                                    />
-                                </Field>
-                            </div>
+                                    name="product_type"
+                                    defaultValue={row?.product_type ?? ''}
+                                />
+                            </Field>
                             <Field
                                 id={id('bom_code_0')}
                                 label={t('central_master.form.bom')}

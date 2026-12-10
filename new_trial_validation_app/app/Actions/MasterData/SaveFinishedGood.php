@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
  * wipes the PM links). A write that changes nothing logs nothing, so seeding
  * and re-imports stay idempotent.
  *
- * $data keys: fg_code (required), name, brand_customer, product_type, is_active,
+ * $data keys: fg_code (required), name, product_type, is_active,
  * bulk_codes[], primary_bulk_code, pm_codes[].
  */
 class SaveFinishedGood
@@ -53,7 +53,7 @@ class SaveFinishedGood
                 $fg->restore();
             }
 
-            foreach (['name', 'brand_customer', 'product_type'] as $field) {
+            foreach (['name', 'product_type'] as $field) {
                 if (array_key_exists($field, $data)) {
                     $value = trim((string) $data[$field]);
                     $fg->{$field} = $value === '' && $field !== 'name' ? null : $value;
@@ -114,7 +114,6 @@ class SaveFinishedGood
 
         return [
             'name' => $fg->name,
-            'brand_customer' => $fg->brand_customer,
             'product_type' => $fg->product_type,
             'is_active' => (bool) $fg->is_active,
             'is_verified' => (bool) $fg->is_verified,

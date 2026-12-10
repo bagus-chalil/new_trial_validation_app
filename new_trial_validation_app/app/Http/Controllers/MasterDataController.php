@@ -126,7 +126,6 @@ class MasterDataController extends Controller
             ->with(['bulks', 'packagingMaterials:id,pm_code,name'])
             ->when($q !== '', fn ($query) => $query->where(function ($w) use ($like) {
                 $w->where('fg_code', 'like', $like)->orWhere('name', 'like', $like)
-                    ->orWhere('brand_customer', 'like', $like)
                     ->orWhereIn('fg_code', fn ($s) => $s->select('fg_code')->from('md_fg_bulks')->where('bulk_code', 'like', $like));
             }))
             ->when($status === 'active', fn ($query) => $query->where('is_active', 1))
@@ -167,7 +166,6 @@ class MasterDataController extends Controller
                 'id' => $m->id,
                 'fg_code' => $m->fg_code,
                 'name' => $m->name,
-                'brand_customer' => $m->brand_customer,
                 'product_type' => $m->product_type,
                 'is_active' => $m->is_active,
                 'is_verified' => $m->is_verified,

@@ -12,7 +12,6 @@ export type FgOption = {
 
 export type FgDetail = FgOption & {
     id: number;
-    brand_customer: string | null;
     product_type: string | null;
     /** iERP management type (read only, filled by master:import-ierp-items). */
     ierp_item_type?: string | null;

@@ -46,7 +46,6 @@ type FgRow = {
     id: number;
     fg_code: string;
     name: string;
-    brand_customer: string | null;
     product_type: string | null;
     is_active: boolean;
     is_verified: boolean;
@@ -610,11 +609,6 @@ export default function MasterDataIndex({
                                             {t('central_master.columns.name')}
                                         </TableHead>
                                         <TableHead>
-                                            {t(
-                                                'central_master.columns.brand_customer',
-                                            )}
-                                        </TableHead>
-                                        <TableHead>
                                             {t('central_master.columns.bom')}
                                         </TableHead>
                                         <TableHead>
@@ -709,9 +703,6 @@ export default function MasterDataIndex({
                                             </TableCell>
                                             <TableCell className="max-w-md whitespace-normal">
                                                 {row.name}
-                                            </TableCell>
-                                            <TableCell>
-                                                {row.brand_customer ?? '—'}
                                             </TableCell>
                                             <TableCell className="text-xs">
                                                 <BomSummary

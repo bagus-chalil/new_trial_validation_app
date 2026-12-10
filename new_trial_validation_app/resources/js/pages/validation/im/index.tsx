@@ -3,8 +3,9 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import ValidationImController from '@/actions/App/Http/Controllers/ValidationImController';
-import { Combobox } from '@/components/combobox';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { FgProductPicker } from '@/components/fg-product-picker';
+import type { PickedFg } from '@/components/fg-product-picker';
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -62,19 +63,11 @@ type Row = {
 
 type Filters = { q: string; status: string };
 
-type Product = {
-    id: number;
-    label: string;
-    name: string;
-    fg: string | null;
-};
-
 type PageProps = {
     numbers: Paginated<Row>;
     filters: Filters;
     statuses: string[];
     customers: CustomerOption[];
-    products: Product[];
     ready: boolean;
     can: { issue: boolean; master: boolean };
 };
@@ -100,12 +93,10 @@ function previewNumber(brand: string, product: string): string {
 
 function IssueDialog({
     customers,
-    products,
     open,
     onOpenChange,
 }: {
     customers: PageProps['customers'];
-    products: Product[];
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
@@ -116,13 +107,12 @@ function IssueDialog({
     const [fg, setFg] = useState('');
     const [adding, setAdding] = useState(false);
 
-    function pickProduct(id: string) {
+    function pickProduct(id: string, picked: PickedFg | null) {
         setProductId(id);
-        const product = products.find((p) => String(p.id) === id);
 
-        if (product) {
-            setProductPart(product.name);
-            setFg(product.fg ?? '');
+        if (picked) {
+            setProductPart(picked.name);
+            setFg(picked.fg_code);
         }
     }
 
@@ -217,12 +207,8 @@ function IssueDialog({
                             </p>
                             <div className="grid min-w-0 gap-2">
                                 <Label>{t('numbers.im.product')}</Label>
-                                <Combobox
-                                    options={products.map((p) => ({
-                                        value: String(p.id),
-                                        label: p.label,
-                                    }))}
-                                    value={productId}
+                                <FgProductPicker
+                                    productId={productId}
                                     onChange={pickProduct}
                                 />
                             </div>
@@ -326,7 +312,6 @@ export default function ImIndex({
     filters,
     statuses,
     customers,
-    products,
     ready,
     can,
 }: PageProps) {
@@ -668,7 +653,6 @@ export default function ImIndex({
             {issuing && (
                 <IssueDialog
                     customers={customers}
-                    products={products}
                     open
                     onOpenChange={(open) => {
                         if (!open) {

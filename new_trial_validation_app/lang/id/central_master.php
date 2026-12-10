@@ -5,6 +5,7 @@ return [
     'head_title' => 'Master FG, Bulk, PM',
     'title' => 'Master FG, Bulk, dan Packaging Material',
     'description' => 'Satu sumber data untuk kode FG, Bulk, dan PM. IPC memakai data yang sama dan menulis ke sini lewat halaman Master Produk-nya.',
+    'pick_failed' => 'Gagal memilih FG, coba lagi.',
     'readonly_note' => 'Anda dapat melihat data ini. Hanya PIE dan Admin yang dapat mengubahnya.',
 
     'tabs' => ['fg' => 'Finished Good', 'bulk' => 'Bulk', 'pm' => 'Packaging Material'],
@@ -22,7 +23,6 @@ return [
     'columns' => [
         'fg_code' => 'Kode FG',
         'name' => 'Nama',
-        'brand_customer' => 'Brand',
         'product_type' => 'Tipe Produk',
         'bulks' => 'Bulk',
         'pms' => 'PM',

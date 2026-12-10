@@ -3,11 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Validation\IssueQcoNumber;
-use App\Models\Product;
 use App\Models\QcoNumber;
 use App\Models\ValidationCaseLink;
 use App\Services\MasterData\CustomerCatalog;
-use App\Services\MasterData\ProductPicker;
 use App\Services\Validation\ValidationRoles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -83,10 +81,6 @@ class ValidationQcoController extends Controller
                 'links' => $paginator?->linkCollection()->all() ?? [],
             ],
             'filters' => $f,
-            'products' => $canIssue
-                ? ProductPicker::all(1000)
-                    ->map(fn (Product $p) => ['id' => $p->id, 'label' => trim($p->product_name.' · '.$p->finish_good_code, ' ·')])->values()
-                : [],
             'customers' => $ready ? CustomerCatalog::options() : [],
             'ready' => $ready,
             'can' => ['issue' => $canIssue],

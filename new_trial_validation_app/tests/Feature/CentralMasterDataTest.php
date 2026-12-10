@@ -103,13 +103,12 @@ test('creating an FG normalises the code, links bulks and PMs, and writes one ch
     MdPackagingMaterial::create(['pm_code' => 'PM1', 'name' => 'Tube 30ml']);
 
     $this->actingAs(mdPie())->post(route('master-data.fg.store'), [
-        'fg_code' => ' fg300 ', 'name' => 'Serum', 'brand_customer' => 'ESQA',
+        'fg_code' => ' fg300 ', 'name' => 'Serum',
         'bulk_codes' => 'bulk1, BULK2 bulk1', 'pm_codes' => ['PM1'],
     ])->assertRedirect()->assertSessionHasNoErrors();
 
     $fg = MdFinishedGood::query()->where('fg_code', 'FG300')->firstOrFail();
-    expect($fg->brand_customer)->toBe('ESQA')
-        ->and($fg->is_verified)->toBeFalse()
+    expect($fg->is_verified)->toBeFalse()
         ->and($fg->source)->toBe('manual')
         ->and(DB::table('md_fg_bulks')->where('fg_code', 'FG300')->orderBy('bulk_code')->pluck('is_primary', 'bulk_code')->map(fn ($v) => (bool) $v)->all())
         ->toBe(['BULK1' => true, 'BULK2' => false])
@@ -343,4 +342,39 @@ test('the internal API adds and removes single bulk codes without replacing the 
 
     mdInternal(['actor' => 'Budi', 'fg_code' => 'FG1300', 'name' => 'Inc', 'remove_bulk_codes' => ['B1', 'B2']])->assertOk();
     expect(DB::table('md_fg_bulks')->where('fg_code', 'FG1300')->pluck('bulk_code')->all())->toBe(['B3']);
+});
+
+// ------------------------------------------------- picking an FG anywhere
+
+test('picking an FG creates its legacy products row once and returns the same id afterwards', function () {
+    MdFinishedGood::create(['fg_code' => 'FG900', 'name' => 'Seeded Serum', 'source' => 'ipc_seed', 'is_active' => true, 'is_verified' => false]);
+    expect(Product::query()->where('finish_good_code', 'FG900')->count())->toBe(0);
+
+    $first = $this->actingAs(mdUser('PIE'))->postJson(route('validation.fg.resolve'), ['fg_code' => 'FG900'])
+        ->assertOk()->assertJsonPath('fg_code', 'FG900')->assertJsonPath('name', 'Seeded Serum')->json('product_id');
+
+    $second = $this->postJson(route('validation.fg.resolve'), ['fg_code' => 'FG900'])->assertOk()->json('product_id');
+
+    expect($second)->toBe($first)
+        ->and(Product::query()->where('finish_good_code', 'FG900')->count())->toBe(1)
+        ->and(Product::query()->findOrFail($first)->product_name)->toBe('Seeded Serum');
+});
+
+test('resolving an FG reuses an existing products row for the same code', function () {
+    $existing = Product::create(['product_name' => 'Old name', 'finish_good_code' => 'FG901', 'is_active' => 1]);
+    MdFinishedGood::create(['fg_code' => 'FG901', 'name' => 'Central name', 'source' => 'ipc_seed', 'is_active' => true, 'is_verified' => false]);
+
+    $this->actingAs(mdUser('PIE'))->postJson(route('validation.fg.resolve'), ['fg_code' => 'FG901'])
+        ->assertOk()->assertJsonPath('product_id', $existing->id);
+});
+
+test('resolving an FG is refused for viewers, unknown codes and inactive FGs', function () {
+    MdFinishedGood::create(['fg_code' => 'FG902', 'name' => 'Off', 'source' => 'manual', 'is_active' => false, 'is_verified' => false]);
+    MdFinishedGood::create(['fg_code' => 'FG903', 'name' => 'On', 'source' => 'manual', 'is_active' => true, 'is_verified' => false]);
+
+    $this->actingAs(mdUser('PIE', 'Viewer'))->postJson(route('validation.fg.resolve'), ['fg_code' => 'FG903'])->assertForbidden();
+
+    $staff = mdUser('PIE');
+    $this->actingAs($staff)->postJson(route('validation.fg.resolve'), ['fg_code' => 'FG902'])->assertNotFound();
+    $this->actingAs($staff)->postJson(route('validation.fg.resolve'), ['fg_code' => 'NOPE'])->assertNotFound();
 });

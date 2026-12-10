@@ -2,6 +2,7 @@ import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import ProjectController from '@/actions/App/Http/Controllers/ProjectController';
 import { Combobox } from '@/components/combobox';
+import { FgProductPicker } from '@/components/fg-product-picker';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -238,13 +239,14 @@ export default function ProjectForm({ project, options, defaults }: PageProps) {
                                         <Label>
                                             {t('projects.fields.product')}
                                         </Label>
-                                        <Combobox
-                                            options={options.products}
-                                            value={product}
-                                            onChange={setProduct}
-                                            placeholder={t(
-                                                'projects.form.product_placeholder',
-                                            )}
+                                        <FgProductPicker
+                                            productId={product}
+                                            label={
+                                                options.products.find(
+                                                    (p) => p.value === product,
+                                                )?.label
+                                            }
+                                            onChange={(id) => setProduct(id)}
                                         />
                                         <input
                                             type="hidden"

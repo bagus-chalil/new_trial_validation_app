@@ -57,6 +57,7 @@ Route::middleware(['auth', 'verified'])->prefix('validation')->as('validation.')
 
     // Tahap 8a: improve-next-batch list and Improvement before/after evaluation.
     Route::get('fg-search', [ValidationFase3Controller::class, 'fgSearch'])->name('fg.search');
+    Route::post('fg-resolve', [ValidationFase3Controller::class, 'fgResolve'])->middleware('throttle:60,1')->name('fg.resolve');
     Route::get('fg/{fg}', [ValidationFase3Controller::class, 'fgDetail'])->where('fg', '[^/]+')->name('fg.detail');
     Route::get('improve-next', [ValidationFase3Controller::class, 'improveNext'])->name('improve-next.index');
     Route::put('improvements/{improvement}/evaluation', [ValidationFase3Controller::class, 'evaluation'])

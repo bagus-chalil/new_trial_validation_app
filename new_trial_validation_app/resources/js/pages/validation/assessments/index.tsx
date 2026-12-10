@@ -827,7 +827,6 @@ function AssessmentDialog({
                             id: fgDetail.id,
                             fg_code: fgDetail.fg_code,
                             name: fgDetail.name,
-                            brand_customer: fgDetail.brand_customer,
                             product_type: fgDetail.product_type,
                             bulks: fgDetail.bulks.map((b) => ({
                                 code: b.code,

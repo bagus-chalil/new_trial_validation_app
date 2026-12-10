@@ -59,7 +59,6 @@ class SaveFinishedGoodRequest extends FormRequest
             'id' => ['nullable', 'integer'],
             'fg_code' => ['required', 'string', 'max:60', 'regex:'.MasterCode::PATTERN],
             'name' => ['required', 'string', 'max:255'],
-            'brand_customer' => ['nullable', 'string', 'max:120'],
             'product_type' => ['nullable', 'string', 'max:120'],
             'is_active' => ['nullable', 'boolean'],
             'bulk_codes' => ['array', 'max:60'],

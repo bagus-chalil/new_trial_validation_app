@@ -5,6 +5,7 @@ return [
     'head_title' => 'FG, Bulk, PM Master',
     'title' => 'FG, Bulk, and Packaging Material Master',
     'description' => 'One source of truth for FG, Bulk and PM codes. IPC uses the same data and writes here through its own Product Master page.',
+    'pick_failed' => 'Could not pick this FG, please try again.',
     'readonly_note' => 'You can view this data. Only PIE and Admin can change it.',
 
     'tabs' => ['fg' => 'Finished Good', 'bulk' => 'Bulk', 'pm' => 'Packaging Material'],
@@ -22,7 +23,6 @@ return [
     'columns' => [
         'fg_code' => 'FG Code',
         'name' => 'Name',
-        'brand_customer' => 'Brand',
         'product_type' => 'Product Type',
         'bulks' => 'Bulk',
         'pms' => 'PM',

@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { Combobox } from '@/components/combobox';
+import { FgProductPicker } from '@/components/fg-product-picker';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { MixingWizardSteps } from '@/components/mixing-wizard-steps';
@@ -152,13 +153,15 @@ export default function MixingForm({
                                         <Label>
                                             {t('mixing.fields.product')}
                                         </Label>
-                                        <Combobox
-                                            options={products}
-                                            value={productId}
-                                            onChange={setProductId}
-                                            placeholder={t(
-                                                'mixing.form.select_product',
-                                            )}
+                                        <FgProductPicker
+                                            productId={productId}
+                                            label={
+                                                products.find(
+                                                    (p) =>
+                                                        p.value === productId,
+                                                )?.label
+                                            }
+                                            onChange={(id) => setProductId(id)}
                                             disabled={!canEdit}
                                         />
                                         <InputError

@@ -3,8 +3,8 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import ValidationQcoController from '@/actions/App/Http/Controllers/ValidationQcoController';
-import { Combobox } from '@/components/combobox';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { FgProductPicker } from '@/components/fg-product-picker';
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -60,7 +60,6 @@ type Filters = { q: string; status: string };
 type PageProps = {
     numbers: Paginated<Row>;
     filters: Filters;
-    products: { id: number; label: string }[];
     customers: CustomerOption[];
     ready: boolean;
     can: { issue: boolean };
@@ -73,12 +72,10 @@ function statusClassName(status: string): string {
 }
 
 function IssueDialog({
-    products,
     customers,
     open,
     onOpenChange,
 }: {
-    products: PageProps['products'];
     customers: PageProps['customers'];
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -107,13 +104,10 @@ function IssueDialog({
                             />
                             <div className="grid min-w-0 gap-2">
                                 <Label>{t('numbers.qco.product')}</Label>
-                                <Combobox
-                                    options={products.map((p) => ({
-                                        value: String(p.id),
-                                        label: p.label,
-                                    }))}
-                                    value={productId}
-                                    onChange={setProductId}
+                                <FgProductPicker
+                                    productId={productId}
+                                    onChange={(id) => setProductId(id)}
+                                    invalid={Boolean(errors.product_id)}
                                 />
                                 <InputError message={errors.product_id} />
                             </div>
@@ -183,7 +177,6 @@ function IssueDialog({
 export default function QcoIndex({
     numbers,
     filters,
-    products,
     customers,
     ready,
     can,
@@ -412,7 +405,6 @@ export default function QcoIndex({
 
             {issuing && (
                 <IssueDialog
-                    products={products}
                     customers={customers}
                     open
                     onOpenChange={(open) => {

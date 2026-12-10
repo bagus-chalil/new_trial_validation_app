@@ -7,10 +7,8 @@ use App\Actions\ImMaster\CreateImRevision;
 use App\Models\ImMaster;
 use App\Models\ImNumber;
 use App\Models\ImRevision;
-use App\Models\Product;
 use App\Models\ValidationCase;
 use App\Services\MasterData\CustomerCatalog;
-use App\Services\MasterData\ProductPicker;
 use App\Services\Validation\ValidationRoles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -102,10 +100,6 @@ class ValidationImMasterController extends Controller
             // Arrives from the IM numbers page: open the create dialog with this issued number preselected.
             'prefillNumberId' => $canCreate && $request->filled('number') ? (int) $request->query('number') : null,
             'customers' => $ready && $canCreate ? CustomerCatalog::options() : [],
-            'products' => $ready && $canCreate
-                ? ProductPicker::all(1000)
-                    ->map(fn (Product $p) => ['id' => $p->id, 'label' => trim($p->product_name.' · '.$p->finish_good_code, ' ·'), 'fg' => $p->finish_good_code])->values()
-                : [],
             'issuedNumbers' => $ready && $canCreate
                 ? ImNumber::query()->where('status', 'Active')
                     ->whereNotIn('id', ImRevision::query()->whereNotNull('im_number_id')->select('im_number_id'))

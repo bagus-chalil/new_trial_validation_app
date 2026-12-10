@@ -6,10 +6,8 @@ use App\Actions\Validation\IssueImNumber;
 use App\Models\ImNumber;
 use App\Models\ImRevision;
 use App\Models\MdCustomer;
-use App\Models\Product;
 use App\Models\ValidationCaseLink;
 use App\Services\MasterData\CustomerCatalog;
-use App\Services\MasterData\ProductPicker;
 use App\Services\Validation\ValidationRoles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -99,10 +97,6 @@ class ValidationImController extends Controller
             'filters' => $f,
             'statuses' => ImNumber::STATUSES,
             'customers' => $ready ? CustomerCatalog::options() : [],
-            'products' => $canIssue
-                ? ProductPicker::all(1000)
-                    ->map(fn (Product $p) => ['id' => $p->id, 'label' => trim($p->product_name.' · '.$p->finish_good_code, ' ·'), 'name' => $p->product_name, 'fg' => $p->finish_good_code])->values()
-                : [],
             'ready' => $ready,
             'can' => [
                 'issue' => $canIssue,

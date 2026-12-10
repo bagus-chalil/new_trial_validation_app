@@ -5,6 +5,7 @@ return [
     'head_title' => 'FG, Bulk, PM 마스터',
     'title' => 'FG, Bulk, 포장재(PM) 마스터',
     'description' => 'FG, Bulk, PM 코드의 단일 기준 데이터입니다. IPC도 같은 데이터를 사용하며 IPC 제품 마스터 화면에서 이곳에 기록합니다.',
+    'pick_failed' => 'FG를 선택하지 못했습니다. 다시 시도하세요.',
     'readonly_note' => '이 데이터는 조회만 가능합니다. PIE와 관리자만 수정할 수 있습니다.',
 
     'tabs' => ['fg' => '완제품(FG)', 'bulk' => 'Bulk', 'pm' => '포장재(PM)'],
@@ -22,7 +23,6 @@ return [
     'columns' => [
         'fg_code' => 'FG 코드',
         'name' => '이름',
-        'brand_customer' => '브랜드',
         'product_type' => '제품 유형',
         'bulks' => 'Bulk',
         'pms' => 'PM',

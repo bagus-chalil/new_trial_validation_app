@@ -13,6 +13,7 @@ use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
 use App\Models\ValidationCaseStatus;
 use App\Models\ValidationImprovementEvaluation;
+use App\Services\MasterData\FgProductMirror;
 use App\Services\Validation\CaseStatus;
 use App\Services\Validation\ClientDecisions;
 use App\Services\Validation\ImproveNextBatchList;
@@ -138,6 +139,27 @@ class ValidationFase3Controller extends Controller
         ])->values());
     }
 
+    /**
+     * Picking an FG anywhere a form still stores products.id: make sure the legacy
+     * mirror row exists for that FG and hand back its id. Search never creates
+     * mirrors, only an actual pick does.
+     */
+    public function fgResolve(Request $request): JsonResponse
+    {
+        abort_if($request->user()?->isViewer(), 403);
+
+        $code = trim((string) $request->input('fg_code', ''));
+        $fg = MdFinishedGood::query()->where('is_active', true)->where('fg_code', $code)->firstOrFail();
+        $product = FgProductMirror::ensure($fg);
+        abort_if($product === null, 422);
+
+        return response()->json([
+            'product_id' => $product->id,
+            'fg_code' => $fg->fg_code,
+            'name' => $fg->name,
+        ]);
+    }
+
     /** Bulks and PMs linked to one FG, to pick from on the Assessment form. */
     public function fgDetail(string $fg): JsonResponse
     {
@@ -157,7 +179,6 @@ class ValidationFase3Controller extends Controller
             'id' => $model->id,
             'fg_code' => $model->fg_code,
             'name' => $model->name,
-            'brand_customer' => $model->brand_customer,
             'product_type' => $model->product_type,
             'ierp_item_type' => $model->ierp_item_type ?? null,
             'is_verified' => $model->is_verified,

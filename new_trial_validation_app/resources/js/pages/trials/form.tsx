@@ -4,6 +4,8 @@ import TrialController from '@/actions/App/Http/Controllers/TrialController';
 import ValidationFase3Controller from '@/actions/App/Http/Controllers/ValidationFase3Controller';
 import { Combobox } from '@/components/combobox';
 import type { FgDetail } from '@/components/fg-picker';
+import { FgProductPicker } from '@/components/fg-product-picker';
+import type { PickedFg } from '@/components/fg-product-picker';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { MultiSelect } from '@/components/multi-select';
@@ -204,7 +206,17 @@ function TrialFormBody({
         }
     };
 
-    const selectedProduct = products.find((p) => String(p.id) === productId);
+    const [pickedFg, setPickedFg] = useState<PickedFg | null>(null);
+    const selectedProduct: Product | undefined =
+        productId === ''
+            ? undefined
+            : pickedFg !== null && String(pickedFg.product_id) === productId
+              ? {
+                    id: pickedFg.product_id,
+                    product_name: pickedFg.name,
+                    finish_good_code: pickedFg.fg_code,
+                }
+              : products.find((p) => String(p.id) === productId);
     // Nudge the user to complete the FG in the master data (piloting): what the
     // master lacks for the picked product's FG code.
     const selectedFgCode = selectedProduct?.finish_good_code ?? '';
@@ -407,22 +419,19 @@ function TrialFormBody({
                                         <Label htmlFor="product">
                                             {t('wizard.form.product')}
                                         </Label>
-                                        <Combobox
-                                            options={products.map((p) => ({
-                                                value: String(p.id),
-                                                label: p.product_name,
-                                            }))}
-                                            value={productId}
-                                            onChange={setProductId}
-                                            placeholder={t(
-                                                'wizard.form.placeholders.product',
-                                            )}
-                                            searchPlaceholder={t(
-                                                'wizard.form.placeholders.product_search',
-                                            )}
-                                            aria-invalid={Boolean(
-                                                errors.product_id,
-                                            )}
+                                        <FgProductPicker
+                                            productId={productId}
+                                            fgCode={
+                                                selectedProduct?.finish_good_code
+                                            }
+                                            label={
+                                                selectedProduct?.product_name
+                                            }
+                                            onChange={(id, fg) => {
+                                                setProductId(id);
+                                                setPickedFg(fg);
+                                            }}
+                                            invalid={Boolean(errors.product_id)}
                                         />
                                         <InputError
                                             message={errors.product_id}
