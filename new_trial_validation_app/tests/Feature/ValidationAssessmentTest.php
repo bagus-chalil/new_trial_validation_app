@@ -23,6 +23,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 /*
  * Trial Validation v2.0 Tahap 2: Validation Assessment register (creates the
@@ -688,4 +689,87 @@ test('an assessment can be saved without customer or brand', function () {
         ->assertSessionHasNoErrors();
 
     expect(ValidationAssessment::firstOrFail()->client)->toBe('');
+});
+
+// ------------------------------------------- weekly plan table (piloting #12)
+
+function vaPlanFor(ValidationAssessment $assessment, string $week = '2026-12-09'): ValidationPlan
+{
+    test()->actingAs(vaUser('PIE'))->post(route('validation.plans.store'), ['case_id' => $assessment->case_id, 'week' => $week])->assertRedirect();
+
+    return ValidationPlan::query()->where('case_id', $assessment->case_id)->latest('id')->firstOrFail();
+}
+
+test('the weekly plan table carries the assessment data and derives PM and Bulk readiness from the received dates', function () {
+    $assessment = vaAssessment(null, [
+        'qty_po_text' => '5,000/sku',
+        'pm_received_date' => now()->subDay()->toDateString(),
+        'bulk_received_date' => now()->addDays(5)->toDateString(),
+    ]);
+    vaPlanFor($assessment);
+
+    $this->actingAs(vaUser('QA'))->get(route('validation.plans.index'))
+        ->assertOk()
+        ->assertInertia(fn ($p) => $p
+            ->where('plans.data.0.week_label', 'W50')
+            ->where('plans.data.0.client', 'Acme Beauty')
+            ->where('plans.data.0.qty', '5,000/sku')
+            ->where('plans.data.0.sales_month', fn ($m) => str_contains((string) $m, '2027'))
+            ->where('plans.data.0.pm.state', 'ready')
+            ->where('plans.data.0.bulk.state', 'expected')
+            ->where('plans.data.0.bulk.date', now()->addDays(5)->toDateString()));
+});
+
+test('a missing PM date is pending and Bulk N/A is not a pending item', function () {
+    $assessment = vaAssessment(null, ['bulk_na' => true]);
+    vaPlanFor($assessment);
+
+    $this->actingAs(vaUser('QA'))->get(route('validation.plans.index'))
+        ->assertInertia(fn ($p) => $p
+            ->where('plans.data.0.pm.state', 'pending')
+            ->where('plans.data.0.pm.date', null)
+            ->where('plans.data.0.bulk.state', 'na'));
+});
+
+test('the plan Excel export has the W50 columns, every matching row, and follows the filters', function () {
+    $first = vaAssessment(null, ['qty_po_text' => '1,000/sku', 'pm_received_date' => now()->subDay()->toDateString()]);
+    $planOne = vaPlanFor($first);
+    $second = vaAssessment(null, ['client' => 'Other Client', 'product_id' => vaProduct('Lotion Bottle', 'FG-B2')->id, 'fg_code' => vaFg('FG-B2')->fg_code]);
+    vaPlanFor($second, '2026-12-16');
+    $planOne->status = 'Confirmed';
+    $planOne->save();
+
+    $user = vaUser('QA');
+
+    $load = function (array $query) use ($user) {
+        $response = $this->actingAs($user)->get(route('validation.plans.export', $query));
+        $response->assertOk();
+        expect($response->headers->get('content-type'))->toContain('spreadsheetml');
+        $path = tempnam(sys_get_temp_dir(), 'plan').'.xlsx';
+        file_put_contents($path, $response->streamedContent());
+        $sheet = IOFactory::load($path)->getActiveSheet()->toArray();
+        unlink($path);
+
+        return $sheet;
+    };
+
+    $all = $load([]);
+    expect($all)->toHaveCount(3)
+        ->and($all[0][0])->toBe(__('assessment.plan.columns.no'))
+        ->and($all[0][9])->toBe(__('assessment.plan.columns.remark'))
+        // oldest week first
+        ->and($all[1][1])->toBe('W50')->and($all[2][1])->toBe('W51')
+        ->and($all[1][3])->toBe('Acme Beauty')->and($all[1][5])->toBe('1,000/sku')
+        ->and($all[1][6])->toContain(__('assessment.plan.state.ready'));
+
+    $confirmed = $load(['status' => 'Confirmed']);
+    expect($confirmed)->toHaveCount(2)->and($confirmed[1][3])->toBe('Acme Beauty');
+});
+
+test('the plan PDF export renders for anyone who can read the plan', function () {
+    vaPlanFor(vaAssessment());
+
+    $this->actingAs(vaUser('QA'))->get(route('validation.plans.pdf'))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
 });

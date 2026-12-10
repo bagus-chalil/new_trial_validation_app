@@ -192,6 +192,13 @@ return [
         'confirm_title' => '일정 확정',
         'save' => '전송',
         'columns' => [
+            'no' => '번호',
+            'sales_month' => '판매 월',
+            'client' => '고객사',
+            'qty' => '수량',
+            'pm' => 'PM',
+            'bulk' => 'Bulk',
+            'remark' => '비고',
             'week' => '주',
             'case' => 'Case',
             'product' => 'SKU',
@@ -201,6 +208,14 @@ return [
             'notes' => '비고',
             'actions' => '작업',
         ],
+        'state' => [
+            'ready' => '준비됨',
+            'expected' => '예정',
+            'na' => '해당 없음',
+            'pending' => '미도착',
+        ],
+        'export_excel' => 'Excel 내보내기',
+        'export_pdf' => 'PDF 내보내기',
         'status' => [
             'Requested' => '요청됨',
             'Confirmed' => '확정됨',

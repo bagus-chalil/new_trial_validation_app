@@ -72,6 +72,8 @@ Route::middleware(['auth', 'verified'])->prefix('validation')->as('validation.')
     Route::get('line-configuration', [ValidationLineConfigurationController::class, 'index'])->name('line-configuration.index');
 
     Route::get('plans', [ValidationPlanController::class, 'index'])->name('plans.index');
+    Route::get('plans/export', [ValidationPlanController::class, 'export'])->name('plans.export');
+    Route::get('plans/pdf', [ValidationPlanController::class, 'pdf'])->name('plans.pdf');
     Route::post('plans', [ValidationPlanController::class, 'store'])->name('plans.store');
     Route::post('plans/{plan}/confirm', [ValidationPlanController::class, 'confirm'])->whereNumber('plan')->name('plans.confirm');
     Route::post('plans/{plan}/reason', [ValidationPlanController::class, 'reason'])->whereNumber('plan')->name('plans.reason');

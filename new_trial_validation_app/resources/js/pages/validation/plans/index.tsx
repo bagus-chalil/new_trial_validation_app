@@ -1,5 +1,5 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { FileSpreadsheet, FileText, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import ValidationPlanController from '@/actions/App/Http/Controllers/ValidationPlanController';
@@ -35,7 +35,15 @@ import { show as journeyShow } from '@/routes/journey';
 import { index as plansIndex } from '@/routes/validation/plans';
 import type { Paginated } from '@/types';
 
+type Readiness = { state: string; date: string | null };
+
 type Row = {
+    week_label: string;
+    sales_month: string;
+    client: string;
+    qty: string;
+    pm: Readiness;
+    bulk: Readiness;
     id: number;
     case_id: number;
     case_no: string | null;
@@ -73,6 +81,39 @@ function statusClassName(status: string): string {
         default:
             return 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200';
     }
+}
+
+function readinessClassName(state: string): string {
+    switch (state) {
+        case 'ready':
+            return 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200';
+        case 'expected':
+            return 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200';
+        case 'na':
+            return 'bg-muted text-muted-foreground';
+        default:
+            return 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200';
+    }
+}
+
+function ReadinessCell({ value }: { value: Readiness }) {
+    const { t, formatDateOnly } = useTranslation();
+
+    return (
+        <div className="space-y-0.5">
+            <Badge
+                variant="secondary"
+                className={readinessClassName(value.state)}
+            >
+                {t(`assessment.plan.state.${value.state}`)}
+            </Badge>
+            {value.date && (
+                <div className="text-xs text-muted-foreground">
+                    {formatDateOnly(value.date)}
+                </div>
+            )}
+        </div>
+    );
 }
 
 function RequestDialog({
@@ -173,15 +214,43 @@ export default function PlansIndex({
                         title={t('assessment.plan.title')}
                         description={t('assessment.plan.description')}
                     />
-                    {can.create && (
-                        <Button
-                            className="gap-1.5"
-                            onClick={() => setRequesting(true)}
-                        >
-                            <Plus className="size-4" />
-                            {t('assessment.plan.add')}
+                    <div className="flex flex-wrap justify-end gap-2">
+                        <Button variant="outline" className="gap-1.5" asChild>
+                            <a
+                                href={
+                                    ValidationPlanController.export({
+                                        query: filters,
+                                    }).url
+                                }
+                            >
+                                <FileSpreadsheet className="size-4" />
+                                {t('assessment.plan.export_excel')}
+                            </a>
                         </Button>
-                    )}
+                        <Button variant="outline" className="gap-1.5" asChild>
+                            <a
+                                href={
+                                    ValidationPlanController.pdf({
+                                        query: filters,
+                                    }).url
+                                }
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                <FileText className="size-4" />
+                                {t('assessment.plan.export_pdf')}
+                            </a>
+                        </Button>
+                        {can.create && (
+                            <Button
+                                className="gap-1.5"
+                                onClick={() => setRequesting(true)}
+                            >
+                                <Plus className="size-4" />
+                                {t('assessment.plan.add')}
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 <FilterBar
@@ -228,6 +297,23 @@ export default function PlansIndex({
                                         {t('assessment.plan.columns.product')}
                                     </TableHead>
                                     <TableHead>
+                                        {t(
+                                            'assessment.plan.columns.sales_month',
+                                        )}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t('assessment.plan.columns.client')}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t('assessment.plan.columns.qty')}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t('assessment.plan.columns.pm')}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t('assessment.plan.columns.bulk')}
+                                    </TableHead>
+                                    <TableHead>
                                         {t('assessment.plan.columns.status')}
                                     </TableHead>
                                     <TableHead>
@@ -252,11 +338,19 @@ export default function PlansIndex({
                                 {plans.data.map((row) => (
                                     <TableRow key={row.id}>
                                         <TableCell>
-                                            {t('assessment.journey.week_of', {
-                                                date: formatDateOnly(
-                                                    row.week_start,
-                                                ),
-                                            })}
+                                            <span className="font-medium">
+                                                {row.week_label}
+                                            </span>
+                                            <div className="text-xs text-muted-foreground">
+                                                {t(
+                                                    'assessment.journey.week_of',
+                                                    {
+                                                        date: formatDateOnly(
+                                                            row.week_start,
+                                                        ),
+                                                    },
+                                                )}
+                                            </div>
                                         </TableCell>
                                         <TableCell className="font-medium">
                                             <Link
@@ -270,6 +364,19 @@ export default function PlansIndex({
                                         </TableCell>
                                         <TableCell>
                                             {row.product_name}
+                                        </TableCell>
+                                        <TableCell>
+                                            {row.sales_month || '-'}
+                                        </TableCell>
+                                        <TableCell>
+                                            {row.client || '-'}
+                                        </TableCell>
+                                        <TableCell>{row.qty || '-'}</TableCell>
+                                        <TableCell>
+                                            <ReadinessCell value={row.pm} />
+                                        </TableCell>
+                                        <TableCell>
+                                            <ReadinessCell value={row.bulk} />
                                         </TableCell>
                                         <TableCell>
                                             <Badge
@@ -416,7 +523,7 @@ export default function PlansIndex({
                                 {plans.data.length === 0 && (
                                     <TableRow>
                                         <TableCell
-                                            colSpan={8}
+                                            colSpan={13}
                                             className="p-4 text-center text-muted-foreground"
                                         >
                                             {t('assessment.plan.empty')}

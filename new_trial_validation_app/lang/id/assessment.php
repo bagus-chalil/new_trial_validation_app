@@ -192,6 +192,13 @@ return [
         'confirm_title' => 'Konfirmasi jadwal',
         'save' => 'Kirim',
         'columns' => [
+            'no' => 'No',
+            'sales_month' => 'Bulan Sales',
+            'client' => 'Client',
+            'qty' => 'Qty',
+            'pm' => 'PM',
+            'bulk' => 'Bulk',
+            'remark' => 'Remark',
             'week' => 'Minggu',
             'case' => 'Case',
             'product' => 'SKU',
@@ -201,6 +208,14 @@ return [
             'notes' => 'Catatan',
             'actions' => 'Aksi',
         ],
+        'state' => [
+            'ready' => 'Ready',
+            'expected' => 'Dijadwalkan',
+            'na' => 'N/A',
+            'pending' => 'Belum',
+        ],
+        'export_excel' => 'Ekspor Excel',
+        'export_pdf' => 'Ekspor PDF',
         'status' => [
             'Requested' => 'Diminta',
             'Confirmed' => 'Dikonfirmasi',

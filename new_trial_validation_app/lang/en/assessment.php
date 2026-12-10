@@ -192,6 +192,13 @@ return [
         'confirm_title' => 'Confirm schedule',
         'save' => 'Send',
         'columns' => [
+            'no' => 'No',
+            'sales_month' => 'Sales Month',
+            'client' => 'Client',
+            'qty' => 'Qty',
+            'pm' => 'PM',
+            'bulk' => 'Bulk',
+            'remark' => 'Remark',
             'week' => 'Week',
             'case' => 'Case',
             'product' => 'SKU',
@@ -201,6 +208,14 @@ return [
             'notes' => 'Notes',
             'actions' => 'Actions',
         ],
+        'state' => [
+            'ready' => 'Ready',
+            'expected' => 'Expected',
+            'na' => 'N/A',
+            'pending' => 'Not yet',
+        ],
+        'export_excel' => 'Export Excel',
+        'export_pdf' => 'Export PDF',
         'status' => [
             'Requested' => 'Requested',
             'Confirmed' => 'Confirmed',
