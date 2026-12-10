@@ -296,4 +296,18 @@ return [
             'closed' => 'Feedback loop ditutup.',
         ],
     ],
+    'comments' => [
+        'title' => 'Diskusi lintas departemen',
+        'hint' => 'Satu utas untuk semua departemen. Catatan perubahan dari Risk Assessment ikut tampil di sini.',
+        'placeholder' => 'Tulis komentar untuk departemen lain…',
+        'stage' => 'Tahap (opsional)',
+        'general' => 'Umum',
+        'mention' => 'Beri tahu',
+        'send' => 'Kirim',
+        'empty' => 'Belum ada komentar atau perubahan.',
+        'change' => 'Perubahan',
+        'stages' => [1 => 'Product Journey', 2 => 'PIE Project Management', 3 => 'Trial Validation', 4 => 'Instruksi Mutu', 5 => 'IPC', 6 => 'Quality Surveillance'],
+        'toast' => ['added' => 'Komentar terkirim.'],
+        'errors' => ['body_required' => 'Tulis komentar dulu.'],
+    ],
 ];

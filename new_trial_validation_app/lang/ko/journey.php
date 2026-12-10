@@ -296,4 +296,18 @@ return [
             'closed' => '피드백 루프를 닫았습니다.',
         ],
     ],
+    'comments' => [
+        'title' => '부서 간 논의',
+        'hint' => '모든 부서가 하나의 스레드를 사용합니다. 위험 평가에 기록된 변경도 여기에 표시됩니다.',
+        'placeholder' => '다른 부서에 남길 의견을 입력하세요…',
+        'stage' => '단계(선택)',
+        'general' => '일반',
+        'mention' => '알림',
+        'send' => '보내기',
+        'empty' => '아직 의견이나 변경이 없습니다.',
+        'change' => '변경',
+        'stages' => [1 => 'Product Journey', 2 => 'PIE Project Management', 3 => 'Trial Validation', 4 => '품질 지침', 5 => 'IPC', 6 => 'Quality Surveillance'],
+        'toast' => ['added' => '의견을 보냈습니다.'],
+        'errors' => ['body_required' => '먼저 의견을 입력하세요.'],
+    ],
 ];

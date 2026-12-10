@@ -296,4 +296,18 @@ return [
             'closed' => 'Feedback loop closed.',
         ],
     ],
+    'comments' => [
+        'title' => 'Cross-department discussion',
+        'hint' => 'One thread for every department. Changes recorded on the Risk Assessment also show here.',
+        'placeholder' => 'Write a comment for the other departments…',
+        'stage' => 'Stage (optional)',
+        'general' => 'General',
+        'mention' => 'Notify',
+        'send' => 'Send',
+        'empty' => 'No comments or changes yet.',
+        'change' => 'Change',
+        'stages' => [1 => 'Product Journey', 2 => 'PIE Project Management', 3 => 'Trial Validation', 4 => 'Quality Instruction', 5 => 'IPC', 6 => 'Quality Surveillance'],
+        'toast' => ['added' => 'Comment sent.'],
+        'errors' => ['body_required' => 'Write a comment first.'],
+    ],
 ];

@@ -44,6 +44,8 @@ import type {
 } from '@/components/validation/case-numbers';
 import type { TimelineEvent } from '@/components/validation/case-timeline';
 import { CaseTimeline } from '@/components/validation/case-timeline';
+import type { ThreadEntry } from '@/components/validation/journey-comments';
+import { JourneyComments } from '@/components/validation/journey-comments';
 import { JourneyStages } from '@/components/validation/journey-stages';
 import type { JourneyStage } from '@/components/validation/journey-stages';
 import { RiskAssessmentPanel } from '@/components/validation/risk-assessment-panel';
@@ -134,6 +136,8 @@ type PageProps = {
     plans: CasePlan[];
     canCreateTrial: boolean;
     canManageCase: boolean;
+    thread: ThreadEntry[];
+    canComment: boolean;
     numbers: CaseNumbersData;
     availableNumbers: AvailableNumbers;
     canLinkNumbers: { qco: boolean; im: boolean };
@@ -439,6 +443,8 @@ export default function JourneyShow({
     plans,
     canCreateTrial,
     canManageCase,
+    thread,
+    canComment,
     numbers,
     availableNumbers,
     canLinkNumbers,
@@ -535,6 +541,12 @@ export default function JourneyShow({
                 <RiskAssessmentPanel
                     caseId={caseData.id}
                     risk={riskAssessment}
+                />
+
+                <JourneyComments
+                    caseId={caseData.id}
+                    thread={thread}
+                    canComment={canComment}
                 />
 
                 <div className="grid gap-4 lg:grid-cols-2">

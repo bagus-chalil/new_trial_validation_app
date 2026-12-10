@@ -94,7 +94,7 @@ class ValidationRiskAssessmentController extends Controller
         $data = $request->validate([
             'change_type' => ['required', Rule::in(Rules::CHANGE_TYPES)],
             'note' => ['required', 'string', 'max:2000'],
-        ]);
+        ], ['note.required' => __('risk.errors.change_note_required')]);
         abort_unless(Rules::canRecordChange($request->user(), $data['change_type']), 403);
 
         $workflow->recordChange($case, $data['change_type'], $data['note'], $request->user());

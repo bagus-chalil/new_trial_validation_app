@@ -10,6 +10,7 @@ use App\Http\Controllers\ValidationFeedbackLoopController;
 use App\Http\Controllers\ValidationImController;
 use App\Http\Controllers\ValidationImMasterController;
 use App\Http\Controllers\ValidationImRevisionController;
+use App\Http\Controllers\ValidationJourneyCommentController;
 use App\Http\Controllers\ValidationJourneyController;
 use App\Http\Controllers\ValidationLineConfigurationController;
 use App\Http\Controllers\ValidationMeetingController;
@@ -41,6 +42,9 @@ Route::middleware(['auth', 'verified'])->prefix('journey')->as('journey.')->grou
     Route::put('{case}/trials/{trial}/reason', [ValidationFase3Controller::class, 'reason'])
         ->whereNumber('case')->whereNumber('trial')->name('reason.update');
     Route::put('{case}/status', [ValidationFase3Controller::class, 'status'])->whereNumber('case')->name('status.update');
+
+    // Product Journey phase 5: cross-department comments.
+    Route::post('{case}/comments', [ValidationJourneyCommentController::class, 'store'])->whereNumber('case')->name('comments.store');
 
     // Product Journey phase 2: Risk Assessment (QCO Light).
     Route::post('{case}/risk-assessment', [ValidationRiskAssessmentController::class, 'start'])->whereNumber('case')->name('risk.start');

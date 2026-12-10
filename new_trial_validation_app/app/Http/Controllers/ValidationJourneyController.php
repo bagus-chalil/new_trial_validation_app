@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Validation\JourneyCommentWorkflow;
 use App\Actions\Validation\RiskAssessmentWorkflow;
 use App\Actions\Validation\SaveAttemptReason;
 use App\Actions\Validation\SaveClientDecision;
@@ -144,6 +145,8 @@ class ValidationJourneyController extends Controller
             'mixings' => $mixings,
             'timeline' => $timeline->build($case, $built['attempts'], $mixings, $ipc, $request->user()),
             'feedbackLoops' => $feedbackLoops,
+            'thread' => app(JourneyCommentWorkflow::class)->thread($case),
+            'canComment' => JourneyCommentWorkflow::canComment($request->user()),
             'loopCandidates' => FeedbackLoopWorkflow::available() ? app(FeedbackLoopWorkflow::class)->candidates($case, $request->user()) : null,
             'canManageLoops' => Gate::forUser($request->user())->allows('manageFeedbackLoop', $case),
             'canCreateMixing' => Gate::forUser($request->user())->allows('create', Mixing::class),
