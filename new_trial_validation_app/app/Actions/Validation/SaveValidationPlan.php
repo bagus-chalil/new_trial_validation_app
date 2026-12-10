@@ -26,7 +26,8 @@ class SaveValidationPlan
             'product_name' => (string) ($case->product->product_name ?? $case->product_name),
             'week_start' => Carbon::parse($week)->startOfWeek(),
             'status' => 'Requested',
-            'notes' => $notes,
+            // No redundant data entry: an empty note starts from the Risk Assessment trial scope.
+            'notes' => ($notes !== null && trim($notes) !== '') ? $notes : RiskAssessmentWorkflow::scopeDraft($case),
             'requested_by_user_id' => $user->id,
             'requested_by_name' => $user->name,
         ]);

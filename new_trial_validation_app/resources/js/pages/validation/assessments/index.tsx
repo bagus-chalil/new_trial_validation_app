@@ -1,5 +1,5 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { ClipboardList, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import ValidationAssessmentController from '@/actions/App/Http/Controllers/ValidationAssessmentController';
@@ -272,9 +272,12 @@ function AssessmentDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
-                <DialogHeader>
-                    <DialogTitle>
+            <DialogContent className="max-h-[92vh] gap-0 overflow-y-auto p-0 sm:max-w-4xl">
+                <DialogHeader className="sticky top-0 z-10 flex-row items-center gap-3 border-b bg-gradient-to-r from-brand/10 via-background to-background px-6 py-4 backdrop-blur">
+                    <span className="flex size-10 shrink-0 animate-in items-center justify-center rounded-xl bg-brand text-white shadow-sm duration-300 zoom-in-50">
+                        <ClipboardList className="size-5" />
+                    </span>
+                    <DialogTitle className="text-lg font-semibold tracking-tight">
                         {editing
                             ? t('assessment.edit')
                             : forCase
@@ -288,7 +291,7 @@ function AssessmentDialog({
                     {...formProps}
                     options={{ preserveScroll: true }}
                     onSuccess={() => onOpenChange(false)}
-                    className="space-y-4"
+                    className="space-y-5 px-6 pt-5"
                 >
                     {({ errors, processing }) => (
                         <>
@@ -380,7 +383,7 @@ function AssessmentDialog({
                                 />
                             )}
 
-                            <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2 [&_input]:transition-all [&_input:focus-visible]:shadow-md [&_label]:text-[11px] [&_label]:font-semibold [&_label]:tracking-wide [&_label]:text-muted-foreground [&_label]:uppercase [&>*]:animate-in [&>*]:transition-shadow [&>*]:duration-300 [&>*]:fill-mode-backwards [&>*]:fade-in [&>*]:slide-in-from-bottom-2">
                                 {!editing && !forCase && (
                                     <div className="grid gap-2">
                                         <Label htmlFor="case_type">
@@ -807,8 +810,12 @@ function AssessmentDialog({
                                 </div>
                             </div>
 
-                            <DialogFooter>
-                                <Button type="submit" disabled={processing}>
+                            <DialogFooter className="sticky bottom-0 -mx-6 border-t bg-background/90 px-6 py-3 backdrop-blur">
+                                <Button
+                                    type="submit"
+                                    disabled={processing}
+                                    className="min-w-32 transition-transform active:scale-95"
+                                >
                                     {t('assessment.form.save')}
                                 </Button>
                             </DialogFooter>

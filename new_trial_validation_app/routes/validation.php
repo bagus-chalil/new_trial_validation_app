@@ -16,6 +16,7 @@ use App\Http\Controllers\ValidationOverviewController;
 use App\Http\Controllers\ValidationPlanController;
 use App\Http\Controllers\ValidationQcoController;
 use App\Http\Controllers\ValidationReadinessController;
+use App\Http\Controllers\ValidationRiskAssessmentController;
 use Illuminate\Support\Facades\Route;
 
 // Trial Validation v2.0: Product Journey per Case.
@@ -39,6 +40,13 @@ Route::middleware(['auth', 'verified'])->prefix('journey')->as('journey.')->grou
     Route::put('{case}/trials/{trial}/reason', [ValidationFase3Controller::class, 'reason'])
         ->whereNumber('case')->whereNumber('trial')->name('reason.update');
     Route::put('{case}/status', [ValidationFase3Controller::class, 'status'])->whereNumber('case')->name('status.update');
+
+    // Product Journey phase 2: Risk Assessment (QCO Light).
+    Route::post('{case}/risk-assessment', [ValidationRiskAssessmentController::class, 'start'])->whereNumber('case')->name('risk.start');
+    Route::put('{case}/risk-assessment/depts/{dept}', [ValidationRiskAssessmentController::class, 'save'])
+        ->whereNumber('case')->whereIn('dept', ['prni', 'rni_formulator', 'rni_ct', 'pie'])->name('risk.save');
+    Route::post('{case}/risk-assessment/confirm', [ValidationRiskAssessmentController::class, 'confirm'])->whereNumber('case')->name('risk.confirm');
+    Route::post('{case}/risk-assessment/reopen', [ValidationRiskAssessmentController::class, 'reopen'])->whereNumber('case')->name('risk.reopen');
 
     // Tahap 9: conditional quality feedback loop (IPC deviation -> assessment -> improvement -> revalidation -> IM revision).
     Route::post('{case}/feedback-loops', [ValidationFeedbackLoopController::class, 'store'])->whereNumber('case')->name('loops.store');

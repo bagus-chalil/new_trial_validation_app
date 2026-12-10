@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Services\Validation;
+
+use App\Models\RiskAssessment;
+use App\Models\RiskAssessmentDept;
+use App\Models\User;
+
+/**
+ * Who fills which Risk Assessment card, which fields each card has, and the
+ * "Meeting by Exception" agenda state. Pure rules, no writes.
+ */
+final class RiskAssessmentRules
+{
+    public const DEPTS = ['prni', 'rni_formulator', 'rni_ct', 'pie'];
+
+    public const LEVELS = ['Low', 'Medium', 'High'];
+
+    public const CT_CONCLUSIONS = ['COMPATIBLE', 'COMPATIBLE WITH NOTE', 'NOT COMPATIBLE'];
+
+    public const TOOLING_RESULTS = ['NEED INVEST', 'NO NEED INVEST'];
+
+    /** Department-specific keys kept in `details`. */
+    public const DETAIL_KEYS = [
+        'prni' => ['material_source', 'material_source_note'],
+        'rni_formulator' => ['spec_sg', 'spec_viscosity', 'bulk_handling'],
+        'rni_ct' => ['ct_conclusion', 'ct_summary', 'ct_report_ref'],
+        'pie' => ['tooling_result', 'tooling_note'],
+    ];
+
+    /** Notification target department per card. */
+    public const NOTIFY_DEPARTMENT = ['prni' => 'PRNI', 'rni_formulator' => 'RNI', 'rni_ct' => 'RNI', 'pie' => 'PI'];
+
+    public static function canFill(User $user, string $dept): bool
+    {
+        return match ($dept) {
+            'prni' => ValidationRoles::isPrni($user),
+            'rni_formulator', 'rni_ct' => ValidationRoles::isRni($user),
+            'pie' => ValidationRoles::isPie($user),
+            default => false,
+        };
+    }
+
+    /** PIE (and Admin) confirm the final conclusion. */
+    public static function canConfirm(User $user): bool
+    {
+        return ValidationRoles::isPie($user);
+    }
+
+    /** @param  iterable<int, string|null>  $risks */
+    public static function highest(iterable $risks): ?string
+    {
+        $best = null;
+        foreach ($risks as $risk) {
+            $rank = array_search($risk, self::LEVELS, true);
+            if ($rank !== false && ($best === null || $rank > array_search($best, self::LEVELS, true))) {
+                $best = $risk;
+            }
+        }
+
+        return $best;
+    }
+
+    /**
+     * Agenda state: `incomplete` (cards still open), `waiting_ct` (CT not
+     * closed: not on the meeting agenda, comes back next meeting), `meeting`
+     * (High risk, CT not compatible or opinions differ) or `direct` (all closed,
+     * same level, not High: confirm in the app, no meeting needed).
+     *
+     * @param  iterable<RiskAssessmentDept>  $depts
+     */
+    public static function agendaState(RiskAssessment $ra, iterable $depts): string
+    {
+        if ($ra->isFinal()) {
+            return 'final';
+        }
+
+        $by = [];
+        foreach ($depts as $d) {
+            $by[$d->dept] = $d;
+        }
+
+        if (! isset($by['rni_ct']) || ! $by['rni_ct']->isClosed()) {
+            return 'waiting_ct';
+        }
+
+        $risks = [];
+        foreach (self::DEPTS as $dept) {
+            if (! isset($by[$dept]) || ! $by[$dept]->isClosed()) {
+                return 'incomplete';
+            }
+            $risks[] = $by[$dept]->risk;
+        }
+
+        $ct = $by['rni_ct']->details['ct_conclusion'] ?? null;
+        if (count(array_unique($risks)) > 1 || in_array('High', $risks, true) || $ct === 'NOT COMPATIBLE') {
+            return 'meeting';
+        }
+
+        return 'direct';
+    }
+}

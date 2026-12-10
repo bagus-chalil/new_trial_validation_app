@@ -1,0 +1,887 @@
+import { Form } from '@inertiajs/react';
+import {
+    Boxes,
+    CheckCircle2,
+    Clock,
+    FlaskConical,
+    Lock,
+    PackageOpen,
+    ShieldAlert,
+    Sparkles,
+    Wrench,
+} from 'lucide-react';
+import { useRef, useState } from 'react';
+import type { ComponentType, ReactNode } from 'react';
+import ValidationRiskAssessmentController from '@/actions/App/Http/Controllers/ValidationRiskAssessmentController';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { useTranslation } from '@/hooks/use-translation';
+import { cn } from '@/lib/utils';
+
+export type RiskCard = {
+    dept: 'prni' | 'rni_formulator' | 'rni_ct' | 'pie';
+    closed: boolean;
+    same_as_existing: boolean | null;
+    existing_sku: string | null;
+    description: string | null;
+    details: Record<string, string>;
+    trial_recommendation: string | null;
+    risk: 'Low' | 'Medium' | 'High' | null;
+    closed_at: string | null;
+    canFill: boolean;
+};
+
+export type RiskAssessmentData =
+    | { exists: false; status: null; canStart: boolean }
+    | {
+          exists: true;
+          status: 'open' | 'final';
+          agenda: 'incomplete' | 'waiting_ct' | 'meeting' | 'direct' | 'final';
+          cards: RiskCard[];
+          final_risk: string | null;
+          final_trial_scope: string | null;
+          final_note: string | null;
+          confirmed_via: string | null;
+          confirmed_at: string | null;
+          suggested_risk: string | null;
+          scope_draft: string | null;
+          canConfirm: boolean;
+          canStart: boolean;
+          toolings: { label: string; status: string }[];
+      };
+
+type ExistingRisk = Extract<RiskAssessmentData, { exists: true }>;
+
+const ICONS: Record<RiskCard['dept'], ComponentType<{ className?: string }>> = {
+    prni: PackageOpen,
+    rni_formulator: Boxes,
+    rni_ct: FlaskConical,
+    pie: Wrench,
+};
+
+const RISK_STYLE: Record<string, string> = {
+    Low: 'bg-emerald-500/15 text-emerald-700 ring-emerald-500/30 dark:text-emerald-300',
+    Medium: 'bg-amber-500/15 text-amber-700 ring-amber-500/30 dark:text-amber-300',
+    High: 'bg-rose-500/15 text-rose-700 ring-rose-500/30 dark:text-rose-300',
+};
+
+const AGENDA_STYLE: Record<string, string> = {
+    incomplete: 'bg-sky-500/10 text-sky-700 ring-sky-500/30 dark:text-sky-300',
+    waiting_ct:
+        'bg-amber-500/10 text-amber-700 ring-amber-500/30 dark:text-amber-300',
+    meeting: 'bg-rose-500/10 text-rose-700 ring-rose-500/30 dark:text-rose-300',
+    direct: 'bg-emerald-500/10 text-emerald-700 ring-emerald-500/30 dark:text-emerald-300',
+    final: 'bg-primary/10 text-primary ring-primary/30',
+};
+
+const SELECT_CLASS = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
+
+function RiskPill({ risk }: { risk: string | null }) {
+    const { t } = useTranslation();
+
+    if (!risk) {
+        return null;
+    }
+
+    return (
+        <span
+            className={cn(
+                'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset',
+                RISK_STYLE[risk],
+            )}
+        >
+            {t(`risk.risk.${risk}`)}
+        </span>
+    );
+}
+
+/**
+ * Product Journey phase 2: Risk Assessment (QCO Light). Four department cards
+ * that fill in parallel, an animated progress bar, the Meeting-by-Exception
+ * agenda state and the final conclusion.
+ */
+export function RiskAssessmentPanel({
+    caseId,
+    risk,
+}: {
+    caseId: number;
+    risk: RiskAssessmentData;
+}) {
+    const { t } = useTranslation();
+    const [open, setOpen] = useState<RiskCard['dept'] | null>(null);
+
+    if (!risk.exists) {
+        return (
+            <section className="flex animate-in flex-col items-start gap-3 rounded-2xl border border-dashed bg-gradient-to-br from-brand/5 to-transparent p-5 duration-500 fade-in slide-in-from-bottom-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                    <span className="flex size-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                        <ShieldAlert className="size-5" />
+                    </span>
+                    <div>
+                        <p className="font-semibold">{t('risk.title')}</p>
+                        <p className="text-sm text-muted-foreground">
+                            {t('risk.not_started')}
+                        </p>
+                    </div>
+                </div>
+                {risk.canStart && (
+                    <Form
+                        {...ValidationRiskAssessmentController.start.form(
+                            caseId,
+                        )}
+                        options={{ preserveScroll: true }}
+                    >
+                        {({ processing }) => (
+                            <Button
+                                type="submit"
+                                disabled={processing}
+                                className="transition-transform active:scale-95"
+                            >
+                                <Sparkles className="size-4" />
+                                {t('risk.start')}
+                            </Button>
+                        )}
+                    </Form>
+                )}
+            </section>
+        );
+    }
+
+    const done = risk.cards.filter((c) => c.closed).length;
+    const openCard = risk.cards.find((c) => c.dept === open) ?? null;
+
+    return (
+        <section className="animate-in overflow-hidden rounded-2xl border bg-card shadow-sm duration-500 fade-in slide-in-from-bottom-2">
+            <div className="relative border-b bg-gradient-to-r from-brand/10 via-card to-card p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                        <span className="flex size-11 items-center justify-center rounded-xl bg-brand text-white shadow-sm">
+                            <ShieldAlert className="size-5" />
+                        </span>
+                        <div>
+                            <h2 className="text-lg font-semibold tracking-tight">
+                                {t('risk.title')}
+                            </h2>
+                            <p className="max-w-xl text-sm text-muted-foreground">
+                                {t('risk.subtitle')}
+                            </p>
+                        </div>
+                    </div>
+                    <span
+                        className={cn(
+                            'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset',
+                            AGENDA_STYLE[risk.agenda],
+                        )}
+                    >
+                        {risk.agenda === 'meeting' && (
+                            <span className="relative flex size-2">
+                                <span className="absolute inline-flex size-full animate-ping rounded-full bg-rose-500 opacity-70" />
+                                <span className="relative inline-flex size-2 rounded-full bg-rose-500" />
+                            </span>
+                        )}
+                        {risk.agenda === 'final' && (
+                            <CheckCircle2 className="size-3.5" />
+                        )}
+                        {t(`risk.agenda.${risk.agenda}`)}
+                    </span>
+                </div>
+
+                <div className="mt-4">
+                    <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
+                        <span>{t('risk.progress', { done })}</span>
+                        <span className="font-semibold">{done}/4</span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-muted">
+                        <div
+                            className="h-full rounded-full bg-gradient-to-r from-brand to-orange-400 transition-all duration-700 ease-out"
+                            style={{ width: `${(done / 4) * 100}%` }}
+                        />
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                        {t(`risk.agenda_hint.${risk.agenda}`)}
+                    </p>
+                </div>
+            </div>
+
+            <div className="grid gap-3 p-5 sm:grid-cols-2">
+                {risk.cards.map((card, i) => (
+                    <DeptTile
+                        key={card.dept}
+                        card={card}
+                        index={i}
+                        onOpen={() => setOpen(card.dept)}
+                    />
+                ))}
+            </div>
+
+            <FinalBlock caseId={caseId} risk={risk} />
+
+            {openCard && (
+                <DeptDialog
+                    key={openCard.dept}
+                    caseId={caseId}
+                    card={openCard}
+                    toolings={risk.toolings}
+                    onClose={() => setOpen(null)}
+                />
+            )}
+        </section>
+    );
+}
+
+function DeptTile({
+    card,
+    index,
+    onOpen,
+}: {
+    card: RiskCard;
+    index: number;
+    onOpen: () => void;
+}) {
+    const { t } = useTranslation();
+    const Icon = ICONS[card.dept];
+    const started =
+        card.risk ||
+        card.trial_recommendation ||
+        card.description ||
+        card.existing_sku ||
+        Object.keys(card.details).length > 0;
+    const status = card.closed ? 'closed' : started ? 'draft' : 'empty';
+
+    return (
+        <button
+            type="button"
+            onClick={onOpen}
+            style={{ animationDelay: `${index * 70}ms` }}
+            className={cn(
+                'group flex animate-in flex-col gap-2 rounded-xl border p-4 text-left transition-all duration-300 fill-mode-backwards fade-in slide-in-from-bottom-2',
+                'hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-md focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+                card.closed && 'bg-emerald-500/5',
+            )}
+        >
+            <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2.5">
+                    <span
+                        className={cn(
+                            'flex size-9 items-center justify-center rounded-lg transition-colors',
+                            card.closed
+                                ? 'bg-emerald-500/15 text-emerald-600'
+                                : 'bg-muted text-muted-foreground group-hover:bg-brand/10 group-hover:text-brand',
+                        )}
+                    >
+                        <Icon className="size-4" />
+                    </span>
+                    <span>
+                        <span className="block text-sm leading-tight font-semibold">
+                            {t(`risk.depts.${card.dept}.name`)}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                            {t(`risk.depts.${card.dept}.role`)}
+                        </span>
+                    </span>
+                </span>
+                <RiskPill risk={card.risk} />
+            </div>
+            <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                {card.closed ? (
+                    <CheckCircle2 className="size-3.5 text-emerald-600" />
+                ) : (
+                    <Clock className="size-3.5" />
+                )}
+                {t(`risk.status.${status}`)}
+                {card.dept === 'rni_ct' && card.details.ct_conclusion && (
+                    <span className="ml-auto rounded bg-muted px-1.5 py-0.5">
+                        {t(`risk.ct_values.${card.details.ct_conclusion}`)}
+                    </span>
+                )}
+                {card.dept === 'pie' && card.details.tooling_result && (
+                    <span className="ml-auto rounded bg-muted px-1.5 py-0.5">
+                        {t(
+                            `risk.tooling_values.${card.details.tooling_result}`,
+                        )}
+                    </span>
+                )}
+            </div>
+            {card.trial_recommendation && (
+                <p className="line-clamp-2 text-xs text-muted-foreground">
+                    {card.trial_recommendation}
+                </p>
+            )}
+            <span className="mt-auto pt-1 text-xs font-semibold text-brand opacity-0 transition-opacity group-hover:opacity-100">
+                {card.canFill ? t('risk.actions.fill') : t('risk.actions.view')}{' '}
+                →
+            </span>
+        </button>
+    );
+}
+
+function FinalBlock({ caseId, risk }: { caseId: number; risk: ExistingRisk }) {
+    const { t } = useTranslation();
+    const allClosed = risk.cards.every((c) => c.closed);
+
+    if (risk.status === 'final') {
+        return (
+            <div className="animate-in border-t bg-emerald-500/5 p-5 duration-500 fade-in">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                        <Lock className="size-4 text-emerald-600" />
+                        <h3 className="font-semibold">
+                            {t('risk.actions.final_title')}
+                        </h3>
+                        <RiskPill risk={risk.final_risk} />
+                    </div>
+                    {risk.canConfirm && (
+                        <Form
+                            {...ValidationRiskAssessmentController.reopen.form(
+                                caseId,
+                            )}
+                            options={{ preserveScroll: true }}
+                        >
+                            {({ processing }) => (
+                                <Button
+                                    type="submit"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={processing}
+                                >
+                                    {t('risk.actions.reopen')}
+                                </Button>
+                            )}
+                        </Form>
+                    )}
+                </div>
+                {risk.final_trial_scope && (
+                    <p className="mt-3 text-sm whitespace-pre-line">
+                        <span className="font-medium">
+                            {t('risk.actions.final_scope')}:{' '}
+                        </span>
+                        {risk.final_trial_scope}
+                    </p>
+                )}
+                {risk.final_note && (
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        {risk.final_note}
+                    </p>
+                )}
+            </div>
+        );
+    }
+
+    if (!allClosed || !risk.canConfirm) {
+        return null;
+    }
+
+    return (
+        <div className="animate-in border-t bg-muted/30 p-5 duration-500 fade-in slide-in-from-bottom-2">
+            <h3 className="mb-3 font-semibold">
+                {t('risk.actions.final_title')}
+            </h3>
+            <Form
+                {...ValidationRiskAssessmentController.confirm.form(caseId)}
+                options={{ preserveScroll: true }}
+                className="grid gap-4 sm:grid-cols-2"
+            >
+                {({ processing, errors }) => (
+                    <>
+                        <div className="grid gap-2">
+                            <Label htmlFor="final_risk">
+                                {t('risk.actions.final_risk')}
+                            </Label>
+                            <select
+                                id="final_risk"
+                                name="final_risk"
+                                defaultValue={risk.suggested_risk ?? ''}
+                                className={SELECT_CLASS}
+                            >
+                                {['Low', 'Medium', 'High'].map((l) => (
+                                    <option key={l} value={l}>
+                                        {l}
+                                    </option>
+                                ))}
+                            </select>
+                            {risk.suggested_risk && (
+                                <p className="text-xs text-muted-foreground">
+                                    {t('risk.actions.suggested')}:{' '}
+                                    {risk.suggested_risk}
+                                </p>
+                            )}
+                        </div>
+                        <label className="flex items-center gap-2 self-end pb-2 text-sm">
+                            <input
+                                type="checkbox"
+                                name="via_meeting"
+                                value="1"
+                                defaultChecked={risk.agenda === 'meeting'}
+                                className="size-4 accent-[var(--brand)]"
+                            />
+                            {t('risk.actions.via_meeting')}
+                        </label>
+                        <div className="grid gap-2 sm:col-span-2">
+                            <Label htmlFor="final_trial_scope">
+                                {t('risk.actions.final_scope')}
+                            </Label>
+                            <Textarea
+                                id="final_trial_scope"
+                                name="final_trial_scope"
+                                defaultValue={risk.scope_draft ?? ''}
+                                rows={3}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                {t('risk.actions.scope_draft')}
+                            </p>
+                            <InputError message={errors.final_trial_scope} />
+                            <InputError message={errors.risk} />
+                        </div>
+                        <div className="grid gap-2 sm:col-span-2">
+                            <Label htmlFor="final_note">
+                                {t('risk.actions.final_note')}
+                            </Label>
+                            <Input id="final_note" name="final_note" />
+                        </div>
+                        <div className="sm:col-span-2">
+                            <Button
+                                type="submit"
+                                disabled={processing}
+                                className="transition-transform active:scale-95"
+                            >
+                                <CheckCircle2 className="size-4" />
+                                {t('risk.actions.confirm')}
+                            </Button>
+                        </div>
+                    </>
+                )}
+            </Form>
+        </div>
+    );
+}
+
+function Field({
+    label,
+    error,
+    children,
+    wide = false,
+}: {
+    label: string;
+    error?: string;
+    children: ReactNode;
+    wide?: boolean;
+}) {
+    return (
+        <div className={cn('grid gap-1.5', wide && 'sm:col-span-2')}>
+            <Label className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                {label}
+            </Label>
+            {children}
+            <InputError message={error} />
+        </div>
+    );
+}
+
+function Choice({
+    name,
+    value,
+    options,
+    errors,
+    label,
+}: {
+    name: string;
+    value: string;
+    options: string[];
+    errors: Record<string, string>;
+    label: (v: string) => string;
+}) {
+    return (
+        <>
+            <select name={name} defaultValue={value} className={SELECT_CLASS}>
+                <option value="" />
+                {options.map((v) => (
+                    <option key={v} value={v}>
+                        {label(v)}
+                    </option>
+                ))}
+            </select>
+            <InputError message={errors[name]} />
+        </>
+    );
+}
+
+function DeptDialog({
+    caseId,
+    card,
+    toolings,
+    onClose,
+}: {
+    caseId: number;
+    card: RiskCard;
+    toolings: { label: string; status: string }[];
+    onClose: () => void;
+}) {
+    const { t } = useTranslation();
+    const closeRef = useRef<HTMLInputElement>(null);
+    const dept = card.dept;
+    const hasSame = dept === 'prni' || dept === 'rni_formulator';
+    const [same, setSame] = useState<string>(
+        card.same_as_existing === null ? '' : card.same_as_existing ? '1' : '0',
+    );
+    const editable = card.canFill;
+    const d = card.details;
+
+    const setClose = (v: string) => {
+        if (closeRef.current) {
+            closeRef.current.value = v;
+        }
+    };
+
+    return (
+        <Dialog open onOpenChange={(o) => !o && onClose()}>
+            <DialogContent className="max-h-[92vh] gap-0 overflow-y-auto p-0 sm:max-w-2xl">
+                <DialogHeader className="sticky top-0 z-10 border-b bg-gradient-to-r from-brand/10 via-background to-background px-6 py-4">
+                    <DialogTitle className="flex flex-wrap items-center gap-2">
+                        {t(`risk.depts.${dept}.name`)}
+                        <span className="text-sm font-normal text-muted-foreground">
+                            · {t(`risk.depts.${dept}.role`)}
+                        </span>
+                        <RiskPill risk={card.risk} />
+                    </DialogTitle>
+                </DialogHeader>
+                <Form
+                    {...ValidationRiskAssessmentController.save.form({
+                        case: caseId,
+                        dept,
+                    })}
+                    options={{ preserveScroll: true }}
+                    onSuccess={onClose}
+                    className="space-y-4 px-6 pt-5"
+                >
+                    {({ errors, processing }) => (
+                        <>
+                            <input
+                                ref={closeRef}
+                                type="hidden"
+                                name="close"
+                                defaultValue="0"
+                            />
+                            <fieldset
+                                disabled={!editable}
+                                className="grid gap-x-5 gap-y-4 sm:grid-cols-2 [&>*]:animate-in [&>*]:duration-300 [&>*]:fade-in [&>*]:slide-in-from-bottom-1"
+                            >
+                                {hasSame && (
+                                    <>
+                                        <Field
+                                            label={t(
+                                                'risk.fields.same_as_existing',
+                                            )}
+                                            error={errors.same_as_existing}
+                                            wide
+                                        >
+                                            <input
+                                                type="hidden"
+                                                name="same_as_existing"
+                                                value={same}
+                                            />
+                                            <div className="inline-flex w-fit rounded-lg border p-0.5">
+                                                {[
+                                                    ['1', 'yes'],
+                                                    ['0', 'no'],
+                                                ].map(([v, k]) => (
+                                                    <button
+                                                        key={v}
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setSame(v)
+                                                        }
+                                                        className={cn(
+                                                            'rounded-md px-5 py-1.5 text-sm font-medium transition-all duration-200',
+                                                            same === v
+                                                                ? 'bg-brand text-white shadow'
+                                                                : 'text-muted-foreground hover:bg-muted',
+                                                        )}
+                                                    >
+                                                        {t(`risk.fields.${k}`)}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </Field>
+                                        {same === '1' && (
+                                            <Field
+                                                label={t(
+                                                    'risk.fields.existing_sku',
+                                                )}
+                                                error={errors.existing_sku}
+                                                wide
+                                            >
+                                                <Input
+                                                    name="existing_sku"
+                                                    defaultValue={
+                                                        card.existing_sku ?? ''
+                                                    }
+                                                />
+                                            </Field>
+                                        )}
+                                        {same === '0' && (
+                                            <Field
+                                                label={t(
+                                                    'risk.fields.description',
+                                                )}
+                                                error={errors.description}
+                                                wide
+                                            >
+                                                <Textarea
+                                                    name="description"
+                                                    rows={2}
+                                                    defaultValue={
+                                                        card.description ?? ''
+                                                    }
+                                                />
+                                            </Field>
+                                        )}
+                                    </>
+                                )}
+
+                                {dept === 'prni' && (
+                                    <>
+                                        <Field
+                                            label={t(
+                                                'risk.fields.material_source',
+                                            )}
+                                        >
+                                            <Input
+                                                name="material_source"
+                                                defaultValue={
+                                                    d.material_source ?? ''
+                                                }
+                                            />
+                                        </Field>
+                                        <Field
+                                            label={t(
+                                                'risk.fields.material_source_note',
+                                            )}
+                                        >
+                                            <Input
+                                                name="material_source_note"
+                                                defaultValue={
+                                                    d.material_source_note ?? ''
+                                                }
+                                            />
+                                        </Field>
+                                    </>
+                                )}
+
+                                {dept === 'rni_formulator' && (
+                                    <>
+                                        <Field label={t('risk.fields.spec_sg')}>
+                                            <Input
+                                                name="spec_sg"
+                                                defaultValue={d.spec_sg ?? ''}
+                                            />
+                                        </Field>
+                                        <Field
+                                            label={t(
+                                                'risk.fields.spec_viscosity',
+                                            )}
+                                        >
+                                            <Input
+                                                name="spec_viscosity"
+                                                defaultValue={
+                                                    d.spec_viscosity ?? ''
+                                                }
+                                            />
+                                        </Field>
+                                        <Field
+                                            label={t(
+                                                'risk.fields.bulk_handling',
+                                            )}
+                                            wide
+                                        >
+                                            <Textarea
+                                                name="bulk_handling"
+                                                rows={2}
+                                                defaultValue={
+                                                    d.bulk_handling ?? ''
+                                                }
+                                            />
+                                        </Field>
+                                    </>
+                                )}
+
+                                {dept === 'rni_ct' && (
+                                    <>
+                                        <Field
+                                            label={t(
+                                                'risk.fields.ct_conclusion',
+                                            )}
+                                            wide
+                                        >
+                                            <Choice
+                                                name="ct_conclusion"
+                                                value={d.ct_conclusion ?? ''}
+                                                options={[
+                                                    'COMPATIBLE',
+                                                    'COMPATIBLE WITH NOTE',
+                                                    'NOT COMPATIBLE',
+                                                ]}
+                                                errors={errors}
+                                                label={(v) =>
+                                                    t(`risk.ct_values.${v}`)
+                                                }
+                                            />
+                                        </Field>
+                                        <Field
+                                            label={t('risk.fields.ct_summary')}
+                                            wide
+                                        >
+                                            <Textarea
+                                                name="ct_summary"
+                                                rows={2}
+                                                defaultValue={
+                                                    d.ct_summary ?? ''
+                                                }
+                                            />
+                                        </Field>
+                                        <Field
+                                            label={t(
+                                                'risk.fields.ct_report_ref',
+                                            )}
+                                            wide
+                                        >
+                                            <Input
+                                                name="ct_report_ref"
+                                                defaultValue={
+                                                    d.ct_report_ref ?? ''
+                                                }
+                                            />
+                                        </Field>
+                                    </>
+                                )}
+
+                                {dept === 'pie' && (
+                                    <>
+                                        <Field
+                                            label={t('risk.fields.toolings')}
+                                            wide
+                                        >
+                                            {toolings.length === 0 ? (
+                                                <p className="text-sm text-muted-foreground">
+                                                    {t(
+                                                        'risk.fields.no_tooling',
+                                                    )}
+                                                </p>
+                                            ) : (
+                                                <ul className="flex flex-wrap gap-2">
+                                                    {toolings.map((x) => (
+                                                        <li
+                                                            key={x.label}
+                                                            className="rounded-full border bg-muted/40 px-3 py-1 text-xs"
+                                                        >
+                                                            {x.label}
+                                                            {x.status &&
+                                                                ` · ${x.status}`}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            )}
+                                        </Field>
+                                        <Field
+                                            label={t(
+                                                'risk.fields.tooling_result',
+                                            )}
+                                        >
+                                            <Choice
+                                                name="tooling_result"
+                                                value={d.tooling_result ?? ''}
+                                                options={[
+                                                    'NEED INVEST',
+                                                    'NO NEED INVEST',
+                                                ]}
+                                                errors={errors}
+                                                label={(v) =>
+                                                    t(
+                                                        `risk.tooling_values.${v}`,
+                                                    )
+                                                }
+                                            />
+                                        </Field>
+                                        <Field
+                                            label={t(
+                                                'risk.fields.tooling_note',
+                                            )}
+                                        >
+                                            <Input
+                                                name="tooling_note"
+                                                defaultValue={
+                                                    d.tooling_note ?? ''
+                                                }
+                                            />
+                                        </Field>
+                                    </>
+                                )}
+
+                                <Field
+                                    label={t(
+                                        'risk.fields.trial_recommendation',
+                                    )}
+                                    error={errors.trial_recommendation}
+                                    wide
+                                >
+                                    <Textarea
+                                        name="trial_recommendation"
+                                        rows={2}
+                                        defaultValue={
+                                            card.trial_recommendation ?? ''
+                                        }
+                                    />
+                                </Field>
+                                <Field label={t('risk.fields.risk')} wide>
+                                    <Choice
+                                        name="risk"
+                                        value={card.risk ?? ''}
+                                        options={['Low', 'Medium', 'High']}
+                                        errors={errors}
+                                        label={(v) => v}
+                                    />
+                                </Field>
+                            </fieldset>
+
+                            <DialogFooter className="sticky bottom-0 -mx-6 border-t bg-background/90 px-6 py-3 backdrop-blur">
+                                {editable ? (
+                                    <>
+                                        <Button
+                                            type="submit"
+                                            variant="outline"
+                                            disabled={processing}
+                                            onClick={() => setClose('0')}
+                                        >
+                                            {t('risk.actions.save_draft')}
+                                        </Button>
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                            className="transition-transform active:scale-95"
+                                            onClick={() => setClose('1')}
+                                        >
+                                            {t('risk.actions.close')}
+                                        </Button>
+                                    </>
+                                ) : (
+                                    <p className="mr-auto text-xs text-muted-foreground">
+                                        {t('risk.actions.read_only')}
+                                    </p>
+                                )}
+                            </DialogFooter>
+                        </>
+                    )}
+                </Form>
+            </DialogContent>
+        </Dialog>
+    );
+}

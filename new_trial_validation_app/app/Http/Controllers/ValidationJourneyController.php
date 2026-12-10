@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Validation\RiskAssessmentWorkflow;
 use App\Actions\Validation\SaveAttemptReason;
 use App\Actions\Validation\SaveClientDecision;
 use App\Models\ActivityLog;
 use App\Models\Mixing;
+use App\Models\RiskAssessment;
 use App\Models\Trial;
+use App\Models\User;
 use App\Models\ValidationAssessment;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
@@ -19,6 +22,7 @@ use App\Services\Validation\FeedbackLoopWorkflow;
 use App\Services\Validation\FgMappingStatus;
 use App\Services\Validation\IpcBatchLookup;
 use App\Services\Validation\JourneyStages;
+use App\Services\Validation\RiskAssessmentRules as RiskRules;
 use App\Services\Validation\ValidationRoles;
 use App\Support\CaseClassification;
 use App\Support\CaseCohort;
@@ -120,7 +124,10 @@ class ValidationJourneyController extends Controller
         $numbers = $journey->numbers($case, $request->user());
         $feedbackLoops = app(FeedbackLoopWorkflow::class)->forCase($case, $request->user());
 
+        $risk = $this->riskPayload($case, $request->user(), $extras);
+
         return Inertia::render('journey/show', [
+            'riskAssessment' => $risk,
             ...$built,
             ...$extras,
             ...$numbers,
@@ -128,6 +135,7 @@ class ValidationJourneyController extends Controller
                 ...$built,
                 ...$extras,
                 ...$numbers,
+                'riskAssessment' => $risk,
                 'ipc' => $ipc,
                 'feedbackLoops' => $feedbackLoops,
             ]),
@@ -160,6 +168,60 @@ class ValidationJourneyController extends Controller
             'canRecordReason' => ValidationRoles::isPie($request->user()) || ValidationRoles::isRni($request->user()) || $request->user()->isStaff(),
             'reasonCategories' => SaveAttemptReason::CATEGORIES,
         ]);
+    }
+
+    /**
+     * Risk Assessment (QCO Light) panel data: the four department cards, what the
+     * viewer may do, and the Meeting-by-Exception agenda state. Null when the Case
+     * has none yet (older Cases) so the panel can offer "start".
+     *
+     * @param  array<string, mixed>  $extras
+     * @return array<string, mixed>
+     */
+    private function riskPayload(ValidationCase $case, User $user, array $extras): array
+    {
+        $canStart = RiskRules::canConfirm($user) || array_filter(RiskRules::DEPTS, fn ($d) => RiskRules::canFill($user, $d)) !== [];
+        $ra = RiskAssessment::query()->where('case_id', $case->id)->first();
+        if ($ra === null) {
+            return ['exists' => false, 'status' => null, 'canStart' => $canStart];
+        }
+
+        $depts = $ra->depts()->get()->keyBy('dept');
+        $cards = [];
+        foreach (RiskRules::DEPTS as $key) {
+            $d = $depts->get($key);
+            $cards[] = [
+                'dept' => $key,
+                'closed' => $d?->isClosed() ?? false,
+                'same_as_existing' => $d?->same_as_existing,
+                'existing_sku' => $d?->existing_sku,
+                'description' => $d?->description,
+                'details' => $d === null ? [] : ($d->details ?? []),
+                'trial_recommendation' => $d?->trial_recommendation,
+                'risk' => $d?->risk,
+                'closed_at' => $d?->closed_at?->toDateTimeString(),
+                'canFill' => ! $ra->isFinal() && RiskRules::canFill($user, $key),
+            ];
+        }
+
+        $agenda = RiskRules::agendaState($ra, $depts->values());
+
+        return [
+            'exists' => true,
+            'status' => $ra->status,
+            'agenda' => $agenda,
+            'cards' => $cards,
+            'final_risk' => $ra->final_risk,
+            'final_trial_scope' => $ra->final_trial_scope,
+            'final_note' => $ra->final_note,
+            'confirmed_via' => $ra->confirmed_via,
+            'confirmed_at' => $ra->confirmed_at?->toDateTimeString(),
+            'suggested_risk' => RiskRules::highest($depts->pluck('risk')),
+            'scope_draft' => RiskAssessmentWorkflow::scopeDraft($case),
+            'canConfirm' => RiskRules::canConfirm($user),
+            'canStart' => $canStart,
+            'toolings' => array_map(fn ($t) => ['label' => trim(($t['npd_no'] ?? '').' · '.($t['product_name'] ?? ''), ' ·'), 'status' => $t['status'] ?? ''], $extras['toolings'] ?? []),
+        ];
     }
 
     /**

@@ -46,6 +46,8 @@ import type { TimelineEvent } from '@/components/validation/case-timeline';
 import { CaseTimeline } from '@/components/validation/case-timeline';
 import { JourneyStages } from '@/components/validation/journey-stages';
 import type { JourneyStage } from '@/components/validation/journey-stages';
+import { RiskAssessmentPanel } from '@/components/validation/risk-assessment-panel';
+import type { RiskAssessmentData } from '@/components/validation/risk-assessment-panel';
 import { useTranslation } from '@/hooks/use-translation';
 import {
     journeyResultClassName,
@@ -96,6 +98,7 @@ type Attempt = {
 
 type PageProps = {
     stages: JourneyStage[];
+    riskAssessment: RiskAssessmentData;
     case: {
         id: number;
         case_no: string;
@@ -421,6 +424,7 @@ function CaseStatusBar({
 
 export default function JourneyShow({
     stages,
+    riskAssessment,
     case: caseData,
     summary,
     attempts,
@@ -527,6 +531,11 @@ export default function JourneyShow({
                 </div>
 
                 <JourneyStages stages={stages} />
+
+                <RiskAssessmentPanel
+                    caseId={caseData.id}
+                    risk={riskAssessment}
+                />
 
                 <CaseTimeline events={timeline} />
 

@@ -13,7 +13,7 @@ class JourneyStages
     public const KEYS = ['journey', 'pie', 'trial', 'im', 'ipc', 'surveillance'];
 
     /**
-     * @param  array<string, mixed>  $d  keys: assessment, plans, toolings, projects, attempts, summary, numbers, ipc, feedbackLoops, improvements
+     * @param  array<string, mixed>  $d  keys: assessment, riskAssessment, plans, toolings, projects, attempts, summary, numbers, ipc, feedbackLoops, improvements
      * @return list<array{key: string, status: string, count: int}>
      */
     public function build(array $d): array
@@ -26,7 +26,14 @@ class JourneyStages
         $batches = $d['ipc']['batches'] ?? [];
         $loops = count($d['feedbackLoops'] ?? []) + count($d['improvements'] ?? []);
 
-        $journey = $assessment !== null ? 'done' : 'action';
+        // Phase 2: with a Risk Assessment the stage is done only once it is final;
+        // older Cases without one keep the Assessment-based rule.
+        $risk = ($d['riskAssessment']['exists'] ?? false) ? $d['riskAssessment'] : null;
+        $journey = match (true) {
+            $risk !== null => ($risk['status'] ?? 'open') === 'final' ? 'done' : 'active',
+            $assessment !== null => 'done',
+            default => 'action',
+        };
 
         $pie = match (true) {
             $attempts > 0 => 'done',
@@ -59,7 +66,7 @@ class JourneyStages
         $surveillance = $loops > 0 ? 'active' : 'todo';
 
         return [
-            ['key' => 'journey', 'status' => $journey, 'count' => $assessment !== null ? 1 : 0],
+            ['key' => 'journey', 'status' => $journey, 'count' => $assessment !== null || $risk !== null ? 1 : 0],
             ['key' => 'pie', 'status' => $pie, 'count' => $prep],
             ['key' => 'trial', 'status' => $trial, 'count' => $attempts],
             ['key' => 'im', 'status' => $im, 'count' => count($ims)],

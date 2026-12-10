@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Validation\LinkCaseImprovement;
 use App\Actions\Validation\LinkCaseTooling;
+use App\Actions\Validation\RiskAssessmentWorkflow;
 use App\Actions\Validation\SaveValidationAssessment;
 use App\Http\Requests\Validation\SaveValidationAssessmentRequest;
 use App\Models\ActivityLog;
@@ -212,6 +213,7 @@ class ValidationAssessmentController extends Controller
     {
         $assessment = $action(null, $request->validated(), $request->user());
         $this->linkSource($request, $assessment->case);
+        app(RiskAssessmentWorkflow::class)->start($assessment->case, $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('assessment.toast.created', ['case' => $assessment->case->case_no])]);
 

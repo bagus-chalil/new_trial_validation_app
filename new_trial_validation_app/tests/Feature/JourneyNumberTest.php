@@ -40,8 +40,8 @@ it('shows the journey number and six stages on the Journey page', function () {
             ->where('case.journey_no', $assessment->case->journey_no)
             ->has('stages', 6)
             ->where('stages.0.key', 'journey')
-            ->where('stages.0.status', 'done')
-            ->where('stages.1.status', 'action'));
+            ->where('stages.0.status', 'active')
+            ->where('stages.1.status', 'todo'));
 });
 
 it('finds a Case by its journey number', function () {
