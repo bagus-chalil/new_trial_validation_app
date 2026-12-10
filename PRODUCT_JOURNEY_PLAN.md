@@ -56,6 +56,10 @@ Layar "Mode Meeting" (antrean QCO siap dibahas, hanya yang butuh diskusi), pipel
 
 Tombol "Catat perubahan" pada Risk Assessment yang final (`journey.risk.change`): jenis Formula / PM / Tooling + catatan wajib. Efek: assessment dibuka kembali, kartu terdampak kembali ke belum selesai dengan badge "Perlu ditinjau" (formula -> Formulator + CT; PM -> PRNI + CT, dikonfirmasi user; tooling -> PIE), jawaban lama tetap, departemen terdampak dinotifikasi, agenda kembali `waiting_ct`. Hak mencatat: RNI untuk formula, PRNI untuk PM, PIE untuk tooling; PIE/Admin semuanya. Riwayat (siapa, kapan, risiko final sebelumnya) tampil di panel. Tabel additive `vd_risk_assessment_changes`. Catatan: draft scope Validation Plan yang sudah terisi tidak ditulis ulang otomatis. Kandidat Fase 5: panel samping per tahap (komentar + riwayat), draft Validation Plan utuh dari scope final.
 
+## Fase 5, SELESAI 2026-12-10 (belum di-commit; migrasi `2026_12_26_000001` hanya di DB lokal; dicek di Chromium lokal): komentar lintas departemen dan riwayat
+
+Satu utas diskusi per Journey di halaman Journey (`components/validation/journey-comments.tsx`, di bawah panel Risk Assessment). Komentar boleh ditautkan ke satu dari 6 tahap pita (filter per tahap), boleh menyebut departemen (PRNI, RNI, PIE, QA, PPIC) yang lalu menerima notifikasi, dan memuat departemen penulis. Catatan perubahan Fase 4 ikut tampil di utas yang sama (ditandai sebagai perubahan, tahap 1). Viewer hanya membaca. Tabel additive `vd_journey_comments` (tanpa FK), `JourneyCommentWorkflow`, `ValidationJourneyCommentController` (`journey.comments.store`), lang `journey.comments` id/en/ko. Pesan 'catatan kosong' pada Catat perubahan kini memakai teks `risk.errors.change_note_required` (sebelumnya pesan bawaan Laravel). Kandidat berikutnya: draft Validation Plan utuh dari scope final (butuh keputusan Lomo soal aturan menimpa), ringkasan tahap 4-6 pita.
+
 ## Keputusan yang masih terbuka
 
 - Backfill `journey_no` lokal: dijalankan 2026-12-10 (611 Case).

@@ -301,6 +301,7 @@ return [
         'hint' => 'Satu utas untuk semua departemen. Catatan perubahan dari Risk Assessment ikut tampil di sini.',
         'placeholder' => 'Tulis komentar untuk departemen lain…',
         'stage' => 'Tahap (opsional)',
+        'all' => 'Semua',
         'general' => 'Umum',
         'mention' => 'Beri tahu',
         'send' => 'Kirim',

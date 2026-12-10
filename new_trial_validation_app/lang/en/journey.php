@@ -301,6 +301,7 @@ return [
         'hint' => 'One thread for every department. Changes recorded on the Risk Assessment also show here.',
         'placeholder' => 'Write a comment for the other departments…',
         'stage' => 'Stage (optional)',
+        'all' => 'All',
         'general' => 'General',
         'mention' => 'Notify',
         'send' => 'Send',

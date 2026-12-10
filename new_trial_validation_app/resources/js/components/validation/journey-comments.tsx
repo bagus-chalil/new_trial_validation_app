@@ -130,7 +130,7 @@ export function JourneyComments({
                         }`}
                     >
                         {s === null
-                            ? t('journey.comments.general')
+                            ? t('journey.comments.all')
                             : `${s}. ${t(`journey.comments.stages.${s}`)}`}
                     </button>
                 ))}
