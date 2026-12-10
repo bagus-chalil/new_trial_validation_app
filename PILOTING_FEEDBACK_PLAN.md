@@ -97,8 +97,7 @@ terisi otomatis dari BOM selama kosong/N/A. Report Summary, PDF, Excel (sheet BO
 "Tempel dari iERP" (satu textarea) atau "Input per baris"; tempelan membuat Bulk/PM yang belum ada di master beserta namanya.
 Teks BOM yang tersimpan tidak diubah. Tes `PilotingBomTest.php` (6).
 
-**B2 — menunggu jawaban:** list Product Type baru + sumbernya (Q2), Sales Date tanggal penuh + Brand (Q3), urutan field final,
-penyesuaian impor IN sheet untuk kolom baru.
+**B2 — sebagian besar sudah dikerjakan 2026-12-09:** Sales Date (`e02bf05`), QCO manual (`e7d9e04`), Product Type dari iERP (`ierp_item_type`, `9e9b043`), Product Category Mixing (2 nilai: Make up / Skin Care). **Belum terverifikasi:** urutan field final di form Assessment dan penyesuaian impor IN sheet untuk kolom baru.
 
 Rencana awal (acuan B1 + B2):
 Field Assessment baru (urutan sesuai #8, "(F)" = field):
@@ -126,7 +125,8 @@ Pekerjaan:
 - Import IN sheet (`validation:import-in-sheet`) disesuaikan dengan kolom baru.
 - Tes: simpan Assessment dengan Qty "5,000/sku", Bulk N/A, sinkron tanggal ke trial, submit trial diblok saat tanggal PM kosong.
 
-### Fase C: Trial form, Report Summary, drill-down dashboard (2 sesi)
+### Fase C: Trial form, Report Summary, drill-down dashboard (2 sesi) — SELESAI 2026-12-09 (di-commit; belum dicek visual di browser)
+Terbukti dari commit/migrasi: #10 `vd_trial_validation_dates` (`01a95d4`, migrasi `2026_12_16`), Recommendation Line (`56cda1a`, migrasi `2026_12_20`), #15 blok Timeline di Report Summary dan dashboard (`fb3a67d`), #2 drill-down dashboard.
 - **#10 Validation Date bertingkat:** tabel baru `vd_trial_validation_dates` (trial_id, urutan, scope mis. Filling/Sealing, trial_date, pm_date, catatan). Form trial: daftar "Trial 1 / Trial 2 ..." yang bisa ditambah. `trials_header.validation_date` tetap diisi tanggal trial pertama (kompatibel legacy + KPI).
 - **Recommendation Line** (dari #6) masuk form trial/report (side table, picker mesin/line dari Machine Master).
 - **#15 Report Summary:** blok "Timeline" di halaman Report Summary dan PDF: Sales Date, Trial Request Date (receive date / tanggal request plan), Actual Date PM / Bulk / Trial, Trial Category, Result, Plan/Remarks. Juga tersedia sebagai tabel daftar (export Excel) mengikuti format screenshot.
@@ -139,7 +139,8 @@ Pekerjaan:
   tren (deret waktu), tab Project (sudah punya pop-up), kartu Line Configuration (sudah link ke daftar). FG code isian "N/A"/"-"
   dihitung sebagai belum ada FG (dikelompokkan per nama). Tes `DashboardDrilldownTest.php` (10).
 
-### Fase D: Validation Plan mingguan (1-2 sesi)
+### Fase D: Validation Plan mingguan (1-2 sesi) — SELESAI 2026-12-10 (di-commit)
+Carry-over otomatis (`71dae1b`, migrasi `2026_12_17`, terjadwal Senin 06:00) dan tabel mingguan + ekspor (2026-12-10): `/validation/plans` kini bertabel (W50, Sales Month, Client, SKU, Qty, PM, Bulk, status, catatan), `plans/export` (xlsx) dan `plans/pdf` (landscape) membawa filter aktif; baris dari `ValidationPlanTable`. **Keputusan user: PM/Bulk diturunkan dari tanggal diterima di Assessment** (N/A, ready, expected, pending). **Satu kolom PM, bukan Primary + Secondary**: data hanya punya satu tanggal PM per Assessment dan `md_packaging_materials.pm_type` masih kosong; pemisahan butuh tanggal terpisah per jenis PM (perubahan skema, belum diminta).
 - Tampilan mengikuti "Validation Filpack Plan of NPD (W50)": No, Sales Month, Client, Product Name, Qty, Primary PM, Secondary PM, Bulk (Ready / n/a / belum), Remark; filter per minggu (W50 dst.), export Excel/PDF.
 - **Carry-over otomatis:** perintah terjadwal `validation:plans-carry-over` (Senin pagi): plan minggu lalu yang Confirmed/Requested tapi belum ada trial terlaksana untuk Case-nya dibuat ulang di minggu berikutnya (riwayat minggu asal disimpan, `carried_from_id`), dengan alasan. Alasan otomatis bila bisa diturunkan (PM belum diterima / Bulk belum diterima), selain itu "Belum diisi" dan PIE wajib melengkapi.
 - Status Primary/Secondary PM per plan perlu sumber data: diturunkan dari tanggal terima PM (Fase B) atau diisi manual per plan.
@@ -151,6 +152,8 @@ Dibangun dengan asumsi: RNI (dan Admin) yang mengisi, "Re-mix" hanya status (tid
 - **#17** Mixing Machine: picker dari Machine Master (`mc_equipment`, kategori mixer) bila ada; kalau iERP tidak punya, tambah equipment mixer di Machine Master (nilai teks lama tetap tampil). Product Category: list dari iERP/FG master atau master_options baru.
 
 ## 3. Pertanyaan untuk user mapping sebelum build
+
+Status 2026-12-10: pertanyaan di bagian ini sudah tidak memblokir; Fase C, D dan sebagian besar B2 sudah dibangun (lihat status tiap fase di atas). Sisa yang belum terverifikasi: urutan field Assessment, impor IN sheet, dan pengecekan visual di browser. Riwayat 2026-12-07 di bawah dibiarkan apa adanya.
 
 Status 2026-12-07: Q1 dijawab (BOM = satu kolom/daftar kode Bulk + PM di dialog FG, sudah dibuat). Q6 tidak perlu dijawab (Fase A membuat keduanya). Yang masih memblokir: Q2-Q3 (B2), Q4 (#10), Q5 (#12), Q7 (#15), Q8 (#16), Q9 (#17). Semua item yang tidak bergantung jawaban sudah dikerjakan.
 

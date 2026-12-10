@@ -1,6 +1,6 @@
 # Rencana migrasi dan rekonsiliasi Trial Validation v2.0 (dev lalu prod)
 
-Status: **RENCANA, belum dieksekusi.** Tidak ada langkah di sini yang sudah dijalankan di server dev/prod. Semua verifikasi
+Status: **RENCANA, belum dieksekusi.** Diperbarui 2026-12-10: daftar migrasi kini sampai `2026_12_22` (31 migrasi), ditambah perintah data untuk master FG / kategori / mesin dan bukti rehearsal lokal 2026-12-10 (bagian 4b). Tidak ada langkah di sini yang sudah dijalankan di server dev/prod. Semua verifikasi
 sejauh ini hanya di salinan DB lokal (`new_trial_validation_system`, `ipc_system`; sebelum 2026-12-03 bernama `trial_validation_system_v2t9` dan `ipc_system_v2t7`). Dokumen pendamping:
 `new_trial_validation_app/docs/qa/BA_UAT_Trial_Validation_v2.docx` (BA-UAT-TV-001) dan `TRIAL_VALIDATION_V2_PLAN.md`.
 
@@ -15,7 +15,7 @@ tanpa file `.env.<nama>`. Perubahan skema hanya additive (tabel baru dengan `Sch
 | G1 | GO tertulis pemilik proses untuk deploy (brief: GO terpisah development / UAT / deployment) | Pending |
 | G2 | Rilis Master Mesin (`README.md` §15) sudah jalan di target (migrasi `2026_12_02`-`04`, `mc_*`) | Cek per environment |
 | G3 | Backup DB Trial dan IPC (mysqldump) tercatat, dengan nama file dan ukuran | Dilakukan saat hari-H |
-| G4 | Dev: 4 migrasi data `2026_11_19_*` (Ingyu Ko) masih Pending di DB dev; putuskan dengan pemilik apakah ikut berjalan sebelum v2.0 | Perlu keputusan |
+| G4 | 4 migrasi data `2026_11_19_*` (Ingyu Ko): di dev sudah Ran (dicek 2026-12-07); di prod cek `migrate:status` dan putuskan dengan pemilik apakah ikut berjalan sebelum v2.0 | Dev beres; prod perlu dicek |
 | G5 | K6: akun Viewer `@local.test` yang dapat menandatangani dibersihkan / dibatasi (khusus prod) | Open |
 | G6 | `ZipArchive` terpasang di PHP server (impor Excel/CSV, ExportLocaleTest) | Cek |
 | G7 | Push ke `development` memicu pipeline yang menjalankan `migrate --force` (termasuk 4 migrasi data Ingyu Ko bila masih Pending, lihat G4) | Pastikan G3 dan G4 beres sebelum push |
@@ -34,7 +34,7 @@ tanpa file `.env.<nama>`. Perubahan skema hanya additive (tabel baru dengan `Sch
 5. **GRANT** untuk akun `MACHINE_MASTER_DB_*` (SELECT-only) pada database Trial: tabel `mc_*` (sudah), plus `vd_*` dan `md_*`
    setelah migrasi (butuh tabel ada dulu, jadi dijalankan di langkah 3c). Akun `IPC_DB_*` cukup SELECT pada `ipc_system`.
 6. **Cron:** `* * * * * cd <app> && php artisan schedule:run` ada di **kedua** server app (cek duplikat baris: `crontab -l`).
-   Jadwal yang masuk: Trial `validation:im-release` (per jam), `projects:sync-trial-stages` (per jam), `ai:*`;
+   Jadwal yang masuk: Trial `validation:im-release` (per jam), `projects:sync-trial-stages` (per jam), `validation:plans-carry-over` (Senin 06:00, menggeser Validation Plan yang belum terlaksana ke minggu berikutnya), `ai:*`;
    IPC `lines:sync-machine-master --apply` (per jam), `products:sync-central-master --apply` (tiap 10 menit).
 7. Queue worker IPC (import Excel, `README.md` §11) tetap berjalan; v2.0 tidak menambah worker baru.
 
@@ -47,7 +47,7 @@ tanpa file `.env.<nama>`. Perubahan skema hanya additive (tabel baru dengan `Sch
 
 Pipeline menjalankan `migrate --force`; semua migrasi di bawah additive dan idempoten (`hasTable` guard).
 
-### 2a. `new_trial_validation_app` (21 migrasi v2.0)
+### 2a. `new_trial_validation_app` (31 migrasi v2.0 sampai 2026-12-22)
 
 | Migrasi | Isi |
 |---------|-----|
@@ -71,6 +71,18 @@ Pipeline menjalankan `migrate --force`; semua migrasi di bawah additive dan idem
 | `2026_12_10_000002` | `pm_toolings.client_name/brand`, `trial_line_configuration_reports.client_brand` |
 | `2026_12_11_000001` | `ai_bot_interactions.routed_intent` (routing LLM lapis kedua untuk pertanyaan bot yang tidak dikenali) |
 | `2026_12_12_000001` | `pm_improvements.source` (default `other_department` untuk baris lama) + `source_trial_id`; mengisi master `improvement_type` (4 baris, hanya bila belum ada) |
+| `2026_12_13_000001` | Piloting fase B: `vd_assessment_extras.qty_po_text`, `vd_trial_meta.bulk_ready_na` |
+| `2026_12_14_000001` | Monitoring 1st batch Mixing: hasil, perubahan batch record, status aksi (`vd_mixings`) |
+| `2026_12_15_000001` | Pengecekan RNI Mixing: `planned_departments`, komentar dan pemeriksa (`vd_mixings`) |
+| `2026_12_16_000001` | `vd_trial_validation_dates` (tanggal validasi bertingkat per trial) |
+| `2026_12_17_000001` | `vd_validation_plans.carried_from_id` + `carry_reason` (geser otomatis plan mingguan) |
+| `2026_12_18_000001` | `vd_mixings.br_revision_date` |
+| `2026_12_19_000001` | `vd_mixings.product_category` |
+| `2026_12_20_000001` | `vd_trial_meta.recommendation_line` |
+| `2026_12_21_000001` | `vd_assessments.sales_date` |
+| `2026_12_22_000001` | `md_finished_goods.ierp_item_type` |
+
+Semua kolom baru nullable (atau default aman) dan tidak ada FK; baris lama tidak diubah. Lokal: `migrate:status` 0 Pending (2026-12-10).
 
 ### 2b. `ipc_app` (setelah 2a, karena IPC membaca DB Trial)
 
@@ -95,6 +107,14 @@ Semua perintah menulis ke DB bersama; jalankan **atas perintah eksplisit**. `--d
 1. Siapkan file khusus: salin **hanya sheet `Client`** dari `Beautysycn_issue_tracke.xlsx` ke file baru. Jangan unggah file aslinya: sheet `User` berisi kata sandi bawaan dan file itu sengaja tidak di-commit.
 2. `php artisan master:import-customers <file> --dry-run` lalu tanpa flag. Acuan lokal: 444 customer unik (447 baris), 205 brand; idempoten, tidak menghapus. File siap pakai dibuat 2026-12-07 (hanya sheet `Client`, 448 baris termasuk kepala, sudah dicek tanpa sheet lain, kata sandi atau email); dry-run lokal: 0 baru / 447 diperbarui / 0 brand baru. Dev: belum (2026-12-07 perintah pertama gagal karena path contoh). Prod: belum. G4 dev: keempat migrasi `2026_11_19_*` sudah Ran (dicek 2026-12-07).
 3. Jalankan **sebelum** UAT form IM / Assessment / QCO / Line Configuration / Check Tooling, karena dropdown Customer dibaca dari `md_customers` (kosong = dropdown kosong).
+
+**3a-3. Master FG, kategori, dan mesin (baru 2026-12-10; urut, masing-masing dry-run dulu):**
+1. `php artisan master:backfill-fg-from-products` (dry-run) lalu `--apply`. **Jalankan sebelum UAT picker FG:** picker produk di form Trial/Mixing/Project/IM/QCO kini mencari ke `md_finished_goods`, jadi setiap produk lama yang berkode FG asli harus sudah ada di master (hanya menambah baris, tidak mengubah/menghapus produk). Memilih FG yang belum punya baris `products` membuat baris cermin itu otomatis (`POST validation/fg-resolve`); tabel `products` dan `product_id` tetap dipakai aplikasi legacy.
+2. `php artisan master:import-ierp-items <csv-iERP> --dry-run` lalu tanpa flag (mengisi `ierp_item_type` untuk FG yang sudah ada; tidak membuat atau menghapus baris). Lokal: 7.473 dari 8.773 FG terisi.
+3. `php artisan master:import-product-categories <file> --dry-run` lalu tanpa flag (master `product_category`, 2 nilai: Make up / Skin Care). Seperti Customer: buat file khusus yang hanya berisi sheet `Product`; jangan unggah `Beautysycn_issue_tracke.xlsx` asli (sheet `User` berisi kata sandi bawaan).
+4. Master Mesin dari workbook final: `php artisan machines:import-excel "docs/Cosmax Line Specification Database 2026.xlsx" --dry-run`. Acuan lokal: 66 line aktif / 100 equipment aktif, tanpa peringatan duplikat (SC-13 sudah dibersihkan di workbook 2026-12-09). Idempoten per Line ID / Equipment ID. Dev/prod: belum.
+5. Nama mesin di data trial: `php artisan machines:standardize-trial-machines` (dry-run) lalu `--apply`, kemudian `php artisan machines:normalize-trial-machines` (dry-run) lalu `--apply`. Dry-run lokal 2026-12-10: 0 trial yang akan ditulis ulang dan 33 nama mesin berbeda masih butuh keputusan pemetaan di Master Mesin > Pemetaan Opsi Trial (setelah itu perintah diulang). Nama lama tetap valid selama tidak diubah, jadi langkah ini tidak menghalangi rilis; jalankan hanya bila pemilik meminta data lama ikut dirapikan.
+6. Opsional: `php artisan master:prune-unlinked-products` (dry-run) untuk produk tanpa kode FG asli dan tanpa keterkaitan apa pun. Dry-run lokal 2026-12-10: 0 produk yang bisa dipangkas; 24 produk tanpa kode FG asli masih terhubung ke trial/Case sehingga dipertahankan dan hanya dilaporkan (PIE perlu mengisi kode FG-nya).
 
 **3b. Case dan nomor:**
 1. `php artisan validation:backfill-cases --dry-run` (laporkan jumlah Case; tidak menulis dan tidak menyentuh `trials_header`) lalu tanpa flag.
@@ -137,9 +157,27 @@ Catat angka **sebelum** dan **sesudah**; selisih harus bisa dijelaskan.
 | IPC `ipc_batches` | M | **Sama persis**; Run ID hanya untuk batch baru |
 | `master_lines` terpetakan | X | >= X (tidak pernah menimpa tautan yang ada) |
 | Halaman `/validation/readiness` | - | Memuat < 1 detik; kolom IPC "tersedia" |
+| `md_finished_goods.ierp_item_type` terisi | 0 | = jumlah FG yang cocok dengan CSV iERP (lokal 7.473 dari 8.773) |
+| `master_options` `product_category` | 0 | 2 (Make up, Skin Care) |
+| `mc_lines` / `mc_equipment` aktif | per environment | 66 / 100 setelah `machines:import-excel` (acuan workbook 2026-12-09) |
+| `products` aktif | N | N atau lebih (hanya bertambah, lewat backfill FG dan pemilihan FG di form); tidak pernah berkurang kecuali `master:prune-unlinked-products` dijalankan |
+| `vd_validation_plans` | per environment | Tidak berubah oleh migrasi; carry-over baru membuat baris pada Senin pertama setelah deploy |
 
 Query cepat: `SELECT COUNT(*) FROM trials_header WHERE deleted_at IS NULL;`, `SELECT COUNT(*) FROM vd_cases;`,
 `SELECT COUNT(*) FROM md_finished_goods;` (nama tabel dikonfirmasi dari migrasi sebelum dijalankan).
+
+## 4b. Catatan verifikasi lokal 2026-12-10 (bukti, bukan eksekusi server)
+
+| Cek | Hasil |
+|-----|-------|
+| `php artisan migrate:status` (DB lokal) | 0 Pending sampai `2026_12_22_000001` |
+| Suite Pest | 1.120 tes lulus, 0 gagal (`MachineMasterTest` disesuaikan dengan workbook final) |
+| Build frontend, `tsc`, ESLint, Pint | Bersih (Larastan: 19 galat lama di file yang tidak tersentuh) |
+| Cek browser (Chromium headless, DB lokal, login Admin) | 8 halaman dimuat tanpa galat JavaScript: Validation Plan, form Trial, Report Summary, Master FG, form Mixing, Nomor IM, Nomor QCO, Dashboard; 404 hanya pada foto lampiran trial lokal yang file fisiknya memang tidak ada |
+| Alur picker FG | Memilih FG di form Trial menghasilkan `product_id`, kode FG terisi, dan peringatan "FG belum lengkap" bila master belum lengkap |
+| Validation Plan | Tabel W50 (Minggu, Case, SKU, Bulan Sales, Client, Qty, PM, Bulk, Status, Aksi) muat tanpa geser horizontal di layar 1440 px; ekspor Excel dan PDF mengikuti filter |
+
+Temuan dan perbaikan dari cek ini: tabel Validation Plan sempat 13 kolom sehingga tombol Aksi terpotong; diringkas menjadi 10 kolom (catatan di bawah nama SKU, pengaju/pengonfirmasi di bawah status, tombol aksi menumpuk). Data uji (satu baris Plan dan satu baris `products` hasil uji picker) dihapus setelah pengecekan. Belum dicek di browser: tampilan PDF Plan/Report, dialog drill-down Dashboard, dan alur lengkap di server dev.
 
 ## 4a. Catatan rehearsal lokal 2026-12-03 (bukti, bukan eksekusi server)
 
@@ -166,7 +204,9 @@ Langkah tambahan yang harus diulang di server karena data prod mengandungnya:
 2. `/validation/readiness` dan `/journey`: satu FG yang punya IM efektif dan batch IPC; cari lewat nomor IM dan Run ID.
 3. PDF Journey `?locale=ko`: huruf Korea terbaca.
 4. Master Produk IPC: ubah satu bulk -> muncul di `/master-data` dengan sumber "IPC" -> tersinkron balik dalam 10 menit.
-5. Trial lama: buka satu Trial Approved; Report Summary dan tombol aksi benar (regresi).
+5. Trial lama: buka satu Trial Approved; Report Summary dan tombol aksi benar (regresi); blok Timeline dan Rekomendasi Line tampil.
+5a. Form Trial baru: cari dan pilih FG yang belum pernah dipakai (mis. hasil seed IPC); kode FG dan Packaging Type terisi, simpan berhasil. Master FG: dialog Tambah/Ubah FG tidak punya kolom Brand.
+5b. `/validation/plans`: buat satu permintaan, cek kolom PM/Bulk dari tanggal diterima Assessment, tombol Konfirmasi/Batalkan terlihat tanpa geser, unduh Excel dan PDF.
 6. `php artisan ai:status` dan `php artisan schedule:list` normal; log `storage/logs/laravel.log` bersih.
 
 ## 6. Rollback
@@ -182,7 +222,8 @@ Perubahan additive, jadi **jangan restore backup penuh** (menghapus data yang ma
 ## 7. Keputusan terbuka yang menahan eksekusi
 
 - GO tertulis (G1) dan otorisasi FSD/development dari brief.
-- G4 (migrasi Ingyu Ko di dev) dan G5 (K6, akun Viewer).
+- G5 (K6, akun Viewer) dan, khusus prod, G4 (migrasi Ingyu Ko; di dev sudah Ran).
+- Perlu tidaknya Primary dan Secondary PM dipisah di Validation Plan: data hanya punya satu tanggal PM diterima per Assessment dan `md_packaging_materials.pm_type` masih kosong, jadi tabel memakai satu kolom PM; pemisahan butuh tanggal per jenis PM (perubahan skema, belum diminta).
 - Interpretasi Low Risk (dikonfirmasi saat UAT; tidak menghalangi migrasi).
 - Tanggal go-live, penunjuk User PIC, dan jendela deploy.
 

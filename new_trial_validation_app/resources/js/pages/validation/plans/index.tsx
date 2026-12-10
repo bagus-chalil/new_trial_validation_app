@@ -317,19 +317,6 @@ export default function PlansIndex({
                                         {t('assessment.plan.columns.status')}
                                     </TableHead>
                                     <TableHead>
-                                        {t(
-                                            'assessment.plan.columns.requested_by',
-                                        )}
-                                    </TableHead>
-                                    <TableHead>
-                                        {t(
-                                            'assessment.plan.columns.confirmed_by',
-                                        )}
-                                    </TableHead>
-                                    <TableHead>
-                                        {t('assessment.plan.columns.notes')}
-                                    </TableHead>
-                                    <TableHead>
                                         {t('assessment.plan.columns.actions')}
                                     </TableHead>
                                 </TableRow>
@@ -362,46 +349,17 @@ export default function PlansIndex({
                                                 {row.case_no}
                                             </Link>
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="min-w-48 whitespace-normal">
                                             {row.product_name}
-                                        </TableCell>
-                                        <TableCell>
-                                            {row.sales_month || '-'}
-                                        </TableCell>
-                                        <TableCell>
-                                            {row.client || '-'}
-                                        </TableCell>
-                                        <TableCell>{row.qty || '-'}</TableCell>
-                                        <TableCell>
-                                            <ReadinessCell value={row.pm} />
-                                        </TableCell>
-                                        <TableCell>
-                                            <ReadinessCell value={row.bulk} />
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge
-                                                variant="secondary"
-                                                className={statusClassName(
-                                                    row.status,
-                                                )}
-                                            >
-                                                {t(
-                                                    `assessment.plan.status.${row.status}`,
-                                                )}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell>
-                                            {row.requested_by_name}
-                                        </TableCell>
-                                        <TableCell>
-                                            {row.confirmed_by_name || '-'}
-                                            {row.confirmed_at &&
-                                                ` · ${formatDateOnly(row.confirmed_at)}`}
-                                        </TableCell>
-                                        <TableCell>
-                                            {[row.notes, row.ppic_note]
-                                                .filter(Boolean)
-                                                .join(' / ') || '-'}
+                                            {[row.notes, row.ppic_note].filter(
+                                                Boolean,
+                                            ).length > 0 && (
+                                                <div className="text-xs text-muted-foreground">
+                                                    {[row.notes, row.ppic_note]
+                                                        .filter(Boolean)
+                                                        .join(' / ')}
+                                                </div>
+                                            )}
                                             {row.carried_from_id !== null && (
                                                 <div className="mt-1 space-y-1">
                                                     <Badge variant="outline">
@@ -445,7 +403,42 @@ export default function PlansIndex({
                                             )}
                                         </TableCell>
                                         <TableCell>
-                                            <div className="flex gap-2">
+                                            {row.sales_month || '-'}
+                                        </TableCell>
+                                        <TableCell>
+                                            {row.client || '-'}
+                                        </TableCell>
+                                        <TableCell>{row.qty || '-'}</TableCell>
+                                        <TableCell>
+                                            <ReadinessCell value={row.pm} />
+                                        </TableCell>
+                                        <TableCell>
+                                            <ReadinessCell value={row.bulk} />
+                                        </TableCell>
+                                        <TableCell>
+                                            <Badge
+                                                variant="secondary"
+                                                className={statusClassName(
+                                                    row.status,
+                                                )}
+                                            >
+                                                {t(
+                                                    `assessment.plan.status.${row.status}`,
+                                                )}
+                                            </Badge>
+                                            <div className="mt-1 text-xs text-muted-foreground">
+                                                {row.requested_by_name}
+                                            </div>
+                                            {row.confirmed_by_name && (
+                                                <div className="text-xs text-muted-foreground">
+                                                    {row.confirmed_by_name}
+                                                    {row.confirmed_at &&
+                                                        ` · ${formatDateOnly(row.confirmed_at)}`}
+                                                </div>
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="flex flex-col items-start gap-1">
                                                 {row.can_confirm && (
                                                     <ConfirmDialog
                                                         trigger={
@@ -523,7 +516,7 @@ export default function PlansIndex({
                                 {plans.data.length === 0 && (
                                     <TableRow>
                                         <TableCell
-                                            colSpan={13}
+                                            colSpan={10}
                                             className="p-4 text-center text-muted-foreground"
                                         >
                                             {t('assessment.plan.empty')}
