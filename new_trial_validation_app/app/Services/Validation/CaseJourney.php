@@ -71,6 +71,7 @@ class CaseJourney
             'case' => [
                 'id' => $case->id,
                 'case_no' => $case->case_no,
+                'journey_no' => $case->displayNo(),
                 'case_type' => $case->case_type,
                 'created_at' => $case->created_at?->toDateString(),
                 'product_id' => $case->product_id,

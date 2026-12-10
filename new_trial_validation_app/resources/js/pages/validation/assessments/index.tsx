@@ -121,6 +121,8 @@ type PageProps = {
     } | null;
     // "Buat Assessment dari Check Tooling / Improvement".
     source: AssessmentSource | null;
+    // "Mulai Journey Baru" opens the create dialog at once.
+    startNew?: boolean;
 };
 
 type AssessmentSource = {
@@ -864,6 +866,7 @@ export default function AssessmentsIndex({
     customers,
     can,
     completeCase,
+    startNew,
     source,
     fgPmOptions,
 }: PageProps) {
@@ -873,13 +876,21 @@ export default function AssessmentsIndex({
         row: Row | null;
         forCase: CompleteCase | null;
         source: AssessmentSource | null;
-    } | null>(
-        can.create && completeCase
-            ? { row: null, forCase: completeCase, source: null }
-            : can.create && source
-              ? { row: null, forCase: null, source }
-              : null,
-    );
+    } | null>(() => {
+        if (!can.create) {
+            return null;
+        }
+
+        if (completeCase) {
+            return { row: null, forCase: completeCase, source: null };
+        }
+
+        if (source || startNew) {
+            return { row: null, forCase: null, source };
+        }
+
+        return null;
+    });
     const url = assessmentsIndex().url;
 
     function submit(e: FormEvent) {

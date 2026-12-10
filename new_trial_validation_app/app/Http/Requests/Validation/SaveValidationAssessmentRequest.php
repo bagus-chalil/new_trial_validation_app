@@ -34,7 +34,7 @@ class SaveValidationAssessmentRequest extends FormRequest
         return [
             // The Case type is fixed by the number, so it is only set on create
             // (and not at all when completing an existing Case: `case_id`).
-            'case_type' => [$this->route('assessment') === null ? 'required_without:case_id' : 'nullable', 'nullable', Rule::in(ValidationCaseType::ALL)],
+            'case_type' => [$this->route('assessment') === null ? 'required_without:case_id' : 'nullable', 'nullable', Rule::in(ValidationCaseType::ASSESSMENT)],
             // "Lengkapi Assessment": attach the Assessment to a Case that has none yet.
             'case_id' => [
                 'nullable',

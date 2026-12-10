@@ -191,13 +191,13 @@ test('editing keeps the case number', function () {
 test('the register filters by type, risk, client and search', function () {
     $pie = vaUser('PIE');
     vaAssessment($pie, ['client' => 'Alpha Co', 'risk_level' => 'Low', 'product_id' => vaProduct('Alpha Cream', 'FG-1')->id]);
-    vaAssessment($pie, ['client' => 'Beta Co', 'risk_level' => 'High', 'case_type' => 'MIX', 'product_id' => vaProduct('Beta Serum', 'FG-2')->id]);
+    vaAssessment($pie, ['client' => 'Beta Co', 'risk_level' => 'High', 'case_type' => 'IMP', 'product_id' => vaProduct('Beta Serum', 'FG-2')->id]);
 
     $count = fn (array $query) => $this->actingAs($pie)->get(route('validation.assessments.index', $query))
         ->viewData('page')['props']['assessments']['total'];
 
     expect($count([]))->toBe(2)
-        ->and($count(['case_type' => 'MIX']))->toBe(1)
+        ->and($count(['case_type' => 'IMP']))->toBe(1)
         ->and($count(['risk_level' => 'Low']))->toBe(1)
         ->and($count(['client' => 'Beta']))->toBe(1)
         ->and($count(['q' => 'Alpha Cream']))->toBe(1)

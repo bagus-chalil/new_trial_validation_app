@@ -7,6 +7,23 @@ return [
     'search_placeholder' => '케이스 번호, 제품 또는 FG 코드',
     'all_types' => '전체 유형',
     'empty' => '해당하는 케이스가 아직 없습니다.',
+    'start' => '새 저니 시작',
+    'old_number' => '이전 번호',
+
+    'stages' => [
+        'status' => [
+            'done' => '완료',
+            'active' => '진행 중',
+            'action' => '다음 단계',
+            'todo' => '시작 전',
+        ],
+        'journey' => ['name' => 'Product Journey', 'hint' => '디지털로 리스크 평가'],
+        'pie' => ['name' => 'PIE Project Management', 'hint' => '공정 준비'],
+        'trial' => ['name' => 'Trial Validation', 'hint' => '공정 검증'],
+        'im' => ['name' => '품질 지침 (IM)', 'hint' => '공정 표준화'],
+        'ipc' => ['name' => 'IPC', 'hint' => '공정 관리'],
+        'surveillance' => ['name' => 'Quality Surveillance', 'hint' => '공정 개선'],
+    ],
 
     'type' => [
         'NPD' => 'NPD',

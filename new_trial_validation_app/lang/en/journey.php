@@ -7,6 +7,23 @@ return [
     'search_placeholder' => 'Case number, product, or FG code',
     'all_types' => 'All types',
     'empty' => 'No matching Cases yet.',
+    'start' => 'Start a new Journey',
+    'old_number' => 'Old number',
+
+    'stages' => [
+        'status' => [
+            'done' => 'Done',
+            'active' => 'In progress',
+            'action' => 'Next step',
+            'todo' => 'Not started',
+        ],
+        'journey' => ['name' => 'Product Journey', 'hint' => 'Assess the risk digitally'],
+        'pie' => ['name' => 'PIE Project Management', 'hint' => 'Prepare the process'],
+        'trial' => ['name' => 'Trial Validation', 'hint' => 'Validate the process'],
+        'im' => ['name' => 'Quality Instruction', 'hint' => 'Standardize the process'],
+        'ipc' => ['name' => 'IPC', 'hint' => 'Control the process'],
+        'surveillance' => ['name' => 'Quality Surveillance', 'hint' => 'Improve the process'],
+    ],
 
     'type' => [
         'NPD' => 'NPD',

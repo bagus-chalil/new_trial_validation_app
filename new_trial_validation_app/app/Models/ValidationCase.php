@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property string $case_no
+ * @property string|null $journey_no
  * @property string $case_type
  * @property string $period
  * @property int $seq
@@ -35,6 +36,12 @@ class ValidationCase extends Model
             'seq' => 'integer',
             'deleted_at' => 'datetime',
         ];
+    }
+
+    /** The formal Product Journey number, falling back to the old case_no. */
+    public function displayNo(): string
+    {
+        return $this->journey_no ?: $this->case_no;
     }
 
     /** @return BelongsTo<Product, $this> */

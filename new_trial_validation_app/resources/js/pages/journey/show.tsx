@@ -44,6 +44,8 @@ import type {
 } from '@/components/validation/case-numbers';
 import type { TimelineEvent } from '@/components/validation/case-timeline';
 import { CaseTimeline } from '@/components/validation/case-timeline';
+import { JourneyStages } from '@/components/validation/journey-stages';
+import type { JourneyStage } from '@/components/validation/journey-stages';
 import { useTranslation } from '@/hooks/use-translation';
 import {
     journeyResultClassName,
@@ -93,9 +95,11 @@ type Attempt = {
 };
 
 type PageProps = {
+    stages: JourneyStage[];
     case: {
         id: number;
         case_no: string;
+        journey_no: string;
         case_type: string;
         created_at: string | null;
         product_name: string;
@@ -416,6 +420,7 @@ function CaseStatusBar({
 }
 
 export default function JourneyShow({
+    stages,
     case: caseData,
     summary,
     attempts,
@@ -463,7 +468,7 @@ export default function JourneyShow({
 
     return (
         <>
-            <Head title={caseData.case_no} />
+            <Head title={caseData.journey_no} />
 
             <div className="space-y-6 p-4">
                 <CaseStatusBar
@@ -474,8 +479,16 @@ export default function JourneyShow({
                 />
                 <div className="flex items-start justify-between gap-4">
                     <Heading
-                        title={`${caseData.case_no} · ${caseData.product_name}`}
-                        description={`${journeyTypeLabel(t, caseData.case_type)} · ${t('journey.columns.fg')}: ${caseData.finish_good_code ?? '-'}`}
+                        title={`${caseData.journey_no} · ${caseData.product_name}`}
+                        description={[
+                            journeyTypeLabel(t, caseData.case_type),
+                            `${t('journey.columns.fg')}: ${caseData.finish_good_code ?? '-'}`,
+                            caseData.journey_no !== caseData.case_no
+                                ? `${t('journey.old_number')}: ${caseData.case_no}`
+                                : null,
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')}
                     />
                     <div className="flex flex-wrap items-center justify-end gap-2">
                         <span className="text-xs text-muted-foreground">
@@ -512,6 +525,8 @@ export default function JourneyShow({
                         </Button>
                     )}
                 </div>
+
+                <JourneyStages stages={stages} />
 
                 <CaseTimeline events={timeline} />
 

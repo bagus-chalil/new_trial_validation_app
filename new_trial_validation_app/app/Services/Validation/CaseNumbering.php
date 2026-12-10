@@ -5,6 +5,7 @@ namespace App\Services\Validation;
 use App\Models\ValidationCase;
 use App\Support\ValidationCaseType;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
 /**
@@ -64,13 +65,23 @@ class CaseNumbering
         return sprintf('VAL-%s-%s-%03d', $type, $period, $seq);
     }
 
+    /**
+     * Formal Product Journey number: PJ-{type}-{YYMM}-{seq}. Only data that is
+     * always there and never changes after issue goes in (the customer is
+     * optional, so it stays out); it mirrors the old case_no VAL-{type}-{YYMM}-{seq}.
+     */
+    public function formatJourney(string $type, string $period, int $seq): string
+    {
+        return sprintf('PJ-%s-%s-%03d', $type, $period, $seq);
+    }
+
     /** Create a Case with a fresh number. */
     public function create(string $type, string $period, ?int $productId, string $productName, string $source, ?int $userId = null): ValidationCase
     {
         return DB::transaction(function () use ($type, $period, $productId, $productName, $source, $userId) {
             ['case_no' => $caseNo, 'seq' => $seq] = $this->next($type, $period);
 
-            return ValidationCase::create([
+            $attributes = [
                 'case_no' => $caseNo,
                 'case_type' => $type,
                 'period' => $period,
@@ -79,7 +90,13 @@ class CaseNumbering
                 'product_name' => $productName,
                 'source' => $source,
                 'created_by_user_id' => $userId,
-            ]);
+            ];
+
+            if (Schema::hasColumn('vd_cases', 'journey_no')) {
+                $attributes['journey_no'] = $this->formatJourney($type, $period, $seq);
+            }
+
+            return ValidationCase::create($attributes);
         });
     }
 }

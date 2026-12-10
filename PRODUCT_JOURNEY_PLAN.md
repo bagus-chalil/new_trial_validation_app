@@ -1,0 +1,55 @@
+# Product Journey: satu pintu masuk (rencana, mulai 2026-12-10)
+
+Tujuan: pengguna awam masuk lewat **Product Journey** dan tidak bingung. Assessment, QCO Light (risk assessment), Plan, Trial, IM, IPC dan Surveillance terlihat sebagai satu jalur per produk; departemen lain memberi feedback di satu halaman. Prinsip dari diagram user: **Digital First, Meeting by Exception**; conditional dependencies; single source of truth; no redundant data entry.
+
+Node pertama diagram lama ("QCO Light, Assess the risk digitally") diganti namanya menjadi **Product Journey**.
+
+## Jalur 6 tahap (urutan tetap)
+
+| # | Tahap | Fungsi | Sumber sekarang |
+|---|---|---|---|
+| 1 | Product Journey | Assess the risk digitally | Assessment + (Fase 2) Risk Assessment |
+| 2 | PIE Project Management | Prepare the process | Validation Plan, Project, Check Tooling |
+| 3 | Trial Validation | Validate the process | Trial, Line Config |
+| 4 | Instruksi Mutu | Standardize the process | IM Master |
+| 5 | IPC | Control the process | `ipc_app`, baca-saja |
+| 6 | Quality Surveillance | Improve the process | Feedback loop, Improvement |
+
+Papan tulis (foto user, 2026-12-10) menegaskan alurnya: NPD -> QCO + check tools (PIE) -> "Need invest?" (ya -> Project) -> "Need Trial?" (ya -> Validation Plan oleh PPIC -> Validation Report oleh PIE -> "Need Rev?" ya -> Project; tidak -> IM oleh QA). Form check: PRNI = submitter, RNI = kontributor, PIE = reviewer, Prod = konfirmasi. Hanya **NPD (Real NPD, CR-NPD) dan Improvement**; tidak ada Mixing di alur Assessment.
+
+## Fase 1 (SELESAI 2026-12-10, belum dijalankan di dev/prod)
+
+- Nomor formal `PJ-{NPD|IMP|MIX}-{YYMM}-{urut 3 digit}`, kolom `vd_cases.journey_no` (migrasi `2026_12_23_000001`, nullable + unique). Sengaja **tanpa kode customer** (customer opsional; kolom `client` Assessment lama berisi kode, bukan nama, dan 76 kode tidak ada di master). `case_no` lama (`VAL-...`) tetap sebagai alias, tampil kecil di bawah nomor baru; pencarian menerima keduanya. Urutan memakai counter terkunci `vd_case_counters` yang sama.
+- `CaseNumbering::formatJourney()`, `ValidationCase::displayNo()`, perintah `validation:backfill-journey-numbers` (dry-run default, `--apply` hanya mengisi `journey_no`, idempotent). **`--apply` belum dijalankan** di DB lokal mana pun (dry-run lokal: 611 Case).
+- Pita 6 tahap di halaman Journey (`JourneyStages` service + `components/validation/journey-stages.tsx`), status done/active/action/todo, dihitung baca-saja dari data Case.
+- Tombol "Mulai Journey Baru" di daftar Journey membuka dialog Assessment (`?new=1`). Daftar jenis Case di Assessment hanya NPD dan IMP (`ValidationCaseType::ASSESSMENT`); jenis MIX tetap ada untuk modul Mixing.
+- Sidebar disederhanakan: Quality Overview, Kesiapan Produk, Validation Assessment pindah jadi tombol di atas daftar Journey; Disetujui dan Ditolak keluar dari sidebar (ada di Laporan). Grup Project (Improvement, Check Tooling, Project) sengaja dibiarkan terpisah. Grup Mixing dan Penomoran belum diubah.
+
+## Fase 2: Risk Assessment (QCO Light), BELUM DIBANGUN
+
+Satu Risk Assessment per Journey (per QCO; 5 varian warna = 1 assessment; varian baru = QCO baru dari MKT). Empat kartu departemen, boleh diisi **paralel**:
+
+- **PRNI (Packaging Material):** P/S/T sama dengan produk eksisting? (YES + nama SKU eksisting / NO + gambaran PM); sumber material P/S/T = Cosmax atau Client (tulis apa saja; kosong = NA); rekomendasi trial (hanya informasi tambahan di sisi PM).
+- **RNI-Formulator:** formula mirip produk eksisting? (YES + SKU / NO + gambaran); spec formula (SG, viscosity; format range/satuan belum baku); perlakuan khusus bulk saat filling (pemanasan, pengadukan, sensitif udara/cahaya); rekomendasi trial.
+- **RNI-CT:** kesimpulan CT = COMPATIBLE / COMPATIBLE WITH NOTE / NOT COMPATIBLE (+ ringkasan); lampiran PDF CT; rekomendasi trial. CT dilakukan dengan formula dan PM aktual.
+- **PIE (Equipment):** hasil cek tooling = NEED INVEST / NO NEED INVEST (auto-search + lampir report cek tooling digital); rekomendasi trial.
+- Tiap departemen menutup dengan **risiko Low/Medium/High**; ada **kesimpulan akhir** (risk category + trial scope bila Medium/High) yang disepakati di meeting validasi.
+
+Aturan dari Lomo (2026-12):
+1. CT belum selesai -> QCO NPD tidak masuk agenda meeting, muncul lagi di meeting berikutnya. Cek tooling boleh paralel (terkontrol saat trial), tidak memblokir.
+2. Rekomendasi trial dari departemen **wajib dilakukan**, tapi bisa di-adjust saat validation meeting (diubah oleh departemen masing-masing). Rekomendasi menjadi dasar draft scope di Validation Plan (no redundant data entry).
+3. Perubahan formula -> CT ulang. Perubahan formula/PM/tooling setelah QCO selesai: perbarui assessment dan rekomendasi trial yang terdampak (usulan; belum dikonfirmasi).
+4. Meeting rutin biweekly tetap ada (1-1,5 jam, 20-40 produk) untuk conform; aplikasi mengurangi isinya: bila semua departemen sudah mengisi dan tidak ada beda pendapat, kesimpulan bisa dikonfirmasi langsung di aplikasi (**Meeting by Exception**: meeting hanya untuk yang berbeda pendapat, High risk, atau CT belum selesai).
+5. Kriteria Low/Med/High per departemen: judgment departemen mengikuti form risk assessment yang dibagikan Lomo; belum ada kriteria angka.
+
+## Fase 3, BELUM DIBANGUN
+
+Layar "Mode Meeting" (antrean QCO siap dibahas, hanya yang butuh diskusi), pipeline per tahap dengan badge "Menunggu saya", rekomendasi trial otomatis menjadi draft Validation Plan, panel samping per tahap (form + komentar departemen + riwayat). LLM opsional (Vision Service, flag off) untuk ringkasan "kenapa Medium"; tidak perlu untuk Fase 1-2 karena aturannya deterministik.
+
+## Keputusan yang masih terbuka
+
+- Boleh `--apply` backfill `journey_no` (lokal dulu)? User belum menjawab.
+- Grup sidebar Mixing (Mixing, Aktivitas Batch Pertama) dan Penomoran (Nomor QCO, Nomor IM, IM Master): disederhanakan atau dibiarkan? Belum diputuskan.
+- Perubahan setelah QCO selesai: cukup update assessment/rekomendasi yang terdampak? (usulan)
+- Kriteria Low/Med/High yang baku, format spesifikasi SG/viscosity.
+- Dev/prod: migrasi `2026_12_23_000001` belum dijalankan; push ke `development` memicu `migrate --force` di pipeline, jadi cek `migrate:status` server dulu.

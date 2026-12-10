@@ -7,6 +7,23 @@ return [
     'search_placeholder' => 'Nomor Case, produk, atau kode FG',
     'all_types' => 'Semua jenis',
     'empty' => 'Belum ada Case yang sesuai.',
+    'start' => 'Mulai Journey Baru',
+    'old_number' => 'Nomor lama',
+
+    'stages' => [
+        'status' => [
+            'done' => 'Selesai',
+            'active' => 'Berjalan',
+            'action' => 'Langkah berikutnya',
+            'todo' => 'Belum mulai',
+        ],
+        'journey' => ['name' => 'Product Journey', 'hint' => 'Nilai risikonya secara digital'],
+        'pie' => ['name' => 'PIE Project Management', 'hint' => 'Siapkan prosesnya'],
+        'trial' => ['name' => 'Trial Validation', 'hint' => 'Validasi prosesnya'],
+        'im' => ['name' => 'Instruksi Mutu', 'hint' => 'Standarkan prosesnya'],
+        'ipc' => ['name' => 'IPC', 'hint' => 'Kendalikan prosesnya'],
+        'surveillance' => ['name' => 'Quality Surveillance', 'hint' => 'Tingkatkan prosesnya'],
+    ],
 
     'type' => [
         'NPD' => 'NPD',

@@ -7,15 +7,12 @@ import {
     Bot,
     BriefcaseBusiness,
     CalendarDays,
-    Grid3x3,
     ListChecks,
     FileText,
     Hash,
-    ClipboardList,
     FolderKanban,
     Lightbulb,
     Receipt,
-    CheckCircle2,
     CircleCheckBig,
     ClipboardCheck,
     ChartColumn,
@@ -32,10 +29,8 @@ import {
     Route as RouteIcon,
     Search,
     Trash2,
-    Sparkles,
     Users,
     Wrench,
-    XCircle,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -75,15 +70,12 @@ import { index as toolingsIndex } from '@/routes/projects/toolings';
 import { index as reportsIndex } from '@/routes/reports';
 import { index as reviewsIndex } from '@/routes/reviews';
 import { index as trialsIndex } from '@/routes/trials';
-import { index as assessmentsIndex } from '@/routes/validation/assessments';
 import { index as imIndex } from '@/routes/validation/im';
 import { index as imMastersIndex } from '@/routes/validation/im-masters';
 import { index as improveNextIndex } from '@/routes/validation/improve-next';
 import { index as lineConfigReportsIndex } from '@/routes/validation/line-configuration';
-import { index as overviewIndex } from '@/routes/validation/overview';
 import { index as plansIndex } from '@/routes/validation/plans';
 import { index as qcoIndex } from '@/routes/validation/qco';
-import { index as readinessIndex } from '@/routes/validation/readiness';
 import type { Auth, NavGroup } from '@/types';
 
 export function AppSidebar() {
@@ -127,29 +119,11 @@ export function AppSidebar() {
                     icon: RouteIcon,
                     activePattern: /^\/journey(\/|$)/,
                 },
-                {
-                    title: t('common.nav.quality_overview'),
-                    href: overviewIndex(),
-                    icon: Sparkles,
-                    activePattern: /^\/validation\/overview(\/|$)/,
-                },
-                {
-                    title: t('common.nav.readiness'),
-                    href: readinessIndex(),
-                    icon: Grid3x3,
-                    activePattern: /^\/validation\/readiness(\/|$)/,
-                },
             ],
         },
         {
             label: t('common.nav.validation'),
             items: [
-                {
-                    title: t('common.nav.assessment'),
-                    href: assessmentsIndex(),
-                    icon: ClipboardList,
-                    activePattern: /^\/validation\/assessments(\/|$)/,
-                },
                 {
                     title: t('common.nav.validation_plan'),
                     href: plansIndex(),
@@ -167,18 +141,6 @@ export function AppSidebar() {
                     href: improveNextIndex(),
                     icon: ListChecks,
                     activePattern: /^\/validation\/improve-next(\/|$)/,
-                },
-                {
-                    title: t('common.nav.approved'),
-                    href: trialsIndex('approved'),
-                    trialStatuses: ['Approved'],
-                    icon: CheckCircle2,
-                },
-                {
-                    title: t('common.nav.rejected'),
-                    href: trialsIndex('rejected'),
-                    trialStatuses: ['Rejected'],
-                    icon: XCircle,
                 },
                 {
                     title: t('common.nav.reports'),

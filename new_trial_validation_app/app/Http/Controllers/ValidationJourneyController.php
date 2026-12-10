@@ -18,6 +18,7 @@ use App\Services\Validation\CaseTimeline;
 use App\Services\Validation\FeedbackLoopWorkflow;
 use App\Services\Validation\FgMappingStatus;
 use App\Services\Validation\IpcBatchLookup;
+use App\Services\Validation\JourneyStages;
 use App\Services\Validation\ValidationRoles;
 use App\Support\CaseClassification;
 use App\Support\CaseCohort;
@@ -61,6 +62,7 @@ class ValidationJourneyController extends Controller
                 $like = '%'.addcslashes($filters['q'], '%_\\').'%';
                 $q->where(function ($q) use ($like, $ipcFgCodes) {
                     $q->where('case_no', 'like', $like)
+                        ->orWhere('journey_no', 'like', $like)
                         ->orWhere('product_name', 'like', $like)
                         ->orWhereHas('product', fn ($p) => $p->where('product_name', 'like', $like)->orWhere('finish_good_code', 'like', $like))
                         // Tahap 9: find a Case from an IM number or an IPC batch / Run ID.
@@ -79,6 +81,7 @@ class ValidationJourneyController extends Controller
             return [
                 'id' => $case->id,
                 'case_no' => $case->case_no,
+                'journey_no' => $case->displayNo(),
                 'case_type' => $case->case_type,
                 'product_name' => $built['case']['product_name'],
                 'finish_good_code' => $built['case']['finish_good_code'],
@@ -101,6 +104,7 @@ class ValidationJourneyController extends Controller
             ],
             'filters' => $filters,
             'caseTypes' => ValidationCaseType::ALL,
+            'canStart' => Gate::forUser($user)->allows('create', ValidationAssessment::class),
         ]);
     }
 
@@ -112,15 +116,25 @@ class ValidationJourneyController extends Controller
         $built = $journey->build($case, $request->user());
         $ipc = app(IpcBatchLookup::class)->forCase($case);
         $mixings = $journey->mixings($case);
+        $extras = $journey->extras($case);
+        $numbers = $journey->numbers($case, $request->user());
+        $feedbackLoops = app(FeedbackLoopWorkflow::class)->forCase($case, $request->user());
 
         return Inertia::render('journey/show', [
             ...$built,
-            ...$journey->extras($case),
-            ...$journey->numbers($case, $request->user()),
+            ...$extras,
+            ...$numbers,
+            'stages' => app(JourneyStages::class)->build([
+                ...$built,
+                ...$extras,
+                ...$numbers,
+                'ipc' => $ipc,
+                'feedbackLoops' => $feedbackLoops,
+            ]),
             'ipc' => $ipc,
             'mixings' => $mixings,
             'timeline' => $timeline->build($case, $built['attempts'], $mixings, $ipc, $request->user()),
-            'feedbackLoops' => app(FeedbackLoopWorkflow::class)->forCase($case, $request->user()),
+            'feedbackLoops' => $feedbackLoops,
             'loopCandidates' => FeedbackLoopWorkflow::available() ? app(FeedbackLoopWorkflow::class)->candidates($case, $request->user()) : null,
             'canManageLoops' => Gate::forUser($request->user())->allows('manageFeedbackLoop', $case),
             'canCreateMixing' => Gate::forUser($request->user())->allows('create', Mixing::class),

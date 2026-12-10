@@ -1,10 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import { PaginationFooter } from '@/components/pagination-footer';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
     Table,
@@ -21,11 +23,15 @@ import {
     journeyTypeLabel,
 } from '@/lib/journey';
 import { index as journeyIndex, show as journeyShow } from '@/routes/journey';
+import { index as assessmentsIndex } from '@/routes/validation/assessments';
+import { index as overviewIndex } from '@/routes/validation/overview';
+import { index as readinessIndex } from '@/routes/validation/readiness';
 import type { Paginated } from '@/types';
 
 type CaseRow = {
     id: number;
     case_no: string;
+    journey_no: string;
     case_type: string;
     product_name: string;
     finish_good_code: string | null;
@@ -45,9 +51,15 @@ type PageProps = {
     cases: Paginated<CaseRow>;
     filters: Filters;
     caseTypes: string[];
+    canStart: boolean;
 };
 
-export default function JourneyIndex({ cases, filters, caseTypes }: PageProps) {
+export default function JourneyIndex({
+    cases,
+    filters,
+    caseTypes,
+    canStart,
+}: PageProps) {
     const { t } = useTranslation();
     const [form, setForm] = useState<Filters>(filters);
     const url = journeyIndex().url;
@@ -66,10 +78,50 @@ export default function JourneyIndex({ cases, filters, caseTypes }: PageProps) {
             <Head title={t('journey.title')} />
 
             <div className="space-y-6 p-4">
-                <Heading
-                    title={t('journey.title')}
-                    description={t('journey.description')}
-                />
+                <div className="flex items-start justify-between gap-4">
+                    <Heading
+                        title={t('journey.title')}
+                        description={t('journey.description')}
+                    />
+                    {canStart && (
+                        <Button asChild className="gap-1.5">
+                            <Link
+                                href={
+                                    assessmentsIndex({ query: { new: 1 } }).url
+                                }
+                            >
+                                <Plus className="size-4" />
+                                {t('journey.start')}
+                            </Link>
+                        </Button>
+                    )}
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                    {[
+                        {
+                            label: t('common.nav.quality_overview'),
+                            href: overviewIndex().url,
+                        },
+                        {
+                            label: t('common.nav.readiness'),
+                            href: readinessIndex().url,
+                        },
+                        {
+                            label: t('common.nav.assessment'),
+                            href: assessmentsIndex().url,
+                        },
+                    ].map((link) => (
+                        <Button
+                            key={link.href}
+                            asChild
+                            variant="outline"
+                            size="sm"
+                        >
+                            <Link href={link.href}>{link.label}</Link>
+                        </Button>
+                    ))}
+                </div>
 
                 <FilterBar
                     searchValue={form.q}
@@ -142,8 +194,13 @@ export default function JourneyIndex({ cases, filters, caseTypes }: PageProps) {
                                                 href={journeyShow(row.id).url}
                                                 className="text-primary underline-offset-4 hover:underline"
                                             >
-                                                {row.case_no}
+                                                {row.journey_no}
                                             </Link>
+                                            {row.journey_no !== row.case_no && (
+                                                <span className="block text-xs font-normal text-muted-foreground">
+                                                    {row.case_no}
+                                                </span>
+                                            )}
                                         </TableCell>
                                         <TableCell>
                                             {row.product_name}

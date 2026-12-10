@@ -19,6 +19,12 @@ final class ValidationCaseType
 
     public const ALL = [self::NPD, self::IMP, self::MIX];
 
+    /**
+     * What an Assessment (the start of a Product Journey) can be opened as. A
+     * Mixing Case is made by the Mixing module itself, never from an Assessment.
+     */
+    public const ASSESSMENT = [self::NPD, self::IMP];
+
     public static function forTrial(?string $validationCategory, ?string $productType): string
     {
         if (mb_strtolower(trim((string) $productType)) === 'mixing') {

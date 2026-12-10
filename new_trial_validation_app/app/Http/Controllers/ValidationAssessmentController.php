@@ -144,8 +144,10 @@ class ValidationAssessmentController extends Controller
                 'validation_scope' => $option('validation_scope'),
                 'machine_used' => $option('machine_used'),
             ],
-            'caseTypes' => ValidationCaseType::ALL,
+            'caseTypes' => ValidationCaseType::ASSESSMENT,
             'completeCase' => $this->completeCase((int) $request->query('complete', 0)),
+            // "Mulai Journey Baru" from the Product Journey page opens the dialog at once.
+            'startNew' => $request->boolean('new'),
             'source' => $canCreate ? $this->source($request) : null,
             'riskLevels' => ['Low', 'Medium', 'High'],
             'can' => [
