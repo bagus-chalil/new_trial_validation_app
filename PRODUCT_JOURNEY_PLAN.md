@@ -48,7 +48,7 @@ Aturan dari Lomo (2026-12):
 4. Meeting rutin biweekly tetap ada (1-1,5 jam, 20-40 produk) untuk conform; aplikasi mengurangi isinya: bila semua departemen sudah mengisi dan tidak ada beda pendapat, kesimpulan bisa dikonfirmasi langsung di aplikasi (**Meeting by Exception**: meeting hanya untuk yang berbeda pendapat, High risk, atau CT belum selesai).
 5. Kriteria Low/Med/High per departemen: judgment departemen mengikuti form risk assessment yang dibagikan Lomo; belum ada kriteria angka.
 
-## Fase 3, BELUM DIBANGUN
+## Fase 3, SELESAI 2026-12-10 (commit `0d99a84`): Mode Meeting `/validation/meeting`, badge "Menunggu saya" (kartu, pita tahap, Pekerjaan Saya), PIE adjust rekomendasi + konfirmasi via meeting tanpa pindah halaman, Penomoran dilipat ke grup Validasi; dicek di Chromium lokal
 
 Layar "Mode Meeting" (antrean QCO siap dibahas, hanya yang butuh diskusi), pipeline per tahap dengan badge "Menunggu saya", rekomendasi trial otomatis menjadi draft Validation Plan, panel samping per tahap (form + komentar departemen + riwayat). LLM opsional (Vision Service, flag off) untuk ringkasan "kenapa Medium"; tidak perlu untuk Fase 1-2 karena aturannya deterministik.
 
