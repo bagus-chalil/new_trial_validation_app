@@ -40,7 +40,7 @@ return [
         'lead_time_none' => 'PM/Bulk 준비일이 아직 입력되지 않았습니다',
         'first_trial' => '첫 트라이얼',
         'breakdown' => '결과 내역',
-        'fg_master_note' => 'FG 코드는 제품 마스터에서 읽습니다.',
+        'fg_master_note' => 'FG 코드는 FG 마스터에서 읽습니다.',
     ],
 
     'attempt' => [
@@ -199,7 +199,7 @@ return [
         'hint' => [
             'verified' => 'FG 코드가 iERP 공식 목록과 일치하며 담당자가 확인했습니다.',
             'unverified' => '코드가 iERP에 있습니다. PIE 또는 QA가 이 제품의 코드인지 확인해야 합니다.',
-            'mismatch' => '공식 목록은 이 코드를 다른 제품에 매핑합니다. 제품 마스터를 확인하세요.',
+            'mismatch' => '공식 목록은 이 코드를 다른 제품에 매핑합니다. FG 마스터를 확인하세요.',
             'missing' => 'FG가 생기기 전에도 트라이얼을 시작할 수 있습니다. iERP가 코드를 발급하면 매핑하세요.',
         ],
     ],

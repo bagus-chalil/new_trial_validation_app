@@ -40,7 +40,7 @@ return [
         'lead_time_none' => 'No PM/Bulk ready dates entered yet',
         'first_trial' => 'First trial',
         'breakdown' => 'Result breakdown',
-        'fg_master_note' => 'The FG code is read from the product master.',
+        'fg_master_note' => 'The FG code is read from the FG master.',
     ],
 
     'attempt' => [

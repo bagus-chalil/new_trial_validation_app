@@ -40,7 +40,7 @@ return [
         'lead_time_none' => 'Belum ada tanggal PM/Bulk ready yang diisi',
         'first_trial' => 'Trial pertama',
         'breakdown' => 'Rincian hasil',
-        'fg_master_note' => 'Kode FG dibaca dari master produk.',
+        'fg_master_note' => 'Kode FG dibaca dari master FG.',
     ],
 
     'attempt' => [
@@ -199,7 +199,7 @@ return [
         'hint' => [
             'verified' => 'Kode FG cocok dengan daftar resmi iERP dan sudah dikonfirmasi seseorang.',
             'unverified' => 'Kode ada di iERP. PIE atau QA perlu mengonfirmasi bahwa kode ini milik produk ini.',
-            'mismatch' => 'Daftar resmi memetakan kode ini ke produk lain. Periksa master produk.',
+            'mismatch' => 'Daftar resmi memetakan kode ini ke produk lain. Periksa master FG.',
             'missing' => 'Trial boleh dimulai sebelum FG ada. Petakan setelah iERP menerbitkan kodenya.',
         ],
     ],
