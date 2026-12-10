@@ -86,6 +86,23 @@ class ValidationRiskAssessmentController extends Controller
         return back();
     }
 
+    public function change(Request $request, int $case, RiskAssessmentWorkflow $workflow): RedirectResponse
+    {
+        $case = $this->caseFor($case);
+        abort_unless(Rules::canRecordAnyChange($request->user()), 403);
+
+        $data = $request->validate([
+            'change_type' => ['required', Rule::in(Rules::CHANGE_TYPES)],
+            'note' => ['required', 'string', 'max:2000'],
+        ]);
+        abort_unless(Rules::canRecordChange($request->user(), $data['change_type']), 403);
+
+        $workflow->recordChange($case, $data['change_type'], $data['note'], $request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('risk.toast.change_recorded')]);
+
+        return back();
+    }
+
     public function reopen(Request $request, int $case, RiskAssessmentWorkflow $workflow): RedirectResponse
     {
         $case = $this->caseFor($case);

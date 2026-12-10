@@ -52,10 +52,14 @@ Aturan dari Lomo (2026-12):
 
 Layar "Mode Meeting" (antrean QCO siap dibahas, hanya yang butuh diskusi), pipeline per tahap dengan badge "Menunggu saya", rekomendasi trial otomatis menjadi draft Validation Plan, panel samping per tahap (form + komentar departemen + riwayat). LLM opsional (Vision Service, flag off) untuk ringkasan "kenapa Medium"; tidak perlu untuk Fase 1-2 karena aturannya deterministik.
 
+## Fase 4, SELESAI 2026-12-10 (belum di-commit; migrasi `2026_12_25_000001` hanya di DB lokal; dicek di Chromium lokal): perubahan setelah QCO final
+
+Tombol "Catat perubahan" pada Risk Assessment yang final (`journey.risk.change`): jenis Formula / PM / Tooling + catatan wajib. Efek: assessment dibuka kembali, kartu terdampak kembali ke belum selesai dengan badge "Perlu ditinjau" (formula -> Formulator + CT; PM -> PRNI + CT, dikonfirmasi user; tooling -> PIE), jawaban lama tetap, departemen terdampak dinotifikasi, agenda kembali `waiting_ct`. Hak mencatat: RNI untuk formula, PRNI untuk PM, PIE untuk tooling; PIE/Admin semuanya. Riwayat (siapa, kapan, risiko final sebelumnya) tampil di panel. Tabel additive `vd_risk_assessment_changes`. Catatan: draft scope Validation Plan yang sudah terisi tidak ditulis ulang otomatis. Kandidat Fase 5: panel samping per tahap (komentar + riwayat), draft Validation Plan utuh dari scope final.
+
 ## Keputusan yang masih terbuka
 
 - Backfill `journey_no` lokal: dijalankan 2026-12-10 (611 Case).
 - Grup sidebar Mixing (Mixing, Aktivitas Batch Pertama) dan Penomoran (Nomor QCO, Nomor IM, IM Master): diputuskan: Penomoran dilipat ke grup Validation, Mixing dibiarkan.
-- Perubahan setelah QCO selesai: cukup update assessment/rekomendasi yang terdampak? (usulan)
+- Perubahan setelah QCO selesai: dibangun di Fase 4 (PM ikut memicu CT ulang, dikonfirmasi user; belum dikonfirmasi Lomo).
 - Kriteria Low/Med/High yang baku, format spesifikasi SG/viscosity.
 - Dev/prod: migrasi `2026_12_23_000001` belum dijalankan; push ke `development` memicu `migrate --force` di pipeline, jadi cek `migrate:status` server dulu.

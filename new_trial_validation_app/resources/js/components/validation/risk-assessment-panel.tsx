@@ -4,6 +4,7 @@ import {
     CheckCircle2,
     Clock,
     FlaskConical,
+    History,
     Lock,
     PackageOpen,
     ShieldAlert,
@@ -40,6 +41,17 @@ export type RiskCard = {
     closed_at: string | null;
     canFill: boolean;
     waiting_me?: boolean;
+    needs_review?: boolean;
+};
+
+export type RiskChange = {
+    id: number;
+    type: 'formula' | 'pm' | 'tooling';
+    note: string;
+    impacted: RiskCard['dept'][];
+    previous_final_risk: string | null;
+    recorded_at: string;
+    by: string | null;
 };
 
 export type RiskAssessmentData =
@@ -58,6 +70,9 @@ export type RiskAssessmentData =
           scope_draft: string | null;
           canConfirm: boolean;
           canStart: boolean;
+          canRecordChange?: boolean;
+          changeTypes?: RiskChange['type'][];
+          changes?: RiskChange[];
           meeting_reasons?: string[];
           waiting_me?: string[];
           toolings: { label: string; status: string }[];
@@ -228,6 +243,7 @@ export function RiskAssessmentPanel({
             </div>
 
             <FinalBlock caseId={caseId} risk={risk} />
+            <ChangeBlock caseId={caseId} risk={risk} />
 
             {openCard && (
                 <DeptDialog
@@ -239,6 +255,146 @@ export function RiskAssessmentPanel({
                 />
             )}
         </section>
+    );
+}
+
+function ChangeBlock({ caseId, risk }: { caseId: number; risk: ExistingRisk }) {
+    const { t } = useTranslation();
+    const [open, setOpen] = useState(false);
+    const types = risk.changeTypes ?? [];
+    const changes = risk.changes ?? [];
+    const canRecord =
+        risk.status === 'final' && !!risk.canRecordChange && types.length > 0;
+
+    if (!canRecord && changes.length === 0) {
+        return null;
+    }
+
+    return (
+        <div className="border-t p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="flex items-center gap-2 text-sm font-semibold">
+                    <History className="size-4 text-muted-foreground" />
+                    {t('risk.change.history')}
+                </h3>
+                {canRecord && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setOpen(true)}
+                    >
+                        {t('risk.change.button')}
+                    </Button>
+                )}
+            </div>
+            {changes.length > 0 && (
+                <ul className="mt-3 space-y-2">
+                    {changes.map((c) => (
+                        <li
+                            key={c.id}
+                            className="rounded-lg border bg-muted/20 p-3 text-sm"
+                        >
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-semibold text-amber-700 dark:text-amber-300">
+                                    {t(`risk.change.types.${c.type}`)}
+                                </span>
+                                <span>{c.recorded_at}</span>
+                                {c.by && <span>· {c.by}</span>}
+                                {c.previous_final_risk && (
+                                    <span>
+                                        ·{' '}
+                                        {t('risk.change.previous', {
+                                            risk: c.previous_final_risk,
+                                        })}
+                                    </span>
+                                )}
+                            </div>
+                            <p className="mt-1 whitespace-pre-line">{c.note}</p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                {t('risk.change.impacts')}:{' '}
+                                {c.impacted
+                                    .map((d) => t(`risk.depts.${d}.name`))
+                                    .join(', ')}
+                            </p>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {open && (
+                <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
+                    <DialogContent className="sm:max-w-lg">
+                        <DialogHeader>
+                            <DialogTitle>{t('risk.change.title')}</DialogTitle>
+                        </DialogHeader>
+                        <p className="text-sm text-muted-foreground">
+                            {t('risk.change.hint')}
+                        </p>
+                        <Form
+                            {...ValidationRiskAssessmentController.change.form(
+                                caseId,
+                            )}
+                            options={{ preserveScroll: true }}
+                            onSuccess={() => setOpen(false)}
+                            className="grid gap-4"
+                        >
+                            {({ processing, errors }) => (
+                                <>
+                                    <div className="grid gap-1.5">
+                                        <Label htmlFor="change_type">
+                                            {t('risk.change.type')}
+                                        </Label>
+                                        <select
+                                            id="change_type"
+                                            name="change_type"
+                                            defaultValue={types[0]}
+                                            className={SELECT_CLASS}
+                                        >
+                                            {types.map((ty) => (
+                                                <option key={ty} value={ty}>
+                                                    {t(
+                                                        `risk.change.types.${ty}`,
+                                                    )}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <InputError
+                                            message={errors.change_type}
+                                        />
+                                    </div>
+                                    <div className="grid gap-1.5">
+                                        <Label htmlFor="change_note">
+                                            {t('risk.change.note')}
+                                        </Label>
+                                        <Textarea
+                                            id="change_note"
+                                            name="note"
+                                            rows={4}
+                                        />
+                                        <InputError message={errors.note} />
+                                    </div>
+                                    <DialogFooter>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => setOpen(false)}
+                                        >
+                                            {t('risk.actions.cancel')}
+                                        </Button>
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                        >
+                                            {t('risk.change.submit')}
+                                        </Button>
+                                    </DialogFooter>
+                                </>
+                            )}
+                        </Form>
+                    </DialogContent>
+                </Dialog>
+            )}
+        </div>
     );
 }
 
@@ -335,6 +491,11 @@ function DeptTile({
                 card.waiting_me && 'border-brand/60 ring-1 ring-brand/30',
             )}
         >
+            {card.needs_review && (
+                <span className="absolute -top-2 left-3 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-semibold text-white shadow">
+                    {t('risk.change.needs_review')}
+                </span>
+            )}
             {card.waiting_me && (
                 <span className="absolute -top-2 right-3 animate-pulse rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold text-white shadow">
                     {t('risk.waiting.badge')}

@@ -49,6 +49,7 @@ Route::middleware(['auth', 'verified'])->prefix('journey')->as('journey.')->grou
     Route::put('{case}/risk-assessment/depts/{dept}/recommendation', [ValidationRiskAssessmentController::class, 'adjust'])
         ->whereNumber('case')->whereIn('dept', ['prni', 'rni_formulator', 'rni_ct', 'pie'])->name('risk.adjust');
     Route::post('{case}/risk-assessment/confirm', [ValidationRiskAssessmentController::class, 'confirm'])->whereNumber('case')->name('risk.confirm');
+    Route::post('{case}/risk-assessment/change', [ValidationRiskAssessmentController::class, 'change'])->whereNumber('case')->name('risk.change');
     Route::post('{case}/risk-assessment/reopen', [ValidationRiskAssessmentController::class, 'reopen'])->whereNumber('case')->name('risk.reopen');
 
     // Tahap 9: conditional quality feedback loop (IPC deviation -> assessment -> improvement -> revalidation -> IM revision).

@@ -137,3 +137,76 @@ it('has the same risk language keys in id, en and ko', function () {
 
     expect($keys('en'))->toBe($keys('id'))->and($keys('ko'))->toBe($keys('id'));
 });
+
+/*
+ * Product Journey phase 4: changes recorded after final.
+ */
+
+function raFinal($test): object
+{
+    $case = vaAssessment()->case;
+    raCloseAll($test, $case);
+    $test->actingAs(vaUser('PIE'))->post(route('journey.risk.confirm', $case->id), [])->assertSessionHasNoErrors();
+
+    return $case;
+}
+
+it('sends the formula card and CT back for review when a formula change is recorded after final', function () {
+    $case = raFinal($this);
+
+    $this->actingAs(vaUser('RNI'))
+        ->post(route('journey.risk.change', $case->id), ['change_type' => 'formula', 'note' => 'Viscosity naik'])
+        ->assertSessionHasNoErrors();
+
+    $ra = RiskAssessment::where('case_id', $case->id)->first();
+    expect($ra->status)->toBe('open')->and($ra->confirmed_at)->toBeNull();
+
+    $closed = $ra->depts()->whereNotNull('closed_at')->pluck('dept')->all();
+    expect($closed)->toEqualCanonicalizing(['prni', 'pie']);
+    expect(Notification::where('title', 'Risk Assessment Needs Review')->count())->toBeGreaterThan(0);
+
+    $this->actingAs(vaUser('PIE'))->get(route('journey.show', $case->id))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('riskAssessment.agenda', 'waiting_ct')
+            ->where('riskAssessment.changes.0.type', 'formula')
+            ->where('riskAssessment.changes.0.previous_final_risk', 'Low')
+            ->where('riskAssessment.cards.1.needs_review', true)
+            ->where('riskAssessment.cards.2.needs_review', true)
+            ->where('riskAssessment.cards.0.needs_review', false));
+
+    // Closing the cards again clears the "needs review" flag.
+    raClose($this, $case, 'rni_formulator', vaUser('RNI'));
+    raClose($this, $case, 'rni_ct', vaUser('RNI'));
+    $this->actingAs(vaUser('PIE'))->get(route('journey.show', $case->id))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('riskAssessment.agenda', 'direct')
+            ->where('riskAssessment.cards.1.needs_review', false)
+            ->where('riskAssessment.cards.2.needs_review', false));
+});
+
+it('sends only the PIE card back for a tooling change and PRNI and CT for a PM change', function () {
+    $case = raFinal($this);
+
+    $this->actingAs(vaUser('PIE'))->post(route('journey.risk.change', $case->id), ['change_type' => 'tooling', 'note' => 'Nozzle diganti'])->assertSessionHasNoErrors();
+    $ra = RiskAssessment::where('case_id', $case->id)->first();
+    expect($ra->depts()->whereNull('closed_at')->pluck('dept')->all())->toBe(['pie']);
+
+    raClose($this, $case, 'pie', vaUser('PIE'));
+    $this->actingAs(vaUser('PIE'))->post(route('journey.risk.confirm', $case->id), [])->assertSessionHasNoErrors();
+    $this->actingAs(vaUser('PRNI'))->post(route('journey.risk.change', $case->id), ['change_type' => 'pm', 'note' => 'Cap baru'])->assertSessionHasNoErrors();
+    expect($ra->depts()->whereNull('closed_at')->pluck('dept')->all())->toEqualCanonicalizing(['prni', 'rni_ct']);
+});
+
+it('only lets the owning department record a change type and only on a final assessment', function () {
+    $case = vaAssessment()->case;
+
+    $this->actingAs(vaUser('PIE'))->post(route('journey.risk.change', $case->id), ['change_type' => 'formula', 'note' => 'x'])
+        ->assertSessionHasErrors('change_type');
+
+    raCloseAll($this, $case);
+    $this->actingAs(vaUser('PIE'))->post(route('journey.risk.confirm', $case->id), []);
+
+    $this->actingAs(vaUser('PRNI'))->post(route('journey.risk.change', $case->id), ['change_type' => 'formula', 'note' => 'x'])->assertForbidden();
+    $this->actingAs(vaUser('RNI'))->post(route('journey.risk.change', $case->id), ['change_type' => 'tooling', 'note' => 'x'])->assertForbidden();
+    $this->actingAs(vaUser('RNI'))->post(route('journey.risk.change', $case->id), ['change_type' => 'formula', 'note' => ''])->assertSessionHasErrors('note');
+});

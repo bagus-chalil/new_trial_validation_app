@@ -31,6 +31,44 @@ final class RiskAssessmentRules
     /** Notification target department per card. */
     public const NOTIFY_DEPARTMENT = ['prni' => 'PRNI', 'rni_formulator' => 'RNI', 'rni_ct' => 'RNI', 'pie' => 'PI'];
 
+    public const CHANGE_TYPES = ['formula', 'pm', 'tooling'];
+
+    /**
+     * Cards sent back for review per change type. A formula or PM change also
+     * means the Compatibility Test must be repeated (CT runs on the actual
+     * formula and PM), so the CT card is always included except for tooling.
+     */
+    public const CHANGE_IMPACT = [
+        'formula' => ['rni_formulator', 'rni_ct'],
+        'pm' => ['prni', 'rni_ct'],
+        'tooling' => ['pie'],
+    ];
+
+    /** Department that owns each change type (PIE and Admin may record any). */
+    public static function canRecordChange(User $user, string $type): bool
+    {
+        if (ValidationRoles::isPie($user)) {
+            return true;
+        }
+
+        return match ($type) {
+            'formula' => ValidationRoles::isRni($user),
+            'pm' => ValidationRoles::isPrni($user),
+            default => false,
+        };
+    }
+
+    public static function canRecordAnyChange(User $user): bool
+    {
+        foreach (self::CHANGE_TYPES as $type) {
+            if (self::canRecordChange($user, $type)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static function canFill(User $user, string $dept): bool
     {
         return match ($dept) {

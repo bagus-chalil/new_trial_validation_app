@@ -5,6 +5,7 @@ namespace App\Actions\Validation;
 use App\Actions\Notifications\CreateNotification;
 use App\Models\ActivityLog;
 use App\Models\RiskAssessment;
+use App\Models\RiskAssessmentChange;
 use App\Models\RiskAssessmentDept;
 use App\Models\User;
 use App\Models\ValidationCase;
@@ -160,6 +161,92 @@ class RiskAssessmentWorkflow
         $ra = RiskAssessment::query()->where('case_id', $case->id)->firstOrFail();
         $ra->fill(['status' => 'open', 'confirmed_via' => null, 'confirmed_by' => null, 'confirmed_at' => null])->save();
         $this->log($user, 'REOPEN', $case, null);
+    }
+
+    /**
+     * Phase 4: a formula / PM / tooling change after the assessment was final.
+     * Reopens the assessment, sends the impacted department cards back for review
+     * (their closed state is cleared, their last answers stay as the starting
+     * point) and records who changed what. A formula or PM change puts the CT card
+     * back too, so the agenda returns to "waiting for CT".
+     */
+    public function recordChange(ValidationCase $case, string $type, string $note, User $user): RiskAssessmentChange
+    {
+        $ra = RiskAssessment::query()->where('case_id', $case->id)->firstOrFail();
+        if (! $ra->isFinal()) {
+            throw ValidationException::withMessages(['change_type' => __('risk.errors.change_not_final')]);
+        }
+        if (! in_array($type, Rules::CHANGE_TYPES, true) || ! Rules::canRecordChange($user, $type)) {
+            throw ValidationException::withMessages(['change_type' => __('risk.errors.change_forbidden')]);
+        }
+        $note = trim($note);
+        if ($note === '') {
+            throw ValidationException::withMessages(['note' => __('risk.errors.change_note_required')]);
+        }
+
+        $impacted = Rules::CHANGE_IMPACT[$type];
+
+        $change = DB::transaction(function () use ($ra, $case, $type, $note, $user, $impacted) {
+            $change = RiskAssessmentChange::create([
+                'risk_assessment_id' => $ra->id,
+                'case_id' => $case->id,
+                'change_type' => $type,
+                'note' => $note,
+                'impacted_depts' => $impacted,
+                'previous_final_risk' => $ra->final_risk,
+                'recorded_by' => $user->id,
+                'recorded_at' => Carbon::now(),
+            ]);
+
+            RiskAssessmentDept::query()
+                ->where('risk_assessment_id', $ra->id)->whereIn('dept', $impacted)
+                ->update(['closed_at' => null, 'closed_by' => null]);
+
+            $ra->fill(['status' => 'open', 'confirmed_via' => null, 'confirmed_by' => null, 'confirmed_at' => null])->save();
+
+            return $change;
+        });
+
+        $this->log($user, 'CHANGE_'.strtoupper($type), $case, $ra->final_risk);
+
+        foreach (array_unique(array_map(fn ($d) => Rules::NOTIFY_DEPARTMENT[$d], $impacted)) as $department) {
+            app(CreateNotification::class)([
+                'department_target' => $department,
+                'title' => 'Risk Assessment Needs Review',
+                'message' => $case->displayNo().' - '.$case->product_name.' ('.$type.')',
+                'type' => 'risk_assessment',
+            ]);
+        }
+
+        return $change;
+    }
+
+    /**
+     * Department cards that still wait for review because of a recorded change:
+     * the card is not closed again since the change was recorded.
+     *
+     * @param  iterable<RiskAssessmentDept>  $depts
+     * @param  iterable<RiskAssessmentChange>  $changes
+     * @return list<string>
+     */
+    public static function pendingReview(iterable $depts, iterable $changes): array
+    {
+        $closedAt = [];
+        foreach ($depts as $d) {
+            $closedAt[$d->dept] = $d->closed_at;
+        }
+
+        $pending = [];
+        foreach ($changes as $c) {
+            foreach ($c->impacted_depts as $dept) {
+                $closed = $closedAt[$dept] ?? null;
+                if ($closed === null || $closed->lt($c->recorded_at)) {
+                    $pending[$dept] = true;
+                }
+            }
+        }
+
+        return array_keys($pending);
     }
 
     /** Trial scope draft for the Validation Plan: the confirmed scope, else the departments' recommendations. */

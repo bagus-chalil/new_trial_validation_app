@@ -8,6 +8,7 @@ use App\Actions\Validation\SaveClientDecision;
 use App\Models\ActivityLog;
 use App\Models\Mixing;
 use App\Models\RiskAssessment;
+use App\Models\RiskAssessmentChange;
 use App\Models\Trial;
 use App\Models\User;
 use App\Models\ValidationAssessment;
@@ -187,6 +188,8 @@ class ValidationJourneyController extends Controller
         }
 
         $depts = $ra->depts()->get()->keyBy('dept');
+        $changeRows = RiskAssessmentChange::query()->where('risk_assessment_id', $ra->id)->orderByDesc('recorded_at')->orderByDesc('id')->get();
+        $pendingReview = RiskAssessmentWorkflow::pendingReview($depts->values(), $changeRows);
         $cards = [];
         foreach (RiskRules::DEPTS as $key) {
             $d = $depts->get($key);
@@ -202,6 +205,7 @@ class ValidationJourneyController extends Controller
                 'closed_at' => $d?->closed_at?->toDateTimeString(),
                 'canFill' => ! $ra->isFinal() && RiskRules::canFill($user, $key),
                 'waiting_me' => ! $ra->isFinal() && ! ($d?->isClosed() ?? false) && RiskRules::canFill($user, $key),
+                'needs_review' => in_array($key, $pendingReview, true),
             ];
         }
 
@@ -223,6 +227,17 @@ class ValidationJourneyController extends Controller
             'scope_draft' => RiskAssessmentWorkflow::scopeDraft($case),
             'canConfirm' => RiskRules::canConfirm($user),
             'canStart' => $canStart,
+            'canRecordChange' => RiskRules::canRecordAnyChange($user),
+            'changeTypes' => array_values(array_filter(RiskRules::CHANGE_TYPES, fn ($t) => RiskRules::canRecordChange($user, $t))),
+            'changes' => $changeRows->take(20)->map(fn ($c) => [
+                'id' => $c->id,
+                'type' => $c->change_type,
+                'note' => $c->note,
+                'impacted' => $c->impacted_depts,
+                'previous_final_risk' => $c->previous_final_risk,
+                'recorded_at' => $c->recorded_at->toDateTimeString(),
+                'by' => $c->recorded_by === null ? null : User::query()->whereKey($c->recorded_by)->value('name'),
+            ])->values()->all(),
             'toolings' => array_map(fn ($t) => ['label' => trim(($t['npd_no'] ?? '').' · '.($t['product_name'] ?? ''), ' ·'), 'status' => $t['status'] ?? ''], $extras['toolings'] ?? []),
         ];
     }
