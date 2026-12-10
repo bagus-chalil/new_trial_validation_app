@@ -79,3 +79,17 @@ it('shows the translated message when the change note is empty', function () {
         ->post(route('journey.risk.change', $case->id), ['change_type' => 'formula', 'note' => ''])
         ->assertSessionHasErrors(['note' => __('risk.errors.change_note_required')]);
 });
+
+/*
+ * Product Journey phase 6: one-line summaries on stages 4-6 of the strip.
+ */
+
+it('explains why stages 4-6 cannot start on a Case without a passed trial', function () {
+    $case = vaAssessment()->case;
+
+    $this->actingAs(vaUser('PIE'))->get(route('journey.show', $case->id))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('stages.3.key', 'im')->where('stages.3.detail.code', 'waiting_trial')
+            ->where('stages.4.key', 'ipc')->where('stages.4.detail.code', 'waiting_im')
+            ->where('stages.5.key', 'surveillance')->where('stages.5.detail.code', 'waiting_ipc'));
+});

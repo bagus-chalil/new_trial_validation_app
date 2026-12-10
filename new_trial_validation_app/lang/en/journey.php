@@ -11,6 +11,11 @@ return [
     'old_number' => 'Old number',
 
     'stages' => [
+        'detail' => [
+            'im' => ['waiting_trial' => 'Waiting for a passed trial', 'ready' => 'Ready to prepare, no IM yet', 'draft' => 'IM :number in progress', 'effective' => 'IM :number effective'],
+            'ipc' => ['waiting_im' => 'Waiting for an effective IM', 'none' => 'No IPC batch yet', 'runs' => ':count batches, latest :batch'],
+            'surveillance' => ['waiting_ipc' => 'Waiting for an IPC batch', 'clear' => 'No open loop', 'loops' => ':open open loops, :improvements improvements'],
+        ],
         'status' => [
             'done' => 'Done',
             'active' => 'In progress',

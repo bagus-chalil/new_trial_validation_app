@@ -14,7 +14,7 @@ class JourneyStages
 
     /**
      * @param  array<string, mixed>  $d  keys: assessment, riskAssessment, plans, toolings, projects, attempts, summary, numbers, ipc, feedbackLoops, improvements
-     * @return list<array{key: string, status: string, count: int}>
+     * @return list<array<string, mixed>>
      */
     public function build(array $d): array
     {
@@ -65,13 +65,75 @@ class JourneyStages
         $ipc = $batches !== [] ? 'active' : ($im === 'done' ? 'action' : 'todo');
         $surveillance = $loops > 0 ? 'active' : 'todo';
 
+        $details = $this->details($d, $trial, $im, $ims, $batches);
+
         return [
             ['key' => 'journey', 'status' => $journey, 'count' => $assessment !== null || $risk !== null ? 1 : 0, 'waiting_me' => $risk !== null && ($risk['waiting_me'] ?? []) !== []],
             ['key' => 'pie', 'status' => $pie, 'count' => $prep],
             ['key' => 'trial', 'status' => $trial, 'count' => $attempts],
-            ['key' => 'im', 'status' => $im, 'count' => count($ims)],
-            ['key' => 'ipc', 'status' => $ipc, 'count' => count($batches)],
-            ['key' => 'surveillance', 'status' => $surveillance, 'count' => $loops],
+            ['key' => 'im', 'status' => $im, 'count' => count($ims), 'detail' => $details['im']],
+            ['key' => 'ipc', 'status' => $ipc, 'count' => count($batches), 'detail' => $details['ipc']],
+            ['key' => 'surveillance', 'status' => $surveillance, 'count' => $loops, 'detail' => $details['surveillance']],
         ];
+    }
+
+    /**
+     * One-line summary for stages 4-6: what is there (IM number and state, IPC
+     * runs and their latest outcome, open loops) or why the stage cannot start.
+     * Read-only; `code` is translated in the UI, `anchor`/`number` drive the link.
+     *
+     * @param  array<string, mixed>  $d
+     * @param  list<array<string, mixed>>  $ims
+     * @param  list<array<string, mixed>>  $batches
+     * @return array{im: array<string, mixed>, ipc: array<string, mixed>, surveillance: array<string, mixed>}
+     */
+    private function details(array $d, string $trial, string $im, array $ims, array $batches): array
+    {
+        $effective = null;
+        foreach ($ims as $row) {
+            if (($row['status'] ?? null) === 'Effective') {
+                $effective = $row;
+                break;
+            }
+        }
+        $shown = $effective ?? ($ims[0] ?? null);
+        $imDetail = match (true) {
+            $effective !== null => ['code' => 'effective', 'number' => $effective['number'] ?? null],
+            $shown !== null => ['code' => 'draft', 'number' => $shown['number'] ?? null],
+            $trial === 'done' => ['code' => 'ready'],
+            default => ['code' => 'waiting_trial'],
+        };
+
+        // Latest batch (the lookup lists newest first): worst IM outcome on it.
+        $outcome = null;
+        if ($batches !== []) {
+            $ranks = ['FAIL' => 3, 'REVIEW' => 2, 'PASS' => 1];
+            foreach ($batches[0]['im_outcomes'] ?? [] as $o) {
+                $value = strtoupper((string) ($o['outcome'] ?? ''));
+                if (isset($ranks[$value]) && ($outcome === null || $ranks[$value] > $ranks[$outcome])) {
+                    $outcome = $value;
+                }
+            }
+        }
+        $ipcDetail = match (true) {
+            $batches !== [] => ['code' => 'runs', 'count' => count($batches), 'outcome' => $outcome, 'batch' => $batches[0]['no_batch'] ?? null],
+            $im === 'done' => ['code' => 'none'],
+            default => ['code' => 'waiting_im'],
+        };
+
+        $open = 0;
+        foreach ($d['feedbackLoops'] ?? [] as $loop) {
+            if (($loop['status'] ?? null) === 'Open') {
+                $open++;
+            }
+        }
+        $improvements = count($d['improvements'] ?? []);
+        $surveillance = match (true) {
+            $open > 0 || $improvements > 0 => ['code' => 'loops', 'open' => $open, 'improvements' => $improvements],
+            $batches !== [] => ['code' => 'clear'],
+            default => ['code' => 'waiting_ipc'],
+        };
+
+        return ['im' => $imDetail, 'ipc' => $ipcDetail, 'surveillance' => $surveillance];
     }
 }

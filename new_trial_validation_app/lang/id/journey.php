@@ -11,6 +11,11 @@ return [
     'old_number' => 'Nomor lama',
 
     'stages' => [
+        'detail' => [
+            'im' => ['waiting_trial' => 'Menunggu trial lolos', 'ready' => 'Siap disusun, belum ada IM', 'draft' => 'IM :number berjalan', 'effective' => 'IM :number berlaku'],
+            'ipc' => ['waiting_im' => 'Menunggu IM berlaku', 'none' => 'Belum ada batch IPC', 'runs' => ':count batch, terakhir :batch'],
+            'surveillance' => ['waiting_ipc' => 'Menunggu batch IPC', 'clear' => 'Tidak ada loop terbuka', 'loops' => ':open loop terbuka, :improvements Improvement'],
+        ],
         'status' => [
             'done' => 'Selesai',
             'active' => 'Berjalan',

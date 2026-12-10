@@ -552,13 +552,15 @@ export default function JourneyShow({
                 <div className="grid gap-4 lg:grid-cols-2">
                     <CaseTimeline events={timeline} />
                     <div className="grid gap-4">
-                        <CaseFeedbackLoops
-                            caseId={caseData.id}
-                            loops={feedbackLoops}
-                            candidates={loopCandidates}
-                            canManage={canManageLoops}
-                            ipcBatches={ipc.batches}
-                        />
+                        <div id="journey-loops" className="scroll-mt-20">
+                            <CaseFeedbackLoops
+                                caseId={caseData.id}
+                                loops={feedbackLoops}
+                                candidates={loopCandidates}
+                                canManage={canManageLoops}
+                                ipcBatches={ipc.batches}
+                            />
+                        </div>
 
                         <Card>
                             <CardHeader>
@@ -626,7 +628,9 @@ export default function JourneyShow({
                         canCreate={canCreateMixing}
                     />
 
-                    <CaseIpcBatches ipc={ipc} />
+                    <div id="journey-ipc" className="scroll-mt-20">
+                        <CaseIpcBatches ipc={ipc} />
+                    </div>
                 </div>
 
                 <div className="grid gap-4 lg:grid-cols-5">

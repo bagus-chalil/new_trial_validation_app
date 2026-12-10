@@ -60,6 +60,10 @@ Tombol "Catat perubahan" pada Risk Assessment yang final (`journey.risk.change`)
 
 Satu utas diskusi per Journey di halaman Journey (`components/validation/journey-comments.tsx`, di bawah panel Risk Assessment). Komentar boleh ditautkan ke satu dari 6 tahap pita (filter per tahap), boleh menyebut departemen (PRNI, RNI, PIE, QA, PPIC) yang lalu menerima notifikasi, dan memuat departemen penulis. Catatan perubahan Fase 4 ikut tampil di utas yang sama (ditandai sebagai perubahan, tahap 1). Viewer hanya membaca. Tabel additive `vd_journey_comments` (tanpa FK), `JourneyCommentWorkflow`, `ValidationJourneyCommentController` (`journey.comments.store`), lang `journey.comments` id/en/ko. Pesan 'catatan kosong' pada Catat perubahan kini memakai teks `risk.errors.change_note_required` (sebelumnya pesan bawaan Laravel). Kandidat berikutnya: draft Validation Plan utuh dari scope final (butuh keputusan Lomo soal aturan menimpa), ringkasan tahap 4-6 pita.
 
+## Fase 6, SELESAI 2026-12-10 (belum di-commit; tanpa migrasi; dicek di Chromium lokal): ringkasan tahap 4-6 pita
+
+Tahap Instruksi Mutu, IPC dan Quality Surveillance di pita kini punya satu baris ringkasan (`JourneyStages::details()`, kunci `detail` per tahap, teks `journey.stages.detail.*` id/en/ko, `DetailLine` di `journey-stages.tsx`): IM (menunggu trial lolos / siap disusun / IM berjalan / IM berlaku, tautan ke IM Master dengan nomornya), IPC (menunggu IM berlaku / belum ada batch / N batch dengan batch terakhir dan outcome terburuk PASS/REVIEW/FAIL, tautan ke kartu batch), Surveillance (menunggu batch IPC / tidak ada loop terbuka / N loop terbuka + Improvement, tautan ke kartu feedback loop). Murni turunan baca-saja dari data yang sudah ada; kartu IPC dan feedback loop diberi anchor `#journey-ipc` / `#journey-loops`. Belum teramati di data lokal: IM berlaku, outcome IPC dan loop terbuka (tidak ada datanya di DB lokal; dicakup tes unit `JourneyStageDetailTest`).
+
 ## Keputusan yang masih terbuka
 
 - Backfill `journey_no` lokal: dijalankan 2026-12-10 (611 Case).

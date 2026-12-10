@@ -11,6 +11,11 @@ return [
     'old_number' => '이전 번호',
 
     'stages' => [
+        'detail' => [
+            'im' => ['waiting_trial' => '트라이얼 통과 대기', 'ready' => '작성 준비됨, IM 없음', 'draft' => 'IM :number 진행 중', 'effective' => 'IM :number 유효'],
+            'ipc' => ['waiting_im' => '유효한 IM 대기', 'none' => 'IPC 배치 없음', 'runs' => '배치 :count건, 최근 :batch'],
+            'surveillance' => ['waiting_ipc' => 'IPC 배치 대기', 'clear' => '열린 루프 없음', 'loops' => '열린 루프 :open건, 개선 :improvements건'],
+        ],
         'status' => [
             'done' => '완료',
             'active' => '진행 중',
