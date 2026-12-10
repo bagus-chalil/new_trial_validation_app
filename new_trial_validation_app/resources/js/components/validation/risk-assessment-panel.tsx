@@ -16,6 +16,7 @@ import type { ComponentType, ReactNode } from 'react';
 import ToolingController from '@/actions/App/Http/Controllers/ToolingController';
 import ValidationCaseToolingController from '@/actions/App/Http/Controllers/ValidationCaseToolingController';
 import ValidationRiskAssessmentController from '@/actions/App/Http/Controllers/ValidationRiskAssessmentController';
+import { Combobox } from '@/components/combobox';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,6 +29,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { ToolingPreviewDialog } from '@/components/validation/tooling-preview-dialog';
 import { useTranslation } from '@/hooks/use-translation';
 import { cn } from '@/lib/utils';
 
@@ -791,17 +793,15 @@ function ToolingBlock({
     errors: Record<string, string>;
 }) {
     const { t } = useTranslation();
-    const [pick, setPick] = useState('');
+    const [preview, setPreview] = useState<number | null>(null);
     const linked = risk.tooling_derived;
 
-    const link = () => {
-        if (pick) {
-            router.post(
-                ValidationCaseToolingController.store.url(caseId),
-                { tooling_id: pick },
-                { preserveScroll: true },
-            );
-        }
+    const link = (id: number) => {
+        router.post(
+            ValidationCaseToolingController.store.url(caseId),
+            { tooling_id: id },
+            { preserveScroll: true, onSuccess: () => setPreview(null) },
+        );
     };
 
     return (
@@ -814,12 +814,13 @@ function ToolingBlock({
                                 key={x.id}
                                 className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-sm"
                             >
-                                <a
-                                    href={`/projects/toolings/${x.id}`}
+                                <button
+                                    type="button"
+                                    onClick={() => setPreview(x.id)}
                                     className="font-medium underline underline-offset-2"
                                 >
                                     {x.label}
-                                </a>
+                                </button>
                                 {x.status && (
                                     <span className="text-xs text-muted-foreground">
                                         · {x.status}
@@ -868,33 +869,24 @@ function ToolingBlock({
                                 </Button>
                             )}
                             {risk.available_toolings.length > 0 && (
-                                <>
-                                    <select
-                                        value={pick}
-                                        onChange={(e) =>
-                                            setPick(e.target.value)
-                                        }
-                                        className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
-                                    >
-                                        <option value="">
-                                            {t('risk.fields.tooling_pick')}
-                                        </option>
-                                        {risk.available_toolings.map((x) => (
-                                            <option key={x.id} value={x.id}>
-                                                {x.label}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={!pick}
-                                        onClick={link}
-                                    >
-                                        {t('risk.fields.tooling_link')}
-                                    </Button>
-                                </>
+                                <Combobox
+                                    options={risk.available_toolings.map(
+                                        (x) => ({
+                                            value: String(x.id),
+                                            label: x.label,
+                                        }),
+                                    )}
+                                    value=""
+                                    onChange={(v) => setPreview(Number(v))}
+                                    placeholder={t('risk.tooling_preview.pick')}
+                                    searchPlaceholder={t(
+                                        'risk.tooling_preview.search',
+                                    )}
+                                    emptyMessage={t(
+                                        'risk.tooling_preview.empty',
+                                    )}
+                                    className="min-w-0 flex-1"
+                                />
                             )}
                         </div>
                         <details className="col-span-full rounded-lg border border-dashed p-3 text-sm">
@@ -926,6 +918,14 @@ function ToolingBlock({
                         </details>
                     </>
                 )
+            )}
+            {preview !== null && (
+                <ToolingPreviewDialog
+                    caseId={caseId}
+                    toolingId={preview}
+                    onClose={() => setPreview(null)}
+                    onLink={editable ? link : undefined}
+                />
             )}
         </>
     );

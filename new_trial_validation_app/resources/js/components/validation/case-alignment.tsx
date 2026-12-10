@@ -26,7 +26,7 @@ export type ClassificationOptions = {
 };
 
 export type FgMapping = {
-    status: 'verified' | 'unverified' | 'mismatch' | 'missing';
+    status: 'verified' | 'unverified' | 'mismatch' | 'unlisted' | 'missing';
     fg_code: string | null;
     official_name: string | null;
 };
@@ -37,6 +37,7 @@ const fgStatusClassName: Record<FgMapping['status'], string> = {
     unverified:
         'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
     mismatch: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
+    unlisted: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300',
     missing: 'bg-muted text-muted-foreground',
 };
 

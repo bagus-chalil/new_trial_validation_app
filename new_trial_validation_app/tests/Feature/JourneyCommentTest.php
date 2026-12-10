@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\JourneyComment;
 use App\Models\Notification;
 use App\Models\Product;
+use App\Models\ToolingItem;
 use App\Models\ValidationAssessment;
 use App\Models\ValidationCaseLink;
 use App\Models\ValidationPlan;
@@ -281,4 +282,34 @@ it('falls back to the Assessment FG for a Case that has no product row and backf
 
     $this->artisan('validation:backfill-assessment-products', ['--apply' => true])->assertSuccessful();
     expect($a->refresh()->product_id)->not->toBeNull()->and($a->case->refresh()->product_id)->toBe($a->product_id);
+});
+
+/*
+ * Pop-up overview of a Check Tooling from the PIE card.
+ */
+
+it('returns a Check Tooling overview for the pop-up and says whether it is linked here', function () {
+    $a = vaAssessment();
+    $tooling = vaTooling(vaUser('PRNI'));
+    $tooling->update(['need_invest' => 'NO']);
+    ToolingItem::create(['tooling_id' => $tooling->id, 'tool' => 'Mandrel', 'actual' => 'Ada', 'status' => 'OK', 'sort_order' => 1]);
+
+    $this->actingAs(vaUser('PIE'))->getJson(route('journey.toolings.preview', [$a->case_id, $tooling->id]))
+        ->assertOk()
+        ->assertJsonPath('product_name', 'Serum Tube 30ml')
+        ->assertJsonPath('need_invest', 'NO')
+        ->assertJsonPath('items.0.tool', 'Mandrel')
+        ->assertJsonPath('linked_here', false)
+        ->assertJsonPath('linked_case_id', null);
+
+    $this->actingAs(vaUser('PIE'))->post(route('journey.toolings.store', $a->case_id), ['tooling_id' => $tooling->id]);
+
+    $this->actingAs(vaUser('PIE'))->getJson(route('journey.toolings.preview', [$a->case_id, $tooling->id]))
+        ->assertJsonPath('linked_here', true);
+});
+
+it('does not preview a missing Check Tooling', function () {
+    $a = vaAssessment();
+
+    $this->actingAs(vaUser('PIE'))->getJson(route('journey.toolings.preview', [$a->case_id, 999999]))->assertNotFound();
 });

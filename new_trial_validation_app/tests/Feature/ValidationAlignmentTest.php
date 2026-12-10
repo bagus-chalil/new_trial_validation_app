@@ -146,13 +146,15 @@ test('the fg import is idempotent, keeps history and proposes a product match', 
     unlink($csv);
 });
 
-test('the fg status is missing, unverified, verified or mismatch', function () {
+test('the fg status is missing, unlisted, unverified, verified or mismatch', function () {
     $product = alignProduct('Status Cream', 'FG-900');
     $none = alignProduct('No Code', 'N/A');
 
     expect(FgMappingStatus::forProduct(null)['status'])->toBe('missing');
     expect(FgMappingStatus::forProduct($none)['status'])->toBe('missing');
-    expect(FgMappingStatus::forProduct($product)['status'])->toBe('missing');
+    // A real code that iERP's list does not carry yet is not "missing": the code is known.
+    expect(FgMappingStatus::forProduct($product)['status'])->toBe('unlisted');
+    expect(FgMappingStatus::forProduct(null, 'FG-900')['status'])->toBe('unlisted');
 
     $mapping = FgMapping::create(['fg_code' => 'FG-900', 'item_name' => 'Official', 'product_id' => $product->id]);
     expect(FgMappingStatus::forProduct($product)['status'])->toBe('unverified');

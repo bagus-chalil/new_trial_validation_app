@@ -10,7 +10,8 @@ use App\Models\Product;
  *   verified   official code imported and a person confirmed it for this product
  *   unverified official code exists but nobody confirmed the match yet
  *   mismatch   the code is mapped to a different product
- *   missing    no FG code, "N/A", or a code iERP never listed
+ *   unlisted   an FG code exists but iERP's official list does not carry it (yet)
+ *   missing    no FG code at all (or "N/A")
  * A Case without a product (FG not available yet) is "missing" too, which is
  * allowed: the brief lets a trial start before the FG exists.
  */
@@ -23,6 +24,9 @@ final class FgMappingStatus
     public const MISMATCH = 'mismatch';
 
     public const MISSING = 'missing';
+
+    /** The Case has an FG code (shown in the header) but iERP's official list does not carry it. */
+    public const UNLISTED = 'unlisted';
 
     /** @return array{status: string, fg_code: string|null, official_name: string|null} */
     public static function forProduct(?Product $product, ?string $fallbackCode = null): array
@@ -37,7 +41,7 @@ final class FgMappingStatus
         $mapping = FgMapping::query()->where('fg_code', $code)->first();
 
         if ($mapping === null) {
-            return ['status' => self::MISSING, 'fg_code' => $code, 'official_name' => null];
+            return ['status' => self::UNLISTED, 'fg_code' => $code, 'official_name' => null];
         }
 
         $sameProduct = $mapping->product_id !== null && $product !== null && (int) $mapping->product_id === (int) $product->id;

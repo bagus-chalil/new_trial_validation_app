@@ -27,6 +27,8 @@ Route::middleware(['auth', 'verified'])->prefix('journey')->as('journey.')->grou
     Route::get('{case}', [ValidationJourneyController::class, 'show'])->whereNumber('case')->name('show');
     Route::get('{case}/pdf', [ValidationJourneyController::class, 'pdf'])->whereNumber('case')->name('pdf');
     Route::post('{case}/toolings', [ValidationCaseToolingController::class, 'store'])->whereNumber('case')->name('toolings.store');
+    Route::get('{case}/toolings/{tooling}/preview', [ValidationCaseToolingController::class, 'preview'])
+        ->whereNumber('case')->whereNumber('tooling')->name('toolings.preview');
     Route::delete('{case}/toolings/{tooling}', [ValidationCaseToolingController::class, 'destroy'])
         ->whereNumber('case')->whereNumber('tooling')->name('toolings.destroy');
     Route::post('{case}/improvements', [ValidationCaseImprovementController::class, 'store'])->whereNumber('case')->name('improvements.store');
