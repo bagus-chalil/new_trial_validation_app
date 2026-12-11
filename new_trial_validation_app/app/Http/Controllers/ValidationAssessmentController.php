@@ -11,7 +11,6 @@ use App\Models\ActivityLog;
 use App\Models\Improvement;
 use App\Models\MasterOption;
 use App\Models\MdFinishedGood;
-use App\Models\MdPackagingMaterial;
 use App\Models\Tooling;
 use App\Models\ValidationAssessment;
 use App\Models\ValidationCase;
@@ -157,10 +156,6 @@ class ValidationAssessmentController extends Controller
                 // "FG not there yet?" opens the FG form inline (piloting feedback 2026-12, item 3).
                 'manageMasterData' => Gate::allows('manage-master-data'),
             ],
-            // Loaded only when that inline FG form opens (router.reload only: ['fgPmOptions']).
-            'fgPmOptions' => Inertia::optional(fn () => MdPackagingMaterial::query()->where('is_active', 1)->orderBy('pm_code')
-                ->get(['pm_code', 'name'])
-                ->map(fn ($p) => ['value' => $p->pm_code, 'label' => $p->pm_code.' — '.$p->name])->values()),
         ]);
     }
 

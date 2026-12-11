@@ -6,7 +6,6 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { FgFormDialog } from '@/components/master-data/fg-form-dialog';
-import type { MultiSelectOption } from '@/components/multi-select';
 import { PaginationFooter } from '@/components/pagination-footer';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -40,7 +39,35 @@ import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
 import { index as masterDataIndex } from '@/routes/master-data';
 
-type Tab = 'fg' | 'bulk' | 'pm';
+type Tab = 'fg' | 'wip' | 'bulk' | 'rm' | 'pm';
+
+/** Tabs with an editable master; WIP and Raw Material are read-only iERP lists. */
+type EditableTab = 'fg' | 'bulk' | 'pm';
+
+const EDITABLE: Tab[] = ['fg', 'bulk', 'pm'];
+
+/** iERP supply type each editable master expects for its codes. */
+const OWN_SUPPLY_TYPE: Record<EditableTab, string> = {
+    fg: '1',
+    bulk: '3',
+    pm: '7',
+};
+
+type IerpTag = {
+    ierp_supply_type: string | null;
+    ierp_status: string | null;
+    ierp_item_type: string | null;
+};
+
+type IerpRow = {
+    id: number;
+    code: string;
+    name: string;
+    management_type: string | null;
+    unit: string | null;
+    ierp_status: string | null;
+    is_active: boolean;
+};
 
 type FgRow = {
     id: number;
@@ -52,7 +79,7 @@ type FgRow = {
     source: string;
     bulks: { code: string; primary: boolean }[];
     pm_codes: string[];
-};
+} & IerpTag;
 
 type BulkRow = {
     id: number;
@@ -61,7 +88,7 @@ type BulkRow = {
     is_active: boolean;
     source: string;
     fg_count: number;
-};
+} & IerpTag;
 
 type PmRow = {
     id: number;
@@ -74,7 +101,7 @@ type PmRow = {
     is_active: boolean;
     is_verified: boolean;
     fg_count: number;
-};
+} & IerpTag;
 
 type Page<T> = {
     data: T[];
@@ -87,14 +114,48 @@ type Page<T> = {
 type PageProps = {
     tab: Tab;
     filters: { q: string; status: string };
-    items: Page<FgRow | BulkRow | PmRow>;
+    items: Page<FgRow | BulkRow | PmRow | IerpRow>;
     counts: Record<Tab, number>;
-    pmOptions: MultiSelectOption[];
     pmTypes: string[];
     can: { manage: boolean };
 };
 
-const TABS: Tab[] = ['fg', 'bulk', 'pm'];
+const TABS: Tab[] = ['fg', 'wip', 'bulk', 'rm', 'pm'];
+
+/**
+ * Where this code stands against the iERP item list: missing there, filed
+ * under another supply type, or discontinued (status Z).
+ */
+function IerpBadge({ tab, tag }: { tab: EditableTab; tag: IerpTag }) {
+    const { t } = useTranslation();
+
+    if (tag.ierp_supply_type === null) {
+        return (
+            <Badge variant="outline" className="text-xs text-muted-foreground">
+                {t('central_master.ierp.not_in_ierp')}
+            </Badge>
+        );
+    }
+
+    return (
+        <>
+            {tag.ierp_supply_type !== OWN_SUPPLY_TYPE[tab] && (
+                <Badge className="bg-amber-100 text-xs text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+                    {t('central_master.ierp.other_type', {
+                        type: t(
+                            `central_master.ierp.types.${tag.ierp_supply_type}`,
+                        ),
+                    })}
+                </Badge>
+            )}
+            {tag.ierp_status === 'Z' && (
+                <Badge variant="outline" className="text-xs">
+                    {t('central_master.ierp.discontinued')}
+                </Badge>
+            )}
+        </>
+    );
+}
 
 function Field({
     id,
@@ -450,7 +511,6 @@ export default function MasterDataIndex({
     filters,
     items,
     counts,
-    pmOptions,
     pmTypes,
     can,
 }: PageProps) {
@@ -460,7 +520,7 @@ export default function MasterDataIndex({
 
     // The Assessment form links here with ?create=1 to add a missing FG.
     const [dialog, setDialog] = useState<{
-        kind: Tab;
+        kind: EditableTab;
         row: FgRow | BulkRow | PmRow | null;
     } | null>(() =>
         can.manage &&
@@ -480,7 +540,9 @@ export default function MasterDataIndex({
         );
     }
 
-    const addLabel = t(`central_master.actions.add_${tab}`);
+    const editable = EDITABLE.includes(tab);
+    const ierpTab = !editable;
+    const addLabel = editable ? t(`central_master.actions.add_${tab}`) : '';
 
     return (
         <>
@@ -492,7 +554,15 @@ export default function MasterDataIndex({
                     description={t('central_master.description')}
                 />
 
-                {!can.manage && (
+                {ierpTab && (
+                    <Alert>
+                        <AlertDescription>
+                            {t('central_master.ierp.readonly_tab')}
+                        </AlertDescription>
+                    </Alert>
+                )}
+
+                {!can.manage && editable && (
                     <Alert>
                         <AlertDescription>
                             {t('central_master.readonly_note')}
@@ -549,7 +619,7 @@ export default function MasterDataIndex({
                                     >
                                         <SelectTrigger
                                             id="status_filter"
-                                            className="w-44"
+                                            className="w-56"
                                         >
                                             <SelectValue />
                                         </SelectTrigger>
@@ -569,12 +639,26 @@ export default function MasterDataIndex({
                                                     'central_master.filters.inactive',
                                                 )}
                                             </SelectItem>
-                                            {tab !== 'bulk' && (
+                                            {(tab === 'fg' || tab === 'pm') && (
                                                 <SelectItem value="unverified">
                                                     {t(
                                                         'central_master.filters.unverified',
                                                     )}
                                                 </SelectItem>
+                                            )}
+                                            {editable && (
+                                                <>
+                                                    <SelectItem value="ierp_mismatch">
+                                                        {t(
+                                                            'central_master.filters.ierp_mismatch',
+                                                        )}
+                                                    </SelectItem>
+                                                    <SelectItem value="not_in_ierp">
+                                                        {t(
+                                                            'central_master.filters.not_in_ierp',
+                                                        )}
+                                                    </SelectItem>
+                                                </>
                                             )}
                                         </SelectContent>
                                     </Select>
@@ -583,11 +667,14 @@ export default function MasterDataIndex({
                                     {t('central_master.filters.apply')}
                                 </Button>
                             </form>
-                            {can.manage && (
+                            {can.manage && editable && (
                                 <Button
                                     type="button"
                                     onClick={() =>
-                                        setDialog({ kind: tab, row: null })
+                                        setDialog({
+                                            kind: tab as EditableTab,
+                                            row: null,
+                                        })
                                     }
                                 >
                                     {addLabel}
@@ -621,6 +708,27 @@ export default function MasterDataIndex({
                                                 )}
                                             </TableHead>
                                         )}
+                                    </TableRow>
+                                )}
+                                {ierpTab && (
+                                    <TableRow>
+                                        <TableHead>
+                                            {t('central_master.columns.code')}
+                                        </TableHead>
+                                        <TableHead>
+                                            {t('central_master.columns.name')}
+                                        </TableHead>
+                                        <TableHead>
+                                            {t(
+                                                'central_master.columns.management_type',
+                                            )}
+                                        </TableHead>
+                                        <TableHead>
+                                            {t('central_master.columns.uom')}
+                                        </TableHead>
+                                        <TableHead>
+                                            {t('central_master.columns.status')}
+                                        </TableHead>
                                     </TableRow>
                                 )}
                                 {tab === 'bulk' && (
@@ -720,6 +828,10 @@ export default function MasterDataIndex({
                                                             row.is_verified
                                                         }
                                                     />
+                                                    <IerpBadge
+                                                        tab="fg"
+                                                        tag={row}
+                                                    />
                                                 </div>
                                             </TableCell>
                                             {can.manage && (
@@ -753,6 +865,39 @@ export default function MasterDataIndex({
                                         </TableRow>
                                     ))}
 
+                                {ierpTab &&
+                                    (items.data as IerpRow[]).map((row) => (
+                                        <TableRow key={row.id}>
+                                            <TableCell className="font-mono">
+                                                {row.code}
+                                            </TableCell>
+                                            <TableCell className="max-w-md whitespace-normal">
+                                                {row.name}
+                                            </TableCell>
+                                            <TableCell className="text-xs">
+                                                {row.management_type ?? '—'}
+                                            </TableCell>
+                                            <TableCell>
+                                                {row.unit ?? '—'}
+                                            </TableCell>
+                                            <TableCell>
+                                                {row.is_active ? (
+                                                    <Badge variant="secondary">
+                                                        {t(
+                                                            'central_master.ierp.in_use',
+                                                        )}
+                                                    </Badge>
+                                                ) : (
+                                                    <Badge variant="outline">
+                                                        {t(
+                                                            'central_master.ierp.discontinued',
+                                                        )}
+                                                    </Badge>
+                                                )}
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+
                                 {tab === 'bulk' &&
                                     (items.data as BulkRow[]).map((row) => (
                                         <TableRow key={row.id}>
@@ -771,9 +916,15 @@ export default function MasterDataIndex({
                                                 )}
                                             </TableCell>
                                             <TableCell>
-                                                <ActiveBadge
-                                                    active={row.is_active}
-                                                />
+                                                <div className="flex flex-wrap gap-1">
+                                                    <ActiveBadge
+                                                        active={row.is_active}
+                                                    />
+                                                    <IerpBadge
+                                                        tab="bulk"
+                                                        tag={row}
+                                                    />
+                                                </div>
                                             </TableCell>
                                             {can.manage && (
                                                 <TableCell>
@@ -840,6 +991,10 @@ export default function MasterDataIndex({
                                                         verified={
                                                             row.is_verified
                                                         }
+                                                    />
+                                                    <IerpBadge
+                                                        tab="pm"
+                                                        tag={row}
                                                     />
                                                 </div>
                                             </TableCell>
@@ -908,7 +1063,6 @@ export default function MasterDataIndex({
                     open
                     onOpenChange={(open) => !open && setDialog(null)}
                     row={dialog.row as FgRow | null}
-                    pmOptions={pmOptions}
                 />
             )}
             {dialog?.kind === 'bulk' && (
@@ -931,5 +1085,5 @@ export default function MasterDataIndex({
 }
 
 MasterDataIndex.layout = {
-    breadcrumbs: [{ title: 'FG, Bulk, PM', href: masterDataIndex() }],
+    breadcrumbs: [{ title: 'Master Data iERP', href: masterDataIndex() }],
 };

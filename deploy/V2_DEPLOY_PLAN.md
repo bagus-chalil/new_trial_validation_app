@@ -81,6 +81,9 @@ Pipeline menjalankan `migrate --force`; semua migrasi di bawah additive dan idem
 | `2026_12_20_000001` | `vd_trial_meta.recommendation_line` |
 | `2026_12_21_000001` | `vd_assessments.sales_date` |
 | `2026_12_22_000001` | `md_finished_goods.ierp_item_type` |
+| `2026_12_31_000001` | `md_ierp_items` (salinan item iERP tipe 1/2/3/6/7) + kolom `ierp_supply_type`/`ierp_status`/`ierp_item_type`/`ierp_synced_at` di master FG/Bulk/PM |
+| `2026_12_31_000002` | **drop** `vd_im_brand_codes` (tabel mati; baris yang belum ada di `md_customers` disalin dulu) |
+| `2026_12_31_000003` | index `md_ierp_items(supply_type,item_code)` + `ierp_supply_type` di master FG/Bulk/PM |
 
 Semua kolom baru nullable (atau default aman) dan tidak ada FK; baris lama tidak diubah. Lokal: `migrate:status` 0 Pending (2026-12-10).
 
@@ -110,7 +113,7 @@ Semua perintah menulis ke DB bersama; jalankan **atas perintah eksplisit**. `--d
 
 **3a-3. Master FG, kategori, dan mesin (baru 2026-12-10; urut, masing-masing dry-run dulu):**
 1. `php artisan master:backfill-fg-from-products` (dry-run) lalu `--apply`. **Jalankan sebelum UAT picker FG:** picker produk di form Trial/Mixing/Project/IM/QCO kini mencari ke `md_finished_goods`, jadi setiap produk lama yang berkode FG asli harus sudah ada di master (hanya menambah baris, tidak mengubah/menghapus produk). Memilih FG yang belum punya baris `products` membuat baris cermin itu otomatis (`POST validation/fg-resolve`); tabel `products` dan `product_id` tetap dipakai aplikasi legacy.
-2. `php artisan master:import-ierp-items <csv-iERP> --dry-run` lalu tanpa flag (mengisi `ierp_item_type` untuk FG yang sudah ada; tidak membuat atau menghapus baris). Lokal: 7.473 dari 8.773 FG terisi.
+2. `php artisan master:import-ierp-items <csv-iERP> --dry-run` lalu tanpa flag. **Sejak 2026-12-11 sinkron penuh per supply type:** semua item tipe 1/2/3/6/7 masuk `md_ierp_items`, FG/Bulk/PM baru dibuat di master masing-masing (sumber `ierp`), baris lama hanya ditandai tipe/status iERP (nama, BOM, aktif/nonaktif tidak diubah, tidak menghapus). `--deactivate-mismatched` menonaktifkan baris yang di iERP bertipe lain (default tidak). Lokal (file `item_202612091537.csv`): FG +12.171 (jadi 20.954), Bulk +7.557, PM +24.833, WIP 662, RM 43.045; 31 FG + 6 Bulk beda tipe. **Dampak IPC:** sesudahnya `products:sync-central-master` (jadwal 10 menit) akan membuat ±12 ribu produk baru di IPC; putuskan dulu sebelum menjalankan impor ini di server yang cron IPC-nya aktif.
 3. `php artisan master:import-product-categories <file> --dry-run` lalu tanpa flag (master `product_category`, 2 nilai: Make up / Skin Care). Seperti Customer: buat file khusus yang hanya berisi sheet `Product`; jangan unggah `Beautysycn_issue_tracke.xlsx` asli (sheet `User` berisi kata sandi bawaan).
 4. Master Mesin dari workbook final: `php artisan machines:import-excel "docs/Cosmax Line Specification Database 2026.xlsx" --dry-run`. Acuan lokal: 66 line aktif / 100 equipment aktif, tanpa peringatan duplikat (SC-13 sudah dibersihkan di workbook 2026-12-09). Idempoten per Line ID / Equipment ID. Status di dev/prod: belum diverifikasi.
 5. Nama mesin di data trial: `php artisan machines:standardize-trial-machines` (dry-run) lalu `--apply`, kemudian `php artisan machines:normalize-trial-machines` (dry-run) lalu `--apply`. Dry-run lokal 2026-12-10: 0 trial yang akan ditulis ulang dan 33 nama mesin berbeda masih butuh keputusan pemetaan di Master Mesin > Pemetaan Opsi Trial (setelah itu perintah diulang). Nama lama tetap valid selama tidak diubah, jadi langkah ini tidak menghalangi rilis; jalankan hanya bila pemilik meminta data lama ikut dirapikan.

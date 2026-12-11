@@ -2,13 +2,13 @@
 
 // Master data terpusat FG / Bulk / Packaging Material (Trial Validation v2.0 Tahap M).
 return [
-    'head_title' => 'Master FG, Bulk, PM',
-    'title' => 'Master FG, Bulk, dan Packaging Material',
-    'description' => 'Satu sumber data untuk kode FG, Bulk, dan PM. IPC memakai data yang sama dan menulis ke sini lewat halaman Master Produk-nya.',
+    'head_title' => 'Master Data iERP',
+    'title' => 'Master Data iERP (dipisah per supply type)',
+    'description' => 'Satu sumber data untuk kode barang, dipisah per supply type iERP: 1 FG, 2 WIP, 3 Bulk, 6 Raw Material, 7 Packaging Material. FG, Bulk, dan PM bisa diubah di sini; WIP dan Raw Material hanya salinan iERP.',
     'pick_failed' => 'Gagal memilih FG, coba lagi.',
-    'readonly_note' => 'Anda dapat melihat data ini. Hanya PIE dan Admin yang dapat mengubahnya.',
+    'readonly_note' => 'Anda dapat melihat data ini. Hanya QA dan Admin yang dapat mengubahnya.',
 
-    'tabs' => ['fg' => 'Finished Good', 'bulk' => 'Bulk', 'pm' => 'Packaging Material'],
+    'tabs' => ['fg' => 'Finished Good', 'wip' => 'WIP', 'bulk' => 'Bulk', 'rm' => 'Raw Material', 'pm' => 'Packaging Material'],
 
     'filters' => [
         'search' => 'Cari kode atau nama',
@@ -18,6 +18,8 @@ return [
         'inactive' => 'Nonaktif',
         'unverified' => 'Belum terverifikasi',
         'apply' => 'Terapkan',
+        'ierp_mismatch' => 'Tipe di iERP berbeda',
+        'not_in_ierp' => 'Tidak ada di iERP',
     ],
 
     'columns' => [
@@ -37,6 +39,8 @@ return [
         'supplier' => 'Supplier',
         'uom' => 'Satuan',
         'description' => 'Deskripsi / spesifikasi',
+        'code' => 'Kode',
+        'management_type' => 'Management type (iERP)',
     ],
 
     'status' => [
@@ -44,6 +48,15 @@ return [
         'inactive' => 'Nonaktif',
         'verified' => 'Terverifikasi iERP',
         'unverified' => 'Belum terverifikasi',
+    ],
+
+    'ierp' => [
+        'not_in_ierp' => 'Tidak ada di iERP',
+        'other_type' => 'Di iERP: :type',
+        'discontinued' => 'Tidak berlanjut (iERP)',
+        'in_use' => 'Dipakai',
+        'readonly_tab' => 'Tab ini salinan daftar item iERP (dari perintah master:import-ierp-items), hanya untuk dilihat.',
+        'types' => ['1' => 'FG', '2' => 'WIP', '3' => 'Bulk', '6' => 'Raw Material', '7' => 'Packaging Material'],
     ],
 
     'source' => ['manual' => 'Input manual', 'ipc_seed' => 'Awal dari IPC', 'ierp' => 'iERP', 'ipc_app' => 'Aplikasi IPC'],
@@ -100,6 +113,7 @@ return [
     ],
 
     'validation' => [
+        'ierp_other_type' => 'Kode ini di iERP terdaftar sebagai :type, bukan di master ini.',
         'dummy_fg' => 'Kode FG dummy tidak boleh masuk master.',
         'fg_exists' => 'Kode FG ini sudah ada.',
         'bulk_exists' => 'Kode Bulk ini sudah ada.',

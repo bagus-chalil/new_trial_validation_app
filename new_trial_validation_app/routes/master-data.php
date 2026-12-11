@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 // Central FG / Bulk / Packaging Material master (v2.0 Tahap M).
 Route::middleware(['auth'])->prefix('master-data')->as('master-data.')->group(function () {
     Route::get('/', [MasterDataController::class, 'index'])->name('index');
+    Route::get('pm-search', [MasterDataController::class, 'pmSearch'])->name('pm.search');
     Route::get('customers', [CustomerBrandController::class, 'index'])->name('customers.index');
     Route::post('customers', [CustomerBrandController::class, 'store'])->name('customers.store');
     Route::post('customers/{customer}/brands', [CustomerBrandController::class, 'storeBrand'])->whereNumber('customer')->name('customers.brands.store');

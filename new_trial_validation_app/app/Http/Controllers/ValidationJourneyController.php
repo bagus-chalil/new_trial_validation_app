@@ -145,7 +145,6 @@ class ValidationJourneyController extends Controller
             'qcoPanel' => $qcoProps,
             'journeyDocuments' => $this->documentsFor($case),
             'canUploadDocuments' => JourneyCommentWorkflow::canComment($request->user()),
-            'fgPmOptions' => Inertia::optional(fn () => QcoFormProps::pmOptions()),
             'riskAssessment' => $risk,
             ...$built,
             ...$extras,

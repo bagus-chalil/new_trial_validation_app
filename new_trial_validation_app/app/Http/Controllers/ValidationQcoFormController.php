@@ -56,7 +56,6 @@ class ValidationQcoFormController extends Controller
     {
         return Inertia::render('validation/qco-forms/form', [
             ...QcoFormProps::for($request, $form),
-            'fgPmOptions' => Inertia::optional(fn () => QcoFormProps::pmOptions()),
         ]);
     }
 }

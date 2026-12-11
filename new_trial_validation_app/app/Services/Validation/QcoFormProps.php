@@ -4,12 +4,10 @@ namespace App\Services\Validation;
 
 use App\Models\MasterOption;
 use App\Models\MdFinishedGood;
-use App\Models\MdPackagingMaterial;
 use App\Models\QcoForm;
 use App\Services\MasterData\CustomerCatalog;
 use App\Support\QcoFormTemplate;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 
 /**
  * Props of the QCO form, shared by the standalone page (new form) and the
@@ -17,20 +15,6 @@ use Illuminate\Support\Collection;
  */
 class QcoFormProps
 {
-    /**
-     * PM choices of the inline "FG not there yet?" form. Wrapped in
-     * Inertia::optional by the callers, so it is only loaded when that
-     * form opens (router.reload only: ['fgPmOptions']).
-     *
-     * @return Collection<int, array{value: string, label: string}>
-     */
-    public static function pmOptions(): Collection
-    {
-        return MdPackagingMaterial::query()->where('is_active', 1)->orderBy('pm_code')
-            ->get(['pm_code', 'name'])
-            ->map(fn ($p) => ['value' => $p->pm_code, 'label' => $p->pm_code.' — '.$p->name])->values();
-    }
-
     /**
      * @return array<string, mixed>
      */

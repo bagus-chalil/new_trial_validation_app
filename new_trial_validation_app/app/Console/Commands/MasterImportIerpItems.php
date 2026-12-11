@@ -2,17 +2,20 @@
 
 namespace App\Console\Commands;
 
-use App\Models\MdFinishedGood;
+use App\Services\MasterData\IerpItemImporter;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
 
-#[Signature('master:import-ierp-items {file : iERP item export CSV (item_code, management_type_name, ...)} {--dry-run : Report only, write nothing}')]
-#[Description('Fill md_finished_goods.ierp_item_type (iERP management type) for FG codes that already exist in the master. Never creates or deletes rows.')]
+#[Signature('master:import-ierp-items
+    {file : iERP item export CSV (id, item_code, item_name, supply_type, management_type_name, status, unit, ...)}
+    {--dry-run : Report only, write nothing}
+    {--deactivate-mismatched : Also switch off FG / Bulk / PM rows whose code iERP files under another supply type}')]
+#[Description('Split the master data by iERP supply type (1 FG, 2 WIP, 3 Bulk, 6 Raw Material, 7 PM): copy the items to md_ierp_items and add / tag FG, Bulk and PM master rows. Never deletes.')]
 class MasterImportIerpItems extends Command
 {
-    public function handle(): int
+    public function handle(IerpItemImporter $importer): int
     {
         $file = (string) $this->argument('file');
         if (! is_file($file)) {
@@ -22,45 +25,31 @@ class MasterImportIerpItems extends Command
         }
 
         $dry = (bool) $this->option('dry-run');
-        if (! $dry && ! Schema::hasColumn('md_finished_goods', 'ierp_item_type')) {
-            $this->error('Column ierp_item_type is missing: run migration 2026_12_22_000001 first.');
+        if (! $dry && (! Schema::hasTable('md_ierp_items') || ! Schema::hasColumn('md_bulks', 'ierp_supply_type'))) {
+            $this->error('md_ierp_items / ierp_* columns are missing: run migration 2026_12_31_000001 first.');
 
             return self::FAILURE;
         }
 
-        $current = MdFinishedGood::query()->whereNull('deleted_at')->pluck('fg_code')->flip();
-        $handle = fopen($file, 'r');
-        $header = array_flip((array) fgetcsv($handle, 0, ',', '"', ''));
-        foreach (['item_code', 'management_type_name'] as $col) {
-            if (! isset($header[$col])) {
-                $this->error("Column {$col} not found in the file.");
+        try {
+            $report = $importer->import($file, $dry, (bool) $this->option('deactivate-mismatched'));
+        } catch (\RuntimeException $e) {
+            $this->error($e->getMessage());
 
-                return self::FAILURE;
-            }
+            return self::FAILURE;
         }
 
-        $stats = ['rows' => 0, 'fg_in_master' => 0, 'updated' => 0, 'no_type' => 0];
-        while (($r = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            $stats['rows']++;
-            $code = trim((string) ($r[$header['item_code']] ?? ''));
-            if (! isset($current[$code])) {
-                continue;
+        $this->line('Rows read: '.$report['rows'].'  kept: '.$report['kept'].'  skipped (other supply type / blank): '.$report['skipped']);
+        $this->table(['supply_type', 'items'], collect($report['by_type'])->map(fn ($n, $t) => [$t, $n])->values()->all());
+        $this->table(
+            ['Master', 'New rows', 'Tagged existing', 'Other iERP type', 'Not in iERP', 'Deactivated'],
+            collect($report['masters'])->map(fn ($m, $k) => [$k, $m['created'], $m['tagged'], $m['mismatched'], $m['not_in_ierp'], $m['deactivated']])->values()->all(),
+        );
+        foreach ($report['mismatch_samples'] as $master => $samples) {
+            if ($samples !== []) {
+                $this->line("Examples in {$master} that iERP files under another type: ".implode(', ', $samples));
             }
-            $stats['fg_in_master']++;
-            $type = trim((string) ($r[$header['management_type_name']] ?? ''));
-            if ($type === '') {
-                $stats['no_type']++;
-
-                continue;
-            }
-            if (! $dry) {
-                MdFinishedGood::query()->where('fg_code', $code)->update(['ierp_item_type' => mb_substr($type, 0, 150)]);
-            }
-            $stats['updated']++;
         }
-        fclose($handle);
-
-        $this->table(array_keys($stats), [array_values($stats)]);
         $this->info($dry ? 'Dry run: nothing was written.' : 'Import done.');
 
         return self::SUCCESS;

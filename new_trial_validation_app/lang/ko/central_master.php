@@ -2,13 +2,13 @@
 
 // 통합 FG / Bulk / 포장재 마스터 데이터 (Trial Validation v2.0 Tahap M).
 return [
-    'head_title' => 'FG, Bulk, PM 마스터',
-    'title' => 'FG, Bulk, 포장재(PM) 마스터',
-    'description' => 'FG, Bulk, PM 코드의 단일 기준 데이터입니다. IPC도 같은 데이터를 사용하며 IPC 제품 마스터 화면에서 이곳에 기록합니다.',
+    'head_title' => 'iERP 마스터 데이터',
+    'title' => 'iERP 마스터 데이터 (supply type별)',
+    'description' => '품목 코드의 단일 기준 데이터로, iERP supply type별로 나뉩니다: 1 FG, 2 WIP, 3 Bulk, 6 원료, 7 포장재. FG, Bulk, PM은 여기서 수정할 수 있고 WIP와 원료는 iERP 사본입니다.',
     'pick_failed' => 'FG를 선택하지 못했습니다. 다시 시도하세요.',
-    'readonly_note' => '이 데이터는 조회만 가능합니다. PIE와 관리자만 수정할 수 있습니다.',
+    'readonly_note' => '이 데이터는 조회만 가능합니다. QA와 관리자만 수정할 수 있습니다.',
 
-    'tabs' => ['fg' => '완제품(FG)', 'bulk' => 'Bulk', 'pm' => '포장재(PM)'],
+    'tabs' => ['fg' => '완제품(FG)', 'wip' => '반제품(WIP)', 'bulk' => 'Bulk', 'rm' => '원료(RM)', 'pm' => '포장재(PM)'],
 
     'filters' => [
         'search' => '코드 또는 이름 검색',
@@ -18,6 +18,8 @@ return [
         'inactive' => '미사용',
         'unverified' => '미검증',
         'apply' => '적용',
+        'ierp_mismatch' => 'iERP 유형 불일치',
+        'not_in_ierp' => 'iERP에 없음',
     ],
 
     'columns' => [
@@ -37,6 +39,8 @@ return [
         'supplier' => '공급업체',
         'uom' => '단위',
         'description' => '설명 / 규격',
+        'code' => '코드',
+        'management_type' => '관리 유형(iERP)',
     ],
 
     'status' => [
@@ -44,6 +48,15 @@ return [
         'inactive' => '미사용',
         'verified' => 'iERP 검증됨',
         'unverified' => '미검증',
+    ],
+
+    'ierp' => [
+        'not_in_ierp' => 'iERP에 없음',
+        'other_type' => 'iERP: :type',
+        'discontinued' => '중단됨(iERP)',
+        'in_use' => '사용 중',
+        'readonly_tab' => '이 탭은 iERP 품목 목록의 사본(master:import-ierp-items 명령)이며 조회만 가능합니다.',
+        'types' => ['1' => 'FG', '2' => 'WIP', '3' => 'Bulk', '6' => '원료', '7' => '포장재'],
     ],
 
     'source' => ['manual' => '직접 입력', 'ipc_seed' => 'IPC 초기 데이터', 'ierp' => 'iERP', 'ipc_app' => 'IPC 앱'],
@@ -100,6 +113,7 @@ return [
     ],
 
     'validation' => [
+        'ierp_other_type' => 'iERP에서 이 코드는 :type(으)로 등록되어 있어 이 마스터에 넣을 수 없습니다.',
         'dummy_fg' => '더미 FG 코드는 마스터에 등록할 수 없습니다.',
         'fg_exists' => '이미 존재하는 FG 코드입니다.',
         'bulk_exists' => '이미 존재하는 Bulk 코드입니다.',

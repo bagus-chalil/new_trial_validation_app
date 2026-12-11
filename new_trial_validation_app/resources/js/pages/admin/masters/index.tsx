@@ -399,5 +399,5 @@ export default function AdminMastersIndex({
 }
 
 AdminMastersIndex.layout = {
-    breadcrumbs: [{ title: 'Masters', href: mastersIndex() }],
+    breadcrumbs: [{ title: 'Master Pilihan Form', href: mastersIndex() }],
 };

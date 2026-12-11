@@ -52,8 +52,8 @@ return [
     ],
 
     'masters' => [
-        'head_title' => 'Master',
-        'title' => 'Template Master',
+        'head_title' => 'Master Pilihan Form',
+        'title' => 'Master Pilihan Form (isi dropdown)',
         'description' => 'Kelola pilihan dropdown untuk validasi trial.',
         'add' => 'Tambah Master',
         'edit_title' => 'Ubah Master Option',

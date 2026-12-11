@@ -3,7 +3,6 @@ import { useState } from 'react';
 import MasterDataController from '@/actions/App/Http/Controllers/MasterDataController';
 import InputError from '@/components/input-error';
 import { BomEditor } from '@/components/master-data/bom-editor';
-import type { MultiSelectOption } from '@/components/multi-select';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -57,7 +56,6 @@ export function FgFormDialog({
     open,
     onOpenChange,
     row,
-    pmOptions,
     onSaved,
     idPrefix = 'fg',
     errorBag,
@@ -65,7 +63,6 @@ export function FgFormDialog({
     open: boolean;
     onOpenChange: (open: boolean) => void;
     row: FgFormRow | null;
-    pmOptions: MultiSelectOption[];
     onSaved?: (fg: { fg_code: string; name: string }) => void;
     /** Keeps input ids unique when the dialog sits on top of another form. */
     idPrefix?: string;
@@ -169,7 +166,6 @@ export function FgFormDialog({
                                         (b) => b.code,
                                     )}
                                     initialPms={row?.pm_codes ?? []}
-                                    pmOptions={pmOptions}
                                 />
                             </Field>
                             {!row && (

@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { Check, Plus, Trash2 } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
@@ -8,7 +8,6 @@ import type { FgOption } from '@/components/fg-picker';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { FgFormDialog } from '@/components/master-data/fg-form-dialog';
-import type { MultiSelectOption } from '@/components/multi-select';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -231,7 +230,6 @@ export function QcoFormPanel({
     // Assessment dialog), and the saved FG is picked at once.
     const sharedProps = usePage<{
         canManageMasterData?: boolean;
-        fgPmOptions?: MultiSelectOption[];
     }>().props;
     const [fgDialogOpen, setFgDialogOpen] = useState(false);
     const [fgLabel, setFgLabel] = useState<string | null>(
@@ -240,10 +238,6 @@ export function QcoFormPanel({
 
     function openFgDialog() {
         setFgDialogOpen(true);
-
-        if (sharedProps.fgPmOptions === undefined) {
-            router.reload({ only: ['fgPmOptions'] });
-        }
     }
 
     function pickFg(fg: FgOption | null) {
@@ -634,9 +628,6 @@ export function QcoFormPanel({
                                             open
                                             onOpenChange={setFgDialogOpen}
                                             row={null}
-                                            pmOptions={
-                                                sharedProps.fgPmOptions ?? []
-                                            }
                                             idPrefix="qco_new_fg"
                                             errorBag="qcoNewFg"
                                             onSaved={(fg) =>

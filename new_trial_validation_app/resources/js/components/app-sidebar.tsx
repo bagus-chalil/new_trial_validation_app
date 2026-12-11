@@ -9,7 +9,6 @@ import {
     Hash,
     FolderKanban,
     Lightbulb,
-    PlusCircle,
     Receipt,
     ClipboardCheck,
     FlaskConical,
@@ -78,7 +77,6 @@ export function AppSidebar() {
         canViewToolings,
         canAccessFinance,
         canViewProjects,
-        canSubmitImprovement,
         canManageSetupMasters,
         pendingCounts,
     } = usePage<{
@@ -88,7 +86,6 @@ export function AppSidebar() {
         canViewToolings: boolean;
         canAccessFinance: boolean;
         canViewProjects: boolean;
-        canSubmitImprovement: boolean;
         canManageSetupMasters: boolean;
         pendingCounts: {
             todo: number;
@@ -222,15 +219,6 @@ export function AppSidebar() {
                     icon: Lightbulb,
                     activePattern: /^\/projects\/improvements\//,
                 },
-                ...(canSubmitImprovement
-                    ? [
-                          {
-                              title: t('common.nav.submit_improvement'),
-                              href: `${improvementsIndex().url}?ajukan=1`,
-                              icon: PlusCircle,
-                          },
-                      ]
-                    : []),
                 ...(canViewToolings
                     ? [
                           {

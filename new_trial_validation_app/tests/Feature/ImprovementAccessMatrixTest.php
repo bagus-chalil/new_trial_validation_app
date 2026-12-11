@@ -68,19 +68,19 @@ test('a department cannot reject or decide, and PIE rejecting is allowed', funct
     expect($item->fresh()->status)->toBe('Baru');
 });
 
-test('the sidebar shortcut flag is on for departments only and the dialog opens from the link', function () {
+test('the Improvement page opens the submit dialog from ?ajukan=1 for departments only', function () {
     $prod = User::factory()->create(['role' => 'Team Leader', 'department' => 'PROD']);
     $viewer = User::factory()->create(['role' => 'Viewer', 'department' => 'PROD']);
     $pie = User::factory()->create(['role' => 'Team Leader', 'department' => 'PI']);
     $admin = User::factory()->create(['role' => 'Admin', 'department' => 'IT']);
 
     $this->actingAs($prod)->get(route('projects.improvements.index', ['ajukan' => 1]))
-        ->assertInertia(fn ($p) => $p->where('canSubmitImprovement', true)->where('openCreate', true)->where('can.create', true));
+        ->assertInertia(fn ($p) => $p->where('openCreate', true)->where('can.create', true));
     $this->actingAs($prod)->get(route('projects.improvements.index'))
         ->assertInertia(fn ($p) => $p->where('openCreate', false));
 
     foreach ([$viewer, $pie, $admin] as $user) {
         $this->actingAs($user)->get(route('projects.improvements.index', ['ajukan' => 1]))
-            ->assertInertia(fn ($p) => $p->where('canSubmitImprovement', false)->where('can.create', false));
+            ->assertInertia(fn ($p) => $p->where('can.create', false));
     }
 });

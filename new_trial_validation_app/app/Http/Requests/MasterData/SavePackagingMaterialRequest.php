@@ -4,6 +4,7 @@ namespace App\Http\Requests\MasterData;
 
 use App\Models\MdPackagingMaterial;
 use App\Services\MasterData\MasterCode;
+use App\Support\IerpSupplyType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -47,6 +48,8 @@ class SavePackagingMaterialRequest extends FormRequest
                     $validator->errors()->add('pm_code', __('central_master.validation.code_locked'));
                 } elseif ($id === 0 && $existing !== null) {
                     $validator->errors()->add('pm_code', __('central_master.validation.pm_exists'));
+                } elseif ($id === 0 && ($other = IerpSupplyType::conflict((string) $this->input('pm_code'), IerpSupplyType::PACKAGING_MATERIAL)) !== null) {
+                    $validator->errors()->add('pm_code', __('central_master.validation.ierp_other_type', ['type' => __('central_master.ierp.types.'.$other)]));
                 }
             },
         ];

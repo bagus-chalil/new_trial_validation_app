@@ -5,6 +5,7 @@ namespace App\Http\Requests\MasterData;
 use App\Models\MdFinishedGood;
 use App\Services\MasterData\MasterCode;
 use App\Support\BomText;
+use App\Support\IerpSupplyType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
@@ -101,6 +102,8 @@ class SaveFinishedGoodRequest extends FormRequest
                     $validator->errors()->add('fg_code', __('central_master.validation.code_locked'));
                 } elseif ($id === 0 && $existing !== null) {
                     $validator->errors()->add('fg_code', __('central_master.validation.fg_exists'));
+                } elseif ($id === 0 && ($other = IerpSupplyType::conflict((string) $this->input('fg_code'), IerpSupplyType::FG)) !== null) {
+                    $validator->errors()->add('fg_code', __('central_master.validation.ierp_other_type', ['type' => __('central_master.ierp.types.'.$other)]));
                 }
             },
         ];

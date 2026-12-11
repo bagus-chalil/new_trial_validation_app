@@ -52,8 +52,8 @@ return [
     ],
 
     'masters' => [
-        'head_title' => '마스터 항목',
-        'title' => '마스터 템플릿',
+        'head_title' => '폼 선택 항목 마스터',
+        'title' => '폼 선택 항목 마스터 (드롭다운 값)',
         'description' => '트라이얼 검증에 사용되는 드롭다운 항목을 관리합니다.',
         'add' => '마스터 추가',
         'edit_title' => '마스터 항목 수정',

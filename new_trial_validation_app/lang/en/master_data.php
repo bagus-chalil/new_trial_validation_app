@@ -52,8 +52,8 @@ return [
     ],
 
     'masters' => [
-        'head_title' => 'Master Options',
-        'title' => 'Master Template',
+        'head_title' => 'Form Option Master',
+        'title' => 'Form Option Master (dropdown values)',
         'description' => 'Manage dropdown options for trial validation.',
         'add' => 'Add Master',
         'edit_title' => 'Edit Master Option',

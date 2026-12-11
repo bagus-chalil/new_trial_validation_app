@@ -2,13 +2,13 @@
 
 // Central FG / Bulk / Packaging Material master data (Trial Validation v2.0 Tahap M).
 return [
-    'head_title' => 'FG, Bulk, PM Master',
-    'title' => 'FG, Bulk, and Packaging Material Master',
-    'description' => 'One source of truth for FG, Bulk and PM codes. IPC uses the same data and writes here through its own Product Master page.',
+    'head_title' => 'iERP Master Data',
+    'title' => 'iERP Master Data (split by supply type)',
+    'description' => 'One source of truth for item codes, split by iERP supply type: 1 FG, 2 WIP, 3 Bulk, 6 Raw Material, 7 Packaging Material. FG, Bulk and PM can be edited here; WIP and Raw Material are a copy of iERP.',
     'pick_failed' => 'Could not pick this FG, please try again.',
-    'readonly_note' => 'You can view this data. Only PIE and Admin can change it.',
+    'readonly_note' => 'You can view this data. Only QA and Admin can change it.',
 
-    'tabs' => ['fg' => 'Finished Good', 'bulk' => 'Bulk', 'pm' => 'Packaging Material'],
+    'tabs' => ['fg' => 'Finished Good', 'wip' => 'WIP', 'bulk' => 'Bulk', 'rm' => 'Raw Material', 'pm' => 'Packaging Material'],
 
     'filters' => [
         'search' => 'Search code or name',
@@ -18,6 +18,8 @@ return [
         'inactive' => 'Inactive',
         'unverified' => 'Not verified',
         'apply' => 'Apply',
+        'ierp_mismatch' => 'Different type in iERP',
+        'not_in_ierp' => 'Not in iERP',
     ],
 
     'columns' => [
@@ -37,6 +39,8 @@ return [
         'supplier' => 'Supplier',
         'uom' => 'UoM',
         'description' => 'Description / specification',
+        'code' => 'Code',
+        'management_type' => 'Management type (iERP)',
     ],
 
     'status' => [
@@ -44,6 +48,15 @@ return [
         'inactive' => 'Inactive',
         'verified' => 'iERP verified',
         'unverified' => 'Not verified',
+    ],
+
+    'ierp' => [
+        'not_in_ierp' => 'Not in iERP',
+        'other_type' => 'In iERP: :type',
+        'discontinued' => 'Discontinued (iERP)',
+        'in_use' => 'In use',
+        'readonly_tab' => 'This tab is a copy of the iERP item list (from the master:import-ierp-items command), view only.',
+        'types' => ['1' => 'FG', '2' => 'WIP', '3' => 'Bulk', '6' => 'Raw Material', '7' => 'Packaging Material'],
     ],
 
     'source' => ['manual' => 'Manual entry', 'ipc_seed' => 'Initial from IPC', 'ierp' => 'iERP', 'ipc_app' => 'IPC app'],
@@ -100,6 +113,7 @@ return [
     ],
 
     'validation' => [
+        'ierp_other_type' => 'iERP lists this code as :type, not in this master.',
         'dummy_fg' => 'Dummy FG codes cannot enter the master.',
         'fg_exists' => 'This FG code already exists.',
         'bulk_exists' => 'This Bulk code already exists.',

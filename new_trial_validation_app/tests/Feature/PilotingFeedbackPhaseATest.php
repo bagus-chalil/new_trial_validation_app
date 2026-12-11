@@ -116,7 +116,7 @@ test('the Line Configuration list says who a document waits on and has a Waiting
         ->assertInertia(fn ($p) => $p->has('rows', 0));
 });
 
-test('the Assessment page offers the inline FG form only to master data editors and loads PM options on demand', function () {
+test('the Assessment page offers the inline FG form only to master data editors and never sends the PM list', function () {
     $admin = User::factory()->create(['role' => 'Admin', 'department' => 'PIE']);
     $viewer = User::factory()->create(['role' => 'Viewer', 'department' => 'QA']);
     MdPackagingMaterial::create(['pm_code' => 'PM-PFA-1', 'name' => 'Tube 30ml', 'is_active' => true]);
@@ -125,8 +125,11 @@ test('the Assessment page offers the inline FG form only to master data editors 
         ->assertOk()
         ->assertInertia(fn ($p) => $p
             ->where('can.manageMasterData', true)
-            ->missing('fgPmOptions')
-            ->reloadOnly('fgPmOptions', fn ($r) => $r->where('fgPmOptions.0.value', 'PM-PFA-1')));
+            ->missing('fgPmOptions'));
+
+    // PM codes are suggested by the server search instead (tens of thousands of iERP rows).
+    $this->actingAs($admin)->getJson(route('master-data.pm.search', ['q' => 'PFA']))
+        ->assertOk()->assertJsonPath('0.code', 'PM-PFA-1');
 
     $this->actingAs($viewer)->get(route('validation.assessments.index'))
         ->assertInertia(fn ($p) => $p->where('can.manageMasterData', false));

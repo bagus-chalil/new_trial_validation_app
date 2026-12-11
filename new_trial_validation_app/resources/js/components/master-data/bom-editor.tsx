@@ -1,7 +1,6 @@
 import { Plus, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Combobox } from '@/components/combobox';
-import type { MultiSelectOption } from '@/components/multi-select';
+import { PmCodeInput } from '@/components/master-data/pm-code-input';
 import { BomTable } from '@/components/trials/bom-table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,12 +39,10 @@ const line = (kind: BomKind, code = ''): BomLine => ({
 export function BomEditor({
     initialBulks,
     initialPms,
-    pmOptions,
     idPrefix,
 }: {
     initialBulks: string[];
     initialPms: string[];
-    pmOptions: MultiSelectOption[];
     idPrefix: string;
 }) {
     const { t } = useTranslation();
@@ -77,7 +74,7 @@ export function BomEditor({
         new Set(
             lines
                 .filter((l) => l.kind === 'pm')
-                .map((l) => l.code)
+                .map((l) => l.code.trim())
                 .filter(Boolean),
         ),
     );
@@ -206,17 +203,12 @@ export function BomEditor({
                                 }
                             />
                         ) : (
-                            <Combobox
-                                options={pmOptions}
+                            <PmCodeInput
+                                id={`${idPrefix}_bom_code_${index}`}
+                                ariaLabel={t('central_master.form.bom_code')}
                                 value={l.code}
                                 onChange={(code) => update(l.key, { code })}
-                                placeholder={t(
-                                    'central_master.form.pm_placeholder',
-                                )}
-                                searchPlaceholder={t(
-                                    'central_master.form.pm_search',
-                                )}
-                                emptyMessage={t('central_master.form.pm_empty')}
+                                placeholder={t('central_master.form.pm_search')}
                             />
                         )}
                         <Button

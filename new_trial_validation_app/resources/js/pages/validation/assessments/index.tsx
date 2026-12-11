@@ -13,7 +13,6 @@ import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { FgFormDialog } from '@/components/master-data/fg-form-dialog';
 import { MultiSelect } from '@/components/multi-select';
-import type { MultiSelectOption } from '@/components/multi-select';
 import { PaginationFooter } from '@/components/pagination-footer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -111,7 +110,6 @@ type PageProps = {
     caseTypes: string[];
     riskLevels: string[];
     can: { create: boolean; delete: boolean; manageMasterData: boolean };
-    fgPmOptions?: MultiSelectOption[];
     completeCase: {
         id: number;
         case_no: string;
@@ -166,10 +164,8 @@ function AssessmentDialog({
     riskLevels,
     customers,
     canManageMasterData,
-    fgPmOptions,
 }: {
     canManageMasterData: boolean;
-    fgPmOptions: MultiSelectOption[] | undefined;
     editing: Row | null;
     forCase: CompleteCase | null;
     source: AssessmentSource | null;
@@ -264,10 +260,6 @@ function AssessmentDialog({
 
     function openFgDialog() {
         setFgDialogOpen(true);
-
-        if (fgPmOptions === undefined) {
-            router.reload({ only: ['fgPmOptions'] });
-        }
     }
 
     return (
@@ -497,20 +489,9 @@ function AssessmentDialog({
                                                     type="button"
                                                     size="sm"
                                                     variant="outline"
-                                                    onClick={() => {
-                                                        setFgEditOpen(true);
-
-                                                        if (
-                                                            fgPmOptions ===
-                                                            undefined
-                                                        ) {
-                                                            router.reload({
-                                                                only: [
-                                                                    'fgPmOptions',
-                                                                ],
-                                                            });
-                                                        }
-                                                    }}
+                                                    onClick={() =>
+                                                        setFgEditOpen(true)
+                                                    }
                                                 >
                                                     {t(
                                                         'central_master.complete_now',
@@ -843,7 +824,6 @@ function AssessmentDialog({
                             })),
                             pm_codes: fgDetail.pms.map((p) => p.code),
                         }}
-                        pmOptions={fgPmOptions ?? []}
                         idPrefix="assessment_edit_fg"
                         errorBag="assessmentEditFg"
                     />
@@ -853,7 +833,6 @@ function AssessmentDialog({
                         open
                         onOpenChange={setFgDialogOpen}
                         row={null}
-                        pmOptions={fgPmOptions ?? []}
                         idPrefix="assessment_new_fg"
                         errorBag="assessmentNewFg"
                         onSaved={(fg) => pickFg({ ...fg, is_verified: false })}
@@ -875,7 +854,6 @@ export default function AssessmentsIndex({
     completeCase,
     startNew,
     source,
-    fgPmOptions,
 }: PageProps) {
     const { t, formatDateOnly } = useTranslation();
     const [form, setForm] = useState<Filters>(filters);
@@ -1231,7 +1209,6 @@ export default function AssessmentsIndex({
                     riskLevels={riskLevels}
                     customers={customers}
                     canManageMasterData={can.manageMasterData}
-                    fgPmOptions={fgPmOptions}
                 />
             )}
         </>
