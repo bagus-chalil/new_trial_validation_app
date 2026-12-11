@@ -33,7 +33,7 @@ function readClosed(): string[] {
 
 export function NavMain({ groups = [] }: { readonly groups: NavGroup[] }) {
     const { isCurrentUrl } = useCurrentUrl();
-    const { state } = useSidebar();
+    const { state, isMobile, setOpenMobile } = useSidebar();
     const { props, url } = usePage<{
         trial?: { progress_status?: string };
     }>();
@@ -126,11 +126,22 @@ export function NavMain({ groups = [] }: { readonly groups: NavGroup[] }) {
                                                 }}
                                                 className="rounded-lg data-[active=true]:bg-brand data-[active=true]:font-medium data-[active=true]:text-white data-[active=true]:shadow-sm data-[active=true]:hover:bg-brand/90"
                                             >
-                                                <Link href={item.href} prefetch>
+                                                <Link
+                                                    href={item.href}
+                                                    prefetch
+                                                    onClick={() => {
+                                                        // On phones the menu is a drawer: close it once a page is picked.
+                                                        if (isMobile) {
+                                                            setOpenMobile(
+                                                                false,
+                                                            );
+                                                        }
+                                                    }}
+                                                >
                                                     {item.icon && <item.icon />}
                                                     <span>{item.title}</span>
                                                     {item.badge ? (
-                                                        <span className="ml-auto min-w-5 rounded-full bg-brand px-1.5 text-center text-[10px] leading-4 font-semibold text-white tabular-nums group-data-[collapsible=icon]:hidden">
+                                                        <span className="ml-auto min-w-5 rounded-full bg-brand px-1.5 text-center text-[10px] leading-4 font-semibold text-white tabular-nums group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:right-0 group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:px-1 group-data-[collapsible=icon]:text-[9px] group-data-[collapsible=icon]:leading-4 group-data-[collapsible=icon]:ring-2 group-data-[collapsible=icon]:ring-sidebar">
                                                             {item.badge > 99
                                                                 ? '99+'
                                                                 : item.badge}
