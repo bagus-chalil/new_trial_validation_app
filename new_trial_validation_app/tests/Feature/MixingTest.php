@@ -480,18 +480,15 @@ test('My Work lists the Mixing waiting for review or approval of the user', func
     $qac = User::factory()->reviewUnit('QAC')->create();
 
     $this->actingAs($prod)->get(route('my-work'))->assertOk()
-        ->assertInertia(fn ($page) => $page->where('myWork.mixingReviewsTotal', 1)
-            ->where('myWork.mixingReviews.0.id', $ready->id)
-            ->where('myWork.mixingApprovalsTotal', 0));
+        ->assertInertia(fn ($page) => $page->where('pending.todo', fn ($todo) => collect($todo)->where('doc', 'mixing')->map(fn ($i) => [$i['action'], $i['label']])->values()->all() === [['review', $ready->mixing_code]]));
     $this->actingAs($qac)->get(route('my-work'))
-        ->assertInertia(fn ($page) => $page->where('myWork.mixingReviewsTotal', 0));
+        ->assertInertia(fn ($page) => $page->where('pending.todo', fn ($todo) => collect($todo)->where('doc', 'mixing')->isEmpty()));
 
     $review = MixingReview::where('mixing_id', $ready->id)->firstOrFail();
     $this->actingAs($prod)->post(route('mixings.review.save', $review), ['comment' => 'ok']);
 
     $this->actingAs($approver)->get(route('my-work'))
-        ->assertInertia(fn ($page) => $page->where('myWork.mixingApprovalsTotal', 1)
-            ->where('myWork.mixingApprovals.0.id', $ready->id));
+        ->assertInertia(fn ($page) => $page->where('pending.todo', fn ($todo) => collect($todo)->where('doc', 'mixing')->map(fn ($i) => [$i['action'], $i['label']])->values()->all() === [['approve', $ready->mixing_code]]));
 });
 
 it('sets the revision summary to N/A and clears the revision date when the batch record has no change', function () {

@@ -240,11 +240,10 @@ test('My Work lists the Check Tooling steps waiting on the user', function () {
 
     $this->actingAs($rni)->get(route('my-work'))
         ->assertInertia(fn ($page) => $page
-            ->where('myWork.myToolingsTotal', 1)
-            ->where('myWork.myToolings.0.action', 'sign_rni'));
+            ->where('pending.todo', fn ($todo) => collect($todo)->where('doc', 'tooling')->pluck('action')->all() === ['sign_rni']));
 
     $this->actingAs(toolingUser('QA'))->get(route('my-work'))
-        ->assertInertia(fn ($page) => $page->where('myWork.myToolingsTotal', 0));
+        ->assertInertia(fn ($page) => $page->where('pending.todo', fn ($todo) => collect($todo)->where('doc', 'tooling')->isEmpty()));
 
     $this->actingAs($rni)->get(route('projects.toolings.index', ['scope' => 'mine']))
         ->assertInertia(fn ($page) => $page->has('items', 1)->where('kpi.mine', 1));

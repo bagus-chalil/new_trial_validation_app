@@ -12,6 +12,7 @@ use App\Models\Notification;
 use App\Models\Product;
 use App\Models\Tooling;
 use App\Models\Trial;
+use App\Models\TrialDeleteRequest;
 use App\Models\User;
 use App\Models\ValidationAssessment;
 use App\Models\ValidationAssessmentItem;
@@ -19,6 +20,7 @@ use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
 use App\Models\ValidationPlan;
 use App\Services\Validation\CaseTrialPrefill;
+use App\Services\Work\PendingActions;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -772,4 +774,34 @@ test('the plan PDF export renders for anyone who can read the plan', function ()
     $this->actingAs(vaUser('QA'))->get(route('validation.plans.pdf'))
         ->assertOk()
         ->assertHeader('content-type', 'application/pdf');
+});
+
+test('PendingActions lists plans to confirm for PPIC, the requester waits, improvements go to PIE and delete requests to Admin', function () {
+    $assessment = vaAssessment();
+    $requester = User::findOrFail(vaPlanFor($assessment)->requested_by_user_id);
+
+    $ppic = vaUser('PPIC');
+    $pie = vaUser('PIE');
+    $admin = User::factory()->role('Admin')->create();
+
+    $owner = User::factory()->role('Staff')->create();
+    Improvement::create(['title' => 'Tube neck', 'submitted_by_user_id' => $owner->id, 'status' => 'Baru', 'source' => 'other_department']);
+
+    $trial = Trial::create([
+        'trial_code' => 'T-DEL', 'product_name' => 'P', 'finish_good_code' => 'FG-1', 'product_type' => 'Tube',
+        'progress_status' => 'In Review', 'revision_no' => 0, 'created_by' => $owner->email,
+    ]);
+    TrialDeleteRequest::create([
+        'trial_id' => $trial->id, 'reason' => 'Wrong SKU', 'status' => 'Pending',
+        'requested_by_user_id' => $owner->id, 'requested_by_name' => $owner->name,
+    ]);
+
+    $docs = fn (User $u, string $list = 'todo') => collect(PendingActions::for($u)[$list])->pluck('action', 'doc')->all();
+
+    expect($docs($ppic))->toMatchArray(['plan' => 'confirm'])
+        ->and($docs($pie))->toMatchArray(['improvement' => 'review'])
+        ->and($docs($requester, 'waiting'))->toMatchArray(['plan' => 'waiting'])
+        ->and($docs($admin))->toMatchArray(['delete' => 'decide'])
+        ->and($docs($owner, 'waiting'))->toMatchArray(['delete' => 'waiting'])
+        ->and($docs($owner))->not->toHaveKey('improvement');
 });

@@ -2,19 +2,29 @@
 
 namespace App\Services\Work;
 
+use App\Http\Controllers\ValidationLineConfigurationController as LineConfig;
+use App\Models\Improvement;
+use App\Models\ImRevision;
+use App\Models\ImSignoff;
 use App\Models\Mixing;
 use App\Models\Tooling;
 use App\Models\Trial;
+use App\Models\TrialDeleteRequest;
+use App\Models\TrialLineConfigurationReport;
 use App\Models\TrialReview;
 use App\Models\User;
 use App\Models\ValidationCaseLink;
+use App\Models\ValidationPlan;
 use App\Services\Projects\ToolingWorkflow;
 use App\Services\Validation\RiskAssessmentAgenda;
 use App\Support\MixingQueue;
 use App\Support\ToolingOptions;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * One place that answers "what must this user do, and what is the user waiting
@@ -25,7 +35,7 @@ use Illuminate\Support\Facades\Cache;
  *
  * Item shape (both lists):
  *  - key         unique, stable id of the item
- *  - doc         trial | mixing | risk | tooling
+ *  - doc         trial | mixing | risk | tooling | improvement | line | im | plan | delete
  *  - action      review | approve | revise | continue | fill | confirm | sign_* ...
  *                (waiting items use `waiting`)
  *  - label       document number shown to the user
@@ -52,11 +62,18 @@ final class PendingActions
             ->merge(self::ownMixings($user, ['Need Revision'], 'revise'))
             ->merge(self::ownMixings($user, ['Draft'], 'continue'))
             ->merge(self::riskCards($user))
-            ->merge(self::toolings($user));
+            ->merge(self::toolings($user))
+            ->merge(self::improvements($user))
+            ->merge(self::lineConfigs($user))
+            ->merge(self::imRevisions($user))
+            ->merge(self::plansToConfirm($user))
+            ->merge(self::deleteRequestsToDecide($user));
 
         $waiting = collect()
             ->merge(self::ownTrials($user, ['In Review', 'Ready for Approval'], 'waiting'))
-            ->merge(self::ownMixings($user, ['In Review', 'Ready for Approval'], 'waiting'));
+            ->merge(self::ownMixings($user, ['In Review', 'Ready for Approval'], 'waiting'))
+            ->merge(self::ownPlans($user))
+            ->merge(self::ownDeleteRequests($user));
 
         $todo = self::withTrialJourneys($todo);
         $waiting = self::withTrialJourneys($waiting);
@@ -73,7 +90,7 @@ final class PendingActions
      * every page view does not rebuild the whole list. A failure never breaks a
      * page: the badges just disappear.
      *
-     * @return array{todo: int, review: int, approve: int, revise: int, mixing: int, risk: int, tooling: int}
+     * @return array<string, int>
      */
     public static function counts(User $user): array
     {
@@ -90,10 +107,15 @@ final class PendingActions
                     'mixing' => $todo->where('doc', 'mixing')->count(),
                     'risk' => $todo->where('doc', 'risk')->count(),
                     'tooling' => $todo->where('doc', 'tooling')->count(),
+                    'improvement' => $todo->where('doc', 'improvement')->count(),
+                    'line' => $todo->where('doc', 'line')->count(),
+                    'im' => $todo->where('doc', 'im')->count(),
+                    'plan' => $todo->where('doc', 'plan')->count(),
+                    'delete' => $todo->where('doc', 'delete')->count(),
                 ];
             });
         } catch (\Throwable) {
-            return ['todo' => 0, 'review' => 0, 'approve' => 0, 'revise' => 0, 'mixing' => 0, 'risk' => 0, 'tooling' => 0];
+            return array_fill_keys(['todo', 'review', 'approve', 'revise', 'mixing', 'risk', 'tooling', 'improvement', 'line', 'im', 'plan', 'delete'], 0);
         }
     }
 
@@ -313,6 +335,247 @@ final class PendingActions
                 caseId: null,
                 since: $pair[0]->updated_at,
             ));
+    }
+
+    /**
+     * Improvements PIE has not decided yet. Same rule as the review action.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private static function improvements(User $user): Collection
+    {
+        $gate = Gate::forUser($user);
+        if (! $gate->allows('viewAny', Improvement::class)) {
+            return collect();
+        }
+
+        return Improvement::query()
+            ->whereNull('deleted_at')
+            ->whereIn('status', ['Baru', 'Review PI'])
+            ->orderBy('updated_at')
+            ->get()
+            ->filter(fn (Improvement $i) => $gate->allows('review', $i))
+            ->map(fn (Improvement $i) => self::item(
+                key: 'improvement-'.$i->id,
+                doc: 'improvement',
+                action: 'review',
+                label: 'IMP-'.$i->id,
+                product: (string) $i->title,
+                detail: '',
+                url: route('projects.improvements.show', $i->id),
+                caseId: null,
+                since: $i->updated_at ?? $i->submitted_at,
+            ))
+            ->values();
+    }
+
+    /**
+     * Line Configuration reports waiting on the user, using the same status
+     * and "who is awaited" rules as the Line Configuration list.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private static function lineConfigs(User $user): Collection
+    {
+        $reports = TrialLineConfigurationReport::query()
+            ->where(fn ($q) => $q->where('is_locked', 0)->orWhereNull('is_locked'))
+            ->orderBy('updated_at')
+            ->get();
+        if ($reports->isEmpty()) {
+            return collect();
+        }
+
+        $trials = Trial::query()->whereNull('deleted_at')->whereIn('id', $reports->pluck('trial_id'))->get()->keyBy('id');
+
+        $items = collect();
+        foreach ($reports as $r) {
+            $trial = $trials->get($r->trial_id);
+            if ($trial === null) {
+                continue;
+            }
+            $status = LineConfig::statusOf($r);
+            $waitingOn = LineConfig::waitingOn($r, $status);
+            if (! LineConfig::isWaitingOnUser($user, $r, $waitingOn, $trial)) {
+                continue;
+            }
+
+            $items->push(self::item(
+                key: 'line-'.$r->id,
+                doc: 'line',
+                action: match ($waitingOn) {
+                    'checked_prod' => 'acknowledge',
+                    'approved_pie' => 'approve',
+                    default => $status === 'revision_required' ? 'revise' : 'continue',
+                },
+                label: (string) $trial->trial_code,
+                product: (string) $trial->product_name,
+                detail: '',
+                url: route('trials.report.show', $trial->id).'#line-configuration',
+                caseId: null,
+                since: $r->updated_at,
+            ));
+        }
+
+        return $items;
+    }
+
+    /**
+     * IM revisions: QA review and "knowledge by" slots, the final approval and
+     * revisions the user prepared that came back. Each uses the ImRevisionPolicy
+     * ability that guards the real action.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private static function imRevisions(User $user): Collection
+    {
+        $gate = Gate::forUser($user);
+        $items = collect();
+
+        $revisions = ImRevision::query()
+            ->whereIn('status', ['In Review', 'Ready for Approval', 'Need Revision'])
+            ->with(['signoffs'])
+            ->orderBy('updated_at')
+            ->get();
+
+        foreach ($revisions as $rev) {
+            $action = null;
+            if ($rev->status === 'Need Revision') {
+                $action = (int) $rev->prepared_by_user_id === $user->id ? 'revise' : null;
+            } elseif ($rev->status === 'Ready for Approval') {
+                $action = $gate->allows('approve', $rev) ? 'approve' : null;
+            }
+
+            if ($action === null && $rev->status !== 'Need Revision' && $rev->status !== 'Ready for Approval') {
+                foreach ($rev->signoffs as $s) {
+                    /** @var ImSignoff $s */
+                    if ($gate->allows('review', $s)) {
+                        $action = 'review';
+                        break;
+                    }
+                }
+            }
+            if ($action === null && in_array($rev->status, ['In Review', 'Ready for Approval'], true)) {
+                foreach ($rev->signoffs as $s) {
+                    if ($gate->allows('acknowledge', $s)) {
+                        $action = 'acknowledge';
+                        break;
+                    }
+                }
+            }
+            if ($action === null) {
+                continue;
+            }
+
+            $items->push(self::item(
+                key: 'im-'.$rev->id.'-'.$action,
+                doc: 'im',
+                action: $action,
+                label: (string) $rev->im_number,
+                product: (string) $rev->description,
+                detail: '',
+                url: route('validation.im-revisions.show', $rev->id),
+                caseId: null,
+                since: $rev->updated_at,
+            ));
+        }
+
+        return $items;
+    }
+
+    /** @return Collection<int, array<string, mixed>> */
+    private static function plansToConfirm(User $user): Collection
+    {
+        $gate = Gate::forUser($user);
+
+        return ValidationPlan::query()
+            ->whereNull('deleted_at')
+            ->where('status', 'Requested')
+            ->orderBy('updated_at')
+            ->get()
+            ->filter(fn (ValidationPlan $p) => $gate->allows('confirm', $p))
+            ->map(fn (ValidationPlan $p) => self::item(
+                key: 'plan-'.$p->id,
+                doc: 'plan',
+                action: 'confirm',
+                label: $p->week_start->format('Y-m-d'),
+                product: (string) $p->product_name,
+                detail: (string) $p->requested_by_name,
+                url: route('validation.plans.index'),
+                caseId: $p->case_id,
+                since: $p->updated_at ?? $p->created_at,
+            ))
+            ->values();
+    }
+
+    /** @return Collection<int, array<string, mixed>> */
+    private static function ownPlans(User $user): Collection
+    {
+        return ValidationPlan::query()
+            ->whereNull('deleted_at')
+            ->where('status', 'Requested')
+            ->where('requested_by_user_id', $user->id)
+            ->orderBy('updated_at')
+            ->get()
+            ->map(fn (ValidationPlan $p) => self::item(
+                key: 'plan-waiting-'.$p->id,
+                doc: 'plan',
+                action: 'waiting',
+                label: $p->week_start->format('Y-m-d'),
+                product: (string) $p->product_name,
+                detail: 'PPIC',
+                url: route('validation.plans.index'),
+                caseId: $p->case_id,
+                since: $p->updated_at ?? $p->created_at,
+            ));
+    }
+
+    /** @return Collection<int, array<string, mixed>> */
+    private static function deleteRequestsToDecide(User $user): Collection
+    {
+        if (! $user->isAdmin() || ! Schema::hasTable('vd_trial_delete_requests')) {
+            return collect();
+        }
+
+        return self::deleteRequests(TrialDeleteRequest::query(), 'decide', '');
+    }
+
+    /** @return Collection<int, array<string, mixed>> */
+    private static function ownDeleteRequests(User $user): Collection
+    {
+        if (! Schema::hasTable('vd_trial_delete_requests')) {
+            return collect();
+        }
+
+        return self::deleteRequests(TrialDeleteRequest::query()->where('requested_by_user_id', $user->id), 'waiting', 'Admin');
+    }
+
+    /**
+     * @param  Builder<TrialDeleteRequest>  $query
+     * @return Collection<int, array<string, mixed>>
+     */
+    private static function deleteRequests($query, string $action, string $detail): Collection
+    {
+        $requests = $query->where('status', TrialDeleteRequest::PENDING)->orderBy('updated_at')->get();
+        $trials = Trial::query()->whereNull('deleted_at')->whereIn('id', $requests->pluck('trial_id'))->get()->keyBy('id');
+
+        return $requests
+            ->filter(fn (TrialDeleteRequest $r) => $trials->has($r->trial_id))
+            ->map(function (TrialDeleteRequest $r) use ($trials, $action, $detail) {
+                $t = $trials->get($r->trial_id);
+
+                return self::item(
+                    key: 'delete-'.$action.'-'.$r->id,
+                    doc: 'delete',
+                    action: $action,
+                    label: (string) $t?->trial_code,
+                    product: (string) $t?->product_name,
+                    detail: $detail !== '' ? $detail : (string) $r->requested_by_name,
+                    url: route('trials.report.show', $r->trial_id),
+                    caseId: null,
+                    since: $r->updated_at ?? $r->created_at,
+                );
+            })
+            ->values();
     }
 
     /**

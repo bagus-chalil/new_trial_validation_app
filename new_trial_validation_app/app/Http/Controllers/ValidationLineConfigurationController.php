@@ -58,7 +58,7 @@ class ValidationLineConfigurationController extends Controller
         };
     }
 
-    private static function isWaitingOnUser(User $user, TrialLineConfigurationReport $r, ?string $waitingOn, Trial $trial): bool
+    public static function isWaitingOnUser(User $user, TrialLineConfigurationReport $r, ?string $waitingOn, Trial $trial): bool
     {
         return match ($waitingOn) {
             'checked_prod' => Gate::forUser($user)->allows('checkProd', $r),

@@ -16,6 +16,11 @@ type Counts = {
     mixing: number;
     risk: number;
     tooling: number;
+    improvement: number;
+    line: number;
+    im: number;
+    plan: number;
+    delete: number;
 };
 
 /** Header bell: how many things wait on the user, by kind, with a way in. */
@@ -57,6 +62,31 @@ export function PendingBell() {
             label: t('common.nav.project_toolings_menu'),
             count: pendingCounts.tooling,
             href: '/projects/toolings',
+        },
+        {
+            label: t('inbox.doc.improvement'),
+            count: pendingCounts.improvement,
+            href: '/my-work',
+        },
+        {
+            label: t('inbox.doc.line'),
+            count: pendingCounts.line,
+            href: '/validation/line-configuration?status=waiting_on_me',
+        },
+        {
+            label: t('inbox.doc.im'),
+            count: pendingCounts.im,
+            href: '/my-work',
+        },
+        {
+            label: t('inbox.doc.plan'),
+            count: pendingCounts.plan,
+            href: '/validation/plans',
+        },
+        {
+            label: t('inbox.doc.delete'),
+            count: pendingCounts.delete,
+            href: '/my-work',
         },
     ].filter((r) => r.count > 0);
 

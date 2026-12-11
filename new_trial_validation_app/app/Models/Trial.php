@@ -777,7 +777,7 @@ class Trial extends Model
      * Currently-Pending trials_review rows per reviewer department, scoped
      * to trials visible to $user (visibleTo(), no status group) — the same
      * "current round" condition (review_round = revision_no + 1) used by
-     * DashboardController::myWorkData() and reviewStatusByDepartment().
+     * reviewStatusByDepartment().
      * Every known reviewer department appears, 0 if none pending.
      *
      * @param  array{from: string, to: string}|null  $period

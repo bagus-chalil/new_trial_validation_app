@@ -68,20 +68,6 @@ test('the product type breakdown leaves out legacy Mixing trials', function () {
             ->where('overview.productTypePie', fn ($rows) => collect($rows)->pluck('label')->doesntContain('Mixing')));
 });
 
-test('My Work trial cards carry the product type and the linked Check Tooling form', function () {
-    $owner = User::factory()->create(['role' => 'Staff', 'department' => 'PIE', 'email' => 'pfa.owner@local.test']);
-    $trial = pfaTrial('Draft', 'Cushion');
-    $tooling = pfaLinkTooling($trial, 'TLG-2026-777');
-
-    $this->actingAs($owner)->get(route('my-work'))
-        ->assertOk()
-        ->assertInertia(fn ($p) => $p
-            ->where('myWork.draftTrials.0.id', $trial->id)
-            ->where('myWork.draftTrials.0.product_type', 'Cushion')
-            ->where('myWork.draftTrials.0.toolings.0.id', $tooling->id)
-            ->where('myWork.draftTrials.0.toolings.0.npd_no', 'TLG-2026-777'));
-});
-
 test('a Line Configuration report can be submitted without a customer', function () {
     $user = User::factory()->create(['role' => 'Admin', 'department' => 'PIE']);
     $trial = pfaTrial('In Review');

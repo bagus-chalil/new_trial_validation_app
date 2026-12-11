@@ -8,7 +8,16 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslation } from '@/hooks/use-translation';
 import { create as createTrial } from '@/routes/trials';
 
-type DocKind = 'trial' | 'mixing' | 'risk' | 'tooling';
+type DocKind =
+    | 'trial'
+    | 'mixing'
+    | 'risk'
+    | 'tooling'
+    | 'improvement'
+    | 'line'
+    | 'im'
+    | 'plan'
+    | 'delete';
 
 type PendingItem = {
     key: string;
@@ -28,7 +37,17 @@ type PageProps = {
     pending: { todo: PendingItem[]; waiting: PendingItem[] };
 };
 
-const DOCS: DocKind[] = ['trial', 'mixing', 'risk', 'tooling'];
+const DOCS: DocKind[] = [
+    'trial',
+    'mixing',
+    'risk',
+    'tooling',
+    'improvement',
+    'line',
+    'im',
+    'plan',
+    'delete',
+];
 const KNOWN_ACTIONS = [
     'review',
     'approve',
@@ -36,6 +55,8 @@ const KNOWN_ACTIONS = [
     'continue',
     'fill',
     'confirm',
+    'acknowledge',
+    'decide',
     'waiting',
 ];
 // Items waiting at least this many days are highlighted.

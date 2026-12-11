@@ -91,6 +91,11 @@ it('asks PIE to confirm once every card is closed and shows it in My Work', func
 
     $this->actingAs(vaUser('PIE'))->get(route('my-work'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('myWork.riskWaiting.0.case_id', $case->id)
-            ->where('myWork.riskWaiting.0.waiting_me', ['confirm']));
+            ->where('pending.todo', function ($todo) use ($case) {
+                $risk = collect($todo)->where('doc', 'risk')->values();
+
+                return $risk->count() === 1
+                    && $risk[0]['action'] === 'confirm'
+                    && $risk[0]['journey_url'] === route('journey.show', $case->id);
+            }));
 });

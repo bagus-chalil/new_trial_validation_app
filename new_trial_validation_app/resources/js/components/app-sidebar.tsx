@@ -98,6 +98,11 @@ export function AppSidebar() {
             mixing: number;
             risk: number;
             tooling: number;
+            improvement: number;
+            line: number;
+            im: number;
+            plan: number;
+            delete: number;
         } | null;
     }>().props;
     const { t } = useTranslation();

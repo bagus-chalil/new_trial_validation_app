@@ -102,7 +102,7 @@ test('a non-super-admin does not see another user\'s draft trial', function () {
             && ! collect($data)->pluck('trial_code')->contains('TRIAL-SOMEONE-ELSE-DRAFT')));
 });
 
-test('myWork splits the current user\'s own trials into draft/needs-revision/in-progress buckets', function () {
+test('My Work splits the current user\'s own trials into continue/revise todo and a waiting list', function () {
     $staff = User::factory()->create(['email' => 'staff@local.test']);
     makeDashboardTrial(['trial_code' => 'TRIAL-MINE-DRAFT', 'progress_status' => 'Draft', 'created_by' => 'staff@local.test']);
     makeDashboardTrial(['trial_code' => 'TRIAL-MINE-REVISION', 'progress_status' => 'Need Revision', 'created_by' => 'staff@local.test']);
@@ -113,18 +113,14 @@ test('myWork splits the current user\'s own trials into draft/needs-revision/in-
     $response = $this->actingAs($staff)->get(route('my-work'));
 
     $response->assertInertia(fn ($page) => $page
-        ->where('myWork.draftTrialsTotal', 1)
-        ->has('myWork.draftTrials', 1)
-        ->where('myWork.draftTrials.0.trial_code', 'TRIAL-MINE-DRAFT')
-        ->where('myWork.needsRevisionTrialsTotal', 1)
-        ->has('myWork.needsRevisionTrials', 1)
-        ->where('myWork.needsRevisionTrials.0.trial_code', 'TRIAL-MINE-REVISION')
-        ->where('myWork.inProgressTrialsTotal', 1)
-        ->has('myWork.inProgressTrials', 1)
-        ->where('myWork.inProgressTrials.0.trial_code', 'TRIAL-MINE-IN-REVIEW'));
+        ->where('pending.todo', fn ($todo) => collect($todo)->pluck('label', 'action')->sortKeys()->all() === [
+            'continue' => 'TRIAL-MINE-DRAFT',
+            'revise' => 'TRIAL-MINE-REVISION',
+        ])
+        ->where('pending.waiting', fn ($waiting) => collect($waiting)->pluck('label')->all() === ['TRIAL-MINE-IN-REVIEW']));
 });
 
-test('myWork lists pending reviews for the current user\'s department only', function () {
+test('My Work lists pending reviews for the current user\'s department only', function () {
     $reviewer = User::factory()->role('PRD')->reviewUnit('PROD')->create();
     $trial = makeDashboardTrial(['trial_code' => 'TRIAL-REVIEW-MINE', 'progress_status' => 'In Review', 'revision_no' => 0]);
     TrialReview::create(['trial_id' => $trial->id, 'department' => 'PROD', 'review_round' => 1, 'status' => 'Pending']);
@@ -133,13 +129,12 @@ test('myWork lists pending reviews for the current user\'s department only', fun
     $response = $this->actingAs($reviewer)->get(route('my-work'));
 
     $response->assertInertia(fn ($page) => $page
-        ->where('myWork.pendingReviewsTotal', 1)
-        ->has('myWork.pendingReviews', 1)
-        ->where('myWork.pendingReviews.0.trial_code', 'TRIAL-REVIEW-MINE')
-        ->where('myWork.pendingReviews.0.department', 'PROD'));
+        ->where('pending.todo', fn ($todo) => collect($todo)->map(fn ($i) => [$i['action'], $i['label'], $i['detail']])->all() === [
+            ['review', 'TRIAL-REVIEW-MINE', 'PROD'],
+        ]));
 });
 
-test('myWork lists only approvals specifically assigned to the current user, not the whole approval queue', function () {
+test('My Work lists only approvals specifically assigned to the current user, not the whole approval queue', function () {
     $managerQac = User::factory()->role('Manager QAC')->create();
     makeDashboardTrial(['trial_code' => 'TRIAL-APPROVAL-MINE', 'progress_status' => 'Ready for Approval', 'approver_user_id' => $managerQac->id]);
     makeDashboardTrial(['trial_code' => 'TRIAL-APPROVAL-OTHER', 'progress_status' => 'Ready for Approval', 'approver_user_id' => null]);
@@ -147,9 +142,9 @@ test('myWork lists only approvals specifically assigned to the current user, not
     $response = $this->actingAs($managerQac)->get(route('my-work'));
 
     $response->assertInertia(fn ($page) => $page
-        ->where('myWork.pendingApprovalsTotal', 1)
-        ->has('myWork.pendingApprovals', 1)
-        ->where('myWork.pendingApprovals.0.trial_code', 'TRIAL-APPROVAL-MINE'));
+        ->where('pending.todo', fn ($todo) => collect($todo)->map(fn ($i) => [$i['action'], $i['label']])->all() === [
+            ['approve', 'TRIAL-APPROVAL-MINE'],
+        ]));
 });
 
 test('overview headline computes approval rate and average approval time from decided trials', function () {

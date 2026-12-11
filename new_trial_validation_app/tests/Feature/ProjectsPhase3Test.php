@@ -324,7 +324,7 @@ test('only admin deletes an improvement (soft delete)', function () {
     $this->actingAs(piUser())->get(route('projects.improvements.show', $improvement))->assertNotFound();
 });
 
-test('my work lists own projects and improvements and the PI review count', function () {
+test('my work lists the improvements PI still has to review', function () {
     $user = User::factory()->create(['role' => 'Staff', 'department' => 'PI']);
     Project::create(['name' => 'Mine', 'status' => 'On Progress', 'pic_user_id' => $user->id]);
     Project::create(['name' => 'Done', 'status' => 'Completed', 'pic_user_id' => $user->id]);
@@ -335,11 +335,7 @@ test('my work lists own projects and improvements and the PI review count', func
 
     $this->actingAs($user)->get(route('my-work'))
         ->assertInertia(fn ($page) => $page
-            ->where('myWork.myProjectsTotal', 1)
-            ->where('myWork.myProjects.0.name', 'Mine')
-            ->where('myWork.myImprovementsTotal', 1)
-            ->where('myWork.canReviewImprovements', true)
-            ->where('myWork.improvementsToReviewTotal', 2));
+            ->where('pending.todo', fn ($todo) => collect($todo)->where('doc', 'improvement')->pluck('product')->all() === ['Someone else']));
 });
 
 test('imported legacy history shows in the project detail', function () {
