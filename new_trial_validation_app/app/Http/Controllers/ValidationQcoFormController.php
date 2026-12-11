@@ -54,6 +54,9 @@ class ValidationQcoFormController extends Controller
 
     private function page(Request $request, ?QcoForm $form): Response
     {
-        return Inertia::render('validation/qco-forms/form', QcoFormProps::for($request, $form));
+        return Inertia::render('validation/qco-forms/form', [
+            ...QcoFormProps::for($request, $form),
+            'fgPmOptions' => Inertia::optional(fn () => QcoFormProps::pmOptions()),
+        ]);
     }
 }

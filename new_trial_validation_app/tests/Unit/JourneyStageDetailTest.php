@@ -46,11 +46,16 @@ it('reports no open loop once IPC batches exist', function () {
     expect($d['ipc']['outcome'])->toBeNull()->and($d['surveillance']['code'])->toBe('clear');
 });
 
-it('derives the Confirmation tab from the done rows of the QCO form validation stage', function () {
+it('has five stages and folds Formula & NPD Confirmation into the QCO stage', function () {
+    // A QCO stage that is otherwise done (final Risk Assessment + a trial ran).
     $status = function (?array $form): string {
-        $stages = (new JourneyStages)->build(['qcoForm' => $form]);
+        $stages = (new JourneyStages)->build([
+            'qcoForm' => $form,
+            'riskAssessment' => ['exists' => true, 'status' => 'final'],
+            'summary' => ['total' => 1],
+        ]);
 
-        return $stages[0]['key'].':'.$stages[0]['status'];
+        return count($stages).':'.$stages[0]['key'].':'.$stages[0]['status'];
     };
 
     $rows = fn (array $done) => ['validation_stage' => array_map(
@@ -58,8 +63,8 @@ it('derives the Confirmation tab from the done rows of the QCO form validation s
         $done,
     )];
 
-    expect($status(null))->toBe('confirmation:todo')
-        ->and($status($rows([false, false])))->toBe('confirmation:action')
-        ->and($status($rows([true, false])))->toBe('confirmation:active')
-        ->and($status($rows([true, true])))->toBe('confirmation:done');
+    expect($status(null))->toBe('5:qco:done')
+        ->and($status($rows([false, false])))->toBe('5:qco:active')
+        ->and($status($rows([true, false])))->toBe('5:qco:active')
+        ->and($status($rows([true, true])))->toBe('5:qco:done');
 });

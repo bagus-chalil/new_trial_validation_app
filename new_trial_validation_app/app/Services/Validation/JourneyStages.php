@@ -3,14 +3,15 @@
 namespace App\Services\Validation;
 
 /**
- * The six stages of a Product Journey (Confirmation [Formula + NPD] -> QCO
- * [form + Risk Assessment + PIE Project Management] -> Trial Validation ->
- * Instruksi Mutu -> IPC -> Quality Surveillance), derived read-only from what is already recorded on the Case.
+ * The five stages of a Product Journey (QCO [form + Formula & NPD Confirmation
+ * + Risk Assessment] -> Trial Validation -> Instruksi Mutu -> IPC -> Quality
+ * Surveillance), derived read-only from what is already recorded on the Case.
+ * The Journey Overview tab in front of them is frontend only.
  * Status per stage: done | active | action (the next thing to do) | todo.
  */
 class JourneyStages
 {
-    public const KEYS = ['confirmation', 'qco', 'trial', 'im', 'ipc', 'surveillance'];
+    public const KEYS = ['qco', 'trial', 'im', 'ipc', 'surveillance'];
 
     /**
      * @param  array<string, mixed>  $d  keys: qcoForm, assessment, riskAssessment, plans, toolings, projects, attempts, summary, numbers, ipc, feedbackLoops, improvements
@@ -81,14 +82,18 @@ class JourneyStages
             };
         }
 
-        // QCO tab: the form, the Risk Assessment and PIE Project Management.
+        // QCO stage: the form, its Formula & NPD Confirmation rows and the Risk
+        // Assessment in one step. It only counts as done once the confirmation
+        // rows (when the Journey has a form) are done too.
         $qco = $journey !== 'done' ? $journey : $pie;
+        if ($qco === 'done' && $form !== null && $confirmation !== 'done') {
+            $qco = 'active';
+        }
 
         $details = $this->details($d, $trial, $im, $ims, $batches);
 
         return [
-            ['key' => 'confirmation', 'status' => $confirmation, 'count' => $confirmationCount],
-            ['key' => 'qco', 'status' => $qco, 'count' => $prep + ($assessment !== null || $risk !== null ? 1 : 0), 'waiting_me' => $risk !== null && ($risk['waiting_me'] ?? []) !== []],
+            ['key' => 'qco', 'status' => $qco, 'count' => $prep + $confirmationCount + ($assessment !== null || $risk !== null ? 1 : 0), 'waiting_me' => $risk !== null && ($risk['waiting_me'] ?? []) !== []],
             ['key' => 'trial', 'status' => $trial, 'count' => $attempts],
             ['key' => 'im', 'status' => $im, 'count' => count($ims), 'detail' => $details['im']],
             ['key' => 'ipc', 'status' => $ipc, 'count' => count($batches), 'detail' => $details['ipc']],

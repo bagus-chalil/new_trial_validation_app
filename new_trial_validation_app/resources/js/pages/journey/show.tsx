@@ -49,7 +49,7 @@ import { JourneyComments } from '@/components/validation/journey-comments';
 import { JourneyStages } from '@/components/validation/journey-stages';
 import type {
     JourneyStage,
-    StageKey,
+    TabKey,
 } from '@/components/validation/journey-stages';
 import { RiskAssessmentPanel } from '@/components/validation/risk-assessment-panel';
 import type { RiskAssessmentData } from '@/components/validation/risk-assessment-panel';
@@ -432,8 +432,8 @@ function CaseStatusBar({
     );
 }
 
-const TAB_KEYS: StageKey[] = [
-    'confirmation',
+const TAB_KEYS: TabKey[] = [
+    'overview',
     'qco',
     'trial',
     'im',
@@ -441,19 +441,22 @@ const TAB_KEYS: StageKey[] = [
     'surveillance',
 ];
 
-/** `?tab=` wins; otherwise open the first stage that needs action. */
-function initialTab(url: string, stages: JourneyStage[]): StageKey {
+/**
+ * `?tab=` wins (an old `confirmation` link now lands on the merged QCO tab);
+ * otherwise the Journey opens on its Overview.
+ */
+function initialTab(url: string): TabKey {
     const asked = new URLSearchParams(url.split('?')[1] ?? '').get('tab');
 
-    if (asked && (TAB_KEYS as string[]).includes(asked)) {
-        return asked as StageKey;
+    if (asked === 'confirmation') {
+        return 'qco';
     }
 
-    return (
-        stages.find((s) => s.status === 'action')?.key ??
-        stages.find((s) => s.status === 'active')?.key ??
-        'qco'
-    );
+    if (asked && (TAB_KEYS as string[]).includes(asked)) {
+        return asked as TabKey;
+    }
+
+    return 'overview';
 }
 
 export default function JourneyShow({
@@ -503,9 +506,9 @@ export default function JourneyShow({
     const [editing, setEditing] = useState<Attempt | null>(null);
     const [reasoning, setReasoning] = useState<Attempt | null>(null);
     const { url } = usePage();
-    const [tab, setTab] = useState<StageKey>(() => initialTab(url, stages));
+    const [tab, setTab] = useState<TabKey>(() => initialTab(url));
 
-    function selectTab(key: StageKey) {
+    function selectTab(key: TabKey) {
         setTab(key);
         const next = new URL(window.location.href);
         next.searchParams.set('tab', key);
@@ -582,38 +585,8 @@ export default function JourneyShow({
                     onSelect={selectTab}
                 />
 
-                {tab === 'confirmation' &&
-                    (qcoPanel ? (
-                        <QcoFormPanel
-                            key={`confirmation-${qcoPanel.form?.id}`}
-                            {...qcoPanel}
-                            section="confirmation"
-                            embedded
-                        />
-                    ) : (
-                        <Card>
-                            <CardContent className="pt-6 text-sm text-muted-foreground">
-                                {t('journey.no_qco_form')}
-                            </CardContent>
-                        </Card>
-                    ))}
-
-                {tab === 'qco' && (
+                {tab === 'overview' && (
                     <div className="space-y-6">
-                        {qcoPanel && (
-                            <QcoFormPanel
-                                key={`qco-${qcoPanel.form?.id}`}
-                                {...qcoPanel}
-                                section="qco"
-                                embedded
-                            />
-                        )}
-
-                        <RiskAssessmentPanel
-                            caseId={caseData.id}
-                            risk={riskAssessment}
-                        />
-
                         <CaseAlignment
                             caseId={caseData.id}
                             classification={classification}
@@ -666,6 +639,38 @@ export default function JourneyShow({
                                 </CardContent>
                             </Card>
                         </div>
+
+                        <JourneyComments
+                            caseId={caseData.id}
+                            thread={thread}
+                            canComment={canComment}
+                        />
+
+                        <CaseTimeline events={timeline} />
+                    </div>
+                )}
+
+                {tab === 'qco' && (
+                    <div className="space-y-6">
+                        {qcoPanel ? (
+                            <QcoFormPanel
+                                key={`qco-${qcoPanel.form?.id}`}
+                                {...qcoPanel}
+                                section="all"
+                                embedded
+                            />
+                        ) : (
+                            <Card>
+                                <CardContent className="pt-6 text-sm text-muted-foreground">
+                                    {t('journey.no_qco_form')}
+                                </CardContent>
+                            </Card>
+                        )}
+
+                        <RiskAssessmentPanel
+                            caseId={caseData.id}
+                            risk={riskAssessment}
+                        />
                     </div>
                 )}
 
@@ -1001,14 +1006,6 @@ export default function JourneyShow({
                         />
                     </div>
                 )}
-
-                <JourneyComments
-                    caseId={caseData.id}
-                    thread={thread}
-                    canComment={canComment}
-                />
-
-                <CaseTimeline events={timeline} />
             </div>
 
             {reasoning && (

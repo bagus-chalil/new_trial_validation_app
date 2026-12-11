@@ -1,5 +1,5 @@
 import { Check, Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { useTranslation } from '@/hooks/use-translation';
@@ -42,6 +42,34 @@ export function FgPicker({
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<FgOption[]>([]);
     const [open, setOpen] = useState(false);
+    const boxRef = useRef<HTMLDivElement>(null);
+
+    // The list closes without picking: click outside, Escape or Tab away.
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+
+        function onPointerDown(e: MouseEvent) {
+            if (boxRef.current && !boxRef.current.contains(e.target as Node)) {
+                setOpen(false);
+            }
+        }
+
+        function onKeyDown(e: KeyboardEvent) {
+            if (e.key === 'Escape') {
+                setOpen(false);
+            }
+        }
+
+        document.addEventListener('mousedown', onPointerDown);
+        document.addEventListener('keydown', onKeyDown);
+
+        return () => {
+            document.removeEventListener('mousedown', onPointerDown);
+            document.removeEventListener('keydown', onKeyDown);
+        };
+    }, [open]);
 
     useEffect(() => {
         if (!open) {
@@ -87,7 +115,7 @@ export function FgPicker({
             )}
 
             {value === '' && (
-                <div className="relative">
+                <div className="relative" ref={boxRef}>
                     <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
                     <Input
                         value={query}
@@ -96,6 +124,11 @@ export function FgPicker({
                             setOpen(true);
                         }}
                         onFocus={() => setOpen(true)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Tab') {
+                                setOpen(false);
+                            }
+                        }}
                         placeholder={t('assessment.form.fg_search')}
                         className="pl-8"
                         aria-invalid={invalid}

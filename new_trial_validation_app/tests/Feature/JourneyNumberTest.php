@@ -31,17 +31,17 @@ it('keeps the number unique per type and month', function () {
         ->and($second->case->seq)->toBe($first->case->seq + 1);
 });
 
-it('shows the journey number and six stages on the Journey page', function () {
+it('shows the journey number and five stages on the Journey page', function () {
     $assessment = vaAssessment();
 
     $this->actingAs(vaUser('PIE'))
         ->get(route('journey.show', $assessment->case_id))
         ->assertInertia(fn (Assert $page) => $page
             ->where('case.journey_no', $assessment->case->journey_no)
-            ->has('stages', 6)
-            ->where('stages.0.key', 'confirmation')
-            ->where('stages.1.status', 'active')
-            ->where('stages.2.status', 'todo'));
+            ->has('stages', 5)
+            ->where('stages.0.key', 'qco')
+            ->where('stages.0.status', 'active')
+            ->where('stages.1.status', 'todo'));
 });
 
 it('finds a Case by its journey number', function () {

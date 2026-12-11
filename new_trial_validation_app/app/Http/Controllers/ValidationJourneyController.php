@@ -142,6 +142,7 @@ class ValidationJourneyController extends Controller
 
         return Inertia::render('journey/show', [
             'qcoPanel' => $qcoProps,
+            'fgPmOptions' => Inertia::optional(fn () => QcoFormProps::pmOptions()),
             'riskAssessment' => $risk,
             ...$built,
             ...$extras,

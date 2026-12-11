@@ -1,12 +1,14 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Check, Plus, Trash2 } from 'lucide-react';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import ValidationFase3Controller from '@/actions/App/Http/Controllers/ValidationFase3Controller';
 import { FgPicker } from '@/components/fg-picker';
 import type { FgOption } from '@/components/fg-picker';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { FgFormDialog } from '@/components/master-data/fg-form-dialog';
+import type { MultiSelectOption } from '@/components/multi-select';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -152,8 +154,11 @@ function SheetGrid({
 }
 
 export type QcoPanelProps = PageProps & {
-    /** `qco` = the form itself, `confirmation` = Formula & NPD Confirmation rows. */
-    section: 'qco' | 'confirmation';
+    /**
+     * `qco` = the form itself, `confirmation` = Formula & NPD Confirmation rows,
+     * `all` = both in one form (the Journey QCO tab; one Save for everything).
+     */
+    section: 'qco' | 'confirmation' | 'all';
     /** Inside the Journey flow: no page title, the Journey has its own header. */
     embedded?: boolean;
 };
@@ -222,7 +227,27 @@ export function QcoFormPanel({
         }));
     }
 
+    // "FG not there yet?": the FG form opens on top of this sheet (same as the
+    // Assessment dialog), and the saved FG is picked at once.
+    const sharedProps = usePage<{
+        canManageMasterData?: boolean;
+        fgPmOptions?: MultiSelectOption[];
+    }>().props;
+    const [fgDialogOpen, setFgDialogOpen] = useState(false);
+    const [fgLabel, setFgLabel] = useState<string | null>(
+        form?.fg_name ?? null,
+    );
+
+    function openFgDialog() {
+        setFgDialogOpen(true);
+
+        if (sharedProps.fgPmOptions === undefined) {
+            router.reload({ only: ['fgPmOptions'] });
+        }
+    }
+
     function pickFg(fg: FgOption | null) {
+        setFgLabel(fg?.name ?? null);
         setData((prev) => ({
             ...prev,
             fg_code: fg?.fg_code ?? '',
@@ -397,7 +422,7 @@ export function QcoFormPanel({
                     </p>
                 )}
 
-                {section === 'qco' && (
+                {section !== 'confirmation' && (
                     <div className="space-y-3 overflow-x-auto rounded-md border bg-card p-3 shadow-sm">
                         <div className="min-w-[860px] space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -570,9 +595,7 @@ export function QcoFormPanel({
                                     ) : (
                                         <FgPicker
                                             value={data.fg_code}
-                                            selectedLabel={
-                                                form?.fg_name ?? null
-                                            }
+                                            selectedLabel={fgLabel}
                                             onChange={pickFg}
                                             searchUrl={
                                                 ValidationFase3Controller.fgSearch()
@@ -584,7 +607,46 @@ export function QcoFormPanel({
                                     <p className="px-1 pt-1 text-[11px] text-muted-foreground">
                                         {t('qco_form.field.fg_hint')}
                                     </p>
+                                    {!readOnly &&
+                                        (sharedProps.canManageMasterData ? (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                className="mt-1 ml-1 w-fit border-primary/40 text-primary"
+                                                onClick={openFgDialog}
+                                            >
+                                                <Plus className="size-4" />
+                                                {t(
+                                                    'central_master.add_from_assessment',
+                                                )}
+                                            </Button>
+                                        ) : (
+                                            <p className="px-1 pt-1 text-[11px] text-muted-foreground">
+                                                {t(
+                                                    'central_master.add_from_assessment_ask',
+                                                )}
+                                            </p>
+                                        ))}
                                     <InputError message={err.fg_code} />
+                                    {fgDialogOpen && (
+                                        <FgFormDialog
+                                            open
+                                            onOpenChange={setFgDialogOpen}
+                                            row={null}
+                                            pmOptions={
+                                                sharedProps.fgPmOptions ?? []
+                                            }
+                                            idPrefix="qco_new_fg"
+                                            errorBag="qcoNewFg"
+                                            onSaved={(fg) =>
+                                                pickFg({
+                                                    ...fg,
+                                                    is_verified: false,
+                                                })
+                                            }
+                                        />
+                                    )}
                                 </div>
 
                                 <div className={LABEL}>
@@ -1156,7 +1218,7 @@ export function QcoFormPanel({
                     </div>
                 )}
 
-                {section === 'confirmation' && (
+                {section !== 'qco' && (
                     <div className="space-y-3 overflow-x-auto rounded-md border bg-card p-3 shadow-sm">
                         <div className="min-w-[860px] space-y-3">
                             <Band>{t('qco_form.section.confirmation')}</Band>

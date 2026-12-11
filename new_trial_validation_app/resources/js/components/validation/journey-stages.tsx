@@ -1,10 +1,10 @@
 import {
-    BadgeCheck,
     Check,
     ClipboardList,
     FileCheck2,
     FlaskConical,
     Gauge,
+    LayoutDashboard,
     TrendingUp,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
@@ -23,11 +23,12 @@ export type StageDetail =
       }
     | { code: 'loops'; open: number; improvements: number };
 
-export type StageKey =
-    'confirmation' | 'qco' | 'trial' | 'im' | 'ipc' | 'surveillance';
+export type StageKey = 'qco' | 'trial' | 'im' | 'ipc' | 'surveillance';
+
+/** The Overview tab sits in front of the five stages; it is not a stage. */
+export type TabKey = 'overview' | StageKey;
 
 export const STAGE_KEYS: StageKey[] = [
-    'confirmation',
     'qco',
     'trial',
     'im',
@@ -47,7 +48,6 @@ const ICONS: Record<
     JourneyStage['key'],
     ComponentType<{ className?: string }>
 > = {
-    confirmation: BadgeCheck,
     qco: ClipboardList,
     trial: FlaskConical,
     im: FileCheck2,
@@ -113,8 +113,8 @@ function DetailLine({ stage }: { stage: JourneyStage }) {
 }
 
 /**
- * The six Product Journey stages as clickable tabs (Confirmation -> QCO ->
- * Trial Validation -> Instruksi Mutu -> IPC -> Quality Surveillance): what is
+ * The Journey Overview tab plus the five Product Journey stages as clickable
+ * tabs (QCO [incl. Formula & NPD Confirmation] -> Trial Validation -> Instruksi Mutu -> IPC -> Quality Surveillance): what is
  * done, what is running and the next thing to do. Without `onSelect` the tabs
  * are only a preview (used while the QCO form that starts the Journey is new).
  */
@@ -124,13 +124,50 @@ export function JourneyStages({
     onSelect,
 }: {
     stages: JourneyStage[];
-    active?: StageKey;
-    onSelect?: (key: StageKey) => void;
+    active?: TabKey;
+    onSelect?: (key: TabKey) => void;
 }) {
     const { t } = useTranslation();
+    const doneCount = stages.filter((s) => s.status === 'done').length;
+    const overviewSelected = active === 'overview';
 
     return (
         <ol role="tablist" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+            <li className="relative">
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={overviewSelected}
+                    disabled={!onSelect}
+                    onClick={() => onSelect?.('overview')}
+                    className={cn(
+                        'flex h-full w-full flex-col gap-1.5 rounded-lg border bg-card p-3 text-left text-sm transition-all',
+                        onSelect && 'cursor-pointer hover:shadow-sm',
+                        !onSelect && 'cursor-default opacity-70',
+                        overviewSelected &&
+                            'ring-2 ring-brand ring-offset-2 ring-offset-background',
+                    )}
+                >
+                    <span className="flex items-center justify-between">
+                        <span className="text-xs font-semibold opacity-70">
+                            &nbsp;
+                        </span>
+                        <LayoutDashboard className="size-4" />
+                    </span>
+                    <span className="leading-tight font-semibold">
+                        {t('journey.stages.overview.name')}
+                    </span>
+                    <span className="text-xs opacity-80">
+                        {t('journey.stages.overview.hint')}
+                    </span>
+                    <span className="mt-auto pt-1 text-xs font-medium">
+                        {t('journey.stages.overview.progress', {
+                            done: doneCount,
+                            total: stages.length,
+                        })}
+                    </span>
+                </button>
+            </li>
             {stages.map((stage, index) => {
                 const Icon = ICONS[stage.key];
                 const selected = active === stage.key;

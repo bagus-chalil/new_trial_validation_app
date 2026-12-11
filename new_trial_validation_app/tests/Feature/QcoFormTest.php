@@ -119,5 +119,5 @@ it('puts the QCO form inside the Journey tabs and shows the start button', funct
     $form = QcoForm::query()->firstOrFail();
 
     $this->actingAs($qa)->get(route('journey.index'))->assertInertia(fn ($page) => $page->where('canStartQco', true));
-    $this->actingAs($qa)->get(route('journey.show', $form->case_id))->assertInertia(fn ($page) => $page->where('qcoPanel.form.id', $form->id)->where('stages.0.key', 'confirmation')->where('stages.1.key', 'qco'));
+    $this->actingAs($qa)->get(route('journey.show', $form->case_id))->assertInertia(fn ($page) => $page->where('qcoPanel.form.id', $form->id)->where('stages.0.key', 'qco')->where('stages.1.key', 'trial'));
 });

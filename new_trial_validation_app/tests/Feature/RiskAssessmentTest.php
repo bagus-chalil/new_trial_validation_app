@@ -40,7 +40,7 @@ it('starts a Risk Assessment automatically for a new Assessment and keeps stage 
         ->assertInertia(fn (Assert $page) => $page
             ->where('riskAssessment.exists', true)
             ->where('riskAssessment.agenda', 'waiting_ct')
-            ->where('stages.1.status', 'active'));
+            ->where('stages.0.status', 'active'));
 
     expect(Notification::where('type', 'risk_assessment')->count())->toBeGreaterThan(0);
 });
@@ -73,7 +73,7 @@ it('says a Journey can be confirmed directly when all four agree on Low', functi
     expect($ra->status)->toBe('final')->and($ra->final_risk)->toBe('Low')->and($ra->confirmed_via)->toBe('direct');
 
     $this->actingAs(vaUser('PIE'))->get(route('journey.show', $case->id))
-        ->assertInertia(fn (Assert $page) => $page->where('stages.1.status', 'action'));
+        ->assertInertia(fn (Assert $page) => $page->where('stages.0.status', 'action'));
 });
 
 it('puts High risk or a not compatible CT on the meeting agenda and needs a scope', function () {
@@ -126,7 +126,7 @@ it('keeps old Cases without a Risk Assessment as done and lets PIE start one', f
     RiskAssessment::where('case_id', $case->id)->delete();
 
     $this->actingAs(vaUser('PIE'))->get(route('journey.show', $case->id))
-        ->assertInertia(fn (Assert $page) => $page->where('riskAssessment.exists', false)->where('stages.1.status', 'action'));
+        ->assertInertia(fn (Assert $page) => $page->where('riskAssessment.exists', false)->where('stages.0.status', 'action'));
 
     $this->actingAs(vaUser('PIE'))->post(route('journey.risk.start', $case->id))->assertSessionHasNoErrors();
     expect(RiskAssessment::where('case_id', $case->id)->exists())->toBeTrue();

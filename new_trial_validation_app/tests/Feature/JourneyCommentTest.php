@@ -98,9 +98,9 @@ it('explains why stages 4-6 cannot start on a Case without a passed trial', func
 
     $this->actingAs(vaUser('PIE'))->get(route('journey.show', $case->id))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('stages.3.key', 'im')->where('stages.3.detail.code', 'waiting_trial')
-            ->where('stages.4.key', 'ipc')->where('stages.4.detail.code', 'waiting_im')
-            ->where('stages.5.key', 'surveillance')->where('stages.5.detail.code', 'waiting_ipc'));
+            ->where('stages.2.key', 'im')->where('stages.2.detail.code', 'waiting_trial')
+            ->where('stages.3.key', 'ipc')->where('stages.3.detail.code', 'waiting_im')
+            ->where('stages.4.key', 'surveillance')->where('stages.4.detail.code', 'waiting_ipc'));
 });
 
 /*
