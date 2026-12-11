@@ -44,7 +44,7 @@ class CentralMasterSyncTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (['md_fg_bulks', 'md_bulks', 'md_finished_goods'] as $table) {
+        foreach (['md_fg_bulks', 'md_bulks', 'md_finished_goods', 'trials_header'] as $table) {
             Schema::connection('central_fake')->dropIfExists($table);
         }
         parent::tearDown();
@@ -122,6 +122,97 @@ class CentralMasterSyncTest extends TestCase
         $this->assertSoftDeleted('master_product_bulk_codes', ['master_product_id' => $fg2->id, 'bulk_code' => 'GONE']);
 
         $this->assertNull(MasterProduct::find($fg3->id)->deleted_at, 'a product active in the centre is restored');
+    }
+
+    /** Centre after the iERP import (2026-12-11): source / iERP columns + a trial that references FGs. */
+    private function withIerpColumns(): void
+    {
+        Schema::connection('central_fake')->table('md_finished_goods', function (Blueprint $t) {
+            $t->string('source', 20)->default('manual');
+            $t->string('ierp_status', 2)->nullable();
+            $t->char('ierp_supply_type', 1)->nullable();
+        });
+        Schema::connection('central_fake')->create('trials_header', function (Blueprint $t) {
+            $t->id();
+            $t->string('finish_good_code', 60)->nullable();
+        });
+    }
+
+    /** @param  array<string, mixed>  $attributes */
+    private function setCentre(string $code, array $attributes): void
+    {
+        $this->centre()->table('md_finished_goods')->where('fg_code', $code)->update($attributes);
+    }
+
+    public function test_full_sync_only_creates_fgs_ipc_can_use(): void
+    {
+        $this->withIerpColumns();
+        $this->centralFg('100000001', 'Used in a trial');
+        $this->centralFg('100000002', 'Typed by hand');
+        $this->centralFg('100000003', 'Only in iERP');
+        $this->centralFg('100000004101', 'Semi finished (WIP)');
+        $this->centralFg('100000005', 'Discontinued');
+        $this->centralFg('100000006', 'Off', [], false);
+        $this->centralFg('1000000073', 'Bulk filed as FG');
+        $this->setCentre('100000001', ['source' => 'ierp', 'ierp_status' => 'N', 'ierp_supply_type' => '1']);
+        $this->setCentre('100000003', ['source' => 'ierp', 'ierp_status' => 'N', 'ierp_supply_type' => '1']);
+        $this->setCentre('100000004101', ['source' => 'manual', 'ierp_status' => 'N', 'ierp_supply_type' => '1']);
+        $this->setCentre('100000005', ['source' => 'manual', 'ierp_status' => 'Z', 'ierp_supply_type' => '1']);
+        $this->setCentre('1000000073', ['source' => 'legacy_product', 'ierp_supply_type' => '3']);
+        $this->centre()->table('trials_header')->insert([['finish_good_code' => '100000001'], ['finish_good_code' => '1000000073']]);
+
+        $r = app(SyncCentralMasterProducts::class)->apply();
+
+        $this->assertSame(2, $r['created']);
+        $this->assertSame(5, $r['skipped']);
+        $this->assertEqualsCanonicalizing(['100000001', '100000002'], MasterProduct::pluck('fg_code')->all());
+    }
+
+    public function test_a_write_through_still_creates_any_fg_the_ipc_user_saved(): void
+    {
+        $this->withIerpColumns();
+        $this->centralFg('100000003', 'Only in iERP');
+        $this->setCentre('100000003', ['source' => 'ierp', 'ierp_status' => 'N', 'ierp_supply_type' => '1']);
+
+        $r = app(SyncCentralMasterProducts::class)->apply('100000003');
+
+        $this->assertSame(1, $r['created']);
+        $this->assertTrue(MasterProduct::where('fg_code', '100000003')->exists());
+    }
+
+    public function test_full_sync_keeps_ipc_bulks_the_centre_does_not_know_and_names_from_old_trial_products(): void
+    {
+        $this->withIerpColumns();
+        $this->centralFg('100000001', 'Short trial name');
+        $this->setCentre('100000001', ['source' => 'legacy_product']);
+        $p = MasterProduct::create(['fg_code' => '100000001', 'product_name' => 'Newer IPC name 15ml', 'is_active' => true]);
+        MasterProductBulkCode::create(['master_product_id' => $p->id, 'bulk_code' => '1000000013', 'is_active' => true]);
+
+        $sync = app(SyncCentralMasterProducts::class);
+        $this->assertSame(['ok'], array_column($sync->plan()['rows'], 'action'));
+        $sync->apply();
+
+        $this->assertSame('Newer IPC name 15ml', $p->fresh()->product_name);
+        $this->assertSame(['1000000013'], $this->activeBulks($p));
+
+        // An explicit single-FG apply (after an IPC edit) still follows the centre fully.
+        $sync->apply('100000001');
+        $this->assertSame('Short trial name', $p->fresh()->product_name);
+        $this->assertSame([], $this->activeBulks($p));
+    }
+
+    public function test_a_local_code_with_a_hidden_prefix_matches_the_centre_instead_of_getting_a_duplicate(): void
+    {
+        $this->centralFg('665501001', 'Tinted Balm', ['6655010013']);
+        $p = MasterProduct::create(['fg_code' => "\u{2060}665501001", 'product_name' => 'Tinted Balm', 'is_active' => true]);
+
+        $r = app(SyncCentralMasterProducts::class)->apply();
+
+        $this->assertSame(0, $r['created']);
+        $this->assertSame(0, $r['orphans']);
+        $this->assertSame(1, MasterProduct::count());
+        $this->assertSame(['6655010013'], $this->activeBulks($p));
+        $this->assertSame("\u{2060}665501001", $p->fresh()->fg_code, 'the existing code is not rewritten');
     }
 
     public function test_sync_restores_a_bulk_that_comes_back_and_reports_local_only_products_without_touching_them(): void

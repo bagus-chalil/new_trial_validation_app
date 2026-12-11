@@ -63,7 +63,8 @@ class IpcMasterSeeder
 
         $run = function () use ($products, $bulksByProduct, $trialProducts, $typeByProduct, $ierp, &$stats, &$conflicts, &$seen): void {
             foreach ($products as $row) {
-                $code = MasterCode::normalize((string) $row->fg_code);
+                // A few IPC codes were typed with a hidden U+2060 prefix.
+                $code = MasterCode::normalize((string) preg_replace('/[\x{200B}-\x{200D}\x{2060}\x{FEFF}]/u', '', (string) $row->fg_code));
                 if (MasterCode::isDummyFg($code)) {
                     $stats['skipped_dummy']++;
 
@@ -111,21 +112,22 @@ class IpcMasterSeeder
                     }
                 }
 
-                $result = ($this->saveFinishedGood)($data, new MasterActor(null, 'Seeder IPC', 'trial'));
+                $result = ($this->saveFinishedGood)($data, new MasterActor(null, 'Seeder IPC', 'trial', 'ipc_seed'));
                 $stats[$result['action'] === 'create' ? 'created' : ($result['action'] === 'update' ? 'updated' : 'unchanged')]++;
             }
             $stats['bulks_after'] = MdBulk::query()->count();
         };
 
+        // Existing FGs are re-saved here; that must not create thousands of legacy `products` mirror rows.
         if ($dryRun) {
             DB::beginTransaction();
             try {
-                $run();
+                FgProductMirror::withoutMirroring($run);
             } finally {
                 DB::rollBack();
             }
         } else {
-            DB::transaction($run);
+            DB::transaction(fn () => FgProductMirror::withoutMirroring($run));
         }
 
         return ['stats' => $stats, 'conflicts' => $conflicts];

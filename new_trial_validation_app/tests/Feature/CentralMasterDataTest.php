@@ -9,6 +9,7 @@ use App\Models\MdFinishedGood;
 use App\Models\MdPackagingMaterial;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\MasterData\FgProductMirror;
 use App\Services\MasterData\MasterActor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -237,6 +238,33 @@ test('seeding from IPC dry-runs, applies, is idempotent, skips dummies and repor
     expect(MdFinishedGood::query()->count())->toBe(2)->and(MdChangeLog::query()->count())->toBe($logs);
 
     @unlink($report);
+});
+
+test('seeding from IPC adds no legacy products mirror rows, survives shared names and strips hidden prefixes', function () {
+    MdFinishedGood::create(['fg_code' => '603301015', 'name' => 'Mouthwash (Reformulation)', 'source' => 'manual', 'is_active' => true, 'is_verified' => false]);
+    mdFakeIpc(
+        [
+            ['id' => 1, 'fg_code' => '603301015', 'product_name' => 'Mouthwash (Reformulation)'],
+            ['id' => 2, 'fg_code' => '603304009', 'product_name' => 'Mouthwash (Reformulation)'],
+            ['id' => 3, 'fg_code' => "\u{2060}665501001", 'product_name' => 'Tinted Balm'],
+        ],
+        [],
+    );
+    $products = Product::query()->count();
+
+    $this->artisan('master:seed-from-ipc', ['--apply' => true])->assertSuccessful();
+
+    expect(Product::query()->count())->toBe($products, 'bulk seeding never creates products mirrors')
+        ->and(MdFinishedGood::query()->where('fg_code', '603304009')->value('source'))->toBe('ipc_seed')
+        ->and(MdFinishedGood::query()->where('fg_code', '665501001')->exists())->toBeTrue();
+});
+
+test('the products mirror gives a second FG with the same name a code suffix instead of failing', function () {
+    Product::create(['product_name' => 'Same Name', 'finish_good_code' => '700000001']);
+
+    $mirror = FgProductMirror::ensure(MdFinishedGood::create(['fg_code' => '700000002', 'name' => 'Same Name', 'source' => 'manual', 'is_active' => true, 'is_verified' => false]));
+
+    expect($mirror?->product_name)->toBe('Same Name (700000002)');
 });
 
 // ------------------------------------------------------------ iERP + PM import

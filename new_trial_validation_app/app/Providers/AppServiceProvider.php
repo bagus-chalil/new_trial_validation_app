@@ -39,7 +39,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Central FG master is the source of truth; keep the legacy products mirror in step.
         MdFinishedGood::saved(function (MdFinishedGood $fg): void {
-            if (! in_array($fg->source, FgProductMirror::SKIP_SOURCES, true)) {
+            if (! FgProductMirror::paused() && ! in_array($fg->source, FgProductMirror::SKIP_SOURCES, true)) {
                 FgProductMirror::ensure($fg);
             }
         });
