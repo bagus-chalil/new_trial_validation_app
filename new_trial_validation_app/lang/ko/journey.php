@@ -2,6 +2,35 @@
 
 // Trial Validation v2.0: Product Journey (Case) pages and related fields.
 return [
+    'tabs' => [
+        'list' => '목록',
+        'plan' => 'Validation Plan',
+        'meeting' => '미팅 모드',
+    ],
+    'docs' => [
+        'title' => '시작 문서',
+        'description' => '서명된 Formula Confirmation 및 NPD Confirmation. PDF를 업로드하고 핵심 정보를 입력하세요.',
+        'kinds' => ['formula' => 'Formula Confirmation', 'npd' => 'NPD Confirmation'],
+        'none' => '문서가 없습니다.',
+        'add' => '업로드',
+        'fields' => [
+            'file' => '파일 (PDF/이미지)',
+            'doc_date' => '문서 날짜',
+            'lab_numbers' => 'Lab. No. (쉼표로 구분)',
+            'cosmax_pic' => 'Cosmax 담당자',
+            'client_pic' => '고객사 담당자',
+            'cosmax_signed_at' => 'Cosmax 서명',
+            'client_signed_at' => '고객사 서명',
+            'notes' => '비고',
+        ],
+        'signed' => '서명 완료',
+        'unsigned' => '서명일 없음',
+        'open' => '열기',
+        'remove' => '삭제',
+        'uploaded_by' => ':name 업로드',
+        'toast' => ['uploaded' => '문서가 업로드되었습니다.', 'removed' => '문서가 삭제되었습니다.'],
+        'errors' => ['type' => 'PDF 또는 이미지(png/jpg)를 사용하세요.'],
+    ],
     'title' => '제품 여정',
     'description' => '제품별 하나의 이력: 트라이얼 횟수, 각 시도의 결과, 연결된 문서.',
     'search_placeholder' => '케이스 번호, 제품 또는 FG 코드',

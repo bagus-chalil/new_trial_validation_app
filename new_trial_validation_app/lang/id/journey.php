@@ -2,6 +2,35 @@
 
 // Trial Validation v2.0: Product Journey (Case) pages and related fields.
 return [
+    'tabs' => [
+        'list' => 'Daftar',
+        'plan' => 'Validation Plan',
+        'meeting' => 'Mode Meeting',
+    ],
+    'docs' => [
+        'title' => 'Dokumen awal Journey',
+        'description' => 'Formula Confirmation dan NPD Confirmation yang sudah ditandatangani. Unggah PDF-nya, isi data kuncinya.',
+        'kinds' => ['formula' => 'Formula Confirmation', 'npd' => 'NPD Confirmation'],
+        'none' => 'Belum ada dokumen.',
+        'add' => 'Unggah',
+        'fields' => [
+            'file' => 'File (PDF/gambar)',
+            'doc_date' => 'Tanggal dokumen',
+            'lab_numbers' => 'No. Lab (pisahkan koma)',
+            'cosmax_pic' => 'PIC Cosmax',
+            'client_pic' => 'PIC klien',
+            'cosmax_signed_at' => 'Ttd Cosmax',
+            'client_signed_at' => 'Ttd klien',
+            'notes' => 'Catatan',
+        ],
+        'signed' => 'Ditandatangani',
+        'unsigned' => 'Belum ada tanggal ttd',
+        'open' => 'Buka',
+        'remove' => 'Hapus',
+        'uploaded_by' => 'Diunggah oleh :name',
+        'toast' => ['uploaded' => 'Dokumen diunggah.', 'removed' => 'Dokumen dihapus.'],
+        'errors' => ['type' => 'Gunakan PDF atau gambar (png/jpg).'],
+    ],
     'title' => 'Product Journey',
     'description' => 'Satu jejak per produk: berapa kali ditrial, hasil tiap percobaan, dan dokumen yang terkait.',
     'search_placeholder' => 'Nomor Case, produk, atau kode FG',

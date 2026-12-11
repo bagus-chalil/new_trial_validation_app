@@ -46,6 +46,11 @@ import type { TimelineEvent } from '@/components/validation/case-timeline';
 import { CaseTimeline } from '@/components/validation/case-timeline';
 import type { ThreadEntry } from '@/components/validation/journey-comments';
 import { JourneyComments } from '@/components/validation/journey-comments';
+import {
+    JourneyDocumentsCard
+    
+} from '@/components/validation/journey-documents-card';
+import type {JourneyDocumentRow} from '@/components/validation/journey-documents-card';
 import { JourneyStages } from '@/components/validation/journey-stages';
 import type {
     JourneyStage,
@@ -142,6 +147,8 @@ type PageProps = {
     canCreateTrial: boolean;
     canManageCase: boolean;
     qcoPanel: Omit<QcoPanelProps, 'section' | 'embedded'> | null;
+    journeyDocuments: JourneyDocumentRow[];
+    canUploadDocuments: boolean;
     thread: ThreadEntry[];
     canComment: boolean;
     numbers: CaseNumbersData;
@@ -477,6 +484,8 @@ export default function JourneyShow({
     canCreateTrial,
     canManageCase,
     qcoPanel,
+    journeyDocuments,
+    canUploadDocuments,
     thread,
     canComment,
     numbers,
@@ -652,6 +661,12 @@ export default function JourneyShow({
 
                 {tab === 'qco' && (
                     <div className="space-y-6">
+                        <JourneyDocumentsCard
+                            caseId={caseData.id}
+                            documents={journeyDocuments}
+                            canUpload={canUploadDocuments}
+                        />
+
                         {qcoPanel ? (
                             <QcoFormPanel
                                 key={`qco-${qcoPanel.form?.id}`}

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { ActiveFilterChip } from '@/components/filter-bar';
 import { FilterBar, FilterField, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
+import { NeedsMeTabs } from '@/components/needs-me-tabs';
 import { TrialsTable } from '@/components/trials-table';
 import type { TrialRow } from '@/components/trials-table';
 import { TrialsTabs } from '@/components/trials-tabs';
@@ -104,6 +105,7 @@ export default function TrialsIndex({
 
             <div className="space-y-6 p-4">
                 {group === 'tracking' && <TrialsTabs active="tracking" />}
+                {group === 'need-revision' && <NeedsMeTabs active="revise" />}
                 <div className="flex items-start justify-between gap-4">
                     <Heading title={pageTitle} description={pageSubtitle} />
                     {canCreateTrial && (

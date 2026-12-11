@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Localization\Locales;
 use App\Services\Projects\ToolingWorkflow;
 use App\Services\Validation\ValidationRoles;
+use App\Services\Work\PendingActions;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -70,6 +71,7 @@ class HandleInertiaRequests extends Middleware
             'canAccessFinance' => $request->user()?->can('access-finance') ?? false,
             'canViewProjects' => $request->user() !== null && ValidationRoles::inPieUnit($request->user()),
             'canViewToolings' => $request->user() !== null && ToolingWorkflow::canSeeAll($request->user()),
+            'pendingCounts' => fn () => $request->user() ? PendingActions::counts($request->user()) : null,
             'locale' => app()->getLocale(),
             'translations' => fn () => Locales::frontendStrings(app()->getLocale()),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

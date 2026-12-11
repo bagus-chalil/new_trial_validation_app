@@ -14,6 +14,7 @@ use App\Support\MixingQueue;
 use App\Support\ToolingOptions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * One place that answers "what must this user do, and what is the user waiting
@@ -65,6 +66,35 @@ final class PendingActions
             'todo' => $todo->sortBy(fn (array $i) => $i['since'] ?? '9999')->values()->all(),
             'waiting' => $waiting->sortBy(fn (array $i) => $i['since'] ?? '9999')->values()->all(),
         ];
+    }
+
+    /**
+     * Small per-user numbers for the sidebar badges, kept for a minute so that
+     * every page view does not rebuild the whole list. A failure never breaks a
+     * page: the badges just disappear.
+     *
+     * @return array{todo: int, review: int, approve: int, revise: int, mixing: int, risk: int, tooling: int}
+     */
+    public static function counts(User $user): array
+    {
+        try {
+            return Cache::remember('pending-actions-counts:'.$user->id, 60, function () use ($user) {
+                $todo = collect(self::for($user)['todo']);
+                $trial = fn (string $action) => $todo->where('doc', 'trial')->where('action', $action)->count();
+
+                return [
+                    'todo' => $todo->count(),
+                    'review' => $trial('review'),
+                    'approve' => $trial('approve'),
+                    'revise' => $trial('revise'),
+                    'mixing' => $todo->where('doc', 'mixing')->count(),
+                    'risk' => $todo->where('doc', 'risk')->count(),
+                    'tooling' => $todo->where('doc', 'tooling')->count(),
+                ];
+            });
+        } catch (\Throwable) {
+            return ['todo' => 0, 'review' => 0, 'approve' => 0, 'revise' => 0, 'mixing' => 0, 'risk' => 0, 'tooling' => 0];
+        }
     }
 
     /**

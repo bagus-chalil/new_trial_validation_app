@@ -121,3 +121,15 @@ test('inbox lang group has id en ko parity', function () {
 
     expect($keys('en'))->toBe($keys('id'))->and($keys('ko'))->toBe($keys('id'));
 });
+
+it('counts pending work per kind for the sidebar badges and shares it with every page', function () {
+    $owner = User::factory()->role('Staff')->create(['email' => 'owner@local.test']);
+    pendingTrial(['trial_code' => 'T-D1', 'progress_status' => 'Draft']);
+    pendingTrial(['trial_code' => 'T-R1', 'progress_status' => 'Need Revision']);
+
+    $counts = PendingActions::counts($owner);
+    expect($counts['todo'])->toBe(2)->and($counts['revise'])->toBe(1)->and($counts['review'])->toBe(0);
+
+    $this->actingAs($owner)->get(route('my-work'))
+        ->assertInertia(fn ($page) => $page->where('pendingCounts.todo', 2)->where('pendingCounts.revise', 1));
+});

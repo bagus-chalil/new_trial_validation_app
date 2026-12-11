@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { CheckCircle2, Clock, Gavel, Users } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
+import { JourneyTabs } from '@/components/journey-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -373,6 +374,8 @@ export default function MeetingIndex({
         <>
             <Head title={t('risk.meeting.title')} />
             <div className="space-y-6 p-4">
+                <JourneyTabs active="meeting" />
+
                 <Heading
                     title={t('risk.meeting.title')}
                     description={t('risk.meeting.subtitle')}

@@ -16,6 +16,8 @@ export type NavItem = {
     activePattern?: RegExp;
     /** Trial progress_status values whose detail pages highlight this item. */
     trialStatuses?: string[];
+    /** Number of items waiting on the user; hidden when 0 or missing. */
+    badge?: number;
 };
 
 export type NavGroup = {

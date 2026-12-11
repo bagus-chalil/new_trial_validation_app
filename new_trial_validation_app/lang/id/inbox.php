@@ -4,6 +4,13 @@
 return [
     'title' => 'Pekerjaan Saya',
     'description' => 'Semua yang perlu Anda lakukan dan yang sedang Anda tunggu, dari yang paling lama menunggu.',
+    'nav' => 'Perlu Saya',
+    'bell' => [
+        'title' => 'Notifikasi',
+        'heading' => 'Perlu tindakan Anda',
+        'empty' => 'Tidak ada yang perlu Anda kerjakan.',
+        'open' => 'Buka Pekerjaan Saya',
+    ],
     'todo' => [
         'title' => 'Perlu tindakan saya',
         'empty' => 'Tidak ada yang perlu Anda kerjakan saat ini.',

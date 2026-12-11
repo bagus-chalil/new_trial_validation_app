@@ -4,6 +4,13 @@
 return [
     'title' => 'My Work',
     'description' => 'Everything you need to do and everything you are waiting for, longest waiting first.',
+    'nav' => 'Needs Me',
+    'bell' => [
+        'title' => 'Notifications',
+        'heading' => 'Needs your action',
+        'empty' => 'Nothing needs your action.',
+        'open' => 'Open My Work',
+    ],
     'todo' => [
         'title' => 'Needs my action',
         'empty' => 'Nothing needs your action right now.',

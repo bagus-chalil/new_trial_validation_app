@@ -77,6 +77,10 @@ export function NavMain({ groups = [] }: { readonly groups: NavGroup[] }) {
                 }
 
                 const hasActive = group.items.some(isItemActive);
+                const groupBadge = group.items.reduce(
+                    (sum, item) => sum + (item.badge ?? 0),
+                    0,
+                );
                 // A group holding the current page never stays folded, and the
                 // icon-only rail always shows every icon.
                 const open =
@@ -94,7 +98,14 @@ export function NavMain({ groups = [] }: { readonly groups: NavGroup[] }) {
                         <SidebarGroup className="px-2 py-1">
                             <SidebarGroupLabel asChild>
                                 <CollapsibleTrigger className="group/label w-full cursor-pointer justify-between text-[11px] font-semibold tracking-wider uppercase hover:text-sidebar-foreground">
-                                    {group.label}
+                                    <span className="flex items-center gap-2">
+                                        {group.label}
+                                        {!open && groupBadge > 0 && (
+                                            <span className="rounded-full bg-brand px-1.5 text-[10px] leading-4 font-semibold text-white tabular-nums">
+                                                {groupBadge}
+                                            </span>
+                                        )}
+                                    </span>
                                     <ChevronRight
                                         className={cn(
                                             'size-3.5 transition-transform',
@@ -118,6 +129,13 @@ export function NavMain({ groups = [] }: { readonly groups: NavGroup[] }) {
                                                 <Link href={item.href} prefetch>
                                                     {item.icon && <item.icon />}
                                                     <span>{item.title}</span>
+                                                    {item.badge ? (
+                                                        <span className="ml-auto min-w-5 rounded-full bg-brand px-1.5 text-center text-[10px] leading-4 font-semibold text-white tabular-nums group-data-[collapsible=icon]:hidden">
+                                                            {item.badge > 99
+                                                                ? '99+'
+                                                                : item.badge}
+                                                        </span>
+                                                    ) : null}
                                                 </Link>
                                             </SidebarMenuButton>
                                         </SidebarMenuItem>

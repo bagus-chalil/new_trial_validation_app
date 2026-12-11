@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { Breadcrumbs, contextualBreadcrumbs } from '@/components/breadcrumbs';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { PendingBell } from '@/components/pending-bell';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useTranslation } from '@/hooks/use-translation';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
@@ -27,7 +28,10 @@ export function AppSidebarHeader({
                 <SidebarTrigger className="-ml-1" />
                 <Breadcrumbs breadcrumbs={currentBreadcrumbs} />
             </div>
-            <LanguageSwitcher className="ml-auto shrink-0" />
+            <div className="ml-auto flex shrink-0 items-center gap-1">
+                <PendingBell />
+                <LanguageSwitcher />
+            </div>
         </header>
     );
 }

@@ -8,6 +8,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { FilterBar, FilterField, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { JourneyTabs } from '@/components/journey-tabs';
 import { PaginationFooter } from '@/components/pagination-footer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -209,6 +210,8 @@ export default function PlansIndex({
             <Head title={t('assessment.plan.title')} />
 
             <div className="space-y-6 p-4">
+                <JourneyTabs active="plan" />
+
                 <div className="flex items-start justify-between gap-4">
                     <Heading
                         title={t('assessment.plan.title')}

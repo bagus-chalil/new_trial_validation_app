@@ -1,23 +1,19 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
-    AlertTriangle,
     Archive,
     ArrowLeftRight,
     Bell,
     Bot,
     BriefcaseBusiness,
-    CalendarDays,
     ListChecks,
     FileText,
     Hash,
     FolderKanban,
     Lightbulb,
     Receipt,
-    CircleCheckBig,
     ClipboardCheck,
     ChartColumn,
     FlaskConical,
-    Gavel,
     History,
     FileCheck,
     KeyRound,
@@ -75,7 +71,6 @@ import { index as imIndex } from '@/routes/validation/im';
 import { index as imMastersIndex } from '@/routes/validation/im-masters';
 import { index as improveNextIndex } from '@/routes/validation/improve-next';
 import { index as lineConfigReportsIndex } from '@/routes/validation/line-configuration';
-import { index as plansIndex } from '@/routes/validation/plans';
 import { index as qcoIndex } from '@/routes/validation/qco';
 import type { Auth, NavGroup } from '@/types';
 
@@ -87,6 +82,7 @@ export function AppSidebar() {
         canViewToolings,
         canAccessFinance,
         canViewProjects,
+        pendingCounts,
     } = usePage<{
         auth: Auth;
         canReviewTrials: boolean;
@@ -94,11 +90,27 @@ export function AppSidebar() {
         canViewToolings: boolean;
         canAccessFinance: boolean;
         canViewProjects: boolean;
+        pendingCounts: {
+            todo: number;
+            review: number;
+            approve: number;
+            revise: number;
+            mixing: number;
+            risk: number;
+            tooling: number;
+        } | null;
     }>().props;
     const { t } = useTranslation();
     const isSuperAdmin = auth.user.role === 'Super Admin';
     const isAdmin = auth.user.role === 'Admin' || isSuperAdmin;
     const canManageTemplates = isAdmin || auth.user.role === 'Staff';
+
+    const counts = pendingCounts;
+    const needsMeHref = canReviewTrials
+        ? reviewsIndex()
+        : canApproveTrials
+          ? approvalsIndex()
+          : trialsIndex('need-revision');
 
     const navGroups: NavGroup[] = [
         {
@@ -113,30 +125,21 @@ export function AppSidebar() {
                     title: t('common.nav.my_work'),
                     href: '/my-work',
                     icon: BriefcaseBusiness,
+                    badge: counts?.todo,
                 },
                 {
                     title: t('common.nav.journey'),
                     href: journeyIndex(),
                     icon: RouteIcon,
-                    activePattern: /^\/journey(\/|$)/,
+                    activePattern:
+                        /^\/(journey|validation\/(meeting|plans))(\/|$)/,
+                    badge: counts?.risk,
                 },
             ],
         },
         {
             label: t('common.nav.validation'),
             items: [
-                {
-                    title: t('risk.meeting.nav'),
-                    href: '/validation/meeting',
-                    icon: Gavel,
-                    activePattern: /^\/validation\/meeting(\/|$)/,
-                },
-                {
-                    title: t('common.nav.validation_plan'),
-                    href: plansIndex(),
-                    icon: CalendarDays,
-                    activePattern: /^\/validation\/plans(\/|$)/,
-                },
                 {
                     title: t('common.nav.line_config_reports'),
                     href: lineConfigReportsIndex(),
@@ -186,29 +189,18 @@ export function AppSidebar() {
                     icon: Search,
                     activePattern: /^\/(monitoring|trials\/tracking)(\/|$)/,
                 },
-                ...(canReviewTrials
-                    ? [
-                          {
-                              title: t('common.nav.need_review'),
-                              href: reviewsIndex(),
-                              icon: ClipboardCheck,
-                          },
-                      ]
-                    : []),
-                ...(canApproveTrials
-                    ? [
-                          {
-                              title: t('common.nav.need_approval'),
-                              href: approvalsIndex(),
-                              icon: CircleCheckBig,
-                          },
-                      ]
-                    : []),
                 {
-                    title: t('common.nav.need_revision'),
-                    href: trialsIndex('need-revision'),
-                    trialStatuses: ['Need Revision'],
-                    icon: AlertTriangle,
+                    // One entry for the three personal queues; the tabs inside
+                    // switch between review, approval and revision.
+                    title: t('inbox.nav'),
+                    href: needsMeHref,
+                    icon: ClipboardCheck,
+                    activePattern:
+                        /^\/(reviews|approvals|trials\/need-revision)(\/|$)/,
+                    badge:
+                        (canReviewTrials ? (counts?.review ?? 0) : 0) +
+                        (canApproveTrials ? (counts?.approve ?? 0) : 0) +
+                        (counts?.revise ?? 0),
                 },
             ],
         },
@@ -220,6 +212,7 @@ export function AppSidebar() {
                     href: '/mixings',
                     icon: FlaskConical,
                     activePattern: /^\/mixings(?!\/monitoring)(\/|$)/,
+                    badge: counts?.mixing,
                 },
                 {
                     title: t('mixing.monitoring.nav'),
@@ -261,6 +254,7 @@ export function AppSidebar() {
                               href: toolingsIndex(),
                               icon: Wrench,
                               activePattern: /^\/projects\/toolings(\/|$)/,
+                              badge: counts?.tooling,
                           },
                       ]
                     : []),

@@ -7,6 +7,7 @@ use App\Actions\Validation\RiskAssessmentWorkflow;
 use App\Actions\Validation\SaveAttemptReason;
 use App\Actions\Validation\SaveClientDecision;
 use App\Models\ActivityLog;
+use App\Models\JourneyDocument;
 use App\Models\Mixing;
 use App\Models\QcoForm;
 use App\Models\RiskAssessment;
@@ -142,6 +143,8 @@ class ValidationJourneyController extends Controller
 
         return Inertia::render('journey/show', [
             'qcoPanel' => $qcoProps,
+            'journeyDocuments' => $this->documentsFor($case),
+            'canUploadDocuments' => JourneyCommentWorkflow::canComment($request->user()),
             'fgPmOptions' => Inertia::optional(fn () => QcoFormProps::pmOptions()),
             'riskAssessment' => $risk,
             ...$built,
@@ -189,6 +192,28 @@ class ValidationJourneyController extends Controller
             'canRecordReason' => ValidationRoles::isPie($request->user()) || ValidationRoles::isRni($request->user()) || $request->user()->isStaff(),
             'reasonCategories' => SaveAttemptReason::CATEGORIES,
         ]);
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function documentsFor(ValidationCase $case): array
+    {
+        return JourneyDocument::query()->whereNull('deleted_at')->where('case_id', $case->id)
+            ->orderByDesc('id')->get()
+            ->map(fn (JourneyDocument $d) => [
+                'id' => $d->id,
+                'kind' => $d->kind,
+                'form_no' => JourneyDocument::KINDS[$d->kind] ?? '',
+                'doc_date' => $d->doc_date?->toDateString(),
+                'lab_numbers' => $d->lab_numbers ?? [],
+                'cosmax_pic' => $d->cosmax_pic,
+                'client_pic' => $d->client_pic,
+                'cosmax_signed_at' => $d->cosmax_signed_at?->toDateString(),
+                'client_signed_at' => $d->client_signed_at?->toDateString(),
+                'notes' => $d->notes,
+                'file_name' => $d->file_name,
+                'uploaded_by' => $d->uploaded_by_name,
+                'url' => route('journey.documents.show', [$case->id, $d->id]),
+            ])->all();
     }
 
     /** FG code the Assessment stored while the Case still has no legacy product row. */

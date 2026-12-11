@@ -12,6 +12,7 @@ use App\Http\Controllers\ValidationImMasterController;
 use App\Http\Controllers\ValidationImRevisionController;
 use App\Http\Controllers\ValidationJourneyCommentController;
 use App\Http\Controllers\ValidationJourneyController;
+use App\Http\Controllers\ValidationJourneyDocumentController;
 use App\Http\Controllers\ValidationLineConfigurationController;
 use App\Http\Controllers\ValidationMeetingController;
 use App\Http\Controllers\ValidationOverviewController;
@@ -45,6 +46,13 @@ Route::middleware(['auth', 'verified'])->prefix('journey')->as('journey.')->grou
     Route::put('{case}/trials/{trial}/reason', [ValidationFase3Controller::class, 'reason'])
         ->whereNumber('case')->whereNumber('trial')->name('reason.update');
     Route::put('{case}/status', [ValidationFase3Controller::class, 'status'])->whereNumber('case')->name('status.update');
+
+    // Formula Confirmation / NPD Confirmation documents that open a Journey.
+    Route::post('{case}/documents', [ValidationJourneyDocumentController::class, 'store'])->whereNumber('case')->name('documents.store');
+    Route::get('{case}/documents/{document}', [ValidationJourneyDocumentController::class, 'show'])
+        ->whereNumber('case')->whereNumber('document')->name('documents.show');
+    Route::delete('{case}/documents/{document}', [ValidationJourneyDocumentController::class, 'destroy'])
+        ->whereNumber('case')->whereNumber('document')->name('documents.destroy');
 
     // Product Journey phase 5: cross-department comments.
     Route::post('{case}/comments', [ValidationJourneyCommentController::class, 'store'])->whereNumber('case')->name('comments.store');

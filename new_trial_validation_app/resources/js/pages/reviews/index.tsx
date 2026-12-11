@@ -6,6 +6,7 @@ import { FilterBar } from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import { MixingQueueCard } from '@/components/mixing-queue-card';
 import type { MixingQueueItem } from '@/components/mixing-queue-card';
+import { NeedsMeTabs } from '@/components/needs-me-tabs';
 import { PaginationFooter } from '@/components/pagination-footer';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -76,6 +77,7 @@ export default function ReviewsIndex({
             <Head title={t('trials.reviews.title')} />
 
             <div className="space-y-6 p-4">
+                <NeedsMeTabs active="review" />
                 <Heading
                     title={t('trials.reviews.title')}
                     description={t('trials.reviews.description')}

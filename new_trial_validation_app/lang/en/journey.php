@@ -2,6 +2,35 @@
 
 // Trial Validation v2.0: Product Journey (Case) pages and related fields.
 return [
+    'tabs' => [
+        'list' => 'List',
+        'plan' => 'Validation Plan',
+        'meeting' => 'Meeting Mode',
+    ],
+    'docs' => [
+        'title' => 'Opening documents',
+        'description' => 'The signed Formula Confirmation and NPD Confirmation. Upload the PDF and fill in the key data.',
+        'kinds' => ['formula' => 'Formula Confirmation', 'npd' => 'NPD Confirmation'],
+        'none' => 'No document yet.',
+        'add' => 'Upload',
+        'fields' => [
+            'file' => 'File (PDF/image)',
+            'doc_date' => 'Document date',
+            'lab_numbers' => 'Lab. No. (comma separated)',
+            'cosmax_pic' => 'Cosmax PIC',
+            'client_pic' => 'Client PIC',
+            'cosmax_signed_at' => 'Cosmax signed',
+            'client_signed_at' => 'Client signed',
+            'notes' => 'Notes',
+        ],
+        'signed' => 'Signed',
+        'unsigned' => 'No signing date',
+        'open' => 'Open',
+        'remove' => 'Remove',
+        'uploaded_by' => 'Uploaded by :name',
+        'toast' => ['uploaded' => 'Document uploaded.', 'removed' => 'Document removed.'],
+        'errors' => ['type' => 'Use a PDF or an image (png/jpg).'],
+    ],
     'title' => 'Product Journey',
     'description' => 'One trail per product: how many times it was trialled, the result of each attempt, and the documents linked to it.',
     'search_placeholder' => 'Case number, product, or FG code',

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
+import { JourneyTabs } from '@/components/journey-tabs';
 import { PaginationFooter } from '@/components/pagination-footer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -79,6 +80,8 @@ export default function JourneyIndex({
             <Head title={t('journey.title')} />
 
             <div className="space-y-6 p-4">
+                <JourneyTabs active="list" />
+
                 <div className="flex items-start justify-between gap-4">
                     <Heading
                         title={t('journey.title')}
