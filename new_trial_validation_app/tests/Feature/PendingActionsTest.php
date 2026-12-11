@@ -5,6 +5,7 @@ use App\Models\TrialReview;
 use App\Models\User;
 use App\Models\ValidationCaseLink;
 use App\Services\Work\PendingActions;
+use Illuminate\Support\Arr;
 
 function pendingTrial(array $attributes = []): Trial
 {
@@ -102,4 +103,21 @@ it('links a trial to its Product Journey when it sits under a Case', function ()
 
     expect($todo->firstWhere('label', 'T-LINKED')['journey_url'])->toEndWith('/journey/77')
         ->and($todo->firstWhere('label', 'T-LOOSE')['journey_url'])->toBeNull();
+});
+
+it('serves the same pending list to the My Work inbox page', function () {
+    $owner = User::factory()->role('Staff')->create(['email' => 'owner@local.test']);
+    pendingTrial(['trial_code' => 'T-DRAFT', 'progress_status' => 'Draft']);
+
+    $this->actingAs($owner)->get(route('my-work'))
+        ->assertInertia(fn ($page) => $page
+            ->component('my-work')
+            ->where('pending.todo.0.label', 'T-DRAFT')
+            ->where('pending.todo.0.action', 'continue'));
+});
+
+test('inbox lang group has id en ko parity', function () {
+    $keys = fn (string $locale) => array_keys(Arr::dot(require lang_path("{$locale}/inbox.php")));
+
+    expect($keys('en'))->toBe($keys('id'))->and($keys('ko'))->toBe($keys('id'));
 });

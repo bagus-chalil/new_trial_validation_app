@@ -18,6 +18,7 @@ use App\Services\Validation\DashboardDrilldown;
 use App\Services\Validation\DashboardValidationOverview;
 use App\Services\Validation\RiskAssessmentAgenda;
 use App\Services\Validation\TrialDeleteState;
+use App\Services\Work\PendingActions;
 use App\Support\MixingQueue;
 use App\Support\ToolingOptions;
 use Illuminate\Http\JsonResponse;
@@ -174,6 +175,8 @@ class DashboardController extends Controller
         return Inertia::render('my-work', [
             'canCreateTrial' => Gate::forUser($user)->allows('create', Trial::class),
             'myWork' => $this->myWorkData($user),
+            // Single source of truth for the "Pekerjaan Saya" inbox page.
+            'pending' => PendingActions::for($user),
         ]);
     }
 
