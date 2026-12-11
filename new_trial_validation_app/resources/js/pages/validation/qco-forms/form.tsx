@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Check, Plus, Trash2 } from 'lucide-react';
+import { Fragment } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import ValidationFase3Controller from '@/actions/App/Http/Controllers/ValidationFase3Controller';
 import { FgPicker } from '@/components/fg-picker';
@@ -7,10 +8,8 @@ import type { FgOption } from '@/components/fg-picker';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -26,6 +25,7 @@ import {
 } from '@/components/validation/journey-stages';
 import type { JourneyStage } from '@/components/validation/journey-stages';
 import { useTranslation } from '@/hooks/use-translation';
+import { cn } from '@/lib/utils';
 import { index as journeyIndex, show as journeyShow } from '@/routes/journey';
 import { store, update } from '@/routes/validation/qco-forms';
 
@@ -114,6 +114,42 @@ type PageProps = {
 const NONE = '__none__';
 
 type StageBlock = 'certifications' | 'validation_stage' | 'manufacturing_stage';
+
+const LABEL =
+    'flex items-center bg-sky-100 px-2 py-1.5 text-xs font-medium text-sky-900 dark:bg-sky-950/50 dark:text-sky-100';
+const HEAD =
+    'flex items-center justify-center bg-cyan-200/80 px-2 py-1 text-center text-xs font-bold text-slate-800 dark:bg-cyan-900/50 dark:text-slate-100';
+const CELL_INPUT =
+    'h-8 w-full rounded-none border-0 bg-transparent px-2 text-sm shadow-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-brand disabled:opacity-100';
+
+/** Section bar, like the coloured bars of the paper form. */
+function Band({ children }: { children: ReactNode }) {
+    return (
+        <div className="border border-slate-400/60 bg-cyan-200/80 px-2 py-1 text-xs font-bold tracking-wide text-slate-800 uppercase dark:border-slate-600/60 dark:bg-cyan-900/50 dark:text-slate-100">
+            {children}
+        </div>
+    );
+}
+
+/** Grid whose 1px gaps draw the cell borders of the sheet. */
+function SheetGrid({
+    className,
+    children,
+}: {
+    className?: string;
+    children: ReactNode;
+}) {
+    return (
+        <div
+            className={cn(
+                'grid gap-px border border-slate-400/60 bg-slate-400/60 dark:border-slate-600/60 dark:bg-slate-600/60',
+                className,
+            )}
+        >
+            {children}
+        </div>
+    );
+}
 
 export type QcoPanelProps = PageProps & {
     /** `qco` = the form itself, `confirmation` = Formula & NPD Confirmation rows. */
@@ -261,14 +297,14 @@ export function QcoFormPanel({
         | 'destination'
         | 'monthly_closing';
 
-    const field = (key: TextKey, label: string, type = 'text'): ReactNode => (
-        <div className="space-y-1.5">
-            <Label htmlFor={key}>{label}</Label>
+    const cell = (key: TextKey, type = 'text'): ReactNode => (
+        <div className="bg-background">
             <Input
                 id={key}
                 type={type}
                 value={data[key]}
                 disabled={readOnly}
+                className={CELL_INPUT}
                 onChange={(e) => setData(key, e.target.value)}
                 aria-invalid={Boolean(err[key])}
             />
@@ -276,24 +312,26 @@ export function QcoFormPanel({
         </div>
     );
 
-    const optionSelect = (
+    const cellSelect = (
         value: string,
         options: string[],
         onChange: (v: string) => void,
+        placeholder = '-',
+        labelOf: (o: string) => string = (o) => o,
     ): ReactNode => (
         <Select
             value={value || NONE}
             disabled={readOnly}
             onValueChange={(v) => onChange(v === NONE ? '' : v)}
         >
-            <SelectTrigger>
+            <SelectTrigger className="h-8 w-full rounded-none border-0 bg-transparent px-2 shadow-none focus:ring-1 focus:ring-brand focus:ring-inset disabled:opacity-100">
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
-                <SelectItem value={NONE}>-</SelectItem>
+                <SelectItem value={NONE}>{placeholder}</SelectItem>
                 {options.map((o) => (
                     <SelectItem key={o} value={o}>
-                        {o}
+                        {labelOf(o)}
                     </SelectItem>
                 ))}
             </SelectContent>
@@ -360,153 +398,149 @@ export function QcoFormPanel({
                 )}
 
                 {section === 'qco' && (
-                    <>
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>
-                                    {t('qco_form.section.header')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="grid gap-4 md:grid-cols-2">
-                                <div className="space-y-1.5 md:col-span-2">
-                                    <Label>
-                                        {t('qco_form.field.type_of_order')}
-                                    </Label>
-                                    <div className="flex flex-wrap gap-4">
-                                        {template.orderTypes.map((type) => (
-                                            <label
-                                                key={type}
-                                                className="flex items-center gap-2 text-sm"
-                                            >
-                                                <input
-                                                    type="radio"
-                                                    name="type_of_order"
-                                                    value={type}
-                                                    checked={
-                                                        data.type_of_order ===
-                                                        type
-                                                    }
-                                                    disabled={readOnly}
-                                                    onChange={() =>
-                                                        setData(
-                                                            'type_of_order',
-                                                            type,
-                                                        )
-                                                    }
-                                                />
-                                                {t(
-                                                    `qco_form.order_type.${type}`,
-                                                )}
-                                            </label>
-                                        ))}
-                                    </div>
+                    <div className="space-y-3 overflow-x-auto rounded-md border bg-card p-3 shadow-sm">
+                        <div className="min-w-[860px] space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div className="flex items-center gap-2">
+                                    <span className="rounded bg-red-600 px-2 py-0.5 text-sm font-bold tracking-wide text-white">
+                                        COSMAX
+                                    </span>
+                                    <span className="text-xs text-muted-foreground">
+                                        PT COSMAX INDONESIA
+                                    </span>
+                                </div>
+                                <h2 className="text-center text-xl font-bold">
+                                    {t('qco_form.sheet.title')}
+                                </h2>
+                                <div className="text-right text-xs">
+                                    <p className="font-semibold text-red-600">
+                                        FR.MKT.003.08
+                                    </p>
+                                    {form && (
+                                        <p className="font-mono text-muted-foreground">
+                                            {form.qco_number}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+
+                            <SheetGrid className="grid-cols-[1.1fr_2fr_2fr_1.2fr_2.2fr]">
+                                <div className={HEAD}>COSMAX IDN MKT</div>
+                                <div className={HEAD}>NAME</div>
+                                <div className={HEAD}>E-mail Address</div>
+                                <div className={HEAD}>
+                                    {t('qco_form.field.issue_date')}
+                                </div>
+                                <div className={cn(HEAD, 'text-red-600')}>
+                                    {t('qco_form.field.type_of_order')}
+                                </div>
+
+                                <div className={LABEL}>
+                                    {t('qco_form.field.mkt_staff_name')}
+                                </div>
+                                {cell('mkt_staff_name')}
+                                {cell('mkt_staff_email', 'email')}
+                                <div className="row-span-2 bg-background">
+                                    {cell('issue_date', 'date')}
+                                </div>
+                                <div className="row-span-2 space-y-1 bg-background px-2 py-2">
+                                    {template.orderTypes.map((type) => (
+                                        <label
+                                            key={type}
+                                            className="flex items-center gap-2 text-xs"
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="type_of_order"
+                                                value={type}
+                                                checked={
+                                                    data.type_of_order === type
+                                                }
+                                                disabled={readOnly}
+                                                onChange={() =>
+                                                    setData(
+                                                        'type_of_order',
+                                                        type,
+                                                    )
+                                                }
+                                            />
+                                            {t(`qco_form.order_type.${type}`)}
+                                        </label>
+                                    ))}
                                     <InputError message={err.type_of_order} />
                                 </div>
-                                {field(
-                                    'issue_date',
-                                    t('qco_form.field.issue_date'),
-                                    'date',
-                                )}
-                                <div />
-                                {field(
-                                    'mkt_staff_name',
-                                    t('qco_form.field.mkt_staff_name'),
-                                )}
-                                {field(
-                                    'mkt_staff_email',
-                                    t('qco_form.field.mkt_staff_email'),
-                                    'email',
-                                )}
-                                {field(
-                                    'team_leader_name',
-                                    t('qco_form.field.team_leader_name'),
-                                )}
-                                {field(
-                                    'team_leader_email',
-                                    t('qco_form.field.team_leader_email'),
-                                    'email',
-                                )}
-                            </CardContent>
-                        </Card>
 
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>
-                                    {t('qco_form.section.client')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="grid gap-4 md:grid-cols-2">
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="client_name">
-                                        {t('qco_form.field.client_name')}
-                                    </Label>
+                                <div className={LABEL}>
+                                    {t('qco_form.field.team_leader_name')}
+                                </div>
+                                {cell('team_leader_name')}
+                                {cell('team_leader_email', 'email')}
+                            </SheetGrid>
+
+                            <Band>{t('qco_form.section.client')}</Band>
+                            <SheetGrid className="-mt-3 grid-cols-[1fr_2fr_1fr_2fr]">
+                                <div className={LABEL}>
+                                    {t('qco_form.field.client_name')}
+                                </div>
+                                <div className="bg-background">
                                     <Input
-                                        id="client_name"
                                         list="qco-customers"
                                         value={data.client_name}
                                         disabled={readOnly}
+                                        className={CELL_INPUT}
                                         onChange={(e) =>
                                             pickClient(e.target.value)
                                         }
-                                        aria-invalid={Boolean(err.client_name)}
                                     />
                                     <datalist id="qco-customers">
                                         {customers.map((c) => (
                                             <option key={c.id} value={c.name} />
                                         ))}
                                     </datalist>
-                                    <p className="text-xs text-muted-foreground">
-                                        {t('qco_form.field.client_name_hint')}
-                                    </p>
                                     <InputError message={err.client_name} />
                                 </div>
-                                {field(
-                                    'client_code',
-                                    t('qco_form.field.client_code'),
-                                )}
-                                {field(
-                                    'pic_name',
-                                    t('qco_form.field.pic_name'),
-                                )}
-                                {field(
-                                    'client_phone',
-                                    t('qco_form.field.client_phone'),
-                                )}
-                                {field(
-                                    'client_email',
-                                    t('qco_form.field.client_email'),
-                                    'email',
-                                )}
-                                <div className="space-y-1.5">
-                                    <Label>
-                                        {t('qco_form.field.business_type')}
-                                    </Label>
-                                    {optionSelect(
+                                <div className={LABEL}>
+                                    {t('qco_form.field.pic_name')}
+                                </div>
+                                {cell('pic_name')}
+
+                                <div className={LABEL}>
+                                    {t('qco_form.field.client_code')}
+                                </div>
+                                {cell('client_code')}
+                                <div className={LABEL}>
+                                    {t('qco_form.field.client_phone')}
+                                </div>
+                                {cell('client_phone')}
+
+                                <div className={LABEL}>
+                                    {t('qco_form.field.business_type')}
+                                </div>
+                                <div className="bg-background">
+                                    {cellSelect(
                                         data.business_type,
                                         template.businessTypes,
                                         (v) => setData('business_type', v),
                                     )}
                                     <InputError message={err.business_type} />
                                 </div>
-                            </CardContent>
-                        </Card>
+                                <div className={LABEL}>
+                                    {t('qco_form.field.client_email')}
+                                </div>
+                                {cell('client_email', 'email')}
+                            </SheetGrid>
 
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>
-                                    {t('qco_form.section.product')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="grid gap-4 md:grid-cols-2">
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="brand">
-                                        {t('qco_form.field.brand')}
-                                    </Label>
+                            <Band>{t('qco_form.section.product')}</Band>
+                            <SheetGrid className="-mt-3 grid-cols-[1fr_2fr_1fr_2fr]">
+                                <div className={LABEL}>
+                                    {t('qco_form.field.brand')}
+                                </div>
+                                <div className="bg-background">
                                     <Input
-                                        id="brand"
                                         list="qco-brands"
                                         value={data.brand}
                                         disabled={readOnly}
+                                        className={CELL_INPUT}
                                         onChange={(e) =>
                                             setData('brand', e.target.value)
                                         }
@@ -518,14 +552,17 @@ export function QcoFormPanel({
                                     </datalist>
                                     <InputError message={err.brand} />
                                 </div>
-                                {field(
-                                    'product_name',
-                                    t('qco_form.field.product_name'),
-                                )}
-                                <div className="space-y-1.5 md:col-span-2">
-                                    <Label>{t('qco_form.field.fg')}</Label>
+                                <div className={LABEL}>
+                                    {t('qco_form.field.product_name')}
+                                </div>
+                                {cell('product_name')}
+
+                                <div className={LABEL}>
+                                    {t('qco_form.field.fg')}
+                                </div>
+                                <div className="col-span-3 bg-background px-1 py-1">
                                     {readOnly ? (
-                                        <p className="text-sm">
+                                        <p className="px-1 text-sm">
                                             {form?.fg_code
                                                 ? `${form.fg_code} - ${form.fg_name ?? ''}`
                                                 : '-'}
@@ -544,240 +581,228 @@ export function QcoFormPanel({
                                             invalid={Boolean(err.fg_code)}
                                         />
                                     )}
-                                    <p className="text-xs text-muted-foreground">
+                                    <p className="px-1 pt-1 text-[11px] text-muted-foreground">
                                         {t('qco_form.field.fg_hint')}
                                     </p>
                                     <InputError message={err.fg_code} />
                                 </div>
-                                {field(
-                                    'product_type',
-                                    t('qco_form.field.product_type'),
-                                )}
-                                <div className="space-y-1.5">
-                                    <Label>
-                                        {t('qco_form.field.packaging_type')}
-                                    </Label>
-                                    {optionSelect(
+
+                                <div className={LABEL}>
+                                    {t('qco_form.field.product_type')}
+                                </div>
+                                {cell('product_type')}
+                                <div className={LABEL}>
+                                    {t('qco_form.field.packaging_type')}
+                                </div>
+                                <div className="bg-background">
+                                    {cellSelect(
                                         data.packaging_type,
                                         packagingTypes,
                                         (v) => setData('packaging_type', v),
                                     )}
                                 </div>
-                                {field(
-                                    'netto_weight',
-                                    t('qco_form.field.netto_weight'),
-                                )}
-                                {field(
-                                    'order_qty',
-                                    t('qco_form.field.order_qty'),
-                                )}
-                                {field(
-                                    'yearly_forecast',
-                                    t('qco_form.field.yearly_forecast'),
-                                )}
-                                {field(
-                                    'target_launching',
-                                    t('qco_form.field.target_launching'),
-                                    'date',
-                                )}
-                                {field(
-                                    'destination',
-                                    t('qco_form.field.destination'),
-                                )}
-                                {field(
-                                    'monthly_closing',
-                                    t('qco_form.field.monthly_closing'),
-                                    'date',
-                                )}
-                            </CardContent>
-                        </Card>
 
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>
-                                    {t('qco_form.section.pm')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-5">
-                                {template.pmSections.map((section) => (
-                                    <div key={section} className="space-y-2">
-                                        <p className="text-sm font-semibold">
-                                            {sectionTitles[section]}
-                                        </p>
-                                        {(data.pm_items[section] ?? []).map(
+                                <div className={LABEL}>
+                                    {t('qco_form.field.netto_weight')}
+                                </div>
+                                {cell('netto_weight')}
+                                <div className={LABEL}>
+                                    {t('qco_form.field.order_qty')}
+                                </div>
+                                {cell('order_qty')}
+
+                                <div className={LABEL}>
+                                    {t('qco_form.field.yearly_forecast')}
+                                </div>
+                                {cell('yearly_forecast')}
+                                <div className={LABEL}>
+                                    {t('qco_form.field.target_launching')}
+                                </div>
+                                {cell('target_launching', 'date')}
+
+                                <div className={LABEL}>
+                                    {t('qco_form.field.destination')}
+                                </div>
+                                {cell('destination')}
+                                <div className={LABEL}>
+                                    {t('qco_form.field.monthly_closing')}
+                                </div>
+                                {cell('monthly_closing', 'date')}
+                            </SheetGrid>
+
+                            <Band>{t('qco_form.section.pm')}</Band>
+                            <SheetGrid className="-mt-3 grid-cols-[2.5rem_2fr_4.5rem_4.5rem_5.5rem_5rem_2fr_2.5rem]">
+                                <div className={HEAD}>No.</div>
+                                <div className={HEAD}>
+                                    {t('qco_form.pm.item')}
+                                </div>
+                                <div className={HEAD}>
+                                    {t('qco_form.pm.local')}
+                                </div>
+                                <div className={HEAD}>
+                                    {t('qco_form.pm.import')}
+                                </div>
+                                <div className={HEAD}>
+                                    {t('qco_form.pm.customer')}
+                                </div>
+                                <div className={HEAD}>H/M/L</div>
+                                <div className={HEAD}>
+                                    {t('qco_form.pm.note')}
+                                </div>
+                                <div className={HEAD} />
+                                {template.pmSections.map((pmSection, si) => (
+                                    <Fragment key={pmSection}>
+                                        <div className={LABEL}>
+                                            {['I', 'II', 'III'][si] ?? si + 1}
+                                        </div>
+                                        <div
+                                            className={cn(
+                                                LABEL,
+                                                'col-span-7 font-bold uppercase',
+                                            )}
+                                        >
+                                            {sectionTitles[pmSection]}
+                                        </div>
+                                        {(data.pm_items[pmSection] ?? []).map(
                                             (row, i) => (
-                                                <div
-                                                    key={i}
-                                                    className="grid gap-2 md:grid-cols-[2fr_1fr_1fr_2fr_auto]"
-                                                >
-                                                    <Input
-                                                        value={row.name}
-                                                        placeholder={t(
-                                                            'qco_form.pm.item',
-                                                        )}
-                                                        disabled={readOnly}
-                                                        onChange={(e) =>
-                                                            patchPm(
-                                                                section,
-                                                                i,
-                                                                {
-                                                                    name: e
-                                                                        .target
-                                                                        .value,
-                                                                },
-                                                            )
-                                                        }
-                                                    />
-                                                    <Select
-                                                        value={
-                                                            row.source || NONE
-                                                        }
-                                                        disabled={readOnly}
-                                                        onValueChange={(v) =>
-                                                            patchPm(
-                                                                section,
-                                                                i,
-                                                                {
-                                                                    source:
-                                                                        v ===
-                                                                        NONE
-                                                                            ? ''
-                                                                            : v,
-                                                                },
-                                                            )
-                                                        }
-                                                    >
-                                                        <SelectTrigger>
-                                                            <SelectValue />
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            <SelectItem
-                                                                value={NONE}
-                                                            >
-                                                                {t(
-                                                                    'qco_form.pm.source',
-                                                                )}
-                                                            </SelectItem>
-                                                            {template.sources.map(
-                                                                (s) => (
-                                                                    <SelectItem
-                                                                        key={s}
-                                                                        value={
-                                                                            s
-                                                                        }
-                                                                    >
-                                                                        {t(
-                                                                            `qco_form.pm.${s}`,
-                                                                        )}
-                                                                    </SelectItem>
-                                                                ),
-                                                            )}
-                                                        </SelectContent>
-                                                    </Select>
-                                                    <Select
-                                                        value={row.risk || NONE}
-                                                        disabled={readOnly}
-                                                        onValueChange={(v) =>
-                                                            patchPm(
-                                                                section,
-                                                                i,
-                                                                {
-                                                                    risk:
-                                                                        v ===
-                                                                        NONE
-                                                                            ? ''
-                                                                            : v,
-                                                                },
-                                                            )
-                                                        }
-                                                    >
-                                                        <SelectTrigger>
-                                                            <SelectValue />
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            <SelectItem
-                                                                value={NONE}
-                                                            >
-                                                                H/M/L
-                                                            </SelectItem>
-                                                            {template.risks.map(
-                                                                (r) => (
-                                                                    <SelectItem
-                                                                        key={r}
-                                                                        value={
-                                                                            r
-                                                                        }
-                                                                    >
-                                                                        {r}
-                                                                    </SelectItem>
-                                                                ),
-                                                            )}
-                                                        </SelectContent>
-                                                    </Select>
-                                                    <Input
-                                                        value={row.note}
-                                                        placeholder={t(
-                                                            'qco_form.pm.note',
-                                                        )}
-                                                        disabled={readOnly}
-                                                        onChange={(e) =>
-                                                            patchPm(
-                                                                section,
-                                                                i,
-                                                                {
-                                                                    note: e
-                                                                        .target
-                                                                        .value,
-                                                                },
-                                                            )
-                                                        }
-                                                    />
-                                                    {!readOnly && (
-                                                        <Button
-                                                            type="button"
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            aria-label={t(
-                                                                'qco_form.pm.remove',
-                                                            )}
-                                                            onClick={() =>
-                                                                setData(
-                                                                    'pm_items',
+                                                <Fragment key={i}>
+                                                    <div className="flex items-center justify-center bg-background text-xs text-muted-foreground">
+                                                        {i + 1}
+                                                    </div>
+                                                    <div className="bg-background">
+                                                        <Input
+                                                            value={row.name}
+                                                            disabled={readOnly}
+                                                            className={
+                                                                CELL_INPUT
+                                                            }
+                                                            onChange={(e) =>
+                                                                patchPm(
+                                                                    pmSection,
+                                                                    i,
                                                                     {
-                                                                        ...data.pm_items,
-                                                                        [section]:
-                                                                            data.pm_items[
-                                                                                section
-                                                                            ].filter(
-                                                                                (
-                                                                                    _,
-                                                                                    j,
-                                                                                ) =>
-                                                                                    j !==
-                                                                                    i,
-                                                                            ),
+                                                                        name: e
+                                                                            .target
+                                                                            .value,
                                                                     },
                                                                 )
                                                             }
-                                                        >
-                                                            <Trash2 className="size-4" />
-                                                        </Button>
+                                                        />
+                                                    </div>
+                                                    {template.sources.map(
+                                                        (src) => (
+                                                            <button
+                                                                key={src}
+                                                                type="button"
+                                                                disabled={
+                                                                    readOnly
+                                                                }
+                                                                aria-pressed={
+                                                                    row.source ===
+                                                                    src
+                                                                }
+                                                                className="flex items-center justify-center bg-background text-brand hover:bg-sky-50 disabled:cursor-default dark:hover:bg-sky-950/40"
+                                                                onClick={() =>
+                                                                    patchPm(
+                                                                        pmSection,
+                                                                        i,
+                                                                        {
+                                                                            source:
+                                                                                row.source ===
+                                                                                src
+                                                                                    ? ''
+                                                                                    : src,
+                                                                        },
+                                                                    )
+                                                                }
+                                                            >
+                                                                {row.source ===
+                                                                    src && (
+                                                                    <Check className="size-4" />
+                                                                )}
+                                                            </button>
+                                                        ),
                                                     )}
-                                                </div>
+                                                    <div className="bg-background">
+                                                        {cellSelect(
+                                                            row.risk,
+                                                            template.risks,
+                                                            (v) =>
+                                                                patchPm(
+                                                                    pmSection,
+                                                                    i,
+                                                                    {
+                                                                        risk: v,
+                                                                    },
+                                                                ),
+                                                            'H/M/L',
+                                                        )}
+                                                    </div>
+                                                    <div className="bg-background">
+                                                        <Input
+                                                            value={row.note}
+                                                            disabled={readOnly}
+                                                            className={
+                                                                CELL_INPUT
+                                                            }
+                                                            onChange={(e) =>
+                                                                patchPm(
+                                                                    pmSection,
+                                                                    i,
+                                                                    {
+                                                                        note: e
+                                                                            .target
+                                                                            .value,
+                                                                    },
+                                                                )
+                                                            }
+                                                        />
+                                                    </div>
+                                                    <div className="flex items-center justify-center bg-background">
+                                                        {!readOnly && (
+                                                            <button
+                                                                type="button"
+                                                                aria-label={t(
+                                                                    'qco_form.pm.remove',
+                                                                )}
+                                                                className="text-muted-foreground hover:text-destructive"
+                                                                onClick={() =>
+                                                                    setData(
+                                                                        'pm_items',
+                                                                        {
+                                                                            ...data.pm_items,
+                                                                            [pmSection]:
+                                                                                data.pm_items[
+                                                                                    pmSection
+                                                                                ].filter(
+                                                                                    (
+                                                                                        _,
+                                                                                        j,
+                                                                                    ) =>
+                                                                                        j !==
+                                                                                        i,
+                                                                                ),
+                                                                        },
+                                                                    )
+                                                                }
+                                                            >
+                                                                <Trash2 className="size-4" />
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </Fragment>
                                             ),
                                         )}
                                         {!readOnly && (
-                                            <Button
+                                            <button
                                                 type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                className="gap-1.5"
+                                                className="col-span-full flex items-center gap-1.5 bg-background px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
                                                 onClick={() =>
                                                     setData('pm_items', {
                                                         ...data.pm_items,
-                                                        [section]: [
+                                                        [pmSection]: [
                                                             ...(data.pm_items[
-                                                                section
+                                                                pmSection
                                                             ] ?? []),
                                                             {
                                                                 name: '',
@@ -789,393 +814,432 @@ export function QcoFormPanel({
                                                     })
                                                 }
                                             >
-                                                <Plus className="size-4" />
+                                                <Plus className="size-3.5" />
                                                 {t('qco_form.pm.add')}
-                                            </Button>
+                                            </button>
                                         )}
-                                    </div>
+                                    </Fragment>
                                 ))}
-                            </CardContent>
-                        </Card>
+                            </SheetGrid>
 
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>
-                                    {t('qco_form.section.cert')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-2">
-                                {data.certifications.map((row, i) => (
-                                    <div
-                                        key={row.key}
-                                        className="grid items-center gap-2 md:grid-cols-[2fr_1fr_1fr_3fr]"
-                                    >
-                                        {stageCheck('certifications', row, i)}
-                                        <span className="text-xs text-muted-foreground">
-                                            {row.team}
-                                        </span>
-                                        <Input
-                                            type="date"
-                                            value={row.due_date ?? ''}
-                                            disabled={readOnly}
-                                            aria-label={t(
-                                                'qco_form.row.due_date',
-                                            )}
-                                            onChange={(e) =>
-                                                patchRow('certifications', i, {
-                                                    due_date: e.target.value,
-                                                })
-                                            }
-                                        />
-                                        <Input
-                                            value={row.note ?? ''}
-                                            placeholder={t(
-                                                'qco_form.row.risk_identification',
-                                            )}
-                                            disabled={readOnly}
-                                            onChange={(e) =>
-                                                patchRow('certifications', i, {
-                                                    note: e.target.value,
-                                                })
-                                            }
-                                        />
-                                    </div>
-                                ))}
-                            </CardContent>
-                        </Card>
-                    </>
-                )}
-
-                {section === 'confirmation' && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>
-                                {t('qco_form.section.confirmation')}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-2">
-                            {data.validation_stage.map((row, i) => (
-                                <div
-                                    key={row.key}
-                                    className="grid items-center gap-2 md:grid-cols-[2fr_1.2fr_auto_2fr_2fr]"
-                                >
-                                    {stageCheck('validation_stage', row, i)}
-                                    <span className="text-xs text-muted-foreground">
-                                        {row.team}
-                                    </span>
-                                    <label className="flex items-center gap-1.5 text-xs">
-                                        <Checkbox
-                                            checked={Boolean(row.done)}
-                                            disabled={readOnly}
-                                            onCheckedChange={(v) =>
-                                                patchRow(
-                                                    'validation_stage',
-                                                    i,
-                                                    {
-                                                        done: v === true,
-                                                    },
-                                                )
-                                            }
-                                        />
-                                        {t('qco_form.row.done')}
-                                    </label>
-                                    <Input
-                                        value={row.note ?? ''}
-                                        placeholder={t(
-                                            'qco_form.row.risk_identification',
-                                        )}
-                                        disabled={readOnly}
-                                        onChange={(e) =>
-                                            patchRow('validation_stage', i, {
-                                                note: e.target.value,
-                                            })
-                                        }
-                                    />
-                                    <Input
-                                        value={row.link ?? ''}
-                                        placeholder={t('qco_form.row.link')}
-                                        disabled={readOnly}
-                                        onChange={(e) =>
-                                            patchRow('validation_stage', i, {
-                                                link: e.target.value,
-                                            })
-                                        }
-                                    />
+                            <Band>{t('qco_form.section.cert')}</Band>
+                            <SheetGrid className="-mt-3 grid-cols-[2fr_1fr_9rem_3fr]">
+                                <div className={HEAD}>
+                                    {t('qco_form.row.requirement')}
                                 </div>
-                            ))}
-                        </CardContent>
-                    </Card>
-                )}
-
-                {section === 'qco' && (
-                    <>
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>
-                                    {t('qco_form.section.manufacturing')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-2">
-                                {data.manufacturing_stage.map((row, i) => (
-                                    <div
-                                        key={row.key}
-                                        className="grid items-center gap-2 md:grid-cols-[2fr_1.2fr_1fr_3fr]"
-                                    >
-                                        {stageCheck(
-                                            'manufacturing_stage',
-                                            row,
-                                            i,
-                                        )}
-                                        <span className="text-xs text-muted-foreground">
-                                            {row.team}
-                                        </span>
-                                        <Select
-                                            value={row.need_risk || NONE}
-                                            disabled={readOnly}
-                                            onValueChange={(v) =>
-                                                patchRow(
-                                                    'manufacturing_stage',
-                                                    i,
-                                                    {
-                                                        need_risk:
-                                                            v === NONE ? '' : v,
-                                                    },
-                                                )
-                                            }
-                                        >
-                                            <SelectTrigger>
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value={NONE}>
-                                                    {t(
-                                                        'qco_form.row.need_risk',
-                                                    )}
-                                                </SelectItem>
-                                                <SelectItem value="YES">
-                                                    YES
-                                                </SelectItem>
-                                                <SelectItem value="NO">
-                                                    NO
-                                                </SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                        <Input
-                                            value={row.note ?? ''}
-                                            placeholder={t(
-                                                'qco_form.row.risk_identification',
+                                <div className={HEAD}>
+                                    {t('qco_form.row.team')}
+                                </div>
+                                <div className={HEAD}>
+                                    {t('qco_form.row.due_date')}
+                                </div>
+                                <div className={HEAD}>
+                                    {t('qco_form.row.risk_identification')}
+                                </div>
+                                {data.certifications.map((row, i) => (
+                                    <Fragment key={row.key}>
+                                        <div className="bg-background px-2 py-1.5">
+                                            {stageCheck(
+                                                'certifications',
+                                                row,
+                                                i,
                                             )}
-                                            disabled={readOnly}
-                                            onChange={(e) =>
-                                                patchRow(
-                                                    'manufacturing_stage',
-                                                    i,
-                                                    {
-                                                        note: e.target.value,
-                                                    },
-                                                )
-                                            }
-                                        />
-                                    </div>
+                                        </div>
+                                        <div className="flex items-center bg-background px-2 text-xs text-muted-foreground">
+                                            {row.team}
+                                        </div>
+                                        <div className="bg-background">
+                                            <Input
+                                                type="date"
+                                                value={row.due_date ?? ''}
+                                                disabled={readOnly}
+                                                className={CELL_INPUT}
+                                                onChange={(e) =>
+                                                    patchRow(
+                                                        'certifications',
+                                                        i,
+                                                        {
+                                                            due_date:
+                                                                e.target.value,
+                                                        },
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                        <div className="bg-background">
+                                            <Input
+                                                value={row.note ?? ''}
+                                                disabled={readOnly}
+                                                className={CELL_INPUT}
+                                                onChange={(e) =>
+                                                    patchRow(
+                                                        'certifications',
+                                                        i,
+                                                        {
+                                                            note: e.target
+                                                                .value,
+                                                        },
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                    </Fragment>
                                 ))}
-                            </CardContent>
-                        </Card>
+                            </SheetGrid>
 
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>
-                                    {t('qco_form.section.category')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="grid gap-4 md:grid-cols-2">
+                            <Band>{t('qco_form.section.manufacturing')}</Band>
+                            <SheetGrid className="-mt-3 grid-cols-[2fr_1fr_8rem_3fr]">
+                                <div className={HEAD}>
+                                    {t('qco_form.row.requirement')}
+                                </div>
+                                <div className={HEAD}>
+                                    {t('qco_form.row.team')}
+                                </div>
+                                <div className={HEAD}>
+                                    {t('qco_form.row.need_risk')}
+                                </div>
+                                <div className={HEAD}>
+                                    {t('qco_form.row.risk_identification')}
+                                </div>
+                                {data.manufacturing_stage.map((row, i) => (
+                                    <Fragment key={row.key}>
+                                        <div className="bg-background px-2 py-1.5">
+                                            {stageCheck(
+                                                'manufacturing_stage',
+                                                row,
+                                                i,
+                                            )}
+                                        </div>
+                                        <div className="flex items-center bg-background px-2 text-xs text-muted-foreground">
+                                            {row.team}
+                                        </div>
+                                        <div className="bg-background">
+                                            {cellSelect(
+                                                row.need_risk ?? '',
+                                                ['YES', 'NO'],
+                                                (v) =>
+                                                    patchRow(
+                                                        'manufacturing_stage',
+                                                        i,
+                                                        { need_risk: v },
+                                                    ),
+                                                'YES / NO',
+                                            )}
+                                        </div>
+                                        <div className="bg-background">
+                                            <Input
+                                                value={row.note ?? ''}
+                                                disabled={readOnly}
+                                                className={CELL_INPUT}
+                                                onChange={(e) =>
+                                                    patchRow(
+                                                        'manufacturing_stage',
+                                                        i,
+                                                        {
+                                                            note: e.target
+                                                                .value,
+                                                        },
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                    </Fragment>
+                                ))}
+                            </SheetGrid>
+
+                            <Band>{t('qco_form.section.category')}</Band>
+                            <SheetGrid className="-mt-3 grid-cols-[1fr_2fr_1fr_2fr]">
                                 {template.categoryFields.map((c) => (
-                                    <div key={c.key} className="space-y-1.5">
-                                        <Label>{c.label}</Label>
-                                        <Input
-                                            value={data.category[c.key] ?? ''}
-                                            disabled={readOnly}
-                                            onChange={(e) =>
-                                                setData('category', {
-                                                    ...data.category,
-                                                    [c.key]: e.target.value,
-                                                })
-                                            }
-                                        />
-                                    </div>
+                                    <Fragment key={c.key}>
+                                        <div className={LABEL}>{c.label}</div>
+                                        <div className="bg-background">
+                                            <Input
+                                                value={
+                                                    data.category[c.key] ?? ''
+                                                }
+                                                disabled={readOnly}
+                                                className={CELL_INPUT}
+                                                onChange={(e) =>
+                                                    setData('category', {
+                                                        ...data.category,
+                                                        [c.key]: e.target.value,
+                                                    })
+                                                }
+                                            />
+                                        </div>
+                                    </Fragment>
                                 ))}
-                            </CardContent>
-                        </Card>
+                            </SheetGrid>
 
-                        {(['approvals', 'final_status'] as const).map(
-                            (block) => (
-                                <Card key={block}>
-                                    <CardHeader>
-                                        <CardTitle>
+                            {(['approvals', 'final_status'] as const).map(
+                                (block) => (
+                                    <Fragment key={block}>
+                                        <Band>
                                             {t(
                                                 block === 'approvals'
                                                     ? 'qco_form.section.approvals'
                                                     : 'qco_form.section.final',
                                             )}
-                                        </CardTitle>
+                                        </Band>
                                         {block === 'approvals' && (
-                                            <p className="text-xs text-muted-foreground">
+                                            <p className="-mt-2 text-xs text-muted-foreground">
                                                 {t('qco_form.approval_note')}
                                             </p>
                                         )}
-                                    </CardHeader>
-                                    <CardContent className="space-y-3">
-                                        {data[block].map((row, i) => (
-                                            <div
-                                                key={row.key}
-                                                className="grid items-center gap-2 border-b pb-3 md:grid-cols-[2fr_1.2fr_1.2fr_3fr_1.5fr_1.2fr]"
-                                            >
-                                                <span className="text-sm font-medium">
-                                                    {row.label}
-                                                </span>
-                                                <Select
-                                                    value={row.status || NONE}
-                                                    disabled={readOnly}
-                                                    onValueChange={(v) =>
-                                                        patchApproval(
-                                                            block,
-                                                            i,
-                                                            {
-                                                                status:
-                                                                    v === NONE
-                                                                        ? ''
-                                                                        : v,
-                                                            },
-                                                        )
-                                                    }
-                                                >
-                                                    <SelectTrigger>
-                                                        <SelectValue />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectItem
-                                                            value={NONE}
-                                                        >
-                                                            {t(
-                                                                'qco_form.approval.status',
-                                                            )}
-                                                        </SelectItem>
-                                                        {template.approvalStatuses.map(
-                                                            (s) => (
-                                                                <SelectItem
-                                                                    key={s}
-                                                                    value={s}
-                                                                >
-                                                                    {t(
-                                                                        `qco_form.approval.${s}`,
-                                                                    )}
-                                                                </SelectItem>
-                                                            ),
-                                                        )}
-                                                    </SelectContent>
-                                                </Select>
-                                                <Input
-                                                    type="date"
-                                                    value={row.postpone_until}
-                                                    disabled={
-                                                        readOnly ||
-                                                        row.status !==
-                                                            'Postpone'
-                                                    }
-                                                    aria-label={t(
-                                                        'qco_form.approval.postpone_until',
-                                                    )}
-                                                    onChange={(e) =>
-                                                        patchApproval(
-                                                            block,
-                                                            i,
-                                                            {
-                                                                postpone_until:
-                                                                    e.target
-                                                                        .value,
-                                                            },
-                                                        )
-                                                    }
-                                                />
-                                                <Input
-                                                    value={row.comment}
-                                                    placeholder={t(
-                                                        'qco_form.approval.comment',
-                                                    )}
-                                                    disabled={readOnly}
-                                                    onChange={(e) =>
-                                                        patchApproval(
-                                                            block,
-                                                            i,
-                                                            {
-                                                                comment:
-                                                                    e.target
-                                                                        .value,
-                                                            },
-                                                        )
-                                                    }
-                                                />
-                                                <Input
-                                                    value={row.signed_by}
-                                                    placeholder={t(
-                                                        'qco_form.approval.signed_by',
-                                                    )}
-                                                    disabled={readOnly}
-                                                    onChange={(e) =>
-                                                        patchApproval(
-                                                            block,
-                                                            i,
-                                                            {
-                                                                signed_by:
-                                                                    e.target
-                                                                        .value,
-                                                            },
-                                                        )
-                                                    }
-                                                />
-                                                <Input
-                                                    type="date"
-                                                    value={row.signed_at}
-                                                    aria-label={t(
-                                                        'qco_form.approval.signed_at',
-                                                    )}
-                                                    disabled={readOnly}
-                                                    onChange={(e) =>
-                                                        patchApproval(
-                                                            block,
-                                                            i,
-                                                            {
-                                                                signed_at:
-                                                                    e.target
-                                                                        .value,
-                                                            },
-                                                        )
-                                                    }
-                                                />
+                                        <SheetGrid className="-mt-3 grid-cols-[1.6fr_8rem_9rem_2fr_1.4fr_9rem]">
+                                            <div className={HEAD}>
+                                                {t('qco_form.approval.team')}
                                             </div>
-                                        ))}
-                                    </CardContent>
-                                </Card>
-                            ),
-                        )}
+                                            <div className={HEAD}>
+                                                {t('qco_form.approval.status')}
+                                            </div>
+                                            <div className={HEAD}>
+                                                {t(
+                                                    'qco_form.approval.postpone_until',
+                                                )}
+                                            </div>
+                                            <div className={HEAD}>
+                                                {t('qco_form.approval.comment')}
+                                            </div>
+                                            <div className={HEAD}>
+                                                {t(
+                                                    'qco_form.approval.signed_by',
+                                                )}
+                                            </div>
+                                            <div className={HEAD}>
+                                                {t(
+                                                    'qco_form.approval.signed_at',
+                                                )}
+                                            </div>
+                                            {data[block].map((row, i) => (
+                                                <Fragment key={row.key}>
+                                                    <div className={LABEL}>
+                                                        {row.label}
+                                                    </div>
+                                                    <div className="bg-background">
+                                                        {cellSelect(
+                                                            row.status,
+                                                            template.approvalStatuses,
+                                                            (v) =>
+                                                                patchApproval(
+                                                                    block,
+                                                                    i,
+                                                                    {
+                                                                        status: v,
+                                                                    },
+                                                                ),
+                                                            t(
+                                                                'qco_form.approval.status',
+                                                            ),
+                                                            (s) =>
+                                                                t(
+                                                                    `qco_form.approval.${s}`,
+                                                                ),
+                                                        )}
+                                                    </div>
+                                                    <div className="bg-background">
+                                                        <Input
+                                                            type="date"
+                                                            value={
+                                                                row.postpone_until
+                                                            }
+                                                            disabled={
+                                                                readOnly ||
+                                                                row.status !==
+                                                                    'Postpone'
+                                                            }
+                                                            className={
+                                                                CELL_INPUT
+                                                            }
+                                                            onChange={(e) =>
+                                                                patchApproval(
+                                                                    block,
+                                                                    i,
+                                                                    {
+                                                                        postpone_until:
+                                                                            e
+                                                                                .target
+                                                                                .value,
+                                                                    },
+                                                                )
+                                                            }
+                                                        />
+                                                    </div>
+                                                    <div className="bg-background">
+                                                        <Input
+                                                            value={row.comment}
+                                                            disabled={readOnly}
+                                                            className={
+                                                                CELL_INPUT
+                                                            }
+                                                            onChange={(e) =>
+                                                                patchApproval(
+                                                                    block,
+                                                                    i,
+                                                                    {
+                                                                        comment:
+                                                                            e
+                                                                                .target
+                                                                                .value,
+                                                                    },
+                                                                )
+                                                            }
+                                                        />
+                                                    </div>
+                                                    <div className="bg-background">
+                                                        <Input
+                                                            value={
+                                                                row.signed_by
+                                                            }
+                                                            disabled={readOnly}
+                                                            className={
+                                                                CELL_INPUT
+                                                            }
+                                                            onChange={(e) =>
+                                                                patchApproval(
+                                                                    block,
+                                                                    i,
+                                                                    {
+                                                                        signed_by:
+                                                                            e
+                                                                                .target
+                                                                                .value,
+                                                                    },
+                                                                )
+                                                            }
+                                                        />
+                                                    </div>
+                                                    <div className="bg-background">
+                                                        <Input
+                                                            type="date"
+                                                            value={
+                                                                row.signed_at
+                                                            }
+                                                            disabled={readOnly}
+                                                            className={
+                                                                CELL_INPUT
+                                                            }
+                                                            onChange={(e) =>
+                                                                patchApproval(
+                                                                    block,
+                                                                    i,
+                                                                    {
+                                                                        signed_at:
+                                                                            e
+                                                                                .target
+                                                                                .value,
+                                                                    },
+                                                                )
+                                                            }
+                                                        />
+                                                    </div>
+                                                </Fragment>
+                                            ))}
+                                        </SheetGrid>
+                                    </Fragment>
+                                ),
+                            )}
 
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>
-                                    {t('qco_form.section.notes')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
+                            <Band>{t('qco_form.section.notes')}</Band>
+                            <div className="-mt-3 border border-slate-400/60 dark:border-slate-600/60">
                                 <Textarea
                                     value={data.notes}
                                     disabled={readOnly}
+                                    className="rounded-none border-0 shadow-none focus-visible:ring-1 focus-visible:ring-brand focus-visible:ring-inset"
                                     onChange={(e) =>
                                         setData('notes', e.target.value)
                                     }
                                 />
                                 <InputError message={err.notes} />
-                            </CardContent>
-                        </Card>
-                    </>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {section === 'confirmation' && (
+                    <div className="space-y-3 overflow-x-auto rounded-md border bg-card p-3 shadow-sm">
+                        <div className="min-w-[860px] space-y-3">
+                            <Band>{t('qco_form.section.confirmation')}</Band>
+                            <SheetGrid className="-mt-3 grid-cols-[2.2fr_1.2fr_5rem_2fr_2fr]">
+                                <div className={HEAD}>
+                                    {t('qco_form.row.requirement')}
+                                </div>
+                                <div className={HEAD}>
+                                    {t('qco_form.row.team')}
+                                </div>
+                                <div className={HEAD}>
+                                    {t('qco_form.row.done')}
+                                </div>
+                                <div className={HEAD}>
+                                    {t('qco_form.row.risk_identification')}
+                                </div>
+                                <div className={HEAD}>
+                                    {t('qco_form.row.link')}
+                                </div>
+                                {data.validation_stage.map((row, i) => (
+                                    <Fragment key={row.key}>
+                                        <div className={cn(LABEL, 'py-2')}>
+                                            {stageCheck(
+                                                'validation_stage',
+                                                row,
+                                                i,
+                                            )}
+                                        </div>
+                                        <div className="flex items-center bg-background px-2 text-xs text-muted-foreground">
+                                            {row.team}
+                                        </div>
+                                        <div className="flex items-center justify-center bg-background">
+                                            <Checkbox
+                                                checked={Boolean(row.done)}
+                                                disabled={readOnly}
+                                                onCheckedChange={(v) =>
+                                                    patchRow(
+                                                        'validation_stage',
+                                                        i,
+                                                        { done: v === true },
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                        <div className="bg-background">
+                                            <Input
+                                                value={row.note ?? ''}
+                                                disabled={readOnly}
+                                                className={CELL_INPUT}
+                                                onChange={(e) =>
+                                                    patchRow(
+                                                        'validation_stage',
+                                                        i,
+                                                        {
+                                                            note: e.target
+                                                                .value,
+                                                        },
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                        <div className="bg-background">
+                                            <Input
+                                                value={row.link ?? ''}
+                                                disabled={readOnly}
+                                                className={CELL_INPUT}
+                                                onChange={(e) =>
+                                                    patchRow(
+                                                        'validation_stage',
+                                                        i,
+                                                        {
+                                                            link: e.target
+                                                                .value,
+                                                        },
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                    </Fragment>
+                                ))}
+                            </SheetGrid>
+                        </div>
+                    </div>
                 )}
 
                 {canEdit && (

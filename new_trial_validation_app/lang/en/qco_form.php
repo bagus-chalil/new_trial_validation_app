@@ -19,6 +19,8 @@ return [
         'updated' => 'QCO form saved.',
     ],
 
+    'sheet' => ['title' => 'QCO - Questionnaire of Customer Order (NPD)'],
+
     'section' => [
         'header' => 'Header & Type of Order',
         'client' => 'Client Information',

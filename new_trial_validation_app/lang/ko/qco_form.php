@@ -19,6 +19,8 @@ return [
         'updated' => 'QCO 양식이 저장되었습니다.',
     ],
 
+    'sheet' => ['title' => 'QCO - Questionnaire of Customer Order (NPD)'],
+
     'section' => [
         'header' => '헤더 및 주문 유형',
         'client' => 'Client Information',
