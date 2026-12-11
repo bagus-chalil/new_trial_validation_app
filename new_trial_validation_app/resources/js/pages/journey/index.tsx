@@ -204,7 +204,7 @@ export default function JourneyIndex({
                                                 </span>
                                             )}
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="max-w-md break-words whitespace-normal">
                                             {row.product_name}
                                         </TableCell>
                                         <TableCell>

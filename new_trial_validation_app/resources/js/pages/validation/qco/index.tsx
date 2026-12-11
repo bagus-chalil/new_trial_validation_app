@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import ValidationQcoController from '@/actions/App/Http/Controllers/ValidationQcoController';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { DocumentNumberTabs } from '@/components/document-number-tabs';
 import { FgProductPicker } from '@/components/fg-product-picker';
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
@@ -196,6 +197,8 @@ export default function QcoIndex({
             <Head title={t('numbers.qco.title')} />
 
             <div className="space-y-6 p-4">
+                <DocumentNumberTabs active="qco" />
+
                 <div className="flex items-start justify-between gap-4">
                     <Heading
                         title={t('numbers.qco.title')}

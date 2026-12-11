@@ -3,6 +3,7 @@
 // Trial Validation v2.0 Tahap 3: QCO (PRNI) and IM (QA) number issuers + IPC batches in the Product Journey.
 return [
     'nav' => [
+        'group' => 'QCO & IM',
         'qco' => 'QCO Numbers',
         'im' => 'IM Numbers',
     ],

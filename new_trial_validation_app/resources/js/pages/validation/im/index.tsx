@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import ValidationImController from '@/actions/App/Http/Controllers/ValidationImController';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { DocumentNumberTabs } from '@/components/document-number-tabs';
 import { FgProductPicker } from '@/components/fg-product-picker';
 import type { PickedFg } from '@/components/fg-product-picker';
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
@@ -330,6 +331,8 @@ export default function ImIndex({
             <Head title={t('numbers.im.title')} />
 
             <div className="space-y-6 p-4">
+                <DocumentNumberTabs active="im" />
+
                 <div className="flex items-start justify-between gap-4">
                     <Heading
                         title={t('numbers.im.title')}

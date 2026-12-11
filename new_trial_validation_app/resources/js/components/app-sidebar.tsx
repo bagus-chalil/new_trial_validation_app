@@ -6,7 +6,6 @@ import {
     Bot,
     BriefcaseBusiness,
     ListChecks,
-    FileText,
     Hash,
     FolderKanban,
     Lightbulb,
@@ -15,7 +14,6 @@ import {
     ChartColumn,
     FlaskConical,
     History,
-    FileCheck,
     KeyRound,
     LayoutGrid,
     ListTree,
@@ -67,8 +65,6 @@ import { index as toolingsIndex } from '@/routes/projects/toolings';
 import { index as reportsIndex } from '@/routes/reports';
 import { index as reviewsIndex } from '@/routes/reviews';
 import { index as trialsIndex } from '@/routes/trials';
-import { index as imIndex } from '@/routes/validation/im';
-import { index as imMastersIndex } from '@/routes/validation/im-masters';
 import { index as improveNextIndex } from '@/routes/validation/improve-next';
 import { index as lineConfigReportsIndex } from '@/routes/validation/line-configuration';
 import { index as qcoIndex } from '@/routes/validation/qco';
@@ -164,23 +160,12 @@ export function AppSidebar() {
                 },
 
                 {
-                    title: t('numbers.nav.qco'),
+                    // One page, three tabs: QCO numbers, IM numbers, IM master.
+                    title: t('numbers.nav.group'),
                     href: qcoIndex(),
                     icon: Hash,
-                    activePattern: /^\/validation\/qco(\/|$)/,
-                },
-                {
-                    title: t('numbers.nav.im'),
-                    href: imIndex(),
-                    icon: FileText,
-                    activePattern: /^\/validation\/im(\/|$)/,
-                },
-                {
-                    title: t('im_master.nav'),
-                    href: imMastersIndex(),
-                    icon: FileCheck,
                     activePattern:
-                        /^\/validation\/im-(masters|revisions)(\/|$)/,
+                        /^\/validation\/(qco|qco-forms|im|im-masters|im-revisions)(\/|$)/,
                 },
             ],
         },

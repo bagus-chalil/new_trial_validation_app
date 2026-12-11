@@ -3,9 +3,13 @@
 namespace App\Actions\Validation;
 
 use App\Models\ActivityLog;
+use App\Models\MdFinishedGood;
 use App\Models\QcoForm;
 use App\Models\User;
 use App\Models\ValidationAssessment;
+use App\Models\ValidationAssessmentExtra;
+use App\Models\ValidationCase;
+use App\Services\MasterData\FgProductMirror;
 use App\Support\QcoFormTemplate;
 use Illuminate\Support\Facades\DB;
 
@@ -39,6 +43,7 @@ class SaveQcoForm
 
             if ($form !== null) {
                 $form->fill($attributes)->save();
+                $this->syncFgToCase($form);
                 $this->log($user, 'UPDATE', $form);
 
                 return $form;
@@ -84,6 +89,44 @@ class SaveQcoForm
 
             return $form;
         });
+    }
+
+    /**
+     * An FG picked while editing the form (the form was first saved without one)
+     * must reach the Case, or the Journey header and "Create Trial from Case"
+     * keep showing no product. Only fills a Case that has no product yet: one
+     * that already has a product may have trials on it, so it is never replaced.
+     */
+    private function syncFgToCase(QcoForm $form): void
+    {
+        $code = trim((string) $form->fg_code);
+        $case = $form->case_id ? ValidationCase::query()->find($form->case_id) : null;
+        if ($code === '' || $case === null || $case->product_id !== null) {
+            return;
+        }
+
+        $fg = MdFinishedGood::query()->where('fg_code', $code)->first();
+        $product = $fg === null ? null : FgProductMirror::ensure($fg);
+        if ($product === null) {
+            return;
+        }
+
+        $case->product_id = $product->id;
+        $case->product_name = $product->product_name;
+        $case->save();
+
+        ValidationAssessment::query()
+            ->where('case_id', $case->id)
+            ->whereNull('product_id')
+            ->update(['product_id' => $product->id, 'product_name' => $product->product_name]);
+
+        $assessmentId = ValidationAssessment::query()->where('case_id', $case->id)->value('id');
+        if ($assessmentId !== null) {
+            ValidationAssessmentExtra::query()
+                ->where('assessment_id', $assessmentId)
+                ->whereNull('fg_code')
+                ->update(['fg_code' => $code]);
+        }
     }
 
     /**

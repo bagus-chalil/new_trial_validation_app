@@ -3,6 +3,7 @@
 // Trial Validation v2.0 Tahap 3: QCO(PRNI) / IM(QA) 번호 발급 및 Product Journey의 IPC 배치.
 return [
     'nav' => [
+        'group' => 'QCO & IM',
         'qco' => 'QCO 번호',
         'im' => 'IM 번호',
     ],

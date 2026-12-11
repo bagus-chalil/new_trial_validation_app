@@ -3,6 +3,7 @@
 // Trial Validation v2.0 Tahap 3: penerbit nomor QCO (PRNI) dan IM (QA) + batch IPC di Product Journey.
 return [
     'nav' => [
+        'group' => 'QCO & IM',
         'qco' => 'Nomor QCO',
         'im' => 'Nomor IM',
     ],

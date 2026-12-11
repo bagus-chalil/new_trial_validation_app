@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import ValidationImMasterController from '@/actions/App/Http/Controllers/ValidationImMasterController';
 import { Combobox } from '@/components/combobox';
+import { DocumentNumberTabs } from '@/components/document-number-tabs';
 import { FgProductPicker } from '@/components/fg-product-picker';
 import type { PickedFg } from '@/components/fg-product-picker';
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
@@ -296,6 +297,8 @@ export default function ImMastersIndex({
             <Head title={t('im_master.title')} />
 
             <div className="space-y-6 p-4">
+                <DocumentNumberTabs active="master" />
+
                 <div className="flex items-start justify-between gap-4">
                     <Heading
                         title={t('im_master.title')}

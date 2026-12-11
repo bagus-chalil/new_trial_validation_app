@@ -121,3 +121,34 @@ it('puts the QCO form inside the Journey tabs and shows the start button', funct
     $this->actingAs($qa)->get(route('journey.index'))->assertInertia(fn ($page) => $page->where('canStartQco', true));
     $this->actingAs($qa)->get(route('journey.show', $form->case_id))->assertInertia(fn ($page) => $page->where('qcoPanel.form.id', $form->id)->where('stages.0.key', 'qco')->where('stages.1.key', 'trial'));
 });
+
+it('carries an FG picked while editing the form over to the Case and Assessment', function () {
+    $qa = qfUser('QA');
+    MdFinishedGood::query()->create(['fg_code' => 'FG-QF2', 'name' => 'Master QF2', 'is_active' => true]);
+
+    $this->actingAs($qa)->post(route('validation.qco-forms.store'), qfPayload())->assertSessionHasNoErrors();
+    $form = QcoForm::query()->firstOrFail();
+    expect(ValidationCase::query()->findOrFail($form->case_id)->product_id)->toBeNull();
+
+    $this->actingAs($qa)->put(route('validation.qco-forms.update', $form->id), qfPayload(['fg_code' => 'FG-QF2']))->assertSessionHasNoErrors();
+
+    $case = ValidationCase::query()->findOrFail($form->case_id);
+    $assessment = ValidationAssessment::query()->where('case_id', $case->id)->firstOrFail();
+    expect($case->product_id)->not->toBeNull()
+        ->and($assessment->product_id)->toBe($case->product_id)
+        ->and($assessment->extra->fg_code)->toBe('FG-QF2');
+});
+
+it('does not replace the product of a Case that already has one when the FG changes later', function () {
+    $qa = qfUser('QA');
+    MdFinishedGood::query()->create(['fg_code' => 'FG-QF3', 'name' => 'Master QF3', 'is_active' => true]);
+    MdFinishedGood::query()->create(['fg_code' => 'FG-QF4', 'name' => 'Master QF4', 'is_active' => true]);
+
+    $this->actingAs($qa)->post(route('validation.qco-forms.store'), qfPayload(['fg_code' => 'FG-QF3']))->assertSessionHasNoErrors();
+    $form = QcoForm::query()->firstOrFail();
+    $before = ValidationCase::query()->findOrFail($form->case_id)->product_id;
+
+    $this->actingAs($qa)->put(route('validation.qco-forms.update', $form->id), qfPayload(['fg_code' => 'FG-QF4']))->assertSessionHasNoErrors();
+
+    expect(ValidationCase::query()->findOrFail($form->case_id)->product_id)->toBe($before);
+});
