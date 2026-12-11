@@ -26,7 +26,7 @@ return [
         'quality_overview' => 'Quality Overview',
         'assessment' => 'Validation Assessment',
         'validation_plan' => 'Validation Plan',
-        'improve_next' => 'Improve Next Batch (from Trial)',
+        'improve_next' => 'Improve Next Batch',
         'my_work' => 'My Work',
         'tracking' => 'Process Tracking',
         'need_review' => 'Pending Review',

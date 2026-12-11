@@ -28,7 +28,7 @@ return [
         'quality_overview' => 'Quality Overview',
         'assessment' => 'Validation Assessment',
         'validation_plan' => 'Validation Plan',
-        'improve_next' => 'Improve Next Batch (dari Trial)',
+        'improve_next' => 'Improve Next Batch',
         'my_work' => 'Pekerjaan Saya',
         'tracking' => 'Pemantauan Proses',
         'need_review' => 'Perlu Ditinjau',

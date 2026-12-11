@@ -26,7 +26,7 @@ return [
         'quality_overview' => '품질 개요',
         'assessment' => '검증 사전평가',
         'validation_plan' => 'Validation Plan',
-        'improve_next' => '다음 배치 개선 (트라이얼)',
+        'improve_next' => '다음 배치 개선',
         'my_work' => '내 업무',
         'tracking' => '진행 현황',
         'need_review' => '검토 대기',
