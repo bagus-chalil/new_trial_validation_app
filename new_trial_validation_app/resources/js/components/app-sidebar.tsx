@@ -11,7 +11,6 @@ import {
     Lightbulb,
     Receipt,
     ClipboardCheck,
-    ChartColumn,
     FlaskConical,
     History,
     KeyRound,
@@ -142,6 +141,28 @@ export function AppSidebar() {
             label: t('common.nav.validation'),
             items: [
                 {
+                    // One page, three tabs: Fillpack trials, Mixing, first batch.
+                    title: t('common.nav.trial_mixing'),
+                    href: monitoringIndex(),
+                    icon: Search,
+                    activePattern:
+                        /^\/(monitoring|trials\/tracking|mixings)(\/|$)/,
+                    badge: counts?.mixing,
+                },
+                {
+                    // One entry for the three personal queues; the tabs inside
+                    // switch between review, approval and revision.
+                    title: t('inbox.nav'),
+                    href: needsMeHref,
+                    icon: ClipboardCheck,
+                    activePattern:
+                        /^\/(reviews|approvals|trials\/need-revision)(\/|$)/,
+                    badge:
+                        (canReviewTrials ? (counts?.review ?? 0) : 0) +
+                        (canApproveTrials ? (counts?.approve ?? 0) : 0) +
+                        (counts?.revise ?? 0),
+                },
+                {
                     title: t('common.nav.line_config_reports'),
                     href: lineConfigReportsIndex(),
                     icon: Factory,
@@ -166,49 +187,6 @@ export function AppSidebar() {
                     icon: Hash,
                     activePattern:
                         /^\/validation\/(qco|qco-forms|im|im-masters|im-revisions)(\/|$)/,
-                },
-            ],
-        },
-        {
-            label: t('common.nav.fillpack'),
-            items: [
-                {
-                    // One page, two tabs: All Trial + Process Tracking.
-                    title: t('common.nav.trials_page'),
-                    href: monitoringIndex(),
-                    icon: Search,
-                    activePattern: /^\/(monitoring|trials\/tracking)(\/|$)/,
-                },
-                {
-                    // One entry for the three personal queues; the tabs inside
-                    // switch between review, approval and revision.
-                    title: t('inbox.nav'),
-                    href: needsMeHref,
-                    icon: ClipboardCheck,
-                    activePattern:
-                        /^\/(reviews|approvals|trials\/need-revision)(\/|$)/,
-                    badge:
-                        (canReviewTrials ? (counts?.review ?? 0) : 0) +
-                        (canApproveTrials ? (counts?.approve ?? 0) : 0) +
-                        (counts?.revise ?? 0),
-                },
-            ],
-        },
-        {
-            label: t('common.nav.mixing'),
-            items: [
-                {
-                    title: t('mixing.nav'),
-                    href: '/mixings',
-                    icon: FlaskConical,
-                    activePattern: /^\/mixings(?!\/monitoring)(\/|$)/,
-                    badge: counts?.mixing,
-                },
-                {
-                    title: t('mixing.monitoring.nav'),
-                    href: '/mixings/monitoring',
-                    icon: ChartColumn,
-                    activePattern: /^\/mixings\/monitoring/,
                 },
             ],
         },

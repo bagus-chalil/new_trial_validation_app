@@ -19,6 +19,7 @@ return [
         'all_trials' => '전체 Trial',
         'process_tracking' => '프로세스 추적',
         'trials_page' => 'Trial',
+        'trial_mixing' => 'Trial & Mixing',
         'monitoring' => '전체 트라이얼',
         'journey' => '제품 여정',
         'readiness' => '제품 준비 현황',

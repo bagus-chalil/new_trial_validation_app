@@ -21,6 +21,7 @@ return [
         'all_trials' => 'Seluruh Trial',
         'process_tracking' => 'Pemantauan Proses',
         'trials_page' => 'Trial',
+        'trial_mixing' => 'Trial & Mixing',
         'monitoring' => 'Seluruh Trial',
         'journey' => 'Product Journey',
         'readiness' => 'Kesiapan Produk',

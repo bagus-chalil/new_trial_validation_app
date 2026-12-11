@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import { PaginationFooter } from '@/components/pagination-footer';
+import { TrialMixingTabs } from '@/components/trial-mixing-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -64,6 +65,7 @@ export default function MixingIndex({
         <>
             <Head title={t('mixing.title')} />
             <div className="space-y-6 p-4">
+                <TrialMixingTabs active="mixing" />
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <Heading
                         title={t('mixing.title')}

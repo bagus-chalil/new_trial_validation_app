@@ -19,6 +19,7 @@ return [
         'all_trials' => 'All Trials',
         'process_tracking' => 'Process Tracking',
         'trials_page' => 'Trials',
+        'trial_mixing' => 'Trial & Mixing',
         'monitoring' => 'All Trials',
         'journey' => 'Product Journey',
         'readiness' => 'Product Readiness',

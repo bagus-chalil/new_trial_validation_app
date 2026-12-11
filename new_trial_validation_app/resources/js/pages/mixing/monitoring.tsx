@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, XAxis, YAxis } from 'recharts';
 import Heading from '@/components/heading';
+import { TrialMixingTabs } from '@/components/trial-mixing-tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -201,6 +202,7 @@ export default function MixingMonitoring({
         <>
             <Head title={t('mixing.monitoring.title')} />
             <div className="space-y-6 p-4">
+                <TrialMixingTabs active="first_batch" />
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <Heading
                         title={t('mixing.monitoring.title')}
