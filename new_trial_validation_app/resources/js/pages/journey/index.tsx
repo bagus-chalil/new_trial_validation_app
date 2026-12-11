@@ -25,6 +25,7 @@ import {
 import { index as journeyIndex, show as journeyShow } from '@/routes/journey';
 import { index as assessmentsIndex } from '@/routes/validation/assessments';
 import { index as overviewIndex } from '@/routes/validation/overview';
+import { create as qcoFormsCreate } from '@/routes/validation/qco-forms';
 import { index as readinessIndex } from '@/routes/validation/readiness';
 import type { Paginated } from '@/types';
 
@@ -52,6 +53,7 @@ type PageProps = {
     filters: Filters;
     caseTypes: string[];
     canStart: boolean;
+    canStartQco: boolean;
 };
 
 export default function JourneyIndex({
@@ -59,6 +61,7 @@ export default function JourneyIndex({
     filters,
     caseTypes,
     canStart,
+    canStartQco,
 }: PageProps) {
     const { t } = useTranslation();
     const [form, setForm] = useState<Filters>(filters);
@@ -83,18 +86,33 @@ export default function JourneyIndex({
                         title={t('journey.title')}
                         description={t('journey.description')}
                     />
-                    {canStart && (
-                        <Button asChild className="gap-1.5">
-                            <Link
-                                href={
-                                    assessmentsIndex({ query: { new: 1 } }).url
-                                }
+                    <div className="flex flex-wrap justify-end gap-2">
+                        {canStartQco && (
+                            <Button asChild className="gap-1.5">
+                                <Link href={qcoFormsCreate().url}>
+                                    <Plus className="size-4" />
+                                    {t('qco_form.start')}
+                                </Link>
+                            </Button>
+                        )}
+                        {canStart && (
+                            <Button
+                                asChild
+                                className="gap-1.5"
+                                variant={canStartQco ? 'outline' : 'default'}
                             >
-                                <Plus className="size-4" />
-                                {t('journey.start')}
-                            </Link>
-                        </Button>
-                    )}
+                                <Link
+                                    href={
+                                        assessmentsIndex({ query: { new: 1 } })
+                                            .url
+                                    }
+                                >
+                                    <Plus className="size-4" />
+                                    {t('journey.start')}
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 <div className="flex flex-wrap gap-2">

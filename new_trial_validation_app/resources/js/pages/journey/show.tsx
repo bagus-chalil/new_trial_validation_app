@@ -64,6 +64,7 @@ import { index as journeyIndex } from '@/routes/journey';
 import { show as projectShow } from '@/routes/projects';
 import { create as trialCreate } from '@/routes/trials';
 import { show as reportShow } from '@/routes/trials/report';
+import { show as qcoFormsShow } from '@/routes/validation/qco-forms';
 
 type Attempt = {
     attempt_no: number;
@@ -136,6 +137,7 @@ type PageProps = {
     plans: CasePlan[];
     canCreateTrial: boolean;
     canManageCase: boolean;
+    qcoFormId: number | null;
     thread: ThreadEntry[];
     canComment: boolean;
     numbers: CaseNumbersData;
@@ -443,6 +445,7 @@ export default function JourneyShow({
     plans,
     canCreateTrial,
     canManageCase,
+    qcoFormId,
     thread,
     canComment,
     numbers,
@@ -521,6 +524,13 @@ export default function JourneyShow({
                             </Button>
                         ))}
                     </div>
+                    {qcoFormId !== null && (
+                        <Button asChild variant="outline">
+                            <Link href={qcoFormsShow(qcoFormId).url}>
+                                {t('qco_form.open')}
+                            </Link>
+                        </Button>
+                    )}
                     {canCreateTrial && (
                         <Button asChild>
                             <Link

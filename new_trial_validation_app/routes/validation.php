@@ -17,6 +17,7 @@ use App\Http\Controllers\ValidationMeetingController;
 use App\Http\Controllers\ValidationOverviewController;
 use App\Http\Controllers\ValidationPlanController;
 use App\Http\Controllers\ValidationQcoController;
+use App\Http\Controllers\ValidationQcoFormController;
 use App\Http\Controllers\ValidationReadinessController;
 use App\Http\Controllers\ValidationRiskAssessmentController;
 use Illuminate\Support\Facades\Route;
@@ -103,6 +104,11 @@ Route::middleware(['auth', 'verified'])->prefix('validation')->as('validation.')
     // Tahap 3: QCO (PRNI) and IM (QA) number registers.
     Route::get('qco', [ValidationQcoController::class, 'index'])->name('qco.index');
     Route::post('qco', [ValidationQcoController::class, 'store'])->name('qco.store');
+    // Product Journey phase 9: QCO form (NPD) that starts a Journey; QA fills it.
+    Route::get('qco-forms/create', [ValidationQcoFormController::class, 'create'])->name('qco-forms.create');
+    Route::post('qco-forms', [ValidationQcoFormController::class, 'store'])->name('qco-forms.store');
+    Route::get('qco-forms/{form}', [ValidationQcoFormController::class, 'show'])->whereNumber('form')->name('qco-forms.show');
+    Route::put('qco-forms/{form}', [ValidationQcoFormController::class, 'update'])->whereNumber('form')->name('qco-forms.update');
     Route::post('qco/{qco}/void', [ValidationQcoController::class, 'void'])->whereNumber('qco')->name('qco.void');
 
     Route::get('im', [ValidationImController::class, 'index'])->name('im.index');

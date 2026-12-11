@@ -79,3 +79,13 @@ Kartu PIE di Risk Assessment tidak menanyakan 'Need invest / No need invest' bil
 - Perubahan setelah QCO selesai: dibangun di Fase 4 (PM ikut memicu CT ulang, dikonfirmasi user; belum dikonfirmasi Lomo).
 - Kriteria Low/Med/High yang baku, format spesifikasi SG/viscosity.
 - Dev/prod: migrasi `2026_12_23_000001` belum dijalankan; push ke `development` memicu `migrate --force` di pipeline, jadi cek `migrate:status` server dulu.
+
+## Phase 9: QCO form (NPD) starts the Journey (2026-12-11, not committed)
+
+Source: workbook `docs/DONE - QCO CMY DCI - ... .xlsm` (form FR.MKT.003.08). Decisions from the user: QA fills it, team approvals are recorded but **do not block** until the pilot is over, only NPD for now (the Change / "Need CR" form comes later).
+
+- New additive table `vd_qco_forms` (migration `2026_12_28_000001`, run on the local DB only): header, client, product, and JSON blocks for PM BOM, certification, validation stage, manufacturing stage, category code, 10 team approvals, final status.
+- `/validation/qco-forms/create` (QA only). Saving (`SaveQcoForm`) issues the next `QCO-YYYY-NNNN`, creates the Assessment + Case through `SaveValidationAssessment` (provisional Medium risk, empty trial scope: PIE confirms both in the Risk Assessment), links the number to the Case and starts the Risk Assessment. Editing the form later changes the form only.
+- Like an IM number, nothing has to exist in a master first: Customer/Brand are typed with suggestions, FG is optional (typed Product Name is used when the FG is not in the central master).
+- Journey list has "Mulai dari QCO" (QA); Journey detail has "Buka Form QCO" when the Journey came from a form.
+- Not done yet: mapping QCO validation/manufacturing rows into the Risk Assessment cards, showing approvals as a gate, the Change / CR variant, inline "FG belum ada" dialog on this form.

@@ -113,6 +113,7 @@ class ValidationJourneyController extends Controller
             'filters' => $filters,
             'caseTypes' => ValidationCaseType::ALL,
             'canStart' => Gate::forUser($user)->allows('create', ValidationAssessment::class),
+            'canStartQco' => ValidationRoles::isQaEditor($user),
         ]);
     }
 
@@ -158,6 +159,8 @@ class ValidationJourneyController extends Controller
             'canCreateMixing' => Gate::forUser($request->user())->allows('create', Mixing::class),
             'canCreateTrial' => Gate::forUser($request->user())->allows('create', Trial::class),
             'canManageCase' => ValidationRoles::isPie($request->user()),
+            // Phase 9: the QCO form that started this Journey (null for older Journeys).
+            'qcoFormId' => \App\Models\QcoForm::query()->whereNull('deleted_at')->where('case_id', $case->id)->value('id'),
             'canEditAssessment' => Gate::forUser($request->user())->allows('create', ValidationAssessment::class),
             'canRecordClientApproval' => Gate::forUser($request->user())->allows('recordClientApproval', $case),
             'classification' => CaseClassification::forCase($case),
