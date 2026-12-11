@@ -74,6 +74,9 @@ return [
     ],
 
     'breadcrumb' => [
+        'detail' => 'Detail',
+        'im_revision' => 'IM Revision',
+        'qco_form' => 'QCO Form',
         'mixing_detail' => 'Mixing Detail',
         'trials' => 'Trials',
         'status_trials' => ':status Trials',

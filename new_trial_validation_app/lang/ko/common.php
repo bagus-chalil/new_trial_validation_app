@@ -74,6 +74,9 @@ return [
     ],
 
     'breadcrumb' => [
+        'detail' => '상세',
+        'im_revision' => 'IM 개정',
+        'qco_form' => 'QCO 양식',
         'mixing_detail' => '믹싱 상세',
         'trials' => '트라이얼',
         'status_trials' => ':status 트라이얼',

@@ -217,6 +217,52 @@ export function contextualBreadcrumbs(
             : [item(mixingRoot.title, '#')];
     }
 
+    if (segments[0] === 'journey' && segments[1] && /^\d+$/.test(segments[1])) {
+        return [
+            item(t('common.nav.journey'), '/journey'),
+            item(t('common.breadcrumb.detail'), '#'),
+        ];
+    }
+
+    if (segments[0] === 'validation') {
+        const imMasters = item(t('im_master.nav'), '/validation/im-masters');
+
+        if (
+            segments[1] === 'im-masters' &&
+            segments[2] &&
+            /^\d+$/.test(segments[2])
+        ) {
+            return [imMasters, item(t('common.breadcrumb.detail'), '#')];
+        }
+
+        if (
+            segments[1] === 'im-revisions' &&
+            segments[2] &&
+            /^\d+$/.test(segments[2])
+        ) {
+            return [imMasters, item(t('common.breadcrumb.im_revision'), '#')];
+        }
+
+        if (segments[1] === 'qco-forms') {
+            return [
+                item(t('common.nav.journey'), '/journey'),
+                item(t('common.breadcrumb.qco_form'), '#'),
+            ];
+        }
+    }
+
+    if (
+        segments[0] === 'admin' &&
+        segments[1] === 'machines' &&
+        segments[2] &&
+        /^\d+$/.test(segments[2])
+    ) {
+        return [
+            item(t('common.nav.machines'), '/admin/machines'),
+            item(t('common.breadcrumb.detail'), '#'),
+        ];
+    }
+
     if (segments[0] === 'projects') {
         const projects = t('common.nav.projects');
         const portfolio = t('common.nav.project_portfolio');
