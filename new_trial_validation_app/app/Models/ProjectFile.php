@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -24,9 +25,12 @@ use Illuminate\Support\Carbon;
  * @property string|null $description
  * @property string $uploaded_by_name
  * @property Carbon|null $uploaded_at
+ * @property int|null $deleted_by
  */
 class ProjectFile extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'pm_files';
 
     protected $guarded = [];

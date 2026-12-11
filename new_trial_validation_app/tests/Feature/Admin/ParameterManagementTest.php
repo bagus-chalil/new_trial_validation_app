@@ -32,7 +32,7 @@ test('admin can view the parameters list', function () {
 });
 
 test('staff can view the parameters list', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
 
     $this->actingAs($staff)
         ->get(route('admin.parameters.index'))

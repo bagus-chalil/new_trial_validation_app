@@ -79,6 +79,7 @@ export function AppSidebar() {
         canAccessFinance,
         canViewProjects,
         canSubmitImprovement,
+        canManageSetupMasters,
         pendingCounts,
     } = usePage<{
         auth: Auth;
@@ -88,6 +89,7 @@ export function AppSidebar() {
         canAccessFinance: boolean;
         canViewProjects: boolean;
         canSubmitImprovement: boolean;
+        canManageSetupMasters: boolean;
         pendingCounts: {
             todo: number;
             review: number;
@@ -106,7 +108,8 @@ export function AppSidebar() {
     const { t } = useTranslation();
     const isSuperAdmin = auth.user.role === 'Super Admin';
     const isAdmin = auth.user.role === 'Admin' || isSuperAdmin;
-    const canManageTemplates = isAdmin || auth.user.role === 'Staff';
+    // PIE / PROD editors (and Admin) only; decided server-side.
+    const canManageTemplates = canManageSetupMasters;
 
     const counts = pendingCounts;
     const needsMeHref = canReviewTrials

@@ -13,6 +13,8 @@ class DeleteProjectMilestone
     public function __invoke(Project $project, ProjectMilestone $milestone, User $user): void
     {
         $name = $milestone->name;
+        $milestone->deleted_by = $user->id;
+        $milestone->save();
         $milestone->delete();
 
         ($this->log)($user, 'DELETE_MILESTONE', $project->id, $project->name, ['milestone' => $name]);

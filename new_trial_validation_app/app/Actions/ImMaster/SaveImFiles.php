@@ -7,7 +7,6 @@ use App\Models\ImRevision;
 use App\Models\User;
 use App\Support\ImLog;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Upload / delete the drawings, photos and source documents of an IM revision.
@@ -75,7 +74,9 @@ class SaveImFiles
 
     public function delete(ImRevision $revision, ImFile $file, User $user): void
     {
-        Storage::disk('local')->delete('im/'.$revision->id.'/'.$file->file_name);
+        // Soft delete: the stored file stays on disk.
+        $file->deleted_by = $user->id;
+        $file->save();
         $file->delete();
 
         ImLog::write($user, 'DELETE_FILE', $revision, ['file' => $file->original_name]);

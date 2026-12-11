@@ -65,7 +65,8 @@ class SavePurchaseOrder
                 $order->fill($attributes)->save();
             }
 
-            $order->items()->delete();
+            // Replace-all of the line items on save: a real delete, not a user-facing removal.
+            $order->items()->forceDelete();
             foreach (array_values($data['items']) as $i => $item) {
                 $order->items()->create([
                     'sort_order' => $i,

@@ -22,7 +22,7 @@ test('viewer cannot open the machine master', function () {
 });
 
 test('staff can list lines and filter by category', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     MachineLine::create(['line_code' => 'SC-01', 'category' => 'Skincare', 'name' => 'Jar Auto', 'status' => 'Active']);
     MachineLine::create(['line_code' => 'MX-SC01', 'category' => 'Mixing', 'name' => 'Mixer', 'status' => 'Active']);
 
@@ -36,7 +36,7 @@ test('staff can list lines and filter by category', function () {
 });
 
 test('a new line gets a generated unique code and a supplied code is kept', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
 
     $this->actingAs($staff)->post(route('admin.machines.store'), lineData())->assertRedirect();
     $this->actingAs($staff)->post(route('admin.machines.store'), lineData(['name' => 'Tube 10']))->assertRedirect();
@@ -46,7 +46,7 @@ test('a new line gets a generated unique code and a supplied code is kept', func
 });
 
 test('a duplicate supplied line code is rejected', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     MachineLine::create(['line_code' => 'SC-01', 'category' => 'Skincare', 'name' => 'x', 'status' => 'Active']);
 
     $this->actingAs($staff)
@@ -55,7 +55,7 @@ test('a duplicate supplied line code is rejected', function () {
 });
 
 test('updating a line never changes its code', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     $line = MachineLine::create(['line_code' => 'SC-05', 'category' => 'Skincare', 'name' => 'Old', 'status' => 'Active']);
 
     $this->actingAs($staff)->post(route('admin.machines.store'), lineData([
@@ -67,7 +67,7 @@ test('updating a line never changes its code', function () {
 });
 
 test('line can be tied to a plant and location', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     $plant = Plant::create(['code' => 'P1', 'name' => 'Plant Cikarang']);
 
     $this->actingAs($staff)->post(route('admin.machines.store'), lineData([
@@ -79,7 +79,7 @@ test('line can be tied to a plant and location', function () {
 });
 
 test('equipment codes follow the line code and are never reused', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     $line = MachineLine::create(['line_code' => 'SC-01', 'category' => 'Skincare', 'name' => 'Jar', 'status' => 'Active']);
 
     foreach (['Filler', 'Capper'] as $name) {
@@ -95,7 +95,7 @@ test('equipment codes follow the line code and are never reused', function () {
 });
 
 test('a plant that is still used by a line cannot be deleted', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     $plant = Plant::create(['code' => 'P1', 'name' => 'Plant']);
     MachineLine::create(['line_code' => 'SC-01', 'category' => 'Skincare', 'name' => 'Jar', 'status' => 'Active', 'plant_id' => $plant->id]);
 

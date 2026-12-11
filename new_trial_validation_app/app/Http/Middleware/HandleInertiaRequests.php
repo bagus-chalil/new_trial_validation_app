@@ -68,6 +68,7 @@ class HandleInertiaRequests extends Middleware
             'impersonator' => fn () => $this->impersonator($request),
             'canReviewTrials' => $request->user()?->isReviewer() ?? false,
             'canManageMasterData' => $request->user()?->can('manage-master-data') ?? false,
+            'canManageSetupMasters' => $request->user() !== null && ValidationRoles::canManageSetupMasters($request->user()),
             'canApproveTrials' => $request->user()?->canApproveTrials() ?? false,
             'canAccessFinance' => $request->user()?->can('access-finance') ?? false,
             // Departments outside PIE (never Viewers) file improvement requests; PIE opens a Project instead.

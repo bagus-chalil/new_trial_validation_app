@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -21,13 +22,19 @@ use Illuminate\Support\Carbon;
  * @property int $size_bytes
  * @property string|null $description
  * @property int|null $uploaded_by_user_id
+ * @property int|null $deleted_by
  * @property string|null $uploaded_by_name
  * @property string|null $uploader_role
  * @property Carbon|null $created_at
  */
 #[Fillable(['trial_id', 'original_name', 'file_name', 'mime_type', 'size_bytes', 'description', 'uploaded_by_user_id', 'uploaded_by_name', 'uploader_role'])]
+/**
+ * @property int|null $deleted_by
+ */
 class TrialAdditionalAttachment extends Model
 {
+    use SoftDeletes;
+
     public const STORAGE_DIR = 'trial-additional-attachments';
 
     public const MAX_PER_TRIAL = 10;

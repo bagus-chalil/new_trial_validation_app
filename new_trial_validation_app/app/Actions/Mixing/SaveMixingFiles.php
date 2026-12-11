@@ -86,7 +86,9 @@ class SaveMixingFiles
 
     public function delete(Mixing $mixing, MixingFile $file, User $user): void
     {
-        Storage::disk('local')->delete('mixing/'.$mixing->id.'/'.$file->file_name);
+        // Soft delete: the stored file stays on disk.
+        $file->deleted_by = $user->id;
+        $file->save();
         $file->delete();
         $this->log($user, 'DELETE', $mixing, ['file' => $file->original_name]);
     }

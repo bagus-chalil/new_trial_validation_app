@@ -40,6 +40,22 @@ final class ValidationRoles
         return false;
     }
 
+    /** PROD (production) team: department or review unit PROD / PRD, not a read-only Viewer. */
+    public static function isProd(User $user): bool
+    {
+        return $user->isAdmin() || ToolingWorkflow::hasRole($user, 'production');
+    }
+
+    /**
+     * Who maintains the shared setup masters (Masters, Validation Parameters,
+     * Production Line / Equipment): PIE and PROD editors, plus Admin. Viewers
+     * and every other department are excluded, even with the generic Staff role.
+     */
+    public static function canManageSetupMasters(User $user): bool
+    {
+        return self::isPie($user) || self::isProd($user);
+    }
+
     /** PPIC sees the weekly requests and confirms them. */
     public static function isPpic(User $user): bool
     {

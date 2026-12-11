@@ -8,6 +8,7 @@ use App\Http\Requests\Settings\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -46,7 +47,11 @@ class ProfileController extends Controller
 
         Auth::logout();
 
-        $user->delete();
+        // Soft delete, like the Users admin screen: keep the row, deactivate the account.
+        $user->deleted_by = $user->id;
+        $user->deleted_at = Carbon::now();
+        $user->is_active = false;
+        $user->save();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

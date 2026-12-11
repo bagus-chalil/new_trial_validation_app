@@ -46,7 +46,11 @@ test('user can delete their account', function () {
         ->assertRedirect(route('home'));
 
     $this->assertGuest();
-    expect($user->fresh())->toBeNull();
+    // Soft delete: the row stays, the account is deactivated and marked deleted.
+    $fresh = $user->fresh();
+    expect($fresh)->not->toBeNull()
+        ->and($fresh->deleted_at)->not->toBeNull()
+        ->and((bool) $fresh->is_active)->toBeFalse();
 });
 
 test('correct password must be provided to delete account', function () {

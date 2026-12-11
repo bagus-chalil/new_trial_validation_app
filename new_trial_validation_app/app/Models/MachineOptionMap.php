@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,9 +18,12 @@ use Illuminate\Support\Facades\DB;
  * @property int|null $line_id
  * @property int|null $equipment_id
  * @property string $status
+ * @property int|null $deleted_by
  */
 class MachineOptionMap extends Model
 {
+    use SoftDeletes;
+
     public const AUTO = 'auto';
 
     public const SUGGESTED = 'suggested';

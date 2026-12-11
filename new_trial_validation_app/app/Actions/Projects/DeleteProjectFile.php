@@ -6,9 +6,8 @@ use App\Models\Project;
 use App\Models\ProjectFile;
 use App\Models\ProjectQuotation;
 use App\Models\User;
-use Illuminate\Support\Facades\Storage;
 
-/** Hard delete of the row and the physical file (same as legacy; attachments have no recycle bin). */
+/** Soft delete of the row; the physical file is kept on disk. */
 class DeleteProjectFile
 {
     public function __construct(private readonly LogProjectActivity $log) {}
@@ -18,13 +17,11 @@ class DeleteProjectFile
         ProjectQuotation::where('file_id', $file->id)->update(['file_id' => null]);
 
         $name = $file->file_name;
-        $stored = basename($file->stored_name);
-        $file->delete();
 
-        // Only drop the physical file when nothing else points at it.
-        if ($stored !== '' && ! ProjectFile::where('stored_name', $stored)->exists()) {
-            Storage::disk('project_files')->delete($stored);
-        }
+        // Soft delete: the row is hidden but the physical file stays on disk so it can be restored.
+        $file->deleted_by = $user->id;
+        $file->save();
+        $file->delete();
 
         if ($log) {
             ($this->log)($user, 'DELETE_FILE', $project->id, $project->name, ['file' => $name]);

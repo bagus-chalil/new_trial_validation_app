@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -13,9 +14,12 @@ use Illuminate\Support\Carbon;
  * @property bool $is_missing
  * @property string $phase before (proposal attachment) or after (result evidence)
  * @property Carbon|null $uploaded_at
+ * @property int|null $deleted_by
  */
 class ImprovementFile extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'pm_improvement_files';
 
     protected $guarded = [];

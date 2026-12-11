@@ -118,7 +118,7 @@ test('viewer cannot open the mapping screen', function () {
 });
 
 test('staff can map an option to a line and equipment, mark not applicable, and reset', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     $l = seedLines();
     MasterOption::create(['type' => 'machine_used', 'name' => 'Coding INK JET PRINTER 65 µm', 'sort_order' => 1, 'is_active' => true]);
     MasterOption::create(['type' => 'machine_used', 'name' => 'Manual Labeling', 'sort_order' => 2, 'is_active' => true]);
@@ -141,7 +141,7 @@ test('staff can map an option to a line and equipment, mark not applicable, and 
 });
 
 test('mapping validation rejects unknown option, missing line and equipment of another line', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     $l = seedLines();
     MasterOption::create(['type' => 'machine_used', 'name' => 'Real Option', 'sort_order' => 1, 'is_active' => true]);
 
@@ -155,7 +155,7 @@ test('mapping validation rejects unknown option, missing line and equipment of a
 });
 
 test('index lists every option with usage and status', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     $l = seedLines();
     MasterOption::create(['type' => 'machine_used', 'name' => 'Lipstik 1', 'sort_order' => 1, 'is_active' => true]);
     MachineOptionMap::create(['option_name' => 'Lipstik 1', 'line_id' => $l['LS-01']->id, 'status' => 'auto', 'score' => 0.95]);

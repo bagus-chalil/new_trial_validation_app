@@ -194,8 +194,9 @@ test('batch record revision evidence uploads as image or pdf, other files are sk
     $this->actingAs(mxStaff())->get(route('mixings.files.show', [$mixing, $file]))->assertForbidden();
 
     $this->actingAs($owner)->delete(route('mixings.attachments.destroy', [$mixing, $file]))->assertRedirect();
-    expect(MixingFile::count())->toBe(0);
-    Storage::disk('local')->assertMissing('mixing/'.$mixing->id.'/'.$file->file_name);
+    // Soft delete: hidden, stored file kept, deleter recorded.
+    expect(MixingFile::count())->toBe(0)->and(MixingFile::withTrashed()->find($file->id)->deleted_by)->toBe($owner->id);
+    Storage::disk('local')->assertExists('mixing/'.$mixing->id.'/'.$file->file_name);
 });
 
 test('an invalid attachment category is rejected', function () {

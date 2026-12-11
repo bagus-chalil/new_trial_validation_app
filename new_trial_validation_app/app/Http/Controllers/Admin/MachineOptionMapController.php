@@ -81,6 +81,8 @@ class MachineOptionMapController extends Controller
         Gate::authorize('manage-machines');
 
         $name = $map->option_name;
+        $map->deleted_by = $request->user()->id;
+        $map->save();
         $map->delete();
         $this->log($request, 'DELETE', $name);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('machines.mapping.toast.reset')]);

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -25,9 +26,12 @@ use Illuminate\Support\Carbon;
  * @property string $status
  * @property string $pic_name
  * @property string|null $note
+ * @property int|null $deleted_by
  */
 class ProjectStage extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'pm_stages';
 
     protected $guarded = [];

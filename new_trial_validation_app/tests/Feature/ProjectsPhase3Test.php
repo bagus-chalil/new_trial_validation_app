@@ -309,8 +309,8 @@ test('improvement files upload download and delete with script and mime guards',
     expect(ImprovementFile::count())->toBe(1);
 
     $this->actingAs($owner)->delete(route('projects.improvements.files.destroy', [$improvement, $file]))->assertRedirect();
-    expect(ImprovementFile::count())->toBe(0);
-    Storage::disk('project_files')->assertMissing($file->stored_name);
+    expect(ImprovementFile::count())->toBe(0)->and(ImprovementFile::withTrashed()->find($file->id)->deleted_by)->toBe($owner->id);
+    Storage::disk('project_files')->assertExists($file->stored_name);
 });
 
 test('only admin deletes an improvement (soft delete)', function () {

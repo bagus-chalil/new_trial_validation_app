@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -16,9 +17,12 @@ use Illuminate\Support\Carbon;
  * @property string $currency
  * @property string $tax_percent
  * @property bool $use_signature
+ * @property int|null $deleted_by
  */
 class PurchaseOrder extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'pm_purchase_orders';
 
     protected $guarded = [];

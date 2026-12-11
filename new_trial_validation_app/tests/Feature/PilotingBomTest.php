@@ -42,7 +42,7 @@ test('free text, FG and WIP codes are not taken for Bulk or PM', function () {
 });
 
 test('pasting a BOM on the FG dialog links bulk and PMs and creates the missing master rows', function () {
-    $pie = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
+    $pie = User::factory()->create(['role' => 'Staff', 'department' => 'QA']);
 
     $this->actingAs($pie)->post(route('master-data.fg.store'), [
         'fg_code' => '672905008',
@@ -58,7 +58,7 @@ test('pasting a BOM on the FG dialog links bulk and PMs and creates the missing 
 });
 
 test('row input still requires PM codes that exist in the master', function () {
-    $pie = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
+    $pie = User::factory()->create(['role' => 'Staff', 'department' => 'QA']);
 
     $this->actingAs($pie)->post(route('master-data.fg.store'), [
         'fg_code' => '672905009',

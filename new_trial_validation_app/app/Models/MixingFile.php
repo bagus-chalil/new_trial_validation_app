@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Evidence file of a Mixing record (D8: batch record revision proof is
@@ -18,9 +19,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $size_bytes
  * @property string|null $caption
  * @property string $uploaded_by
+ * @property int|null $deleted_by
  */
 class MixingFile extends Model
 {
+    use SoftDeletes;
+
     public const CATEGORIES = ['BR Sebelum', 'BR Sesudah', 'Revisi Batch Record', 'Foto Proses', 'Hasil Uji', 'Lainnya'];
 
     /** Images / files RNI attaches to a "Need Revision RNI" comment (not offered in the PIE upload picker). */

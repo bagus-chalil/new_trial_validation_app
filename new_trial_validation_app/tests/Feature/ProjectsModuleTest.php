@@ -273,11 +273,12 @@ test('files: upload to project/stage/quotation, authorized download, delete remo
     $this->actingAs($viewer)->delete(route('projects.files.destroy', [$project, $file]))->assertForbidden();
 
     $this->actingAs($staff)->delete(route('projects.files.destroy', [$project, $file]))->assertRedirect();
-    Storage::disk('project_files')->assertMissing($file->stored_name);
-    expect(ProjectFile::find($file->id))->toBeNull();
+    // Soft delete: the row is hidden, the physical file stays so it can be restored.
+    Storage::disk('project_files')->assertExists($file->stored_name);
+    expect(ProjectFile::find($file->id))->toBeNull()->and(ProjectFile::withTrashed()->find($file->id)->deleted_by)->toBe($staff->id);
 });
 
-test('replacing a quotation file removes the previous one', function () {
+test('replacing a quotation file soft-deletes the previous one', function () {
     $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     $project = Project::create(['name' => 'P', 'pic_user_id' => $staff->id]);
     $quotation = ProjectQuotation::create(['project_id' => $project->id, 'vendor_name' => 'V']);
@@ -288,7 +289,8 @@ test('replacing a quotation file removes the previous one', function () {
     $this->actingAs($staff)->post(route('projects.files.store', $project), ['context' => 'quotation', 'quotation_id' => $quotation->id, 'file' => $png()]);
 
     expect(ProjectFile::count())->toBe(1)->and($quotation->fresh()->file_id)->not->toBe($first->id);
-    Storage::disk('project_files')->assertMissing($first->stored_name);
+    expect(ProjectFile::withTrashed()->count())->toBe(2)->and(ProjectFile::withTrashed()->find($first->id)->trashed())->toBeTrue();
+    Storage::disk('project_files')->assertExists($first->stored_name);
 });
 
 test('upload refuses script names, non-whitelisted types, mismatched content and foreign targets', function () {

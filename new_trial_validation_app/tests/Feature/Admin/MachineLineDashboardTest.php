@@ -67,7 +67,7 @@ test('the dashboard counts statuses, categories and types like the workbook', fu
 });
 
 test('the machine master opens on the dashboard and a filter switches to the line list', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     dashLine('SC-01');
 
     $this->actingAs($staff)->get(route('admin.machines.index'))
@@ -82,7 +82,7 @@ test('the machine master opens on the dashboard and a filter switches to the lin
 });
 
 test('line search returns the line, its equipment checks and the picker list', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     $line = dashLine('BN-07', ['products' => 'x', 'rated_capacity' => 10]);
     dashEq($line, 'BN-07-E01', ['qty' => 2, 'power_kw' => '5', 'units_good' => 2]);
     dashEq($line, 'BN-07-E02');
@@ -101,7 +101,7 @@ test('line search returns the line, its equipment checks and the picker list', f
 });
 
 test('equipment accepts the workbook columns that the line master does not use', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
     $line = dashLine('SC-01');
 
     $this->actingAs($staff)->post(route('admin.machines.equipment.store', $line), [

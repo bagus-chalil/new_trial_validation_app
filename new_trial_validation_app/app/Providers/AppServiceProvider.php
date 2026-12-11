@@ -82,11 +82,14 @@ class AppServiceProvider extends ServiceProvider
         // (Phase 2 of the RBAC/Team-master redesign) — equivalent to the
         // previous isAdmin() || role==='Staff', just correct for a user
         // whose app_role diverges from the legacy-shared `role` column.
-        Gate::define('manage-master', fn (User $user) => $user->isStaff());
-        Gate::define('manage-machines', fn (User $user) => $user->isStaff());
-        Gate::define('manage-parameters', fn (User $user) => $user->isStaff());
-        Gate::define('view-products-template', fn (User $user) => $user->isStaff());
-        Gate::define('manage-templates', fn (User $user) => $user->isStaff());
+        // Setup masters (Masters, Parameters, Production Line / Equipment):
+        // PIE and PROD editors only (plus Admin), tightened 2026-12-11. A plain
+        // Staff role is no longer enough.
+        Gate::define('manage-master', fn (User $user) => ValidationRoles::canManageSetupMasters($user));
+        Gate::define('manage-machines', fn (User $user) => ValidationRoles::canManageSetupMasters($user));
+        Gate::define('manage-parameters', fn (User $user) => ValidationRoles::canManageSetupMasters($user));
+        Gate::define('view-products-template', fn (User $user) => ValidationRoles::canManageSetupMasters($user));
+        Gate::define('manage-templates', fn (User $user) => ValidationRoles::canManageSetupMasters($user));
         // Port of the `is_super_admin()` check guarding legacy's
         // /admin/access-rights screen (role/department reassignment,
         // reviewer-department master, draft-trial edit-permission
@@ -112,8 +115,9 @@ class AppServiceProvider extends ServiceProvider
         // IM master (Tahap 6): the sign-off row is authorised by the same policy as its revision.
         Gate::policy(ImSignoff::class, ImRevisionPolicy::class);
         // Finance (Quotation & PO): Admin and PIE/PI only (decision 2026-11-25).
-        // Central FG / Bulk / PM master (Tahap M): PIE and Admin edit, everybody logged in reads.
-        Gate::define('manage-master-data', fn (User $user) => ValidationRoles::isPie($user));
+        // Central FG / Bulk / PM master and Customer & Brand: QA editors and Admin edit
+        // (changed from PIE on 2026-12-11), everybody logged in reads.
+        Gate::define('manage-master-data', fn (User $user) => ValidationRoles::isQaEditor($user));
         Gate::define('access-finance', fn (User $user) => $user->isAdmin() || ToolingWorkflow::hasRole($user, 'pi'));
         Gate::define('manage-line-configuration-report', fn (User $user) => $user->isAdmin()
             || LineConfigurationLane::userEligibleForStage($user, 'approved_pie'));

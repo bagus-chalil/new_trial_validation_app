@@ -55,15 +55,10 @@ class ToolingFiles
     public function destroy(Tooling $tooling, ProjectFile $file, User $user): void
     {
         DB::transaction(function () use ($tooling, $file, $user) {
-            $stored = basename($file->stored_name);
             $name = $file->file_name;
+            $file->deleted_by = $user->id;
+            $file->save();
             $file->delete();
-
-            // Imported files may share a stored name with nothing else, but
-            // only remove the physical file when no other row points at it.
-            if ($stored !== '' && ! ProjectFile::where('stored_name', $file->stored_name)->exists()) {
-                Storage::disk('project_files')->delete($stored);
-            }
 
             ($this->log)($user, 'DELETE_FILE', $tooling, $name, ['file' => $name], null);
             $tooling->save();

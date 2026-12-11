@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -13,9 +14,12 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $due_date
  * @property string $status
  * @property string|null $note
+ * @property int|null $deleted_by
  */
 class ProjectMilestone extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'pm_milestones';
 
     protected $guarded = [];

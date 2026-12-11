@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -18,9 +19,12 @@ use Illuminate\Support\Carbon;
  * @property string $status
  * @property string|null $note
  * @property string $link
+ * @property int|null $deleted_by
  */
 class ProjectQuotation extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'pm_quotations';
 
     protected $guarded = [];

@@ -31,7 +31,7 @@ test('admin can view the masters list', function () {
 });
 
 test('staff can view the masters list', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
 
     $this->actingAs($staff)
         ->get(route('admin.masters.index'))

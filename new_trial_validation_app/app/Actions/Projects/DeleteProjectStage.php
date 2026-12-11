@@ -19,11 +19,13 @@ class DeleteProjectStage
     public function __invoke(Project $project, ProjectStage $stage, User $user): void
     {
         DB::transaction(function () use ($project, $stage, $user) {
-            // Files hanging off the stage go with it (row + physical file).
+            // Files hanging off the stage are soft-deleted with it.
             ProjectFile::where('stage_id', $stage->id)->get()
                 ->each(fn (ProjectFile $file) => ($this->deleteFile)($project, $file, $user, log: false));
 
             $name = $stage->name;
+            $stage->deleted_by = $user->id;
+            $stage->save();
             $stage->delete();
 
             ($this->log)($user, 'DELETE_STAGE', $project->id, $project->name, ['stage' => $name]);

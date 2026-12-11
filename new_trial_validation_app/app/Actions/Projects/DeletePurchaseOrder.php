@@ -15,7 +15,10 @@ class DeletePurchaseOrder
     {
         DB::transaction(function () use ($project, $order, $user) {
             $poNo = $order->po_no;
+            $order->items()->update(['deleted_by' => $user->id]);
             $order->items()->delete();
+            $order->deleted_by = $user->id;
+            $order->save();
             $order->delete();
 
             // The project's PO number falls back to its newest remaining PO.

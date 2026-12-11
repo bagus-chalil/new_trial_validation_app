@@ -20,6 +20,8 @@ class DeleteProjectQuotation
         DB::transaction(function () use ($project, $quotation, $user) {
             $file = $quotation->file_id ? ProjectFile::find($quotation->file_id) : null;
             $vendor = $quotation->vendor_name;
+            $quotation->deleted_by = $user->id;
+            $quotation->save();
             $quotation->delete();
 
             if ($file) {

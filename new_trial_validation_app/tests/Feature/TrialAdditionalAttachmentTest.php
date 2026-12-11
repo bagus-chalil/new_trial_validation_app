@@ -132,8 +132,8 @@ test('only the uploader can delete their own attachment', function () {
         ->delete(route('trials.additional-attachments.destroy', [$trial, $attachment]))
         ->assertRedirect(route('trials.report.show', $trial));
 
-    expect(TrialAdditionalAttachment::count())->toBe(0);
-    Storage::disk('local')->assertMissing($attachment->storagePath());
+    expect(TrialAdditionalAttachment::count())->toBe(0)->and(TrialAdditionalAttachment::withTrashed()->find($attachment->id)->deleted_by)->toBe($owner->id);
+    Storage::disk('local')->assertExists($attachment->storagePath());
 });
 
 test('the report page exposes additional attachments and upload permission', function () {

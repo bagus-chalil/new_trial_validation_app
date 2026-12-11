@@ -130,7 +130,7 @@ test('an unreachable IPC database fails cleanly', function () {
 });
 
 test('the line form saves and validates the IPC category and the list can filter on it', function () {
-    $staff = User::factory()->create(['role' => 'Staff']);
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
 
     $this->actingAs($staff)->post(route('admin.machines.store'), ['category' => 'Make Up', 'name' => 'Pack', 'status' => 'Active', 'ipc_category' => 'Packing'])->assertRedirect();
     $this->actingAs($staff)->post(route('admin.machines.store'), ['category' => 'Make Up', 'name' => 'Bad', 'status' => 'Active', 'ipc_category' => 'Mixing'])

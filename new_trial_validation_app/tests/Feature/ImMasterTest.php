@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\ImMaster\ImRelease;
+use App\Models\ImFile;
 use App\Models\ImMaster;
 use App\Models\ImNumber;
 use App\Models\ImParameter;
@@ -417,7 +418,9 @@ test('files are stored privately, images only except for source documents', func
     expect($revision->files()->count())->toBe(2);
 
     $this->actingAs($qa)->delete(route('validation.im-revisions.files.destroy', [$revision->id, $file->id]))->assertSessionHasNoErrors();
-    Storage::disk('local')->assertMissing('im/'.$revision->id.'/'.$file->file_name);
+    // Soft delete: hidden from the revision, stored file kept, who deleted it recorded.
+    expect($revision->files()->count())->toBe(1)->and(ImFile::withTrashed()->find($file->id)->deleted_by)->toBe($qa->id);
+    Storage::disk('local')->assertExists('im/'.$revision->id.'/'.$file->file_name);
 });
 
 test('the IM number can be linked to a Case of the same product', function () {

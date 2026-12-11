@@ -24,9 +24,10 @@ function mdUser(string $department = 'Production', string $role = 'Staff'): User
     return User::factory()->create(['role' => $role, 'department' => $department]);
 }
 
+/** The editor of the central master since 2026-12-11: a QA account (PIE no longer edits it). */
 function mdPie(): User
 {
-    return mdUser('PIE');
+    return mdUser('QA');
 }
 
 function mdSaveFg(string $code, string $name, array $extra = []): MdFinishedGood
@@ -71,7 +72,7 @@ function mdInternal(array $body, string $path = 'finished-goods', array $headers
 
 // ---------------------------------------------------------------- page + gate
 
-test('everybody logged in reads the page, only PIE and Admin write', function () {
+test('everybody logged in reads the page, only QA and Admin write', function () {
     mdSaveFg('FG100', 'Serum Tube');
 
     $viewer = mdUser('Production');
@@ -84,6 +85,12 @@ test('everybody logged in reads the page, only PIE and Admin write', function ()
     $this->actingAs(mdPie())->get(route('master-data.index'))->assertInertia(fn ($p) => $p->where('can.manage', true));
     $this->actingAs(mdUser('Production', 'Admin'))->post(route('master-data.fg.store'), ['fg_code' => 'FG201', 'name' => 'Y'])->assertRedirect();
     expect(MdFinishedGood::query()->where('fg_code', 'FG201')->exists())->toBeTrue();
+
+    // PIE, PROD and a QA Viewer are read-only on the central master.
+    foreach ([mdUser('PIE'), mdUser('PROD'), mdUser('QA', 'Viewer')] as $reader) {
+        $this->actingAs($reader)->post(route('master-data.fg.store'), ['fg_code' => 'FG202', 'name' => 'Z'])->assertForbidden();
+    }
+    expect(MdFinishedGood::query()->where('fg_code', 'FG202')->exists())->toBeFalse();
 });
 
 test('the FG tab searches by code, name and bulk code', function () {
