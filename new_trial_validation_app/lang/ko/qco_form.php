@@ -26,6 +26,7 @@ return [
         'pm' => 'PM Bill of Material (MKT)',
         'cert' => 'Certification / Standard Needed (MKT, RA)',
         'validation' => 'Validation Stage',
+        'confirmation' => 'Formula & NPD Confirmation (Validation Stage)',
         'manufacturing' => 'Manufacturing Stage',
         'category' => '제품 카테고리 (BM 코드)',
         'approvals' => '팀별 승인',

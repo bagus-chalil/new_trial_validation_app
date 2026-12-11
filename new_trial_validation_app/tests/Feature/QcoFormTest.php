@@ -44,7 +44,7 @@ it('lets QA start a Journey from the QCO form', function () {
     $response = $this->actingAs($qa)->post(route('validation.qco-forms.store'), qfPayload());
 
     $form = QcoForm::query()->firstOrFail();
-    $response->assertRedirect(route('journey.show', $form->case_id));
+    $response->assertRedirect(route('journey.show', ['case' => $form->case_id, 'tab' => 'qco']));
 
     expect($form->qco_number)->toMatch('/^QCO-\d{4}-\d{4}$/')
         ->and($form->client_name)->toBe('Dr Cute International Sdn Bhd')
@@ -97,8 +97,10 @@ it('shows the form to everybody but only QA can change it, and editing keeps the
     $number = $form->qco_number;
 
     $this->actingAs(qfUser('PIE'))->get(route('validation.qco-forms.show', $form->id))
-        ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('validation/qco-forms/form')->where('canEdit', false));
+        ->assertRedirect(route('journey.show', ['case' => $form->case_id, 'tab' => 'qco']));
+
+    $this->actingAs(qfUser('PIE'))->get(route('journey.show', $form->case_id))
+        ->assertInertia(fn ($page) => $page->where('qcoPanel.canEdit', false)->where('qcoPanel.form.id', $form->id));
 
     $this->actingAs(qfUser('PIE'))->put(route('validation.qco-forms.update', $form->id), qfPayload())->assertForbidden();
 
@@ -111,11 +113,11 @@ it('shows the form to everybody but only QA can change it, and editing keeps the
         ->and(ValidationCase::query()->count())->toBe(1);
 });
 
-it('shows the QCO form link and start button on the Journey pages', function () {
+it('puts the QCO form inside the Journey tabs and shows the start button', function () {
     $qa = qfUser('QA');
     $this->actingAs($qa)->post(route('validation.qco-forms.store'), qfPayload());
     $form = QcoForm::query()->firstOrFail();
 
     $this->actingAs($qa)->get(route('journey.index'))->assertInertia(fn ($page) => $page->where('canStartQco', true));
-    $this->actingAs($qa)->get(route('journey.show', $form->case_id))->assertInertia(fn ($page) => $page->where('qcoFormId', $form->id));
+    $this->actingAs($qa)->get(route('journey.show', $form->case_id))->assertInertia(fn ($page) => $page->where('qcoPanel.form.id', $form->id)->where('stages.0.key', 'confirmation')->where('stages.1.key', 'qco'));
 });

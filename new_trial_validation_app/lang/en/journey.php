@@ -8,6 +8,7 @@ return [
     'all_types' => 'All types',
     'empty' => 'No matching Cases yet.',
     'start' => 'Start a new Journey',
+    'no_qco_form' => 'This Journey did not start from a QCO form, so there are no confirmation rows.',
     'old_number' => 'Old number',
 
     'stages' => [
@@ -22,8 +23,8 @@ return [
             'action' => 'Next step',
             'todo' => 'Not started',
         ],
-        'journey' => ['name' => 'Product Journey', 'hint' => 'Assess the risk digitally'],
-        'pie' => ['name' => 'PIE Project Management', 'hint' => 'Prepare the process'],
+        'confirmation' => ['name' => 'Formula & NPD Confirmation', 'hint' => 'Confirm formula and NPD'],
+        'qco' => ['name' => 'QCO', 'hint' => 'Form, Risk Assessment, PIE Project Management'],
         'trial' => ['name' => 'Trial Validation', 'hint' => 'Validate the process'],
         'im' => ['name' => 'Quality Instruction', 'hint' => 'Standardize the process'],
         'ipc' => ['name' => 'IPC', 'hint' => 'Control the process'],
@@ -314,7 +315,7 @@ return [
         'send' => 'Send',
         'empty' => 'No comments or changes yet.',
         'change' => 'Change',
-        'stages' => [1 => 'Product Journey', 2 => 'PIE Project Management', 3 => 'Trial Validation', 4 => 'Quality Instruction', 5 => 'IPC', 6 => 'Quality Surveillance'],
+        'stages' => [1 => 'Formula & NPD Confirmation', 2 => 'QCO / PIE Project Management', 3 => 'Trial Validation', 4 => 'Quality Instruction', 5 => 'IPC', 6 => 'Quality Surveillance'],
         'toast' => ['added' => 'Comment sent.'],
         'errors' => ['body_required' => 'Write a comment first.'],
     ],

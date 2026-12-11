@@ -45,3 +45,21 @@ it('reports no open loop once IPC batches exist', function () {
 
     expect($d['ipc']['outcome'])->toBeNull()->and($d['surveillance']['code'])->toBe('clear');
 });
+
+it('derives the Confirmation tab from the done rows of the QCO form validation stage', function () {
+    $status = function (?array $form): string {
+        $stages = (new JourneyStages)->build(['qcoForm' => $form]);
+
+        return $stages[0]['key'].':'.$stages[0]['status'];
+    };
+
+    $rows = fn (array $done) => ['validation_stage' => array_map(
+        fn ($d) => ['checked' => true, 'done' => $d],
+        $done,
+    )];
+
+    expect($status(null))->toBe('confirmation:todo')
+        ->and($status($rows([false, false])))->toBe('confirmation:action')
+        ->and($status($rows([true, false])))->toBe('confirmation:active')
+        ->and($status($rows([true, true])))->toBe('confirmation:done');
+});

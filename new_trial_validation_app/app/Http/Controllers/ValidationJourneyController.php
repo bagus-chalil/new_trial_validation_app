@@ -8,6 +8,7 @@ use App\Actions\Validation\SaveAttemptReason;
 use App\Actions\Validation\SaveClientDecision;
 use App\Models\ActivityLog;
 use App\Models\Mixing;
+use App\Models\QcoForm;
 use App\Models\RiskAssessment;
 use App\Models\RiskAssessmentChange;
 use App\Models\Tooling;
@@ -26,6 +27,7 @@ use App\Services\Validation\FeedbackLoopWorkflow;
 use App\Services\Validation\FgMappingStatus;
 use App\Services\Validation\IpcBatchLookup;
 use App\Services\Validation\JourneyStages;
+use App\Services\Validation\QcoFormProps;
 use App\Services\Validation\RiskAssessmentRules as RiskRules;
 use App\Services\Validation\ValidationRoles;
 use App\Support\CaseClassification;
@@ -135,12 +137,17 @@ class ValidationJourneyController extends Controller
 
         $risk = $this->riskPayload($case, $request->user(), $extras);
 
+        $qcoModel = QcoForm::query()->whereNull('deleted_at')->where('case_id', $case->id)->first();
+        $qcoProps = $qcoModel === null ? null : QcoFormProps::for($request, $qcoModel);
+
         return Inertia::render('journey/show', [
+            'qcoPanel' => $qcoProps,
             'riskAssessment' => $risk,
             ...$built,
             ...$extras,
             ...$numbers,
             'stages' => app(JourneyStages::class)->build([
+                'qcoForm' => $qcoProps['form'] ?? null,
                 ...$built,
                 ...$extras,
                 ...$numbers,
@@ -160,7 +167,7 @@ class ValidationJourneyController extends Controller
             'canCreateTrial' => Gate::forUser($request->user())->allows('create', Trial::class),
             'canManageCase' => ValidationRoles::isPie($request->user()),
             // Phase 9: the QCO form that started this Journey (null for older Journeys).
-            'qcoFormId' => \App\Models\QcoForm::query()->whereNull('deleted_at')->where('case_id', $case->id)->value('id'),
+            'qcoFormId' => $qcoModel?->id,
             'canEditAssessment' => Gate::forUser($request->user())->allows('create', ValidationAssessment::class),
             'canRecordClientApproval' => Gate::forUser($request->user())->allows('recordClientApproval', $case),
             'classification' => CaseClassification::forCase($case),

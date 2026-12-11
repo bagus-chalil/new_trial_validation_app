@@ -3,17 +3,17 @@
 namespace App\Services\Validation;
 
 /**
- * The six stages of a Product Journey (Product Journey -> PIE Project
- * Management -> Trial Validation -> Instruksi Mutu -> IPC -> Quality
- * Surveillance), derived read-only from what is already recorded on the Case.
+ * The six stages of a Product Journey (Confirmation [Formula + NPD] -> QCO
+ * [form + Risk Assessment + PIE Project Management] -> Trial Validation ->
+ * Instruksi Mutu -> IPC -> Quality Surveillance), derived read-only from what is already recorded on the Case.
  * Status per stage: done | active | action (the next thing to do) | todo.
  */
 class JourneyStages
 {
-    public const KEYS = ['journey', 'pie', 'trial', 'im', 'ipc', 'surveillance'];
+    public const KEYS = ['confirmation', 'qco', 'trial', 'im', 'ipc', 'surveillance'];
 
     /**
-     * @param  array<string, mixed>  $d  keys: assessment, riskAssessment, plans, toolings, projects, attempts, summary, numbers, ipc, feedbackLoops, improvements
+     * @param  array<string, mixed>  $d  keys: qcoForm, assessment, riskAssessment, plans, toolings, projects, attempts, summary, numbers, ipc, feedbackLoops, improvements
      * @return list<array<string, mixed>>
      */
     public function build(array $d): array
@@ -65,11 +65,30 @@ class JourneyStages
         $ipc = $batches !== [] ? 'active' : ($im === 'done' ? 'action' : 'todo');
         $surveillance = $loops > 0 ? 'active' : 'todo';
 
+        // Formula & NPD Confirmation = the validation-stage rows of the QCO form
+        // (done flag + report link per row). Older Journeys without a form skip it.
+        $confirmation = 'todo';
+        $confirmationCount = 0;
+        $form = $d['qcoForm'] ?? null;
+        if ($form !== null) {
+            $rows = array_values(array_filter($form['validation_stage'] ?? [], fn ($r) => ! empty($r['checked'])));
+            $doneRows = count(array_filter($rows, fn ($r) => ! empty($r['done'])));
+            $confirmationCount = $doneRows;
+            $confirmation = match (true) {
+                $rows !== [] && $doneRows === count($rows) => 'done',
+                $doneRows > 0 => 'active',
+                default => 'action',
+            };
+        }
+
+        // QCO tab: the form, the Risk Assessment and PIE Project Management.
+        $qco = $journey !== 'done' ? $journey : $pie;
+
         $details = $this->details($d, $trial, $im, $ims, $batches);
 
         return [
-            ['key' => 'journey', 'status' => $journey, 'count' => $assessment !== null || $risk !== null ? 1 : 0, 'waiting_me' => $risk !== null && ($risk['waiting_me'] ?? []) !== []],
-            ['key' => 'pie', 'status' => $pie, 'count' => $prep],
+            ['key' => 'confirmation', 'status' => $confirmation, 'count' => $confirmationCount],
+            ['key' => 'qco', 'status' => $qco, 'count' => $prep + ($assessment !== null || $risk !== null ? 1 : 0), 'waiting_me' => $risk !== null && ($risk['waiting_me'] ?? []) !== []],
             ['key' => 'trial', 'status' => $trial, 'count' => $attempts],
             ['key' => 'im', 'status' => $im, 'count' => count($ims), 'detail' => $details['im']],
             ['key' => 'ipc', 'status' => $ipc, 'count' => count($batches), 'detail' => $details['ipc']],

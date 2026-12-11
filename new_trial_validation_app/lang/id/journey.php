@@ -8,6 +8,7 @@ return [
     'all_types' => 'Semua jenis',
     'empty' => 'Belum ada Case yang sesuai.',
     'start' => 'Mulai Journey Baru',
+    'no_qco_form' => 'Journey ini tidak berasal dari Form QCO, jadi belum ada baris konfirmasi.',
     'old_number' => 'Nomor lama',
 
     'stages' => [
@@ -22,8 +23,8 @@ return [
             'action' => 'Langkah berikutnya',
             'todo' => 'Belum mulai',
         ],
-        'journey' => ['name' => 'Product Journey', 'hint' => 'Nilai risikonya secara digital'],
-        'pie' => ['name' => 'PIE Project Management', 'hint' => 'Siapkan prosesnya'],
+        'confirmation' => ['name' => 'Formula & NPD Confirmation', 'hint' => 'Konfirmasi formula dan NPD'],
+        'qco' => ['name' => 'QCO', 'hint' => 'Form, Risk Assessment, PIE Project Management'],
         'trial' => ['name' => 'Trial Validation', 'hint' => 'Validasi prosesnya'],
         'im' => ['name' => 'Instruksi Mutu', 'hint' => 'Standarkan prosesnya'],
         'ipc' => ['name' => 'IPC', 'hint' => 'Kendalikan prosesnya'],
@@ -314,7 +315,7 @@ return [
         'send' => 'Kirim',
         'empty' => 'Belum ada komentar atau perubahan.',
         'change' => 'Perubahan',
-        'stages' => [1 => 'Product Journey', 2 => 'PIE Project Management', 3 => 'Trial Validation', 4 => 'Instruksi Mutu', 5 => 'IPC', 6 => 'Quality Surveillance'],
+        'stages' => [1 => 'Formula & NPD Confirmation', 2 => 'QCO / PIE Project Management', 3 => 'Trial Validation', 4 => 'Instruksi Mutu', 5 => 'IPC', 6 => 'Quality Surveillance'],
         'toast' => ['added' => 'Komentar terkirim.'],
         'errors' => ['body_required' => 'Tulis komentar dulu.'],
     ],

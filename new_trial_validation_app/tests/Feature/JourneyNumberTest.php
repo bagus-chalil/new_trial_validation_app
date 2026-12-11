@@ -39,9 +39,9 @@ it('shows the journey number and six stages on the Journey page', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->where('case.journey_no', $assessment->case->journey_no)
             ->has('stages', 6)
-            ->where('stages.0.key', 'journey')
-            ->where('stages.0.status', 'active')
-            ->where('stages.1.status', 'todo'));
+            ->where('stages.0.key', 'confirmation')
+            ->where('stages.1.status', 'active')
+            ->where('stages.2.status', 'todo'));
 });
 
 it('finds a Case by its journey number', function () {

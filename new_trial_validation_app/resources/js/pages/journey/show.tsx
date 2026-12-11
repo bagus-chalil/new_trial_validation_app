@@ -1,4 +1,4 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import ValidationFase3Controller from '@/actions/App/Http/Controllers/ValidationFase3Controller';
 import ValidationJourneyController from '@/actions/App/Http/Controllers/ValidationJourneyController';
@@ -47,7 +47,10 @@ import { CaseTimeline } from '@/components/validation/case-timeline';
 import type { ThreadEntry } from '@/components/validation/journey-comments';
 import { JourneyComments } from '@/components/validation/journey-comments';
 import { JourneyStages } from '@/components/validation/journey-stages';
-import type { JourneyStage } from '@/components/validation/journey-stages';
+import type {
+    JourneyStage,
+    StageKey,
+} from '@/components/validation/journey-stages';
 import { RiskAssessmentPanel } from '@/components/validation/risk-assessment-panel';
 import type { RiskAssessmentData } from '@/components/validation/risk-assessment-panel';
 import { useTranslation } from '@/hooks/use-translation';
@@ -60,11 +63,12 @@ import {
     trialStatusBadgeClassName,
     trialStatusLabel,
 } from '@/lib/trial-status';
+import { QcoFormPanel } from '@/pages/validation/qco-forms/form';
+import type { QcoPanelProps } from '@/pages/validation/qco-forms/form';
 import { index as journeyIndex } from '@/routes/journey';
 import { show as projectShow } from '@/routes/projects';
 import { create as trialCreate } from '@/routes/trials';
 import { show as reportShow } from '@/routes/trials/report';
-import { show as qcoFormsShow } from '@/routes/validation/qco-forms';
 
 type Attempt = {
     attempt_no: number;
@@ -137,7 +141,7 @@ type PageProps = {
     plans: CasePlan[];
     canCreateTrial: boolean;
     canManageCase: boolean;
-    qcoFormId: number | null;
+    qcoPanel: Omit<QcoPanelProps, 'section' | 'embedded'> | null;
     thread: ThreadEntry[];
     canComment: boolean;
     numbers: CaseNumbersData;
@@ -428,6 +432,30 @@ function CaseStatusBar({
     );
 }
 
+const TAB_KEYS: StageKey[] = [
+    'confirmation',
+    'qco',
+    'trial',
+    'im',
+    'ipc',
+    'surveillance',
+];
+
+/** `?tab=` wins; otherwise open the first stage that needs action. */
+function initialTab(url: string, stages: JourneyStage[]): StageKey {
+    const asked = new URLSearchParams(url.split('?')[1] ?? '').get('tab');
+
+    if (asked && (TAB_KEYS as string[]).includes(asked)) {
+        return asked as StageKey;
+    }
+
+    return (
+        stages.find((s) => s.status === 'action')?.key ??
+        stages.find((s) => s.status === 'active')?.key ??
+        'qco'
+    );
+}
+
 export default function JourneyShow({
     stages,
     riskAssessment,
@@ -445,7 +473,7 @@ export default function JourneyShow({
     plans,
     canCreateTrial,
     canManageCase,
-    qcoFormId,
+    qcoPanel,
     thread,
     canComment,
     numbers,
@@ -474,6 +502,15 @@ export default function JourneyShow({
     const { t, formatDateOnly } = useTranslation();
     const [editing, setEditing] = useState<Attempt | null>(null);
     const [reasoning, setReasoning] = useState<Attempt | null>(null);
+    const { url } = usePage();
+    const [tab, setTab] = useState<StageKey>(() => initialTab(url, stages));
+
+    function selectTab(key: StageKey) {
+        setTab(key);
+        const next = new URL(window.location.href);
+        next.searchParams.set('tab', key);
+        window.history.replaceState(window.history.state, '', next);
+    }
 
     const breakdown = Object.entries(summary.counts)
         .map(([result, count]) => `${count} ${journeyResultLabel(t, result)}`)
@@ -524,13 +561,6 @@ export default function JourneyShow({
                             </Button>
                         ))}
                     </div>
-                    {qcoFormId !== null && (
-                        <Button asChild variant="outline">
-                            <Link href={qcoFormsShow(qcoFormId).url}>
-                                {t('qco_form.open')}
-                            </Link>
-                        </Button>
-                    )}
                     {canCreateTrial && (
                         <Button asChild>
                             <Link
@@ -546,12 +576,431 @@ export default function JourneyShow({
                     )}
                 </div>
 
-                <JourneyStages stages={stages} />
-
-                <RiskAssessmentPanel
-                    caseId={caseData.id}
-                    risk={riskAssessment}
+                <JourneyStages
+                    stages={stages}
+                    active={tab}
+                    onSelect={selectTab}
                 />
+
+                {tab === 'confirmation' &&
+                    (qcoPanel ? (
+                        <QcoFormPanel
+                            key={`confirmation-${qcoPanel.form?.id}`}
+                            {...qcoPanel}
+                            section="confirmation"
+                            embedded
+                        />
+                    ) : (
+                        <Card>
+                            <CardContent className="pt-6 text-sm text-muted-foreground">
+                                {t('journey.no_qco_form')}
+                            </CardContent>
+                        </Card>
+                    ))}
+
+                {tab === 'qco' && (
+                    <div className="space-y-6">
+                        {qcoPanel && (
+                            <QcoFormPanel
+                                key={`qco-${qcoPanel.form?.id}`}
+                                {...qcoPanel}
+                                section="qco"
+                                embedded
+                            />
+                        )}
+
+                        <RiskAssessmentPanel
+                            caseId={caseData.id}
+                            risk={riskAssessment}
+                        />
+
+                        <CaseAlignment
+                            caseId={caseData.id}
+                            classification={classification}
+                            options={classificationOptions}
+                            canClassify={canClassify}
+                            cohort={cohort}
+                            cohortCutoff={cohortCutoff}
+                            fgMapping={fgMapping}
+                            canVerifyFg={canVerifyFg}
+                        />
+
+                        <div className="grid gap-4 lg:grid-cols-2">
+                            <CaseExtras
+                                caseId={caseData.id}
+                                assessment={assessment}
+                                improvements={improvements}
+                                availableImprovements={availableImprovements}
+                                canEditAssessment={canEditAssessment}
+                                toolings={toolings}
+                                availableToolings={availableToolings}
+                                plans={plans}
+                                canManageCase={canManageCase}
+                            />
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>
+                                        {t('journey.projects.title')}
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-2 text-sm">
+                                    {projects.map((project) => (
+                                        <p key={project.id}>
+                                            <Link
+                                                href={
+                                                    projectShow(project.id).url
+                                                }
+                                                className="text-primary underline-offset-4 hover:underline"
+                                            >
+                                                {project.code}
+                                            </Link>
+                                            {' · '}
+                                            {project.name} · {project.progress}%
+                                        </p>
+                                    ))}
+                                    {projects.length === 0 && (
+                                        <p className="text-muted-foreground">
+                                            {t('journey.projects.empty')}
+                                        </p>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        </div>
+                    </div>
+                )}
+
+                {tab === 'trial' && (
+                    <div className="space-y-6">
+                        <div className="grid gap-4 lg:grid-cols-5">
+                            <Card className="lg:col-span-2">
+                                <CardHeader>
+                                    <CardTitle>
+                                        {summary.total > 0
+                                            ? t('journey.summary.attempts', {
+                                                  count: summary.total,
+                                              })
+                                            : t('journey.summary.none')}
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="grid gap-4 text-sm sm:grid-cols-2">
+                                    <div>
+                                        <p className="text-muted-foreground">
+                                            {t('journey.summary.last_result')}
+                                        </p>
+                                        {summary.last_result ? (
+                                            <Badge
+                                                variant="secondary"
+                                                className={journeyResultClassName(
+                                                    summary.last_result,
+                                                )}
+                                            >
+                                                {journeyResultLabel(
+                                                    t,
+                                                    summary.last_result,
+                                                )}
+                                            </Badge>
+                                        ) : (
+                                            '-'
+                                        )}
+                                    </div>
+                                    <div>
+                                        <p className="text-muted-foreground">
+                                            {t('journey.summary.breakdown')}
+                                        </p>
+                                        <p>{breakdown || '-'}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-muted-foreground">
+                                            {t('journey.summary.lead_time')}
+                                        </p>
+                                        <p>
+                                            {summary.avg_lead_time_days === null
+                                                ? t(
+                                                      'journey.summary.lead_time_none',
+                                                  )
+                                                : t(
+                                                      'journey.summary.lead_time_value',
+                                                      {
+                                                          days: summary.avg_lead_time_days,
+                                                          samples:
+                                                              summary.lead_time_samples,
+                                                      },
+                                                  )}
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <p className="text-muted-foreground">
+                                            {t('journey.summary.first_trial')}
+                                        </p>
+                                        <p>
+                                            {formatDateOnly(
+                                                summary.first_trial_date,
+                                            )}
+                                        </p>
+                                    </div>
+                                </CardContent>
+                            </Card>
+
+                            <Card className="lg:col-span-3">
+                                <CardHeader>
+                                    <CardTitle>
+                                        {t('journey.attempt.timeline')}
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <ol className="space-y-4 border-l pl-6">
+                                        {attempts.map((attempt) => (
+                                            <li
+                                                key={attempt.id}
+                                                className="relative"
+                                            >
+                                                <span className="absolute top-1.5 -left-[1.9rem] size-3 rounded-full bg-brand" />
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <span className="font-medium">
+                                                        {t(
+                                                            'journey.attempt.title',
+                                                            {
+                                                                no: attempt.attempt_no,
+                                                            },
+                                                        )}
+                                                    </span>
+                                                    <Badge
+                                                        variant="secondary"
+                                                        className={journeyResultClassName(
+                                                            attempt.result,
+                                                        )}
+                                                    >
+                                                        {journeyResultLabel(
+                                                            t,
+                                                            attempt.result,
+                                                        )}
+                                                    </Badge>
+                                                    <Badge
+                                                        variant="secondary"
+                                                        className={trialStatusBadgeClassName(
+                                                            attempt.status,
+                                                            null,
+                                                        )}
+                                                    >
+                                                        {trialStatusLabel(
+                                                            t,
+                                                            attempt.status,
+                                                        )}
+                                                    </Badge>
+                                                    {attempt.revision_no >
+                                                        0 && (
+                                                        <span className="text-xs text-muted-foreground">
+                                                            {t(
+                                                                'journey.attempt.revision',
+                                                                {
+                                                                    no: attempt.revision_no,
+                                                                },
+                                                            )}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="mt-1 space-y-0.5 text-sm text-muted-foreground">
+                                                    <p>
+                                                        {attempt.can_view ? (
+                                                            <Link
+                                                                href={
+                                                                    reportShow(
+                                                                        attempt.id,
+                                                                    ).url
+                                                                }
+                                                                className="text-primary underline-offset-4 hover:underline"
+                                                            >
+                                                                {
+                                                                    attempt.trial_code
+                                                                }
+                                                            </Link>
+                                                        ) : (
+                                                            <span
+                                                                title={t(
+                                                                    'journey.attempt.private',
+                                                                )}
+                                                            >
+                                                                {
+                                                                    attempt.trial_code
+                                                                }
+                                                            </span>
+                                                        )}
+                                                        {' · '}
+                                                        {t(
+                                                            'journey.attempt.trial_date',
+                                                        )}
+                                                        :{' '}
+                                                        {formatDateOnly(
+                                                            attempt.validation_date,
+                                                        )}
+                                                        {attempt.decided_at &&
+                                                            ` · ${t('journey.attempt.decided_at')}: ${formatDateOnly(attempt.decided_at)}`}
+                                                        {attempt.pending_with &&
+                                                            ` · ${t('journey.attempt.pending_with')}: ${attempt.pending_with}`}
+                                                    </p>
+                                                    <p>
+                                                        {t(
+                                                            'journey.attempt.pm_ready',
+                                                        )}
+                                                        :{' '}
+                                                        {formatDateOnly(
+                                                            attempt.pm_ready_date,
+                                                        )}
+                                                        {' · '}
+                                                        {t(
+                                                            'journey.attempt.bulk_ready',
+                                                        )}
+                                                        :{' '}
+                                                        {formatDateOnly(
+                                                            attempt.bulk_ready_date,
+                                                        )}
+                                                        {attempt.lead_time_days !==
+                                                            null &&
+                                                            ` · ${t('journey.attempt.lead_time', { days: attempt.lead_time_days })}`}
+                                                    </p>
+                                                    {attempt.dates_defaulted && (
+                                                        <p className="text-xs">
+                                                            {t(
+                                                                'journey.attempt.dates_defaulted',
+                                                            )}
+                                                        </p>
+                                                    )}
+                                                    {attempt.fg_snapshot_stale && (
+                                                        <p className="text-xs text-amber-700 dark:text-amber-300">
+                                                            {t(
+                                                                'journey.attempt.stale_fg',
+                                                            )}
+                                                        </p>
+                                                    )}
+                                                    {attempt.line_config && (
+                                                        <p>
+                                                            {t(
+                                                                'journey.attempt.line_config',
+                                                                {
+                                                                    status: t(
+                                                                        `journey.line_config_status.${attempt.line_config}`,
+                                                                    ),
+                                                                },
+                                                            )}
+                                                        </p>
+                                                    )}
+                                                    <p>
+                                                        {t(
+                                                            'journey.report_status.label',
+                                                        )}
+                                                        :{' '}
+                                                        {t(
+                                                            `journey.report_status.${attempt.report_status}`,
+                                                        )}
+                                                    </p>
+                                                    {attempt.client_decision && (
+                                                        <p>
+                                                            {t(
+                                                                'journey.client.title',
+                                                            )}
+                                                            :{' '}
+                                                            {
+                                                                attempt.client_decision
+                                                            }
+                                                            {attempt.client_approval_note
+                                                                ? ` · ${attempt.client_approval_note}`
+                                                                : ''}
+                                                        </p>
+                                                    )}
+                                                    {attempt.reason && (
+                                                        <p>
+                                                            {t(
+                                                                'journey.reason.title',
+                                                            )}
+                                                            :{' '}
+                                                            {t(
+                                                                `journey.reason.categories.${attempt.reason.category}`,
+                                                            )}
+                                                            {attempt.reason
+                                                                .detail
+                                                                ? ` · ${attempt.reason.detail}`
+                                                                : ''}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                                {canRecordReason && (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        className="mt-2 mr-2"
+                                                        onClick={() =>
+                                                            setReasoning(
+                                                                attempt,
+                                                            )
+                                                        }
+                                                    >
+                                                        {t(
+                                                            'journey.reason.edit',
+                                                        )}
+                                                    </Button>
+                                                )}
+                                                {canRecordClientApproval &&
+                                                    attempt.has_not_ok && (
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            className="mt-2"
+                                                            onClick={() =>
+                                                                setEditing(
+                                                                    attempt,
+                                                                )
+                                                            }
+                                                        >
+                                                            {t(
+                                                                'journey.client.edit',
+                                                            )}
+                                                        </Button>
+                                                    )}
+                                            </li>
+                                        ))}
+                                        {attempts.length === 0 && (
+                                            <li className="text-sm text-muted-foreground">
+                                                {t('journey.summary.none')}
+                                            </li>
+                                        )}
+                                    </ol>
+                                </CardContent>
+                            </Card>
+                        </div>
+                        <CaseMixings
+                            caseId={caseData.id}
+                            mixings={mixings}
+                            canCreate={canCreateMixing}
+                        />
+                    </div>
+                )}
+
+                {tab === 'im' && (
+                    <CaseNumbers
+                        caseId={caseData.id}
+                        numbers={numbers}
+                        available={availableNumbers}
+                        canLink={canLinkNumbers}
+                    />
+                )}
+
+                {tab === 'ipc' && (
+                    <div id="journey-ipc" className="scroll-mt-20">
+                        <CaseIpcBatches ipc={ipc} />
+                    </div>
+                )}
+
+                {tab === 'surveillance' && (
+                    <div id="journey-loops" className="scroll-mt-20">
+                        <CaseFeedbackLoops
+                            caseId={caseData.id}
+                            loops={feedbackLoops}
+                            candidates={loopCandidates}
+                            canManage={canManageLoops}
+                            ipcBatches={ipc.batches}
+                        />
+                    </div>
+                )}
 
                 <JourneyComments
                     caseId={caseData.id}
@@ -559,348 +1008,7 @@ export default function JourneyShow({
                     canComment={canComment}
                 />
 
-                <div className="grid gap-4 lg:grid-cols-2">
-                    <CaseTimeline events={timeline} />
-                    <div className="grid gap-4">
-                        <div id="journey-loops" className="scroll-mt-20">
-                            <CaseFeedbackLoops
-                                caseId={caseData.id}
-                                loops={feedbackLoops}
-                                candidates={loopCandidates}
-                                canManage={canManageLoops}
-                                ipcBatches={ipc.batches}
-                            />
-                        </div>
-
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>
-                                    {t('journey.projects.title')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-2 text-sm">
-                                {projects.map((project) => (
-                                    <p key={project.id}>
-                                        <Link
-                                            href={projectShow(project.id).url}
-                                            className="text-primary underline-offset-4 hover:underline"
-                                        >
-                                            {project.code}
-                                        </Link>
-                                        {' · '}
-                                        {project.name} · {project.progress}%
-                                    </p>
-                                ))}
-                                {projects.length === 0 && (
-                                    <p className="text-muted-foreground">
-                                        {t('journey.projects.empty')}
-                                    </p>
-                                )}
-                            </CardContent>
-                        </Card>
-                    </div>
-                </div>
-
-                <CaseAlignment
-                    caseId={caseData.id}
-                    classification={classification}
-                    options={classificationOptions}
-                    canClassify={canClassify}
-                    cohort={cohort}
-                    cohortCutoff={cohortCutoff}
-                    fgMapping={fgMapping}
-                    canVerifyFg={canVerifyFg}
-                />
-
-                <div className="grid gap-4 lg:grid-cols-2">
-                    <CaseExtras
-                        caseId={caseData.id}
-                        assessment={assessment}
-                        improvements={improvements}
-                        availableImprovements={availableImprovements}
-                        canEditAssessment={canEditAssessment}
-                        toolings={toolings}
-                        availableToolings={availableToolings}
-                        plans={plans}
-                        canManageCase={canManageCase}
-                    />
-
-                    <CaseNumbers
-                        caseId={caseData.id}
-                        numbers={numbers}
-                        available={availableNumbers}
-                        canLink={canLinkNumbers}
-                    />
-
-                    <CaseMixings
-                        caseId={caseData.id}
-                        mixings={mixings}
-                        canCreate={canCreateMixing}
-                    />
-
-                    <div id="journey-ipc" className="scroll-mt-20">
-                        <CaseIpcBatches ipc={ipc} />
-                    </div>
-                </div>
-
-                <div className="grid gap-4 lg:grid-cols-5">
-                    <Card className="lg:col-span-2">
-                        <CardHeader>
-                            <CardTitle>
-                                {summary.total > 0
-                                    ? t('journey.summary.attempts', {
-                                          count: summary.total,
-                                      })
-                                    : t('journey.summary.none')}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="grid gap-4 text-sm sm:grid-cols-2">
-                            <div>
-                                <p className="text-muted-foreground">
-                                    {t('journey.summary.last_result')}
-                                </p>
-                                {summary.last_result ? (
-                                    <Badge
-                                        variant="secondary"
-                                        className={journeyResultClassName(
-                                            summary.last_result,
-                                        )}
-                                    >
-                                        {journeyResultLabel(
-                                            t,
-                                            summary.last_result,
-                                        )}
-                                    </Badge>
-                                ) : (
-                                    '-'
-                                )}
-                            </div>
-                            <div>
-                                <p className="text-muted-foreground">
-                                    {t('journey.summary.breakdown')}
-                                </p>
-                                <p>{breakdown || '-'}</p>
-                            </div>
-                            <div>
-                                <p className="text-muted-foreground">
-                                    {t('journey.summary.lead_time')}
-                                </p>
-                                <p>
-                                    {summary.avg_lead_time_days === null
-                                        ? t('journey.summary.lead_time_none')
-                                        : t('journey.summary.lead_time_value', {
-                                              days: summary.avg_lead_time_days,
-                                              samples:
-                                                  summary.lead_time_samples,
-                                          })}
-                                </p>
-                            </div>
-                            <div>
-                                <p className="text-muted-foreground">
-                                    {t('journey.summary.first_trial')}
-                                </p>
-                                <p>
-                                    {formatDateOnly(summary.first_trial_date)}
-                                </p>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="lg:col-span-3">
-                        <CardHeader>
-                            <CardTitle>
-                                {t('journey.attempt.timeline')}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <ol className="space-y-4 border-l pl-6">
-                                {attempts.map((attempt) => (
-                                    <li key={attempt.id} className="relative">
-                                        <span className="absolute top-1.5 -left-[1.9rem] size-3 rounded-full bg-brand" />
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <span className="font-medium">
-                                                {t('journey.attempt.title', {
-                                                    no: attempt.attempt_no,
-                                                })}
-                                            </span>
-                                            <Badge
-                                                variant="secondary"
-                                                className={journeyResultClassName(
-                                                    attempt.result,
-                                                )}
-                                            >
-                                                {journeyResultLabel(
-                                                    t,
-                                                    attempt.result,
-                                                )}
-                                            </Badge>
-                                            <Badge
-                                                variant="secondary"
-                                                className={trialStatusBadgeClassName(
-                                                    attempt.status,
-                                                    null,
-                                                )}
-                                            >
-                                                {trialStatusLabel(
-                                                    t,
-                                                    attempt.status,
-                                                )}
-                                            </Badge>
-                                            {attempt.revision_no > 0 && (
-                                                <span className="text-xs text-muted-foreground">
-                                                    {t(
-                                                        'journey.attempt.revision',
-                                                        {
-                                                            no: attempt.revision_no,
-                                                        },
-                                                    )}
-                                                </span>
-                                            )}
-                                        </div>
-                                        <div className="mt-1 space-y-0.5 text-sm text-muted-foreground">
-                                            <p>
-                                                {attempt.can_view ? (
-                                                    <Link
-                                                        href={
-                                                            reportShow(
-                                                                attempt.id,
-                                                            ).url
-                                                        }
-                                                        className="text-primary underline-offset-4 hover:underline"
-                                                    >
-                                                        {attempt.trial_code}
-                                                    </Link>
-                                                ) : (
-                                                    <span
-                                                        title={t(
-                                                            'journey.attempt.private',
-                                                        )}
-                                                    >
-                                                        {attempt.trial_code}
-                                                    </span>
-                                                )}
-                                                {' · '}
-                                                {t(
-                                                    'journey.attempt.trial_date',
-                                                )}
-                                                :{' '}
-                                                {formatDateOnly(
-                                                    attempt.validation_date,
-                                                )}
-                                                {attempt.decided_at &&
-                                                    ` · ${t('journey.attempt.decided_at')}: ${formatDateOnly(attempt.decided_at)}`}
-                                                {attempt.pending_with &&
-                                                    ` · ${t('journey.attempt.pending_with')}: ${attempt.pending_with}`}
-                                            </p>
-                                            <p>
-                                                {t('journey.attempt.pm_ready')}:{' '}
-                                                {formatDateOnly(
-                                                    attempt.pm_ready_date,
-                                                )}
-                                                {' · '}
-                                                {t(
-                                                    'journey.attempt.bulk_ready',
-                                                )}
-                                                :{' '}
-                                                {formatDateOnly(
-                                                    attempt.bulk_ready_date,
-                                                )}
-                                                {attempt.lead_time_days !==
-                                                    null &&
-                                                    ` · ${t('journey.attempt.lead_time', { days: attempt.lead_time_days })}`}
-                                            </p>
-                                            {attempt.dates_defaulted && (
-                                                <p className="text-xs">
-                                                    {t(
-                                                        'journey.attempt.dates_defaulted',
-                                                    )}
-                                                </p>
-                                            )}
-                                            {attempt.fg_snapshot_stale && (
-                                                <p className="text-xs text-amber-700 dark:text-amber-300">
-                                                    {t(
-                                                        'journey.attempt.stale_fg',
-                                                    )}
-                                                </p>
-                                            )}
-                                            {attempt.line_config && (
-                                                <p>
-                                                    {t(
-                                                        'journey.attempt.line_config',
-                                                        {
-                                                            status: t(
-                                                                `journey.line_config_status.${attempt.line_config}`,
-                                                            ),
-                                                        },
-                                                    )}
-                                                </p>
-                                            )}
-                                            <p>
-                                                {t(
-                                                    'journey.report_status.label',
-                                                )}
-                                                :{' '}
-                                                {t(
-                                                    `journey.report_status.${attempt.report_status}`,
-                                                )}
-                                            </p>
-                                            {attempt.client_decision && (
-                                                <p>
-                                                    {t('journey.client.title')}:{' '}
-                                                    {attempt.client_decision}
-                                                    {attempt.client_approval_note
-                                                        ? ` · ${attempt.client_approval_note}`
-                                                        : ''}
-                                                </p>
-                                            )}
-                                            {attempt.reason && (
-                                                <p>
-                                                    {t('journey.reason.title')}:{' '}
-                                                    {t(
-                                                        `journey.reason.categories.${attempt.reason.category}`,
-                                                    )}
-                                                    {attempt.reason.detail
-                                                        ? ` · ${attempt.reason.detail}`
-                                                        : ''}
-                                                </p>
-                                            )}
-                                        </div>
-                                        {canRecordReason && (
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                className="mt-2 mr-2"
-                                                onClick={() =>
-                                                    setReasoning(attempt)
-                                                }
-                                            >
-                                                {t('journey.reason.edit')}
-                                            </Button>
-                                        )}
-                                        {canRecordClientApproval &&
-                                            attempt.has_not_ok && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    className="mt-2"
-                                                    onClick={() =>
-                                                        setEditing(attempt)
-                                                    }
-                                                >
-                                                    {t('journey.client.edit')}
-                                                </Button>
-                                            )}
-                                    </li>
-                                ))}
-                                {attempts.length === 0 && (
-                                    <li className="text-sm text-muted-foreground">
-                                        {t('journey.summary.none')}
-                                    </li>
-                                )}
-                            </ol>
-                        </CardContent>
-                    </Card>
-                </div>
+                <CaseTimeline events={timeline} />
             </div>
 
             {reasoning && (

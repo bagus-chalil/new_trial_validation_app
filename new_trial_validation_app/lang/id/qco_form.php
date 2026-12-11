@@ -26,6 +26,7 @@ return [
         'pm' => 'PM Bill of Material (MKT)',
         'cert' => 'Certification / Standard Needed (MKT, RA)',
         'validation' => 'Validation Stage',
+        'confirmation' => 'Konfirmasi Formula & NPD (Validation Stage)',
         'manufacturing' => 'Manufacturing Stage',
         'category' => 'Product Category (kode BM)',
         'approvals' => 'Approval per Tim',

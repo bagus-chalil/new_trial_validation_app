@@ -52,7 +52,6 @@ type PageProps = {
     cases: Paginated<CaseRow>;
     filters: Filters;
     caseTypes: string[];
-    canStart: boolean;
     canStartQco: boolean;
 };
 
@@ -60,7 +59,6 @@ export default function JourneyIndex({
     cases,
     filters,
     caseTypes,
-    canStart,
     canStartQco,
 }: PageProps) {
     const { t } = useTranslation();
@@ -90,23 +88,6 @@ export default function JourneyIndex({
                         {canStartQco && (
                             <Button asChild className="gap-1.5">
                                 <Link href={qcoFormsCreate().url}>
-                                    <Plus className="size-4" />
-                                    {t('qco_form.start')}
-                                </Link>
-                            </Button>
-                        )}
-                        {canStart && (
-                            <Button
-                                asChild
-                                className="gap-1.5"
-                                variant={canStartQco ? 'outline' : 'default'}
-                            >
-                                <Link
-                                    href={
-                                        assessmentsIndex({ query: { new: 1 } })
-                                            .url
-                                    }
-                                >
                                     <Plus className="size-4" />
                                     {t('journey.start')}
                                 </Link>

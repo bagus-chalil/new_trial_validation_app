@@ -72,14 +72,14 @@ it('marks what is waiting for me per card and in the stage ribbon', function () 
     $this->actingAs(vaUser('PRNI'))->get(route('journey.show', $case->id))
         ->assertInertia(fn (Assert $page) => $page
             ->where('riskAssessment.waiting_me', [])
-            ->where('stages.0.waiting_me', false));
+            ->where('stages.1.waiting_me', false));
 
     $this->actingAs(vaUser('RNI'))->get(route('journey.show', $case->id))
         ->assertInertia(fn (Assert $page) => $page
             ->where('riskAssessment.waiting_me', ['rni_formulator', 'rni_ct'])
             ->where('riskAssessment.cards.2.waiting_me', true)
             ->where('riskAssessment.cards.0.waiting_me', false)
-            ->where('stages.0.waiting_me', true));
+            ->where('stages.1.waiting_me', true));
 });
 
 it('asks PIE to confirm once every card is closed and shows it in My Work', function () {

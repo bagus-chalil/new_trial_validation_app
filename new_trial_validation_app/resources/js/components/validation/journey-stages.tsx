@@ -1,16 +1,15 @@
 import {
+    BadgeCheck,
     Check,
-    ClipboardCheck,
+    ClipboardList,
     FileCheck2,
     FlaskConical,
     Gauge,
-    Route,
     TrendingUp,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { useTranslation } from '@/hooks/use-translation';
 import { cn } from '@/lib/utils';
-import { index as imMastersIndex } from '@/routes/validation/im-masters';
 
 export type StageDetail =
     | { code: 'waiting_trial' | 'ready' | 'waiting_im' | 'none' }
@@ -24,8 +23,20 @@ export type StageDetail =
       }
     | { code: 'loops'; open: number; improvements: number };
 
+export type StageKey =
+    'confirmation' | 'qco' | 'trial' | 'im' | 'ipc' | 'surveillance';
+
+export const STAGE_KEYS: StageKey[] = [
+    'confirmation',
+    'qco',
+    'trial',
+    'im',
+    'ipc',
+    'surveillance',
+];
+
 export type JourneyStage = {
-    key: 'journey' | 'pie' | 'trial' | 'im' | 'ipc' | 'surveillance';
+    key: StageKey;
     status: 'done' | 'active' | 'action' | 'todo';
     count: number;
     waiting_me?: boolean;
@@ -36,8 +47,8 @@ const ICONS: Record<
     JourneyStage['key'],
     ComponentType<{ className?: string }>
 > = {
-    journey: Route,
-    pie: ClipboardCheck,
+    confirmation: BadgeCheck,
+    qco: ClipboardList,
     trial: FlaskConical,
     im: FileCheck2,
     ipc: Gauge,
@@ -56,30 +67,6 @@ const OUTCOME_STYLE = {
     REVIEW: 'text-amber-700 dark:text-amber-300',
     FAIL: 'text-red-700 dark:text-red-300',
 } as const;
-
-function detailLink(stage: JourneyStage): string | null {
-    const d = stage.detail;
-
-    if (!d) {
-        return null;
-    }
-
-    if (stage.key === 'im' && d.code !== 'waiting_trial') {
-        return 'number' in d && d.number
-            ? imMastersIndex({ query: { number: d.number } }).url
-            : imMastersIndex().url;
-    }
-
-    if (stage.key === 'ipc' && d.code === 'runs') {
-        return '#journey-ipc';
-    }
-
-    if (stage.key === 'surveillance' && d.code === 'loops') {
-        return '#journey-loops';
-    }
-
-    return null;
-}
 
 function DetailLine({ stage }: { stage: JourneyStage }) {
     const { t } = useTranslation();
@@ -106,18 +93,11 @@ function DetailLine({ stage }: { stage: JourneyStage }) {
         params.improvements = d.improvements;
     }
 
-    const href = detailLink(stage);
     const text = t(base, params);
 
     return (
-        <p className="text-xs leading-snug">
-            {href ? (
-                <a href={href} className="underline underline-offset-2">
-                    {text}
-                </a>
-            ) : (
-                text
-            )}
+        <span className="block text-xs leading-snug">
+            {text}
             {d.code === 'runs' && d.outcome && (
                 <span
                     className={cn(
@@ -128,56 +108,77 @@ function DetailLine({ stage }: { stage: JourneyStage }) {
                     · {d.outcome}
                 </span>
             )}
-        </p>
+        </span>
     );
 }
 
 /**
- * The six Product Journey stages as one pipeline: what is done, what is
- * running and the next thing to do. Read-only, derived from the Case.
+ * The six Product Journey stages as clickable tabs (Confirmation -> QCO ->
+ * Trial Validation -> Instruksi Mutu -> IPC -> Quality Surveillance): what is
+ * done, what is running and the next thing to do. Without `onSelect` the tabs
+ * are only a preview (used while the QCO form that starts the Journey is new).
  */
-export function JourneyStages({ stages }: { stages: JourneyStage[] }) {
+export function JourneyStages({
+    stages,
+    active,
+    onSelect,
+}: {
+    stages: JourneyStage[];
+    active?: StageKey;
+    onSelect?: (key: StageKey) => void;
+}) {
     const { t } = useTranslation();
 
     return (
-        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <ol role="tablist" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
             {stages.map((stage, index) => {
                 const Icon = ICONS[stage.key];
+                const selected = active === stage.key;
 
                 return (
-                    <li
-                        key={stage.key}
-                        className={cn(
-                            'relative flex flex-col gap-1.5 rounded-lg border p-3 text-sm transition-colors',
-                            STATUS_STYLE[stage.status],
-                        )}
-                    >
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold opacity-70">
-                                {index + 1}
-                            </span>
-                            {stage.status === 'done' ? (
-                                <Check className="size-4" />
-                            ) : (
-                                <Icon className="size-4" />
+                    <li key={stage.key} className="relative">
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={selected}
+                            disabled={!onSelect}
+                            onClick={() => onSelect?.(stage.key)}
+                            className={cn(
+                                'flex h-full w-full flex-col gap-1.5 rounded-lg border p-3 text-left text-sm transition-all',
+                                STATUS_STYLE[stage.status],
+                                onSelect && 'cursor-pointer hover:shadow-sm',
+                                !onSelect && 'cursor-default opacity-70',
+                                selected &&
+                                    'ring-2 ring-brand ring-offset-2 ring-offset-background',
                             )}
-                        </div>
-                        <p className="leading-tight font-semibold">
-                            {t(`journey.stages.${stage.key}.name`)}
-                        </p>
-                        <p className="text-xs opacity-80">
-                            {t(`journey.stages.${stage.key}.hint`)}
-                        </p>
-                        <DetailLine stage={stage} />
+                        >
+                            <span className="flex items-center justify-between">
+                                <span className="text-xs font-semibold opacity-70">
+                                    {index + 1}
+                                </span>
+                                {stage.status === 'done' ? (
+                                    <Check className="size-4" />
+                                ) : (
+                                    <Icon className="size-4" />
+                                )}
+                            </span>
+                            <span className="leading-tight font-semibold">
+                                {t(`journey.stages.${stage.key}.name`)}
+                            </span>
+                            <span className="text-xs opacity-80">
+                                {t(`journey.stages.${stage.key}.hint`)}
+                            </span>
+                            <DetailLine stage={stage} />
+                            <span className="mt-auto pt-1 text-xs font-medium">
+                                {t(`journey.stages.status.${stage.status}`)}
+                                {stage.count > 0 && ` · ${stage.count}`}
+                            </span>
+                        </button>
                         {stage.waiting_me && (
-                            <span className="absolute -top-2 right-2 animate-pulse rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold text-white shadow">
+                            <span className="pointer-events-none absolute -top-2 right-2 animate-pulse rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold text-white shadow">
                                 {t('risk.waiting.badge')}
                             </span>
                         )}
-                        <p className="mt-auto pt-1 text-xs font-medium">
-                            {t(`journey.stages.status.${stage.status}`)}
-                            {stage.count > 0 && ` · ${stage.count}`}
-                        </p>
                     </li>
                 );
             })}

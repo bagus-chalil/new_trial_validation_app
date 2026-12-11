@@ -8,6 +8,7 @@ return [
     'all_types' => '전체 유형',
     'empty' => '해당하는 케이스가 아직 없습니다.',
     'start' => '새 저니 시작',
+    'no_qco_form' => '이 Journey는 QCO 양식에서 시작되지 않아 확인 항목이 없습니다.',
     'old_number' => '이전 번호',
 
     'stages' => [
@@ -22,8 +23,8 @@ return [
             'action' => '다음 단계',
             'todo' => '시작 전',
         ],
-        'journey' => ['name' => 'Product Journey', 'hint' => '디지털로 리스크 평가'],
-        'pie' => ['name' => 'PIE Project Management', 'hint' => '공정 준비'],
+        'confirmation' => ['name' => 'Formula & NPD Confirmation', 'hint' => '포뮬러·NPD 확인'],
+        'qco' => ['name' => 'QCO', 'hint' => '양식, 리스크 평가, PIE 프로젝트 관리'],
         'trial' => ['name' => 'Trial Validation', 'hint' => '공정 검증'],
         'im' => ['name' => '품질 지침 (IM)', 'hint' => '공정 표준화'],
         'ipc' => ['name' => 'IPC', 'hint' => '공정 관리'],
@@ -314,7 +315,7 @@ return [
         'send' => '보내기',
         'empty' => '아직 의견이나 변경이 없습니다.',
         'change' => '변경',
-        'stages' => [1 => 'Product Journey', 2 => 'PIE Project Management', 3 => 'Trial Validation', 4 => '품질 지침', 5 => 'IPC', 6 => 'Quality Surveillance'],
+        'stages' => [1 => 'Formula & NPD Confirmation', 2 => 'QCO / PIE Project Management', 3 => 'Trial Validation', 4 => '품질 지침', 5 => 'IPC', 6 => 'Quality Surveillance'],
         'toast' => ['added' => '의견을 보냈습니다.'],
         'errors' => ['body_required' => '먼저 의견을 입력하세요.'],
     ],
