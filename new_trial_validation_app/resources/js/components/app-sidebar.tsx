@@ -178,6 +178,7 @@ export function AppSidebar() {
                     title: t('common.nav.reports'),
                     href: reportsIndex(),
                     icon: Printer,
+                    activePattern: /^\/reports(\/|$)/,
                 },
 
                 {
