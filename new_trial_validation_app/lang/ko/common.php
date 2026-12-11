@@ -59,6 +59,7 @@ return [
         'project_purchase_orders' => '구매 주문서',
         'project_tab_dashboard' => '대시보드',
         'project_gantt' => '간트',
+        'submit_improvement' => '개선 제안 등록',
         'project_improvements' => '개선 제안 (프로젝트)',
         'project_toolings' => '금형 점검',
         'project_tooling_report' => '금형 점검 리포트',

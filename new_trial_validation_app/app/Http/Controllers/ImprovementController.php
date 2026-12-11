@@ -89,6 +89,8 @@ class ImprovementController extends Controller
                 'create_project' => $user->can('create', Project::class),
             ],
             'prefill' => $prefill,
+            // Sidebar shortcut "Ajukan Improvement" opens the dialog straight away.
+            'openCreate' => $request->boolean('ajukan'),
         ]);
     }
 

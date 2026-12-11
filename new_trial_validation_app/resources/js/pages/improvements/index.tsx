@@ -44,6 +44,7 @@ type PageProps = {
     defaults: { department: string };
     options: { departments: string[]; types: string[] };
     can: { create: boolean; create_project: boolean };
+    openCreate?: boolean;
     prefill?: {
         title: string;
         issue: string;
@@ -62,11 +63,14 @@ export default function ImprovementBoard({
     options,
     can,
     prefill = null,
+    openCreate = false,
 }: PageProps) {
     const { t } = useTranslation();
     const [q, setQ] = useState(filters.q);
     const [source, setSource] = useState(filters.source);
-    const [open, setOpen] = useState(prefill !== null && can.create);
+    const [open, setOpen] = useState(
+        (prefill !== null || openCreate) && can.create,
+    );
     const url = improvementsIndex().url;
 
     function submit(e: FormEvent) {

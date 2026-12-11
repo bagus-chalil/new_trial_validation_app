@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Http\Controllers\Admin\ImpersonationController;
+use App\Models\Improvement;
 use App\Models\User;
 use App\Services\Localization\Locales;
 use App\Services\Projects\ToolingWorkflow;
@@ -69,6 +70,10 @@ class HandleInertiaRequests extends Middleware
             'canManageMasterData' => $request->user()?->can('manage-master-data') ?? false,
             'canApproveTrials' => $request->user()?->canApproveTrials() ?? false,
             'canAccessFinance' => $request->user()?->can('access-finance') ?? false,
+            // Departments outside PIE (never Viewers) file improvement requests; PIE opens a Project instead.
+            'canSubmitImprovement' => $request->user() !== null
+                && $request->user()->can('create', Improvement::class)
+                && ! ValidationRoles::isPie($request->user()),
             'canViewProjects' => $request->user() !== null && ValidationRoles::inPieUnit($request->user()),
             'canViewToolings' => $request->user() !== null && ToolingWorkflow::canSeeAll($request->user()),
             'pendingCounts' => fn () => $request->user() ? PendingActions::counts($request->user()) : null,

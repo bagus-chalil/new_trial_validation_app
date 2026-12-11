@@ -59,6 +59,7 @@ return [
         'project_purchase_orders' => 'Purchase Order',
         'project_tab_dashboard' => 'Dashboard',
         'project_gantt' => 'Gantt',
+        'submit_improvement' => 'Submit Improvement',
         'project_improvements' => 'Improvement (Project)',
         'project_toolings' => 'Check Tooling',
         'project_tooling_report' => 'Check Tooling Report',
