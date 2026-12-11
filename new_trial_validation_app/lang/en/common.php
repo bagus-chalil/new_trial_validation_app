@@ -74,6 +74,7 @@ return [
     ],
 
     'breadcrumb' => [
+        'mixing_detail' => 'Mixing Detail',
         'trials' => 'Trials',
         'status_trials' => ':status Trials',
         'new_trial' => 'New Trial',

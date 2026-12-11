@@ -190,6 +190,33 @@ export function contextualBreadcrumbs(
         }
     }
 
+    if (segments[0] === 'mixings') {
+        const mixingRoot = item(t('common.nav.mixing'), '/mixings');
+        const second = segments[1];
+        let label: string | null = null;
+
+        if (second === 'monitoring') {
+            label = t('mixing.monitoring.nav');
+        } else if (second === 'create') {
+            label = t('mixing.new');
+        } else if (second && /^\d+$/.test(second)) {
+            const stepKeys: Record<string, string> = {
+                edit: 'mixing.steps.header',
+                validation: 'mixing.steps.validation',
+                attachments: 'mixing.steps.attachments',
+                review: 'mixing.steps.review',
+            };
+
+            label = segments[2]
+                ? t(stepKeys[segments[2]] ?? 'common.breadcrumb.mixing_detail')
+                : t('common.breadcrumb.mixing_detail');
+        }
+
+        return label
+            ? [mixingRoot, item(label, '#')]
+            : [item(mixingRoot.title, '#')];
+    }
+
     if (segments[0] === 'projects') {
         const projects = t('common.nav.projects');
         const portfolio = t('common.nav.project_portfolio');

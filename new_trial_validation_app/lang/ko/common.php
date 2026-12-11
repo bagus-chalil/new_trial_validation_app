@@ -74,6 +74,7 @@ return [
     ],
 
     'breadcrumb' => [
+        'mixing_detail' => '믹싱 상세',
         'trials' => '트라이얼',
         'status_trials' => ':status 트라이얼',
         'new_trial' => '신규 트라이얼',
