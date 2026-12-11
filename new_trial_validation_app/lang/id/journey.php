@@ -37,6 +37,11 @@ return [
     'all_types' => 'Semua jenis',
     'empty' => 'Belum ada Case yang sesuai.',
     'start' => 'Mulai Journey Baru',
+    'qco_tabs' => [
+        'documents' => 'Dokumen awal',
+        'form' => 'Form QCO',
+        'risk' => 'Risk Assessment',
+    ],
     'no_qco_form' => 'Journey ini tidak berasal dari Form QCO, jadi belum ada baris konfirmasi.',
     'old_number' => 'Nomor lama',
 

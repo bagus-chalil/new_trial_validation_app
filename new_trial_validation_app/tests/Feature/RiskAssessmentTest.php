@@ -3,7 +3,9 @@
 use App\Actions\Validation\RiskAssessmentWorkflow;
 use App\Models\Notification;
 use App\Models\RiskAssessment;
+use App\Models\User;
 use App\Models\ValidationPlan;
+use App\Services\Work\PendingActions;
 use Illuminate\Support\Arr;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -209,4 +211,14 @@ it('only lets the owning department record a change type and only on a final ass
     $this->actingAs(vaUser('PRNI'))->post(route('journey.risk.change', $case->id), ['change_type' => 'formula', 'note' => 'x'])->assertForbidden();
     $this->actingAs(vaUser('RNI'))->post(route('journey.risk.change', $case->id), ['change_type' => 'tooling', 'note' => 'x'])->assertForbidden();
     $this->actingAs(vaUser('RNI'))->post(route('journey.risk.change', $case->id), ['change_type' => 'formula', 'note' => ''])->assertSessionHasErrors('note');
+});
+
+it('keeps Risk Assessment cards out of the Admin inbox but lists them for the matching department', function () {
+    vaAssessment();
+
+    $admin = User::factory()->role('Admin')->create();
+    $docs = fn ($u) => collect(PendingActions::for($u)['todo'])->where('doc', 'risk');
+
+    expect($docs($admin))->toBeEmpty()
+        ->and($docs(vaUser('PRNI'))->pluck('detail')->all())->toBe(['PRNI']);
 });

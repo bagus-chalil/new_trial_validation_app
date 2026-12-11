@@ -37,6 +37,11 @@ return [
     'all_types' => 'All types',
     'empty' => 'No matching Cases yet.',
     'start' => 'Start a new Journey',
+    'qco_tabs' => [
+        'documents' => 'Initial documents',
+        'form' => 'QCO form',
+        'risk' => 'Risk Assessment',
+    ],
     'no_qco_form' => 'This Journey did not start from a QCO form, so there are no confirmation rows.',
     'old_number' => 'Old number',
 

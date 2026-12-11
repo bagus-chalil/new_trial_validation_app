@@ -37,6 +37,11 @@ return [
     'all_types' => '전체 유형',
     'empty' => '해당하는 케이스가 아직 없습니다.',
     'start' => '새 저니 시작',
+    'qco_tabs' => [
+        'documents' => '초기 문서',
+        'form' => 'QCO 양식',
+        'risk' => '리스크 평가',
+    ],
     'no_qco_form' => '이 Journey는 QCO 양식에서 시작되지 않아 확인 항목이 없습니다.',
     'old_number' => '이전 번호',
 

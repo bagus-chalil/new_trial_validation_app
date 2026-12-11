@@ -46,11 +46,8 @@ import type { TimelineEvent } from '@/components/validation/case-timeline';
 import { CaseTimeline } from '@/components/validation/case-timeline';
 import type { ThreadEntry } from '@/components/validation/journey-comments';
 import { JourneyComments } from '@/components/validation/journey-comments';
-import {
-    JourneyDocumentsCard
-    
-} from '@/components/validation/journey-documents-card';
-import type {JourneyDocumentRow} from '@/components/validation/journey-documents-card';
+import { JourneyDocumentsCard } from '@/components/validation/journey-documents-card';
+import type { JourneyDocumentRow } from '@/components/validation/journey-documents-card';
 import { JourneyStages } from '@/components/validation/journey-stages';
 import type {
     JourneyStage,
@@ -68,6 +65,7 @@ import {
     trialStatusBadgeClassName,
     trialStatusLabel,
 } from '@/lib/trial-status';
+import { cn } from '@/lib/utils';
 import { QcoFormPanel } from '@/pages/validation/qco-forms/form';
 import type { QcoPanelProps } from '@/pages/validation/qco-forms/form';
 import { index as journeyIndex } from '@/routes/journey';
@@ -516,6 +514,9 @@ export default function JourneyShow({
     const [reasoning, setReasoning] = useState<Attempt | null>(null);
     const { url } = usePage();
     const [tab, setTab] = useState<TabKey>(() => initialTab(url));
+    const [qcoTab, setQcoTab] = useState<'documents' | 'form' | 'risk'>(
+        'documents',
+    );
 
     function selectTab(key: TabKey) {
         setTab(key);
@@ -660,32 +661,74 @@ export default function JourneyShow({
                 )}
 
                 {tab === 'qco' && (
-                    <div className="space-y-6">
-                        <JourneyDocumentsCard
-                            caseId={caseData.id}
-                            documents={journeyDocuments}
-                            canUpload={canUploadDocuments}
-                        />
+                    <div className="space-y-4">
+                        <div
+                            role="tablist"
+                            className="inline-flex flex-wrap rounded-xl border bg-muted/40 p-1"
+                        >
+                            {(['documents', 'form', 'risk'] as const).map(
+                                (key) => (
+                                    <button
+                                        key={key}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={qcoTab === key}
+                                        onClick={() => setQcoTab(key)}
+                                        className={cn(
+                                            'flex items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium transition-colors',
+                                            qcoTab === key
+                                                ? 'bg-background text-foreground shadow-sm'
+                                                : 'text-muted-foreground hover:text-foreground',
+                                        )}
+                                    >
+                                        {t(`journey.qco_tabs.${key}`)}
+                                        {key === 'documents' &&
+                                            journeyDocuments.length > 0 && (
+                                                <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">
+                                                    {journeyDocuments.length}
+                                                </span>
+                                            )}
+                                        {key === 'risk' &&
+                                            'waiting_me' in riskAssessment &&
+                                            (riskAssessment.waiting_me
+                                                ?.length ?? 0) > 0 && (
+                                                <span className="size-2 rounded-full bg-brand" />
+                                            )}
+                                    </button>
+                                ),
+                            )}
+                        </div>
 
-                        {qcoPanel ? (
-                            <QcoFormPanel
-                                key={`qco-${qcoPanel.form?.id}`}
-                                {...qcoPanel}
-                                section="all"
-                                embedded
+                        {qcoTab === 'documents' && (
+                            <JourneyDocumentsCard
+                                caseId={caseData.id}
+                                documents={journeyDocuments}
+                                canUpload={canUploadDocuments}
                             />
-                        ) : (
-                            <Card>
-                                <CardContent className="pt-6 text-sm text-muted-foreground">
-                                    {t('journey.no_qco_form')}
-                                </CardContent>
-                            </Card>
                         )}
 
-                        <RiskAssessmentPanel
-                            caseId={caseData.id}
-                            risk={riskAssessment}
-                        />
+                        {qcoTab === 'form' &&
+                            (qcoPanel ? (
+                                <QcoFormPanel
+                                    key={`qco-${qcoPanel.form?.id}`}
+                                    {...qcoPanel}
+                                    section="all"
+                                    embedded
+                                />
+                            ) : (
+                                <Card>
+                                    <CardContent className="pt-6 text-sm text-muted-foreground">
+                                        {t('journey.no_qco_form')}
+                                    </CardContent>
+                                </Card>
+                            ))}
+
+                        {qcoTab === 'risk' && (
+                            <RiskAssessmentPanel
+                                caseId={caseData.id}
+                                risk={riskAssessment}
+                            />
+                        )}
                     </div>
                 )}
 

@@ -291,6 +291,12 @@ final class PendingActions
     /** @return Collection<int, array<string, mixed>> */
     private static function riskCards(User $user): Collection
     {
+        // Admin passes every card's rule, but filling cards is not an admin duty:
+        // listing all of them would only bury the inbox.
+        if ($user->isAdmin()) {
+            return collect();
+        }
+
         $items = collect();
 
         foreach (RiskAssessmentAgenda::waitingFor($user) as $row) {
@@ -301,7 +307,7 @@ final class PendingActions
                     action: $card === 'confirm' ? 'confirm' : 'fill',
                     label: (string) $row['journey_no'],
                     product: (string) $row['product_name'],
-                    detail: $card === 'confirm' ? '' : (string) $card,
+                    detail: $card === 'confirm' ? '' : (string) __('risk.depts.'.$card.'.name'),
                     url: route('journey.show', ['case' => $row['case_id'], 'tab' => 'qco']),
                     caseId: $row['case_id'],
                     since: null,
