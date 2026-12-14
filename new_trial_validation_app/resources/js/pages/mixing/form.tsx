@@ -151,7 +151,7 @@ export default function MixingForm({
                                 <CardContent className="grid gap-4 sm:grid-cols-2">
                                     <div className="grid min-w-0 gap-2">
                                         <Label>
-                                            {t('mixing.fields.product')}
+                                            {t('mixing.fields.bulk_product')}
                                         </Label>
                                         <FgProductPicker
                                             productId={productId}
@@ -163,7 +163,7 @@ export default function MixingForm({
                                             }
                                             onChange={(id) => setProductId(id)}
                                             disabled={!canEdit}
-                                            includeBulk
+                                            bulkOnly
                                         />
                                         <InputError
                                             message={errors.product_id}

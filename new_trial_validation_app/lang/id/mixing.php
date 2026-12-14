@@ -42,6 +42,7 @@ return [
     'step_of' => 'Langkah :current dari :total',
 
     'fields' => [
+        'bulk_product' => 'Kode Bulk / Produk Bulk',
         'product' => 'Produk',
         'mixing_type' => 'Tipe Mixing',
         'risk_level' => 'Risk Mixing',

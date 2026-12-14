@@ -29,7 +29,7 @@ export function FgProductPicker({
     onChange,
     invalid,
     disabled,
-    includeBulk,
+    bulkOnly,
 }: {
     productId: string;
     fgCode?: string | null;
@@ -37,8 +37,8 @@ export function FgProductPicker({
     onChange: (productId: string, fg: PickedFg | null) => void;
     invalid?: boolean;
     disabled?: boolean;
-    /** Mixing: also offer Bulk master codes (Mixing makes a Bulk). */
-    includeBulk?: boolean;
+    /** Mixing only needs a Bulk code: search the Bulk master instead of the FG master. */
+    bulkOnly?: boolean;
 }) {
     const { t } = useTranslation();
     const [picked, setPicked] = useState<PickedFg | null>(null);
@@ -106,7 +106,7 @@ export function FgProductPicker({
                 onChange={(fg) => void pick(fg)}
                 searchUrl={
                     ValidationFase3Controller.fgSearch().url +
-                    (includeBulk ? '?include_bulk=1' : '')
+                    (bulkOnly ? '?bulk_only=1' : '')
                 }
                 invalid={invalid}
             />

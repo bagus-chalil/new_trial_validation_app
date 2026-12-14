@@ -128,8 +128,11 @@ class ValidationFase3Controller extends Controller
         $q = trim((string) $request->query('q', ''));
         $like = '%'.addcslashes($q, '%_\\').'%';
 
+        $bulkOnly = $request->boolean('bulk_only');
+
         $rows = MdFinishedGood::query()
             ->where('is_active', true)
+            ->when($bulkOnly, fn ($w) => $w->whereRaw('1 = 0'))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('fg_code', 'like', $like)->orWhere('name', 'like', $like)))
             ->orderBy('name')
             ->limit(20)
@@ -139,8 +142,8 @@ class ValidationFase3Controller extends Controller
             'fg_code' => $f->fg_code, 'name' => $f->name, 'is_verified' => $f->is_verified, 'kind' => 'fg',
         ])->values();
 
-        // Mixing makes a Bulk, so its product picker may also offer Bulk master codes.
-        if ($request->boolean('include_bulk')) {
+        // Mixing makes a Bulk: its picker searches Bulk master codes only (bulk_only), other callers may add them (include_bulk).
+        if ($bulkOnly || $request->boolean('include_bulk')) {
             $bulks = MdBulk::query()
                 ->where('is_active', true)
                 ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('bulk_code', 'like', $like)->orWhere('name', 'like', $like)))

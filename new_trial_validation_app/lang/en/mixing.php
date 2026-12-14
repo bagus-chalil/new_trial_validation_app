@@ -42,6 +42,7 @@ return [
     'step_of' => 'Step :current of :total',
 
     'fields' => [
+        'bulk_product' => 'Bulk code / Bulk product',
         'product' => 'Product',
         'mixing_type' => 'Mixing type',
         'risk_level' => 'Mixing risk',

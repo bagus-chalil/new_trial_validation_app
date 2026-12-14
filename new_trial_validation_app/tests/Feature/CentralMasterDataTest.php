@@ -416,7 +416,7 @@ test('resolving an FG is refused for viewers, unknown codes and inactive FGs', f
 
 // ------------------------------------------------- Mixing picks a Bulk
 
-test('the product search offers Bulk codes only when asked, and picking one makes a mirror row', function () {
+test('the product search offers Bulk codes only when asked (bulk_only drops the FGs), and picking one makes a mirror row', function () {
     MdBulk::create(['bulk_code' => '6096090193', 'name' => 'RAD Thunder Lash Bulk V2', 'source' => 'manual', 'is_active' => true]);
 
     $plain = $this->actingAs(mdUser('PIE'))->getJson(route('validation.fg.search', ['q' => 'Thunder']))->assertOk()->json();
@@ -424,6 +424,10 @@ test('the product search offers Bulk codes only when asked, and picking one make
 
     $withBulk = $this->getJson(route('validation.fg.search', ['q' => 'Thunder', 'include_bulk' => 1]))->assertOk()->json();
     expect($withBulk)->toHaveCount(1)->and($withBulk[0]['kind'])->toBe('bulk')->and($withBulk[0]['fg_code'])->toBe('6096090193');
+
+    MdFinishedGood::create(['fg_code' => 'FG-THUNDER', 'name' => 'Thunder FG', 'source' => 'manual', 'is_active' => true, 'is_verified' => false]);
+    $bulkOnly = $this->getJson(route('validation.fg.search', ['q' => 'Thunder', 'bulk_only' => 1]))->assertOk()->json();
+    expect($bulkOnly)->toHaveCount(1)->and($bulkOnly[0]['kind'])->toBe('bulk');
 
     $first = $this->postJson(route('validation.fg.resolve'), ['fg_code' => '6096090193', 'kind' => 'bulk'])
         ->assertOk()->assertJsonPath('name', 'RAD Thunder Lash Bulk V2')->json('product_id');

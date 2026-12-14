@@ -42,6 +42,7 @@ return [
     'step_of' => ':total단계 중 :current단계',
 
     'fields' => [
+        'bulk_product' => '벌크 코드 / 벌크 제품',
         'product' => '제품',
         'mixing_type' => 'Mixing 유형',
         'risk_level' => 'Mixing 리스크',
