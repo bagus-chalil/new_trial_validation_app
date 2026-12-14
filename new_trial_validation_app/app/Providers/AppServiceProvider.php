@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Listeners\RecordLogin;
 use App\Models\ImSignoff;
 use App\Models\LineConfigurationLane;
 use App\Models\MdFinishedGood;
@@ -13,8 +14,10 @@ use App\Services\Pdf\PdfRenderer;
 use App\Services\Projects\ToolingWorkflow;
 use App\Services\Validation\ValidationRoles;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -36,6 +39,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureGates();
+
+        Event::listen(Login::class, RecordLogin::class);
 
         // Central FG master is the source of truth; keep the legacy products mirror in step.
         MdFinishedGood::saved(function (MdFinishedGood $fg): void {

@@ -8,6 +8,8 @@ export type FgOption = {
     fg_code: string;
     name: string;
     is_verified: boolean;
+    /** 'bulk' when the search also offers Bulk master codes (Mixing). */
+    kind?: 'fg' | 'bulk';
 };
 
 export type FgDetail = FgOption & {
@@ -78,10 +80,13 @@ export function FgPicker({
 
         const controller = new AbortController();
         const timer = setTimeout(() => {
-            fetch(`${searchUrl}?q=${encodeURIComponent(query)}`, {
-                headers: { Accept: 'application/json' },
-                signal: controller.signal,
-            })
+            fetch(
+                `${searchUrl}${searchUrl.includes('?') ? '&' : '?'}q=${encodeURIComponent(query)}`,
+                {
+                    headers: { Accept: 'application/json' },
+                    signal: controller.signal,
+                },
+            )
                 .then((r) => (r.ok ? r.json() : []))
                 .then((rows: FgOption[]) => setResults(rows))
                 .catch(() => undefined);
@@ -136,7 +141,7 @@ export function FgPicker({
                     {open && results.length > 0 && (
                         <ul className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-popover p-1 text-sm shadow-md">
                             {results.map((fg) => (
-                                <li key={fg.fg_code}>
+                                <li key={`${fg.kind ?? 'fg'}:${fg.fg_code}`}>
                                     <button
                                         type="button"
                                         className="flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-accent"
@@ -151,6 +156,14 @@ export function FgPicker({
                                                 {fg.fg_code}
                                             </span>{' '}
                                             · {fg.name}
+                                            {fg.kind === 'bulk' && (
+                                                <Badge
+                                                    variant="outline"
+                                                    className="ml-2 text-xs"
+                                                >
+                                                    Bulk
+                                                </Badge>
+                                            )}
                                         </span>
                                         {fg.is_verified && (
                                             <Check className="size-3.5 shrink-0 text-green-600" />

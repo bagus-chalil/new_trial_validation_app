@@ -163,6 +163,7 @@ export default function MixingForm({
                                             }
                                             onChange={(id) => setProductId(id)}
                                             disabled={!canEdit}
+                                            includeBulk
                                         />
                                         <InputError
                                             message={errors.product_id}

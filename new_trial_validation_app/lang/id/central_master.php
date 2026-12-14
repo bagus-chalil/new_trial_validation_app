@@ -50,6 +50,16 @@ return [
         'unverified' => 'Belum terverifikasi',
     ],
 
+    'tips' => [
+        'active' => 'Kode boleh dipilih di aplikasi (picker FG/PM/Bulk).',
+        'inactive' => 'Kode disembunyikan dari picker. Data tidak dihapus; klik Aktifkan untuk memakainya lagi.',
+        'verified' => 'Kode ini ada di daftar item iERP (dari import iERP), jadi kode dan namanya sudah dicocokkan dengan sumber resmi.',
+        'unverified' => 'Kode ini belum ditemukan di daftar iERP. Terverifikasi otomatis saat daftar iERP diimpor ulang dan kode ini ada di dalamnya.',
+        'not_in_ierp' => 'Kode ini tidak ada di daftar item iERP terakhir yang diimpor. Mungkin salah ketik atau input manual.',
+        'other_type' => 'Di iERP kode ini terdaftar dengan tipe lain (bukan tipe tab ini). Periksa apakah salah tab atau salah kode.',
+        'discontinued' => 'Di iERP status item ini discontinued (Z). Tidak dinonaktifkan otomatis; nonaktifkan manual bila tidak dipakai lagi.',
+    ],
+
     'ierp' => [
         'not_in_ierp' => 'Tidak ada di iERP',
         'other_type' => 'Di iERP: :type',

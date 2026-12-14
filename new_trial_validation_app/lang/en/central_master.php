@@ -50,6 +50,16 @@ return [
         'unverified' => 'Not verified',
     ],
 
+    'tips' => [
+        'active' => 'The code can be picked in the app (FG/PM/Bulk pickers).',
+        'inactive' => 'The code is hidden from the pickers. Data is kept; click Activate to use it again.',
+        'verified' => 'This code is on the iERP item list (from the iERP import), so code and name were matched against the official source.',
+        'unverified' => 'This code was not found on the iERP list. It becomes verified automatically when the iERP list is re-imported and contains it.',
+        'not_in_ierp' => 'This code is not on the last imported iERP item list. It may be a typo or a manual entry.',
+        'other_type' => 'iERP files this code under another item type (not the type of this tab). Check for a wrong tab or wrong code.',
+        'discontinued' => 'iERP marks this item discontinued (Z). It is not switched off automatically; deactivate it by hand if no longer used.',
+    ],
+
     'ierp' => [
         'not_in_ierp' => 'Not in iERP',
         'other_type' => 'In iERP: :type',

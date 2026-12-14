@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreUserRequest;
+use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -92,10 +93,15 @@ class UserController extends Controller
         $user->email = $data['email'];
         $user->role = $role;
         $user->password_hash = Hash::make($data['password']);
+        $wasInactive = $existing !== null && (! $existing->is_active || $existing->deleted_at !== null);
         $user->is_active = true;
         $user->deleted_at = null;
         $user->deleted_by = null;
         $user->save();
+
+        if ($wasInactive) {
+            $this->logReactivation($request, $user);
+        }
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -116,6 +122,10 @@ class UserController extends Controller
 
         $user->is_active = ! $user->is_active;
         $user->save();
+
+        if ($user->is_active) {
+            $this->logReactivation($request, $user);
+        }
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -154,5 +164,21 @@ class UserController extends Controller
         User::applyEffectiveRoleIn($query, ['Super Admin']);
 
         return $query->exists();
+    }
+
+    /** Restarts the inactive-account clock so a switched-on account is not turned off again next night. */
+    private function logReactivation(Request $request, User $user): void
+    {
+        $admin = $request->user();
+
+        ActivityLog::create([
+            'user_id' => $admin?->id,
+            'user_name' => $admin?->name,
+            'user_role' => $admin?->role,
+            'action' => 'REACTIVATE',
+            'module' => 'USER',
+            'record_id' => (string) $user->id,
+            'record_label' => $user->email,
+        ]);
     }
 }

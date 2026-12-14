@@ -6,6 +6,7 @@ use App\Actions\Validation\SaveAttemptReason;
 use App\Actions\Validation\SaveImprovementEvaluation;
 use App\Models\ActivityLog;
 use App\Models\Improvement;
+use App\Models\MdBulk;
 use App\Models\MdFinishedGood;
 use App\Models\Trial;
 use App\Models\TrialResult;
@@ -134,9 +135,25 @@ class ValidationFase3Controller extends Controller
             ->limit(20)
             ->get(['fg_code', 'name', 'is_verified']);
 
-        return response()->json($rows->map(fn (MdFinishedGood $f) => [
-            'fg_code' => $f->fg_code, 'name' => $f->name, 'is_verified' => $f->is_verified,
-        ])->values());
+        $out = $rows->map(fn (MdFinishedGood $f) => [
+            'fg_code' => $f->fg_code, 'name' => $f->name, 'is_verified' => $f->is_verified, 'kind' => 'fg',
+        ])->values();
+
+        // Mixing makes a Bulk, so its product picker may also offer Bulk master codes.
+        if ($request->boolean('include_bulk')) {
+            $bulks = MdBulk::query()
+                ->where('is_active', true)
+                ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('bulk_code', 'like', $like)->orWhere('name', 'like', $like)))
+                ->orderBy('name')
+                ->limit(20)
+                ->get(['bulk_code', 'name', 'ierp_supply_type'])
+                ->map(fn (MdBulk $b) => [
+                    'fg_code' => $b->bulk_code, 'name' => $b->name, 'is_verified' => $b->ierp_supply_type !== null, 'kind' => 'bulk',
+                ]);
+            $out = $out->concat($bulks)->sortBy(fn (array $r) => mb_strtolower($r['name']))->values()->take(30)->values();
+        }
+
+        return response()->json($out);
     }
 
     /**
@@ -149,6 +166,15 @@ class ValidationFase3Controller extends Controller
         abort_if($request->user()?->isViewer(), 403);
 
         $code = trim((string) $request->input('fg_code', ''));
+
+        if ($request->input('kind') === 'bulk') {
+            $bulk = MdBulk::query()->where('is_active', true)->where('bulk_code', $code)->firstOrFail();
+            $product = FgProductMirror::ensureBulk($bulk);
+            abort_if($product === null, 422);
+
+            return response()->json(['product_id' => $product->id, 'fg_code' => $bulk->bulk_code, 'name' => $bulk->name]);
+        }
+
         $fg = MdFinishedGood::query()->where('is_active', true)->where('fg_code', $code)->firstOrFail();
         $product = FgProductMirror::ensure($fg);
         abort_if($product === null, 422);

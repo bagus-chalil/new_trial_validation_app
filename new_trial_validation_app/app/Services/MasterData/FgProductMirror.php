@@ -2,6 +2,7 @@
 
 namespace App\Services\MasterData;
 
+use App\Models\MdBulk;
 use App\Models\MdFinishedGood;
 use App\Models\Product;
 use Illuminate\Support\Facades\Schema;
@@ -43,6 +44,37 @@ class FgProductMirror
     public static function paused(): bool
     {
         return self::$paused;
+    }
+
+    /**
+     * Mixing makes a Bulk, so its product can be a Bulk code: the mirror row
+     * carries the bulk code in finish_good_code (no FG master row has that code,
+     * so the picker keeps showing the products row's own name).
+     */
+    public static function ensureBulk(MdBulk $bulk): ?Product
+    {
+        $code = trim((string) $bulk->bulk_code);
+        if ($code === '' || ! Schema::hasTable('products')) {
+            return null;
+        }
+
+        $existing = Product::query()->where('finish_good_code', $code)->whereNull('deleted_at')->orderBy('id')->first();
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $name = trim((string) $bulk->name);
+        if (Product::query()->where('product_name', $name)->exists()) {
+            $name = mb_substr($name, 0, 200 - mb_strlen($code) - 3).' ('.$code.')';
+        }
+
+        $product = new Product;
+        $product->product_name = $name;
+        $product->finish_good_code = $code;
+        $product->is_active = (bool) $bulk->is_active;
+        $product->save();
+
+        return $product;
     }
 
     public static function ensure(MdFinishedGood $fg): ?Product

@@ -23,4 +23,5 @@ Schedule::command('validation:im-release')->hourly()->withoutOverlapping();
 Schedule::command('validation:plans-carry-over')->weeklyOn(1, '06:00')->withoutOverlapping();
 
 // Archive finished trials after a year (reversible from Admin > Archive).
+Schedule::command('users:deactivate-inactive')->dailyAt('03:45')->withoutOverlapping();
 Schedule::command('trials:auto-archive')->dailyAt('03:30')->withoutOverlapping();

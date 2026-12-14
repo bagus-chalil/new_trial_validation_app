@@ -36,6 +36,11 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { useTranslation } from '@/hooks/use-translation';
 import { index as masterDataIndex } from '@/routes/master-data';
 
@@ -126,32 +131,54 @@ const TABS: Tab[] = ['fg', 'wip', 'bulk', 'rm', 'pm'];
  * Where this code stands against the iERP item list: missing there, filed
  * under another supply type, or discontinued (status Z).
  */
+function Tip({ tip, children }: { tip: string; children: React.ReactNode }) {
+    const { t } = useTranslation();
+
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <span className="cursor-help">{children}</span>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-xs">{t(tip)}</TooltipContent>
+        </Tooltip>
+    );
+}
+
 function IerpBadge({ tab, tag }: { tab: EditableTab; tag: IerpTag }) {
     const { t } = useTranslation();
 
     if (tag.ierp_supply_type === null) {
         return (
-            <Badge variant="outline" className="text-xs text-muted-foreground">
-                {t('central_master.ierp.not_in_ierp')}
-            </Badge>
+            <Tip tip="central_master.tips.not_in_ierp">
+                <Badge
+                    variant="outline"
+                    className="text-xs text-muted-foreground"
+                >
+                    {t('central_master.ierp.not_in_ierp')}
+                </Badge>
+            </Tip>
         );
     }
 
     return (
         <>
             {tag.ierp_supply_type !== OWN_SUPPLY_TYPE[tab] && (
-                <Badge className="bg-amber-100 text-xs text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
-                    {t('central_master.ierp.other_type', {
-                        type: t(
-                            `central_master.ierp.types.${tag.ierp_supply_type}`,
-                        ),
-                    })}
-                </Badge>
+                <Tip tip="central_master.tips.other_type">
+                    <Badge className="bg-amber-100 text-xs text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+                        {t('central_master.ierp.other_type', {
+                            type: t(
+                                `central_master.ierp.types.${tag.ierp_supply_type}`,
+                            ),
+                        })}
+                    </Badge>
+                </Tip>
             )}
             {tag.ierp_status === 'Z' && (
-                <Badge variant="outline" className="text-xs">
-                    {t('central_master.ierp.discontinued')}
-                </Badge>
+                <Tip tip="central_master.tips.discontinued">
+                    <Badge variant="outline" className="text-xs">
+                        {t('central_master.ierp.discontinued')}
+                    </Badge>
+                </Tip>
             )}
         </>
     );
@@ -401,9 +428,11 @@ function ActiveBadge({ active }: { active: boolean }) {
     const { t } = useTranslation();
 
     return (
-        <Badge variant={active ? 'secondary' : 'outline'}>
-            {t(`central_master.status.${active ? 'active' : 'inactive'}`)}
-        </Badge>
+        <Tip tip={`central_master.tips.${active ? 'active' : 'inactive'}`}>
+            <Badge variant={active ? 'secondary' : 'outline'}>
+                {t(`central_master.status.${active ? 'active' : 'inactive'}`)}
+            </Badge>
+        </Tip>
     );
 }
 
@@ -411,11 +440,17 @@ function VerifiedBadge({ verified }: { verified: boolean }) {
     const { t } = useTranslation();
 
     return verified ? (
-        <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-            {t('central_master.status.verified')}
-        </Badge>
+        <Tip tip="central_master.tips.verified">
+            <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                {t('central_master.status.verified')}
+            </Badge>
+        </Tip>
     ) : (
-        <Badge variant="outline">{t('central_master.status.unverified')}</Badge>
+        <Tip tip="central_master.tips.unverified">
+            <Badge variant="outline">
+                {t('central_master.status.unverified')}
+            </Badge>
+        </Tip>
     );
 }
 
