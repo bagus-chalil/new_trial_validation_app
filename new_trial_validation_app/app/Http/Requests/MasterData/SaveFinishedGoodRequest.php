@@ -2,18 +2,23 @@
 
 namespace App\Http\Requests\MasterData;
 
+use App\Models\MdBulk;
 use App\Models\MdFinishedGood;
 use App\Services\MasterData\MasterCode;
 use App\Support\BomText;
 use App\Support\IerpSupplyType;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Validator;
 
 /**
- * Create / edit one Finished Good with its Bulk and PM links. Bulk codes arrive
- * as free text (comma, space or line separated) and are created on the fly;
- * PM codes must exist in the master.
+ * Create / edit one Finished Good with its Bulk and PM links. One door: Bulk
+ * and PM codes must already be in their masters (the form picks from them, and
+ * "Tambah Bulk baru" writes to the Bulk master first). Only a BOM pasted from
+ * iERP may bring codes that are not in the master yet, and then only codes the
+ * iERP item list itself knows.
  *
  * Piloting feedback #4: the BOM may instead arrive as `bom_text`, the BOM
  * pasted from iERP. It is read with App\Support\BomText into bulk_codes,
@@ -87,6 +92,7 @@ class SaveFinishedGoodRequest extends FormRequest
     public function after(): array
     {
         return [
+            $this->checkBulkCodes(...),
             function (Validator $validator): void {
                 $code = (string) $this->input('fg_code');
                 if (MasterCode::isDummyFg($code)) {
@@ -107,5 +113,36 @@ class SaveFinishedGoodRequest extends FormRequest
                 }
             },
         ];
+    }
+
+    /** Bulk codes must come from the Bulk master (a pasted iERP BOM may also use codes on the iERP item list). */
+    private function checkBulkCodes(Validator $validator): void
+    {
+        $codes = collect((array) $this->input('bulk_codes'))->map(fn ($c) => (string) $c)->filter()->unique()->values();
+        if ($codes->isEmpty()) {
+            return;
+        }
+
+        $linked = DB::table('md_fg_bulks')->where('fg_code', (string) $this->input('fg_code'))->pluck('bulk_code')->all();
+        $inMaster = MdBulk::query()->whereIn('bulk_code', $codes->all())->where(fn ($q) => $q->where('is_active', true)->orWhereIn('bulk_code', $linked))
+            ->pluck('bulk_code')->all();
+        $unknown = $codes->reject(fn (string $c) => in_array($c, $inMaster, true))->values();
+
+        if ($this->isBomPaste() && $unknown->isNotEmpty() && Schema::hasTable('md_ierp_items')) {
+            $official = DB::table('md_ierp_items')->whereIn('item_code', $unknown->all())->where('supply_type', IerpSupplyType::BULK)->pluck('item_code')->all();
+            $unknown = $unknown->reject(fn (string $c) => in_array($c, $official, true))->values();
+        }
+
+        if ($unknown->isNotEmpty()) {
+            $validator->errors()->add('bulk_codes', __($this->isBomPaste() ? 'central_master.validation.bulk_paste_unknown' : 'central_master.validation.bulk_unknown', ['codes' => $unknown->implode(', ')]));
+
+            return;
+        }
+
+        foreach ($codes as $code) {
+            if (($other = IerpSupplyType::conflict($code, IerpSupplyType::BULK)) !== null) {
+                $validator->errors()->add('bulk_codes', __('central_master.validation.ierp_other_type', ['type' => __('central_master.ierp.types.'.$other)]).' ('.$code.')');
+            }
+        }
     }
 }

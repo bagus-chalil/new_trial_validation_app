@@ -83,6 +83,14 @@ return [
     ],
 
     'form' => [
+        'bulk_search' => 'Cari kode atau nama Bulk',
+        'bulk_change' => 'Ganti',
+        'bulk_none' => 'Tidak ada Bulk yang cocok.',
+        'bulk_new' => 'Tambah Bulk baru',
+        'bulk_new_code' => 'Kode Bulk',
+        'bulk_new_name' => 'Nama Bulk',
+        'bulk_new_save' => 'Simpan Bulk & pilih',
+        'bulk_new_failed' => 'Bulk gagal disimpan.',
         'fg_title_create' => 'Tambah Finished Good',
         'fg_title_edit' => 'Ubah Finished Good',
         'bulk_title_create' => 'Tambah Bulk',
@@ -123,6 +131,8 @@ return [
     ],
 
     'validation' => [
+        'bulk_unknown' => 'Kode Bulk belum ada di Master Bulk: :codes. Pilih dari daftar, atau klik "Tambah Bulk baru" dulu.',
+        'bulk_paste_unknown' => 'Kode Bulk dari BOM ini tidak dikenal (tidak ada di Master Bulk maupun daftar iERP): :codes. Tambahkan dulu lewat Master Bulk.',
         'ierp_other_type' => 'Kode ini di iERP terdaftar sebagai :type, bukan di master ini.',
         'dummy_fg' => 'Kode FG dummy tidak boleh masuk master.',
         'fg_exists' => 'Kode FG ini sudah ada.',

@@ -83,6 +83,14 @@ return [
     ],
 
     'form' => [
+        'bulk_search' => '벌크 코드 또는 이름 검색',
+        'bulk_change' => '변경',
+        'bulk_none' => '일치하는 벌크가 없습니다.',
+        'bulk_new' => '새 벌크 추가',
+        'bulk_new_code' => '벌크 코드',
+        'bulk_new_name' => '벌크 이름',
+        'bulk_new_save' => '벌크 저장 후 선택',
+        'bulk_new_failed' => '벌크를 저장하지 못했습니다.',
         'fg_title_create' => '완제품(FG) 추가',
         'fg_title_edit' => '완제품(FG) 수정',
         'bulk_title_create' => 'Bulk 추가',
@@ -123,6 +131,8 @@ return [
     ],
 
     'validation' => [
+        'bulk_unknown' => '벌크 마스터에 없는 코드입니다: :codes. 목록에서 선택하거나 먼저 "새 벌크 추가"를 누르세요.',
+        'bulk_paste_unknown' => 'BOM의 다음 벌크 코드를 알 수 없습니다(벌크 마스터와 iERP 목록에 모두 없음): :codes. 먼저 벌크 마스터에 추가하세요.',
         'ierp_other_type' => 'iERP에서 이 코드는 :type(으)로 등록되어 있어 이 마스터에 넣을 수 없습니다.',
         'dummy_fg' => '더미 FG 코드는 마스터에 등록할 수 없습니다.',
         'fg_exists' => '이미 존재하는 FG 코드입니다.',

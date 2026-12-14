@@ -109,6 +109,8 @@ test('the FG tab searches by code, name and bulk code', function () {
 
 test('creating an FG normalises the code, links bulks and PMs, and writes one change log', function () {
     MdPackagingMaterial::create(['pm_code' => 'PM1', 'name' => 'Tube 30ml']);
+    MdBulk::create(['bulk_code' => 'BULK1', 'name' => 'B1', 'source' => 'manual', 'is_active' => true]);
+    MdBulk::create(['bulk_code' => 'BULK2', 'name' => 'B2', 'source' => 'manual', 'is_active' => true]);
 
     $this->actingAs(mdPie())->post(route('master-data.fg.store'), [
         'fg_code' => ' fg300 ', 'name' => 'Serum',
@@ -139,6 +141,7 @@ test('a duplicate code, a dummy code and an unknown PM are rejected', function (
 test('editing keeps the code locked and replaces the link lists', function () {
     $fg = mdSaveFg('FG500', 'Old name', ['bulk_codes' => ['A1', 'A2']]);
     $pie = mdPie();
+    MdBulk::create(['bulk_code' => 'A3', 'name' => 'A3', 'source' => 'manual', 'is_active' => true]);
 
     $this->actingAs($pie)->post(route('master-data.fg.store'), ['id' => $fg->id, 'fg_code' => 'FG501', 'name' => 'Hijack'])->assertSessionHasErrors('fg_code');
 
@@ -435,4 +438,50 @@ test('the product search offers Bulk codes only when asked (bulk_only drops the 
 
     expect($second)->toBe($first)
         ->and(Product::query()->findOrFail($first)->finish_good_code)->toBe('6096090193');
+});
+
+// ------------------------------------------------- one door for Bulk
+
+test('the FG form refuses a Bulk code that is not in the Bulk master, row input and paste alike', function () {
+    $pie = mdPie();
+
+    $this->actingAs($pie)->post(route('master-data.fg.store'), ['fg_code' => 'FG800', 'name' => 'X', 'bulk_codes' => 'TYPO1'])
+        ->assertSessionHasErrors('bulk_codes');
+    expect(MdBulk::query()->where('bulk_code', 'TYPO1')->exists())->toBeFalse()
+        ->and(MdFinishedGood::query()->where('fg_code', 'FG800')->exists())->toBeFalse();
+
+    $this->actingAs($pie)->post(route('master-data.fg.store'), ['fg_code' => 'FG801', 'name' => 'Y', 'bom_text' => '6729050093 Unknown bulk'])
+        ->assertSessionHasErrors();
+});
+
+test('an inactive Bulk cannot be newly linked, but one already linked to the FG stays', function () {
+    $pie = mdPie();
+    MdBulk::create(['bulk_code' => 'OFF1', 'name' => 'Off', 'source' => 'manual', 'is_active' => false]);
+
+    $this->actingAs($pie)->post(route('master-data.fg.store'), ['fg_code' => 'FG802', 'name' => 'Z', 'bulk_codes' => 'OFF1'])
+        ->assertSessionHasErrors('bulk_codes');
+
+    DB::table('md_finished_goods')->insert(['fg_code' => 'FG803', 'name' => 'Old', 'is_active' => 1, 'is_verified' => 0, 'source' => 'manual', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('md_fg_bulks')->insert(['fg_code' => 'FG803', 'bulk_code' => 'OFF1', 'is_primary' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    $id = (int) DB::table('md_finished_goods')->where('fg_code', 'FG803')->value('id');
+
+    $this->actingAs($pie)->post(route('master-data.fg.store'), ['id' => $id, 'fg_code' => 'FG803', 'name' => 'Old renamed', 'bulk_codes' => 'OFF1'])
+        ->assertSessionHasNoErrors();
+});
+
+test('the bulk search lists active Bulks and the inline add saves into the Bulk master and answers JSON', function () {
+    MdBulk::create(['bulk_code' => 'BS1', 'name' => 'Serum bulk', 'source' => 'manual', 'is_active' => true]);
+    MdBulk::create(['bulk_code' => 'BS2', 'name' => 'Serum off', 'source' => 'manual', 'is_active' => false]);
+    $pie = mdPie();
+
+    $found = $this->actingAs($pie)->getJson(route('master-data.bulk.search', ['q' => 'Serum']))->assertOk()->json();
+    expect($found)->toHaveCount(1)->and($found[0]['code'])->toBe('BS1');
+
+    $this->postJson(route('master-data.bulk.quick'), ['bulk_code' => ' new9 ', 'name' => 'Brand new'])
+        ->assertOk()->assertJsonPath('code', 'NEW9')->assertJsonPath('name', 'Brand new');
+    expect(MdBulk::query()->where('bulk_code', 'NEW9')->exists())->toBeTrue();
+
+    $this->postJson(route('master-data.bulk.quick'), ['bulk_code' => 'NEW9'])->assertStatus(422);
+
+    $this->actingAs(mdUser('PIE', 'Viewer'))->postJson(route('master-data.bulk.quick'), ['bulk_code' => 'NOPE1'])->assertForbidden();
 });

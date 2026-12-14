@@ -43,6 +43,8 @@ test('free text, FG and WIP codes are not taken for Bulk or PM', function () {
 
 test('pasting a BOM on the FG dialog links bulk and PMs and creates the missing master rows', function () {
     $pie = User::factory()->create(['role' => 'Staff', 'department' => 'QA']);
+    // The pasted Bulk is on the official iERP list, so it may be created from the BOM.
+    DB::table('md_ierp_items')->insert(['item_code' => '6729050033', 'supply_type' => '3', 'name' => 'MOL Moell', 'status' => 'N']);
 
     $this->actingAs($pie)->post(route('master-data.fg.store'), [
         'fg_code' => '672905008',

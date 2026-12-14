@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $source
  * @property int|null $created_by_user_id
  * @property string|null $created_by_name
+ * @property string|null $ierp_supply_type
  */
 class MdBulk extends Model
 {

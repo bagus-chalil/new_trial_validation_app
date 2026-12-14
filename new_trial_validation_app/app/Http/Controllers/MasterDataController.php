@@ -152,6 +152,32 @@ class MasterDataController extends Controller
         return response()->json($rows->map(fn (MdPackagingMaterial $p) => ['code' => $p->pm_code, 'name' => $p->name])->values());
     }
 
+    /** Typeahead over the Bulk master: the FG form picks its Bulk codes from here only. */
+    public function bulkSearch(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+        $like = '%'.addcslashes($q, '%_\\').'%';
+
+        $rows = MdBulk::query()
+            ->where('is_active', true)
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('bulk_code', 'like', $like)->orWhere('name', 'like', $like)))
+            ->orderBy('bulk_code')
+            ->limit(20)
+            ->get(['bulk_code', 'name']);
+
+        return response()->json($rows->map(fn (MdBulk $b) => ['code' => $b->bulk_code, 'name' => (string) $b->name])->values());
+    }
+
+    /** "Tambah Bulk baru" from inside the FG form: the same Bulk master save, answered as JSON so the form stays open. */
+    public function quickBulk(SaveBulkRequest $request, SaveBulk $action): JsonResponse
+    {
+        $result = $action($request->validated(), MasterActor::fromUser($request->user()));
+
+        Cache::forget(self::COUNTS_CACHE_KEY);
+
+        return response()->json(['code' => $result['bulk']->bulk_code, 'name' => (string) $result['bulk']->name]);
+    }
+
     /**
      * Tab counts, cached for 10 minutes and dropped on every save here and on
      * each iERP import; rows written through IPC's internal API show up when

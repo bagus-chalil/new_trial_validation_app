@@ -83,6 +83,14 @@ return [
     ],
 
     'form' => [
+        'bulk_search' => 'Search Bulk code or name',
+        'bulk_change' => 'Change',
+        'bulk_none' => 'No matching Bulk.',
+        'bulk_new' => 'Add new Bulk',
+        'bulk_new_code' => 'Bulk code',
+        'bulk_new_name' => 'Bulk name',
+        'bulk_new_save' => 'Save Bulk & pick',
+        'bulk_new_failed' => 'Could not save the Bulk.',
         'fg_title_create' => 'Add Finished Good',
         'fg_title_edit' => 'Edit Finished Good',
         'bulk_title_create' => 'Add Bulk',
@@ -123,6 +131,8 @@ return [
     ],
 
     'validation' => [
+        'bulk_unknown' => 'Bulk code is not in the Bulk master: :codes. Pick from the list, or click "Add new Bulk" first.',
+        'bulk_paste_unknown' => 'These Bulk codes from the BOM are unknown (not in the Bulk master nor on the iERP list): :codes. Add them through the Bulk master first.',
         'ierp_other_type' => 'iERP lists this code as :type, not in this master.',
         'dummy_fg' => 'Dummy FG codes cannot enter the master.',
         'fg_exists' => 'This FG code already exists.',

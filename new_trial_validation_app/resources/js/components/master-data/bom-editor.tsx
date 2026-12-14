@@ -1,9 +1,9 @@
 import { Plus, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { BulkCodeInput } from '@/components/master-data/bulk-code-input';
 import { PmCodeInput } from '@/components/master-data/pm-code-input';
 import { BomTable } from '@/components/trials/bom-table';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
     Select,
     SelectContent,
@@ -190,17 +190,11 @@ export function BomEditor({
                             </SelectContent>
                         </Select>
                         {l.kind === 'bulk' ? (
-                            <Input
+                            <BulkCodeInput
                                 id={`${idPrefix}_bom_code_${index}`}
-                                aria-label={t('central_master.form.bom_code')}
-                                className="font-mono"
-                                placeholder={t(
-                                    'central_master.form.bom_bulk_placeholder',
-                                )}
+                                ariaLabel={t('central_master.form.bom_code')}
                                 value={l.code}
-                                onChange={(e) =>
-                                    update(l.key, { code: e.target.value })
-                                }
+                                onChange={(code) => update(l.key, { code })}
                             />
                         ) : (
                             <PmCodeInput
