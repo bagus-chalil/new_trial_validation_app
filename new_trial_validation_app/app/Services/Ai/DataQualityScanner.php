@@ -4,6 +4,7 @@ namespace App\Services\Ai;
 
 use App\Models\AiDataFlag;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Read-only scan of the free-text columns that would feed an AI. Returns
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 class DataQualityScanner
 {
     /**
-     * @return array{findings: list<array{table:string,source_id:string,field:string,trial_id:int,flag:string,reason:string,text:string}>, totals: array<string, array{rows:int, with_text:int, junk:int}>}
+     * @return array{findings: list<array{table:string,source_id:string,field:string,trial_id:int|null,flag:string,reason:string,text:string}>, totals: array<string, array{rows:int, with_text:int, junk:int}>}
      */
     public function scan(): array
     {
@@ -27,12 +28,28 @@ class DataQualityScanner
             ['trials_results', 'result_value', fn ($r) => $r->trial_id.':'.$r->parameter_id, fn ($r) => (int) $r->trial_id],
         ];
 
+        // Product Journey free text that the Risk history and feedback loop drafts read: junk here would
+        // end up in their facts. These rows belong to a Case, not a trial, so trial_id stays null.
+        $noTrial = fn ($r) => null;
+        $byId = fn ($r) => (string) $r->id;
+        foreach ([
+            ['vd_risk_assessment_depts', 'description'],
+            ['vd_risk_assessment_depts', 'trial_recommendation'],
+            ['vd_feedback_loops', 'trigger_note'],
+            ['vd_feedback_loops', 'close_note'],
+        ] as [$table, $field]) {
+            if (Schema::hasTable($table) && Schema::hasColumn($table, $field)) {
+                $targets[] = [$table, $field, $byId, $noTrial];
+            }
+        }
+
         foreach ($targets as [$table, $field, $sourceId, $trialId]) {
             $key = $table.'.'.$field;
+            $isHeader = $table === 'trials_header';
             $rows = $withText = $junk = 0;
 
             $query = DB::table($table);
-            if ($table === 'trials_header') {
+            if ($table === 'trials_header' || ($table === 'vd_feedback_loops')) {
                 $query->whereNull('deleted_at');
             }
             if ($table === 'trials_review') {
@@ -57,7 +74,7 @@ class DataQualityScanner
                     'source_id' => $sourceId($row),
                     'field' => $field,
                     'trial_id' => $trialId($row),
-                    'flag' => ($table === 'trials_header')
+                    'flag' => $isHeader
                         ? AiDataFlag::SUSPECTED_TEST_TRIAL
                         : AiDataFlag::JUNK_TEXT,
                     'reason' => $reason,

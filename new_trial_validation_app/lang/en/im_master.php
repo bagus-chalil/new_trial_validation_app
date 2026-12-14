@@ -164,6 +164,18 @@ return [
         'add_image' => 'Add picture',
     ],
 
+    'ai' => [
+        'button' => 'IM content draft (AI)',
+        'busy' => 'Writing draft...',
+        'label' => 'IM content draft (AI, not official content)',
+        'hint' => 'Summarised from the Approved trials saved as evidence (or the latest Approved trials of this product). A reading aid only: it never changes the worksheet, and IM content and approval stay with QA. Save the evidence first so it is read.',
+        'none' => 'No Approved trial for this product yet to base a draft on.',
+        'network' => 'Cannot reach the server.',
+        'rate_q' => 'Was this draft helpful?',
+        'rate_thanks' => 'Thank you, your rating is saved.',
+        'correction_placeholder' => 'What is missing or wrong? (optional)',
+        'rate_send' => 'Send',
+    ],
     'chain' => [
         'title' => 'QA sign-off chain',
         'hint' => 'The whole chain stays in QA: the author signs on submit, QA reviewers review, then one QA approver approves. Signatures use your own account password. The author cannot review or approve an IM they prepared.',

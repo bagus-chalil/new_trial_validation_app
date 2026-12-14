@@ -25,6 +25,11 @@ class AiStatus extends Command
             $this->line(sprintf('%-22s %d active lessons', $row->kind, $row->c));
         }
 
+        $open = DB::table('ai_lessons')->where('kind', 'step_anomaly')->where('status', 'active')->count();
+        if ($open > 0) {
+            $this->line("{$open} open trial(s) waiting longer than usual (shadow mode, see ai_lessons kind step_anomaly).");
+        }
+
         $last = DB::table('ai_learning_runs')->orderByDesc('id')->value('ran_at');
         if ($last === null) {
             $this->warn('ai:learn has never run.');

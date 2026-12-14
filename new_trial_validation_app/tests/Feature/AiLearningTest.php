@@ -249,3 +249,62 @@ test('a trial created exactly at the cutoff is cohort and one minute before is l
     expect(AiLesson::where('kind', 'step_duration')->where('scope_key', 'prepare|Tube')->firstOrFail()->payload['typical_hours'])->toEqual(3.0)
         ->and(AiLesson::where('kind', 'step_duration_legacy')->where('scope_key', 'prepare|Tube')->firstOrFail()->payload['typical_hours'])->toEqual(50.0);
 });
+
+function openTrial(string $status, string $submittedAt, array $pendingDepts = []): Trial
+{
+    $trial = notOkTrial('Tube', 1, 'OK');
+    DB::table('trials_header')->where('id', $trial->id)->update(['progress_status' => $status, 'created_at' => '2026-12-01 08:00:00', 'revision_no' => 0]);
+    DB::table('activity_logs')->insert(['action' => 'SUBMIT_REVIEW', 'module' => 'TRIAL', 'record_id' => (string) $trial->id, 'created_at' => $submittedAt]);
+    foreach ($pendingDepts as $dept) {
+        DB::table('trials_review')->insert(['trial_id' => $trial->id, 'department' => $dept, 'review_round' => 1, 'status' => 'Pending']);
+    }
+
+    return $trial;
+}
+
+test('step anomaly flags an open trial waiting beyond the p90 and revokes it once the trial moves on', function () {
+    // baseline: approval typically 10h after submit (6 cohort trials)
+    foreach (range(1, 6) as $_) {
+        $t = notOkTrial('Tube', 1, 'OK');
+        DB::table('trials_header')->where('id', $t->id)->update(['created_at' => '2026-12-01 08:00:00', 'approved_at' => '2026-12-02 18:00:00']);
+        DB::table('activity_logs')->insert(['action' => 'SUBMIT_REVIEW', 'module' => 'TRIAL', 'record_id' => (string) $t->id, 'created_at' => '2026-12-02 08:00:00']);
+    }
+    $this->travelTo(now()->setDate(2026, 12, 20)->setTime(8, 0));
+    $slow = openTrial('Ready for Approval', '2026-12-10 08:00:00');
+    $fine = openTrial('Ready for Approval', '2026-12-20 02:00:00');
+
+    $this->artisan('ai:learn')->assertSuccessful();
+
+    $anomalies = AiLesson::where('kind', 'step_anomaly')->where('status', 'active')->get();
+    expect($anomalies)->toHaveCount(1)
+        ->and($anomalies[0]->scope_key)->toBe((string) $slow->id)
+        ->and($anomalies[0]->payload['stage'])->toBe('Ready for Approval')
+        ->and($anomalies[0]->payload['times_slow'])->toBeGreaterThan(1)
+        ->and(json_encode($anomalies[0]->payload))->not->toContain('@');
+
+    DB::table('trials_header')->where('id', $slow->id)->update(['progress_status' => 'Approved']);
+    $this->artisan('ai:learn')->assertSuccessful();
+
+    expect(AiLesson::where('kind', 'step_anomaly')->where('status', 'active')->count())->toBe(0);
+    expect($fine->id)->not->toBeNull();
+});
+
+test('step anomaly judges In Review by the departments still pending and never flags without a baseline', function () {
+    $this->travelTo(now()->setDate(2026, 12, 20)->setTime(8, 0));
+    openTrial('In Review', '2026-11-20 08:00:00', ['QAC']);
+
+    $this->artisan('ai:learn')->assertSuccessful();
+    expect(AiLesson::where('kind', 'step_anomaly')->count())->toBe(0);
+
+    foreach (range(1, 6) as $_) {
+        $t = notOkTrial('Tube', 1, 'OK');
+        DB::table('trials_header')->where('id', $t->id)->update(['created_at' => '2026-12-01 08:00:00']);
+        DB::table('activity_logs')->insert(['action' => 'SUBMIT_REVIEW', 'module' => 'TRIAL', 'record_id' => (string) $t->id, 'created_at' => '2026-12-02 08:00:00']);
+        DB::table('trials_review')->insert(['trial_id' => $t->id, 'department' => 'QAC', 'review_round' => 1, 'status' => 'Reviewed', 'reviewed_at' => '2026-12-02 12:00:00']);
+    }
+
+    $this->artisan('ai:learn')->assertSuccessful();
+
+    $row = AiLesson::where('kind', 'step_anomaly')->firstOrFail();
+    expect($row->payload['waiting_for'])->toBe(['QAC'])->and($row->payload['stage'])->toBe('In Review');
+});

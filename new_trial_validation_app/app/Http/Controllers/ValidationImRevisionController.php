@@ -6,6 +6,7 @@ use App\Actions\ImMaster\DiscardImRevision;
 use App\Actions\ImMaster\ImWorkflow;
 use App\Actions\ImMaster\SaveImFiles;
 use App\Actions\ImMaster\SaveImWorksheet;
+use App\Models\AiDraftFeedback;
 use App\Models\ImFile;
 use App\Models\ImMaster;
 use App\Models\ImParameter;
@@ -14,14 +15,19 @@ use App\Models\ImSignoff;
 use App\Models\Trial;
 use App\Models\User;
 use App\Models\ValidationCaseLink;
+use App\Services\Ai\DraftFeedbackLogger;
+use App\Services\Ai\ImDraftAnalyzer;
+use App\Services\Ai\InsightClient;
 use App\Services\Pdf\PdfService;
 use App\Services\Validation\ValidationRoles;
 use App\Support\ImSections;
 use App\Support\ImSignSlots;
 use App\Support\SelfApprovalGuard;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -81,6 +87,7 @@ class ValidationImRevisionController extends Controller
             'fileCategories' => ImFile::CATEGORIES,
             'completeness' => $canEdit ? $workflow->completeness($revision) : [],
             'qaUsers' => $qaUsers,
+            'aiEnabled' => (bool) config('ai.insights.enabled'),
             'approvedTrials' => $canEdit ? $this->approvedTrials($master) : [],
             'cases' => $canEdit ? ValidationImMasterController::caseOptions($master) : [],
             'linkedCase' => $linked === null ? null : ['id' => $linked->case_id, 'case_no' => $linked->validationCase?->case_no],
@@ -143,6 +150,50 @@ class ValidationImRevisionController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('im_master.toast.saved')]);
 
         return back();
+    }
+
+    /** "Draf saran isi IM (AI)": advice for the QA editor from the Approved trials. Never writes to the worksheet. */
+    public function aiDraft(Request $request, int $revision, ImDraftAnalyzer $analyzer): JsonResponse
+    {
+        abort_unless(config('ai.insights.enabled'), 404);
+
+        $revision = $this->find($revision);
+        Gate::authorize('update', $revision);
+
+        // The Ollama server is serial, so a long answer must not be stacked by double clicks.
+        $lock = Cache::lock('im-draft-ai', 200);
+        if (! $lock->get()) {
+            return response()->json(['ok' => false, 'error' => __('insight.errors.busy')], 429);
+        }
+
+        try {
+            return response()->json($analyzer->analyze($revision, app()->getLocale(), $request->user()));
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /** Thumbs up/down + short correction on a shown IM draft (feeds `ai:export-golden`). */
+    public function rateAiDraft(Request $request, int $revision, int $draft, DraftFeedbackLogger $logger): JsonResponse
+    {
+        abort_unless(config('ai.insights.enabled'), 404);
+
+        $revision = $this->find($revision);
+        Gate::authorize('update', $revision);
+
+        $row = AiDraftFeedback::query()
+            ->where('kind', InsightClient::KIND_IM_DRAFT_SUGGESTION)
+            ->where('subject_type', ImDraftAnalyzer::SUBJECT)
+            ->where('subject_id', $revision->id)
+            ->findOrFail($draft);
+
+        $data = $request->validate([
+            'rating' => ['required', 'integer', Rule::in([1, -1])],
+            'correction' => ['nullable', 'string', 'max:1000'],
+        ]);
+        $logger->rate($row, $request->user(), (int) $data['rating'], $data['correction'] ?? null);
+
+        return response()->json(['ok' => true]);
     }
 
     public function destroy(Request $request, int $revision, DiscardImRevision $action): RedirectResponse

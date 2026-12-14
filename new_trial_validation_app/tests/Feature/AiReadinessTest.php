@@ -1,10 +1,13 @@
 <?php
 
 use App\Models\AiDataFlag;
+use App\Models\RiskAssessment;
+use App\Models\RiskAssessmentDept;
 use App\Models\Trial;
 use App\Models\TrialReview;
 use App\Models\TrialWeighing;
 use App\Models\User;
+use App\Models\ValidationCase;
 use App\Services\Ai\Anonymizer;
 use App\Services\Ai\TextQuality;
 use App\Services\Ai\TrialDocumentBuilder;
@@ -151,4 +154,23 @@ test('ai:export never writes to application tables and ignores soft-deleted tria
     expect(array_filter(explode("\n", Storage::disk('local')->get($jsonl))))->toHaveCount(1)
         ->and([Trial::count(), User::count()])->toBe($countBefore)
         ->and($trial->fresh()->reason)->not->toBeNull();
+});
+
+test('ai:quality-scan also flags junk in Journey free text (risk cards, feedback loops) without a trial id', function () {
+    $case = ValidationCase::create([
+        'case_no' => 'VAL-QS-1', 'journey_no' => 'PJ-NPD-2612-901', 'case_type' => 'NPD', 'period' => '2612',
+        'seq' => (int) ValidationCase::max('seq') + 1, 'product_name' => 'Scan Serum', 'source' => 'assessment',
+    ]);
+    $ra = RiskAssessment::create(['case_id' => $case->id, 'status' => 'open']);
+    $good = RiskAssessmentDept::create(['risk_assessment_id' => $ra->id, 'dept' => 'prni', 'description' => 'Tube bocor di sambungan']);
+    $bad = RiskAssessmentDept::create(['risk_assessment_id' => $ra->id, 'dept' => 'pie', 'description' => 'asdfgh']);
+
+    $this->artisan('ai:quality-scan --apply')->assertSuccessful();
+
+    $flags = AiDataFlag::where('source_table', 'vd_risk_assessment_depts')->get();
+    expect($flags)->toHaveCount(1)
+        ->and($flags[0]->source_id)->toBe((string) $bad->id)
+        ->and($flags[0]->trial_id)->toBeNull()
+        ->and($flags[0]->flag)->toBe(AiDataFlag::JUNK_TEXT);
+    expect($good->id)->not->toBeNull();
 });

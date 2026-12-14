@@ -164,6 +164,18 @@ return [
         'add_image' => 'Tambah gambar',
     ],
 
+    'ai' => [
+        'button' => 'Draf saran isi IM (AI)',
+        'busy' => 'Menyusun draf...',
+        'label' => 'Draf saran isi IM (AI, bukan isi resmi)',
+        'hint' => 'Dirangkum dari trial Approved yang tersimpan sebagai bukti (atau trial Approved terbaru untuk produk ini). Hanya bahan pertimbangan: tidak mengubah worksheet, isi dan persetujuan IM tetap oleh QA. Simpan bukti dulu agar ikut terbaca.',
+        'none' => 'Belum ada trial Approved untuk produk ini sebagai bahan draf.',
+        'network' => 'Tidak bisa menghubungi server.',
+        'rate_q' => 'Draf ini membantu?',
+        'rate_thanks' => 'Terima kasih, penilaian Anda tersimpan.',
+        'correction_placeholder' => 'Apa yang kurang atau salah? (opsional)',
+        'rate_send' => 'Kirim',
+    ],
     'chain' => [
         'title' => 'Rantai pengesahan QA',
         'hint' => 'Seluruh rantai ada di QA: penyusun menandatangani saat kirim, reviewer QA mereview, lalu satu approver QA menyetujui. Tanda tangan memakai password akun sendiri. Penyusun tidak bisa me-review atau menyetujui IM yang ia susun.',

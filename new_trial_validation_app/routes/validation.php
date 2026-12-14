@@ -102,6 +102,9 @@ Route::middleware(['auth', 'verified'])->prefix('validation')->as('validation.')
     // Tahap 9: product readiness matrix per FG (PIE / Trial / IM / IPC).
     // Product Journey phase 3: Meeting by Exception.
     Route::get('meeting', [ValidationMeetingController::class, 'index'])->name('meeting.index');
+    Route::post('meeting/ai-summary', [ValidationMeetingController::class, 'aiSummary'])->middleware('throttle:6,1')->name('meeting.ai-summary');
+    Route::post('meeting/ai-summary/{draft}/rate', [ValidationMeetingController::class, 'rateAiSummary'])
+        ->whereNumber('draft')->middleware('throttle:30,1')->name('meeting.ai-summary.rate');
 
     Route::get('readiness', [ValidationReadinessController::class, 'index'])->name('readiness.index');
     Route::get('overview', [ValidationOverviewController::class, 'index'])->name('overview.index');
@@ -142,6 +145,11 @@ Route::middleware(['auth', 'verified'])->prefix('validation')->as('validation.')
 
     Route::get('im-revisions/{revision}', [ValidationImRevisionController::class, 'show'])->whereNumber('revision')->name('im-revisions.show');
     Route::put('im-revisions/{revision}', [ValidationImRevisionController::class, 'update'])->whereNumber('revision')->name('im-revisions.update');
+    // AI draft (advice text only, never writes to the worksheet): needs the Vision Service, see config ai.insights.
+    Route::post('im-revisions/{revision}/ai-draft', [ValidationImRevisionController::class, 'aiDraft'])
+        ->whereNumber('revision')->middleware('throttle:6,1')->name('im-revisions.ai-draft');
+    Route::post('im-revisions/{revision}/ai-draft/{draft}/rate', [ValidationImRevisionController::class, 'rateAiDraft'])
+        ->whereNumber('revision')->whereNumber('draft')->middleware('throttle:30,1')->name('im-revisions.ai-draft.rate');
     Route::delete('im-revisions/{revision}', [ValidationImRevisionController::class, 'destroy'])->whereNumber('revision')->name('im-revisions.destroy');
     Route::post('im-revisions/{revision}/submit', [ValidationImRevisionController::class, 'submit'])->whereNumber('revision')->name('im-revisions.submit');
     Route::post('im-revisions/{revision}/decision', [ValidationImRevisionController::class, 'decide'])->whereNumber('revision')->name('im-revisions.decision');

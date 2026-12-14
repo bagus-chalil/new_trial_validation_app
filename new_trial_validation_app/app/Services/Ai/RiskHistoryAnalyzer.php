@@ -261,7 +261,7 @@ class RiskHistoryAnalyzer
                 $line = $no.': kartu '.strtoupper(str_replace('_', '-', $dept)).' risiko '.($card->risk ?: 'belum diisi');
                 foreach (['description' => 'catatan', 'trial_recommendation' => 'rekomendasi trial'] as $field => $label) {
                     $text = $this->scrub(trim((string) preg_replace('/\s+/', ' ', (string) $card->{$field})));
-                    if ($text !== '') {
+                    if ($text !== '' && ! TextQuality::isJunk($text)) {
                         $line .= '; '.$label.': '.mb_substr($text, 0, self::NOTE_CHARS);
                     }
                 }

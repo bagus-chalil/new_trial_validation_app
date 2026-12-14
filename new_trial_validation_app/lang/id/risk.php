@@ -133,6 +133,18 @@ return [
     'waiting' => ['badge' => 'Menunggu saya', 'confirm' => 'Konfirmasi'],
     'my_work' => ['title' => 'Pekerjaan Saya: Risk Assessment', 'open_meeting' => 'Buka Mode Meeting'],
     'meeting' => [
+        'ai' => [
+            'button' => 'Ringkasan agenda (AI)',
+            'busy' => 'Menyusun ringkasan...',
+            'label' => 'Ringkasan agenda minggu ini (AI, bukan keputusan)',
+            'hint' => 'Dirangkum dari agenda yang tampil di halaman ini. Hanya alat bantu baca: konfirmasi risiko dan lingkup trial tetap keputusan PIE di meeting.',
+            'none' => 'Belum ada Journey di agenda untuk diringkas.',
+            'network' => 'Tidak bisa menghubungi server.',
+            'rate_q' => 'Ringkasan ini membantu?',
+            'rate_thanks' => 'Terima kasih, penilaian Anda tersimpan.',
+            'correction_placeholder' => 'Apa yang kurang atau salah? (opsional)',
+            'rate_send' => 'Kirim',
+        ],
         'nav' => 'Mode Meeting',
         'title' => 'Mode Meeting',
         'subtitle' => 'Hanya Journey yang perlu dibahas: risiko High, CT tidak compatible, atau penilaian berbeda. Sesuaikan rekomendasi trial lalu konfirmasi di sini.',

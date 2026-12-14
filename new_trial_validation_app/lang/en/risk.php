@@ -133,6 +133,18 @@ return [
     'waiting' => ['badge' => 'Waiting for me', 'confirm' => 'Confirm'],
     'my_work' => ['title' => 'My Work: Risk Assessment', 'open_meeting' => 'Open Meeting Mode'],
     'meeting' => [
+        'ai' => [
+            'button' => 'Agenda summary (AI)',
+            'busy' => 'Writing summary...',
+            'label' => 'This week\'s agenda summary (AI, not a decision)',
+            'hint' => 'Summarised from the agenda shown on this page. A reading aid only: confirming risk and trial scope stays PIE\'s decision in the meeting.',
+            'none' => 'No Journey on the agenda to summarise yet.',
+            'network' => 'Cannot reach the server.',
+            'rate_q' => 'Was this summary helpful?',
+            'rate_thanks' => 'Thank you, your rating is saved.',
+            'correction_placeholder' => 'What is missing or wrong? (optional)',
+            'rate_send' => 'Send',
+        ],
         'nav' => 'Meeting Mode',
         'title' => 'Meeting Mode',
         'subtitle' => 'Only Journeys that need discussion: High risk, CT not compatible, or differing opinions. Adjust trial recommendations and confirm here.',

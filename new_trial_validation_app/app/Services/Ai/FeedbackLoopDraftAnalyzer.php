@@ -93,7 +93,7 @@ class FeedbackLoopDraftAnalyzer
         }
 
         $note = trim((string) $loop->trigger_note);
-        if ($note !== '') {
+        if ($note !== '' && ! TextQuality::isJunk($note)) {
             $facts[] = 'Catatan pembuka loop: '.mb_substr(preg_replace('/\s+/', ' ', $note), 0, self::NOTE_CHARS);
         }
 

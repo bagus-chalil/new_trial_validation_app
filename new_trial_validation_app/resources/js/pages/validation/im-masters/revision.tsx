@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { AiDraftBox } from '@/components/validation/ai-draft-box';
 import {
     ImageSlot,
     ImSheetEditor,
@@ -100,6 +101,7 @@ type PageProps = {
     fileCategories: string[];
     completeness: string[];
     qaUsers: { id: number; label: string }[];
+    aiEnabled: boolean;
     approvedTrials: { id: number; label: string }[];
     cases: { id: number; label: string }[];
     linkedCase: { id: number; case_no: string | null } | null;
@@ -134,6 +136,7 @@ export default function ImRevisionPage({
     signoffs,
     completeness,
     qaUsers,
+    aiEnabled,
     approvedTrials,
     cases,
     linkedCase,
@@ -404,6 +407,15 @@ export default function ImRevisionPage({
                             <p className="text-xs text-muted-foreground">
                                 {t('im_master.evidence.hint')}
                             </p>
+                            {aiEnabled && editable && (
+                                <AiDraftBox
+                                    runUrl={`/validation/im-revisions/${revision.id}/ai-draft`}
+                                    rateUrl={(draftId) =>
+                                        `/validation/im-revisions/${revision.id}/ai-draft/${draftId}/rate`
+                                    }
+                                    i18nPrefix="im_master.ai"
+                                />
+                            )}
                             {ev.length === 0 && (
                                 <p className="text-sm text-muted-foreground">
                                     —

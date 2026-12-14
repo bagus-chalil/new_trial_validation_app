@@ -35,6 +35,9 @@ class AiLesson extends Model
     /** Step durations of trials created before the data cohort cutoff; kept for comparison, read by no detector. */
     public const KIND_STEP_DURATION_LEGACY = 'step_duration_legacy';
 
+    /** An open trial waiting longer than the p90 of past cases; revokes itself when the trial moves on. */
+    public const KIND_STEP_ANOMALY = 'step_anomaly';
+
     public const STATUS_ACTIVE = 'active';
 
     public const STATUS_REVOKED = 'revoked';

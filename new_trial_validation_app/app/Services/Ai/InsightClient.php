@@ -23,6 +23,10 @@ class InsightClient
 
     public const KIND_RISK_HISTORY_SUGGESTION = 'risk_history_suggestion';
 
+    public const KIND_MEETING_AGENDA_SUMMARY = 'meeting_agenda_summary';
+
+    public const KIND_IM_DRAFT_SUGGESTION = 'im_draft_suggestion';
+
     public const KIND_BOT_ANSWER = 'bot_answer';
 
     public const ERR_UNREACHABLE = 'unreachable';

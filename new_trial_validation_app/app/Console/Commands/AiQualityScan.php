@@ -50,7 +50,7 @@ class AiQualityScan extends Command
         foreach ($findings as $f) {
             AiDataFlag::query()->firstOrCreate(
                 ['source_table' => $f['table'], 'source_id' => $f['source_id'], 'field' => $f['field'], 'flag' => $f['flag']],
-                ['trial_id' => $f['trial_id'], 'reason' => $f['reason'], 'detected_by' => 'rule'],
+                ['trial_id' => $f['trial_id'] ?? null, 'reason' => $f['reason'], 'detected_by' => 'rule'],
             );
         }
         $this->info('Saved '.count($findings).' flag(s).');

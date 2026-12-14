@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
+import { AiDraftBox } from '@/components/validation/ai-draft-box';
 import { useTranslation } from '@/hooks/use-translation';
 import { cn } from '@/lib/utils';
 
@@ -352,6 +353,7 @@ export default function MeetingIndex({
     incomplete,
     canConfirm,
     levels,
+    aiEnabled,
 }: {
     meeting: AgendaItem[];
     direct: AgendaItem[];
@@ -359,6 +361,7 @@ export default function MeetingIndex({
     incomplete: AgendaItem[];
     canConfirm: boolean;
     levels: string[];
+    aiEnabled: boolean;
 }) {
     const { t } = useTranslation();
     const [tab, setTab] = useState<Tab>('meeting');
@@ -380,6 +383,16 @@ export default function MeetingIndex({
                     title={t('risk.meeting.title')}
                     description={t('risk.meeting.subtitle')}
                 />
+
+                {aiEnabled && (meeting.length > 0 || direct.length > 0) && (
+                    <AiDraftBox
+                        runUrl="/validation/meeting/ai-summary"
+                        rateUrl={(draftId) =>
+                            `/validation/meeting/ai-summary/${draftId}/rate`
+                        }
+                        i18nPrefix="risk.meeting.ai"
+                    />
+                )}
 
                 <div className="flex flex-wrap gap-2">
                     {tabs.map(({ key, items, icon: Icon }) => (
