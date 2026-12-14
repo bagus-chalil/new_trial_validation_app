@@ -3,14 +3,17 @@
 namespace App\Services\Ai\Bot;
 
 use App\Models\AiLesson;
+use App\Models\RiskAssessment;
 use App\Models\Trial;
 use App\Models\TrialResult;
 use App\Models\TrialReview;
 use App\Models\User;
 use App\Models\ValidationCase;
+use App\Services\Validation\CaseStatus;
 use App\Services\Validation\FgReadiness;
 use App\Services\Validation\ProcessWatch;
 use App\Services\Validation\QualityOverview;
+use App\Services\Validation\ValidationRoles;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Throwable;
@@ -478,10 +481,75 @@ class TrialBotTools
                     'ipc_fail' => (int) $r['ipc']['fail'],
                     'ipc_review' => (int) $r['ipc']['review'],
                     'loops_open' => (int) $r['loops_open'],
+                    'risk' => $r['risk'] ?? null,
+                    'journeys' => array_values(array_map(fn ($c) => (string) $c['case_no'], array_slice($r['pie']['cases'] ?? [], 0, 3))),
+                    'attempts' => (int) ($r['trial']['attempts'] ?? 0),
+                    'latest_trial' => $r['trial']['latest']['trial_code'] ?? null,
                 ]];
             }
         }
 
         return ['denied' => false, 'row' => null];
+    }
+
+    /**
+     * FG whose best IM revision the viewer can see is not Effective yet (Draft, In Review or Scheduled).
+     * Unreleased IM revisions are QA-only (ImRevisionPolicy::view), so any other role gets `denied`.
+     *
+     * @return array{denied:bool, count:int, items:array<int, array{fg_code:string, name:string, state:string}>}
+     */
+    public function imNotEffective(User $user): array
+    {
+        if (! ValidationRoles::isQa($user) || ! Gate::forUser($user)->allows('viewAny', ValidationCase::class)) {
+            return ['denied' => true, 'count' => 0, 'items' => []];
+        }
+
+        try {
+            $rows = app(FgReadiness::class)->build($user)['rows'];
+        } catch (Throwable) {
+            return ['denied' => false, 'count' => 0, 'items' => []];
+        }
+
+        $items = [];
+        foreach ($rows as $r) {
+            if (in_array($r['im']['state'], ['draft', 'in_review', 'scheduled'], true)) {
+                $items[] = ['fg_code' => (string) $r['fg_code'], 'name' => (string) $r['name'], 'state' => (string) $r['im']['state']];
+            }
+        }
+
+        return ['denied' => false, 'count' => count($items), 'items' => array_slice($items, 0, 8)];
+    }
+
+    /**
+     * Where one Product Journey stands: its case status, Risk Assessment, trial attempts and the
+     * FG's IM / IPC state. Null when no Journey with that number is visible to the user.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function journeyStatus(User $user, string $journeyNo): ?array
+    {
+        $journeyNo = strtoupper(trim($journeyNo));
+        $case = ValidationCase::query()->whereNull('deleted_at')
+            ->where(fn ($q) => $q->where('journey_no', $journeyNo)->orWhere('case_no', $journeyNo))
+            ->first();
+
+        if ($case === null || ! Gate::forUser($user)->allows('view', $case)) {
+            return null;
+        }
+
+        $case->loadMissing('product');
+        $ra = RiskAssessment::query()->where('case_id', $case->id)->first();
+        $fg = strtoupper(trim((string) $case->product?->finish_good_code));
+        $readiness = in_array($fg, ['', 'N/A', 'NA', '-'], true) ? null : $this->fgReadiness($user, $fg);
+
+        return [
+            'journey_no' => $case->displayNo(),
+            'name' => (string) $case->product_name,
+            'fg_code' => $fg !== '' && ! in_array($fg, ['N/A', 'NA', '-'], true) ? $fg : null,
+            'status' => CaseStatus::forCase($case)['status'],
+            'risk_state' => $ra === null ? 'none' : ($ra->isFinal() ? 'final' : 'open'),
+            'final_risk' => $ra?->isFinal() ? $ra->final_risk : null,
+            'row' => $readiness['row'] ?? null,
+        ];
     }
 }

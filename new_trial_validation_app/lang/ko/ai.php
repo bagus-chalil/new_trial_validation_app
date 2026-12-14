@@ -141,6 +141,27 @@ return [
         'fg_readiness' => [
             'not_found' => '품질 사이클 데이터에서 FG :code을(를) 찾을 수 없습니다.',
             'found' => 'FG :code:name 준비 상태:',
+            'journeys' => 'Journey: :list',
+            'risk' => '최고 위험도: :risk',
+            'trials' => '트라이얼 :count회, 최근 :code',
+        ],
+
+        'im_not_effective' => [
+            'denied' => 'IM 초안과 검토는 QA 팀만 볼 수 있어 이 계정으로는 답변드릴 수 없습니다.',
+            'none' => '현재 IM이 작성되었지만 아직 유효하지 않은 FG는 없습니다.',
+            'found' => 'IM이 작성되었지만 아직 유효하지 않은 FG가 :count개 있습니다:',
+            'more' => '…그 외 FG :count개 (Instruksi Mutu 참조).',
+        ],
+
+        'journey_status' => [
+            'not_found' => 'Journey :no을(를) 찾을 수 없거나 접근 권한이 없습니다.',
+            'found' => 'Journey :no:name 진행 상황:',
+            'status' => 'Case 상태',
+            'risk' => 'Risk Assessment',
+            'risk_final' => '확정, 위험도 :risk',
+            'risk_open' => '진행 중',
+            'risk_none' => '아직 없음',
+            'no_fg' => 'FG 코드가 아직 없어 IM과 IPC 상태를 읽을 수 없습니다.',
         ],
 
         'help' => [
@@ -210,6 +231,7 @@ return [
             'trial_reviews' => '아직 리뷰하지 않은 곳은?',
             'process_watch' => '평소보다 오래 대기',
             'ipc_without_im' => '유효한 IM 없는 IPC',
+            'im_not_effective' => '아직 유효하지 않은 IM',
             'quality_overview' => '품질 사이클 요약',
             'step_duration' => '각 단계는 보통 얼마나 걸리나요?',
             'stuck_trials' => '지연된 트라이얼',
@@ -220,6 +242,7 @@ return [
             'trial_reviews' => ':code 검토자 누구야?',
             'process_watch' => '평소보다 오래 대기 중인 트라이얼은?',
             'ipc_without_im' => '유효한 IM 없이 IPC가 진행 중인 FG는?',
+            'im_not_effective' => '아직 유효하지 않은 IM은?',
             'quality_overview' => '품질 사이클 요약해 줘',
             'step_duration' => '리뷰는 보통 얼마나 걸려요?',
             'stuck_trials' => '14일 넘게 지연된 트라이얼은?',
@@ -255,6 +278,8 @@ return [
         'process_watch' => '평소보다 오래 대기 중인 트라이얼은?',
         'ipc_without_im' => '유효한 IM 없이 IPC가 진행 중인 FG는?',
         'fg_readiness' => 'FG 605705010 준비 상태는?',
+        'im_not_effective' => '아직 유효하지 않은 IM은?',
+        'journey_status' => 'PJ-NPD-2612-001은 어디까지 진행됐어?',
         'how_to' => '새 트라이얼은 어떻게 만들어?',
     ],
 

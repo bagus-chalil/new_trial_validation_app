@@ -52,6 +52,10 @@ class IntentRecognizer
 
     public const INTENT_PROCESS_WATCH = 'process_watch';
 
+    public const INTENT_IM_NOT_EFFECTIVE = 'im_not_effective';
+
+    public const INTENT_JOURNEY_STATUS = 'journey_status';
+
     /** Greetings, "test", thanks, goodbyes: answered instantly by rules, never sent to the LLM router. */
     public const INTENT_SMALLTALK = 'smalltalk';
 
@@ -100,6 +104,20 @@ class IntentRecognizer
         'kesiapan', 'siap atau belum', 'readiness', 'ready status', 'how ready', 'is ready',
         '준비 상태', '준비도', '준비 현황',
     ];
+
+    /** "Where is it now" phrasings; only count together with an FG code or a Journey number. */
+    private const PROGRESS_WORDS = [
+        'sampai mana', 'sudah sampai', 'sudah di mana', 'sedang di mana', 'posisinya', 'progresnya', 'progres', 'progress', 'how far', 'where is', 'where are we',
+        '어디까지', '진행 상황', '진행상황',
+    ];
+
+    private const IM_NOT_EFFECTIVE_WORDS = [
+        'belum efektif', 'belum berlaku', 'belum effective', 'belum terbit', 'not effective', 'not yet effective', 'isn\'t effective', 'not in effect',
+        '유효하지 않', '미발효', '아직 유효',
+    ];
+
+    /** A Product Journey number (PJ-NPD-2612-001) or an old case number (VAL-NPD-2611-001). */
+    private const JOURNEY_NO_PATTERN = '/(?<![\p{L}\p{N}-])((?:PJ|VAL)-(?:NPD|IMP|MIX)-\d{4}-\d{1,4})(?![\p{L}\p{N}])/iu';
 
     private const PROCESS_WATCH_WORDS = [
         'lebih lama dari biasanya', 'lebih lama dari normal', 'lebih lambat dari biasanya', 'melewati batas lambat', 'pemantau proses', 'pantau proses',
@@ -250,6 +268,10 @@ class IntentRecognizer
             return $this->result(self::INTENT_TRIAL_STATUS, ['trial_code' => $code]);
         }
 
+        if (preg_match(self::JOURNEY_NO_PATTERN, $question, $j)) {
+            return $this->result(self::INTENT_JOURNEY_STATUS, ['journey_no' => strtoupper($j[1])]);
+        }
+
         $productType = $this->matchProductType($text, $productTypes);
         $extra = fn (string $intent): array => $custom['phrases'][$intent] ?? [];
 
@@ -258,8 +280,11 @@ class IntentRecognizer
         if ($this->containsAny($text, self::IPC_WORDS) && $this->containsAny($text, [...self::WITHOUT_IM_WORDS, ...$extra(self::INTENT_IPC_WITHOUT_IM)])) {
             return $this->result(self::INTENT_IPC_WITHOUT_IM);
         }
-        if (preg_match(self::FG_CODE_PATTERN, $text, $fg) && $this->containsAny($text, [...self::READINESS_WORDS, ...$extra(self::INTENT_FG_READINESS)])) {
+        if (preg_match(self::FG_CODE_PATTERN, $text, $fg) && $this->containsAny($text, [...self::READINESS_WORDS, ...self::PROGRESS_WORDS, ...$extra(self::INTENT_FG_READINESS)])) {
             return $this->result(self::INTENT_FG_READINESS, ['fg_code' => $fg[1]]);
+        }
+        if (preg_match('/(?<![\p{L}\p{N}])ims?(?![a-z0-9])/u', $text) && $this->containsAny($text, [...self::IM_NOT_EFFECTIVE_WORDS, ...$extra(self::INTENT_IM_NOT_EFFECTIVE)])) {
+            return $this->result(self::INTENT_IM_NOT_EFFECTIVE);
         }
         if ($this->containsAny($text, [...self::PROCESS_WATCH_WORDS, ...$extra(self::INTENT_PROCESS_WATCH)])) {
             return $this->result(self::INTENT_PROCESS_WATCH);

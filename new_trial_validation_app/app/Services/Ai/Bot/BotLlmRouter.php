@@ -37,6 +37,8 @@ class BotLlmRouter
         IntentRecognizer::INTENT_IPC_WITHOUT_IM => ['FG mana yang IPC-nya sedang berjalan padahal belum ada IM efektif', [], []],
         IntentRecognizer::INTENT_PROCESS_WATCH => ['Trial yang menunggu review atau approval lebih lama dari biasanya (melewati batas lambat yang dipelajari)', [], []],
         IntentRecognizer::INTENT_FG_READINESS => ['Kesiapan satu FG (kode numerik): status PIE, Trial, IM, dan IPC', ['fg_code'], ['fg_code']],
+        IntentRecognizer::INTENT_IM_NOT_EFFECTIVE => ['Daftar FG yang IM-nya sudah dibuat tetapi belum efektif (Draft, In Review, atau Terjadwal); khusus tim QA', [], []],
+        IntentRecognizer::INTENT_JOURNEY_STATUS => ['Posisi satu Product Journey menurut nomornya (PJ-NPD-2612-001): status case, Risk Assessment, trial, IM, IPC', ['journey_no'], ['journey_no']],
         IntentRecognizer::INTENT_WEIGHING_NORM => ['Norma/sebaran berat timbang untuk jenis produk dan bagian (Packaging/Filling)', ['product_type', 'section'], ['product_type', 'section']],
     ];
 

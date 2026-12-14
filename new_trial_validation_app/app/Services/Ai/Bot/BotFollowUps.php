@@ -43,7 +43,16 @@ class BotFollowUps
                 break;
             case IntentRecognizer::INTENT_FG_READINESS:
                 $out[] = $this->link('readiness', route('validation.readiness.index', ['q' => $fg], false));
+                $out[] = $this->ask('im_not_effective');
                 $out[] = $this->link('overview', route('validation.overview.index', [], false));
+                break;
+            case IntentRecognizer::INTENT_IM_NOT_EFFECTIVE:
+                $out[] = $this->ask('ipc_without_im');
+                $out[] = $this->link('readiness', route('validation.readiness.index', [], false));
+                break;
+            case IntentRecognizer::INTENT_JOURNEY_STATUS:
+                $out[] = $this->link('readiness', route('validation.readiness.index', ['q' => $fg], false));
+                $out[] = $this->ask('im_not_effective');
                 break;
             case IntentRecognizer::INTENT_QUALITY_OVERVIEW:
                 $out[] = $this->ask('ipc_without_im');

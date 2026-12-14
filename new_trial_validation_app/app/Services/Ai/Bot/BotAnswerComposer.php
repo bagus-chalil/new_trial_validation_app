@@ -46,6 +46,8 @@ class BotAnswerComposer
             IntentRecognizer::INTENT_IPC_WITHOUT_IM => $this->ipcWithoutIm($data ?? []),
             IntentRecognizer::INTENT_FG_READINESS => $this->fgReadiness($data ?? [], $params),
             IntentRecognizer::INTENT_PROCESS_WATCH => $this->processWatch($data ?? []),
+            IntentRecognizer::INTENT_IM_NOT_EFFECTIVE => $this->imNotEffective($data ?? []),
+            IntentRecognizer::INTENT_JOURNEY_STATUS => $this->journeyStatus($data, $params),
             IntentRecognizer::INTENT_SMALLTALK => $this->smalltalk($params),
             default => $this->unknown($params),
         };
@@ -187,6 +189,87 @@ class BotAnswerComposer
         }
         if ((int) $row['loops_open'] > 0) {
             $lines[] = __('overview.facts.loops', ['count' => $row['loops_open']]);
+        }
+        $lines = [...$lines, ...$this->journeyDetailLines($row)];
+
+        return $this->result(implode("\n", $lines));
+    }
+
+    /**
+     * The "where is it now" details of a readiness row: Journey numbers, highest risk, trial attempts.
+     *
+     * @param  array<string, mixed>  $row
+     * @return list<string>
+     */
+    private function journeyDetailLines(array $row): array
+    {
+        $lines = [];
+        if (! empty($row['journeys'])) {
+            $lines[] = __('ai.answers.fg_readiness.journeys', ['list' => implode(', ', (array) $row['journeys'])]);
+        }
+        if (! empty($row['risk'])) {
+            $lines[] = __('ai.answers.fg_readiness.risk', ['risk' => (string) $row['risk']]);
+        }
+        if ((int) ($row['attempts'] ?? 0) > 0) {
+            $lines[] = __('ai.answers.fg_readiness.trials', ['count' => (int) $row['attempts'], 'code' => (string) ($row['latest_trial'] ?? '-')]);
+        }
+
+        return $lines;
+    }
+
+    /**
+     * @param  array<string, mixed>  $d
+     * @return BotAnswer
+     */
+    private function imNotEffective(array $d): array
+    {
+        if (! empty($d['denied'])) {
+            return $this->result(__('ai.answers.im_not_effective.denied'));
+        }
+
+        $count = (int) ($d['count'] ?? 0);
+        if ($count === 0) {
+            return $this->result(__('ai.answers.im_not_effective.none'));
+        }
+
+        $lines = [__('ai.answers.im_not_effective.found', ['count' => $count])];
+        foreach ((array) ($d['items'] ?? []) as $item) {
+            $lines[] = '- '.$item['fg_code'].($item['name'] !== '' ? ' ('.$item['name'].')' : '').': '.__('readiness.state.im.'.$item['state']);
+        }
+        if ($count > count((array) ($d['items'] ?? []))) {
+            $lines[] = __('ai.answers.im_not_effective.more', ['count' => $count - count((array) $d['items'])]);
+        }
+
+        return $this->result(implode("\n", $lines));
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $d
+     * @param  array<string, mixed>  $params
+     * @return BotAnswer
+     */
+    private function journeyStatus(?array $d, array $params): array
+    {
+        if ($d === null) {
+            return $this->result(__('ai.answers.journey_status.not_found', ['no' => (string) ($params['journey_no'] ?? '')]));
+        }
+
+        $lines = [__('ai.answers.journey_status.found', ['no' => $d['journey_no'], 'name' => $d['name'] !== '' ? ' ('.$d['name'].')' : ''])];
+        $lines[] = '- '.__('ai.answers.journey_status.status').': '.__('journey.case_status.'.$d['status']);
+        $lines[] = '- '.__('ai.answers.journey_status.risk').': '.match ($d['risk_state']) {
+            'final' => __('ai.answers.journey_status.risk_final', ['risk' => (string) $d['final_risk']]),
+            'open' => __('ai.answers.journey_status.risk_open'),
+            default => __('ai.answers.journey_status.risk_none'),
+        };
+
+        $row = $d['row'] ?? null;
+        if (is_array($row)) {
+            foreach (['trial', 'im', 'ipc'] as $stage) {
+                $lines[] = '- '.__('readiness.columns.'.$stage).': '.__('readiness.state.'.$stage.'.'.$row[$stage]);
+            }
+            $lines = [...$lines, ...$this->journeyDetailLines($row)];
+        } else {
+            $lines[] = __('ai.answers.journey_status.no_fg');
         }
 
         return $this->result(implode("\n", $lines));

@@ -245,6 +245,8 @@ class BotController extends Controller
             IntentRecognizer::INTENT_IPC_WITHOUT_IM => $tools->ipcWithoutIm($user),
             IntentRecognizer::INTENT_PROCESS_WATCH => $tools->processWatch($user),
             IntentRecognizer::INTENT_FG_READINESS => $tools->fgReadiness($user, (string) ($params['fg_code'] ?? '')),
+            IntentRecognizer::INTENT_IM_NOT_EFFECTIVE => $tools->imNotEffective($user),
+            IntentRecognizer::INTENT_JOURNEY_STATUS => $tools->journeyStatus($user, (string) ($params['journey_no'] ?? '')),
             IntentRecognizer::INTENT_WEIGHING_NORM => ! empty($params['product_type']) && ! empty($params['section'])
                 ? $tools->weighingNorm($params['product_type'], $params['section'])
                 : null,

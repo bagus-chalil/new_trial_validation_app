@@ -141,6 +141,27 @@ return [
         'fg_readiness' => [
             'not_found' => 'FG :code was not found in the quality cycle data.',
             'found' => 'Readiness of FG :code:name:',
+            'journeys' => 'Journey: :list',
+            'risk' => 'Highest risk: :risk',
+            'trials' => ':count trial attempts, latest :code',
+        ],
+
+        'im_not_effective' => [
+            'denied' => 'IM drafts and reviews are only visible to the QA team, so I cannot answer this for your account.',
+            'none' => 'No FG has an IM that is created but not yet effective right now.',
+            'found' => ':count FG have an IM that is created but not yet effective:',
+            'more' => '…and :count more FG (see Instruksi Mutu).',
+        ],
+
+        'journey_status' => [
+            'not_found' => 'Journey :no was not found or you have no access to it.',
+            'found' => 'Where Journey :no stands:name:',
+            'status' => 'Case status',
+            'risk' => 'Risk Assessment',
+            'risk_final' => 'final, risk :risk',
+            'risk_open' => 'still in progress',
+            'risk_none' => 'none yet',
+            'no_fg' => 'There is no FG code yet, so the IM and IPC status cannot be read.',
         ],
 
         'help' => [
@@ -210,6 +231,7 @@ return [
             'trial_reviews' => 'Who has not reviewed yet?',
             'process_watch' => 'Trials waiting longer',
             'ipc_without_im' => 'IPC without an effective IM',
+            'im_not_effective' => 'IMs not yet effective',
             'quality_overview' => 'Quality cycle summary',
             'step_duration' => 'How long does each stage usually take?',
             'stuck_trials' => 'Stuck trials',
@@ -220,6 +242,7 @@ return [
             'trial_reviews' => 'Who has not reviewed :code yet?',
             'process_watch' => 'Which trials are waiting longer than usual?',
             'ipc_without_im' => 'Which FG has IPC running without an effective IM?',
+            'im_not_effective' => 'Which IMs are not effective yet?',
             'quality_overview' => 'Summarize the quality cycle',
             'step_duration' => 'How long does review usually take?',
             'stuck_trials' => 'Which trials have been stuck for more than 14 days?',
@@ -255,6 +278,8 @@ return [
         'process_watch' => 'Which trials are waiting longer than usual?',
         'ipc_without_im' => 'Which FG has IPC running without an effective IM?',
         'fg_readiness' => 'How ready is FG 605705010?',
+        'im_not_effective' => 'Which IMs are not effective yet?',
+        'journey_status' => 'How far along is PJ-NPD-2612-001?',
         'how_to' => 'How do I create a new trial?',
     ],
 

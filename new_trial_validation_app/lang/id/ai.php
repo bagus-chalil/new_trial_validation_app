@@ -141,6 +141,27 @@ return [
         'fg_readiness' => [
             'not_found' => 'FG :code tidak ditemukan di data siklus mutu.',
             'found' => 'Kesiapan FG :code:name:',
+            'journeys' => 'Journey: :list',
+            'risk' => 'Risiko tertinggi: :risk',
+            'trials' => ':count percobaan trial, terakhir :code',
+        ],
+
+        'im_not_effective' => [
+            'denied' => 'Draf dan review IM hanya terlihat oleh tim QA, jadi saya tidak bisa menjawab ini untuk akun Anda.',
+            'none' => 'Tidak ada FG yang IM-nya sudah dibuat tetapi belum efektif saat ini.',
+            'found' => 'Ada :count FG yang IM-nya sudah dibuat tetapi belum efektif:',
+            'more' => '…dan :count FG lainnya (lihat Instruksi Mutu).',
+        ],
+
+        'journey_status' => [
+            'not_found' => 'Journey :no tidak ditemukan atau Anda tidak punya akses.',
+            'found' => 'Posisi Journey :no:name:',
+            'status' => 'Status Case',
+            'risk' => 'Risk Assessment',
+            'risk_final' => 'final, risiko :risk',
+            'risk_open' => 'masih berjalan',
+            'risk_none' => 'belum ada',
+            'no_fg' => 'Kode FG belum ada, jadi status IM dan IPC belum bisa dibaca.',
         ],
 
         'help' => [
@@ -210,6 +231,7 @@ return [
             'trial_reviews' => 'Siapa yang belum review?',
             'process_watch' => 'Trial menunggu lebih lama',
             'ipc_without_im' => 'IPC tanpa IM efektif',
+            'im_not_effective' => 'IM yang belum efektif',
             'quality_overview' => 'Ringkasan siklus mutu',
             'step_duration' => 'Biasanya berapa lama tiap tahap?',
             'stuck_trials' => 'Trial yang tertahan',
@@ -220,6 +242,7 @@ return [
             'trial_reviews' => 'Siapa yang belum review :code?',
             'process_watch' => 'Trial mana yang menunggu lebih lama dari biasanya?',
             'ipc_without_im' => 'FG mana yang IPC-nya berjalan tanpa IM efektif?',
+            'im_not_effective' => 'IM mana yang belum efektif?',
             'quality_overview' => 'Ringkas kondisi siklus mutu',
             'step_duration' => 'Berapa lama biasanya review?',
             'stuck_trials' => 'Trial mana yang tertahan lebih dari 14 hari?',
@@ -255,6 +278,8 @@ return [
         'process_watch' => 'Trial mana yang menunggu lebih lama dari biasanya?',
         'ipc_without_im' => 'FG mana yang IPC-nya jalan tanpa IM efektif?',
         'fg_readiness' => 'Bagaimana kesiapan FG 605705010?',
+        'im_not_effective' => 'IM mana yang belum efektif?',
+        'journey_status' => 'PJ-NPD-2612-001 sudah sampai mana?',
         'how_to' => 'Bagaimana cara membuat trial baru?',
     ],
 

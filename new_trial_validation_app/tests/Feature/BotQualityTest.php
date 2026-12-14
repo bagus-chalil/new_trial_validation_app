@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\ImMaster;
+use App\Models\ImRevision;
 use App\Models\Product;
 use App\Models\Trial;
 use App\Models\User;
@@ -7,6 +9,7 @@ use App\Models\ValidationCase;
 use App\Services\Ai\Bot\BotAnswerComposer;
 use App\Services\Validation\QualityOverview;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 /*
  * Bot intents backed by the Quality Overview / Readiness numbers: ipc_without_im, fg_readiness,
@@ -135,3 +138,77 @@ test('the composer words the denied and unavailable cases for every locale', fun
         ->and($composer->compose('ipc_without_im', ['denied' => true, 'count' => 0, 'items' => []])['text'])->toBe(__('ai.answers.quality_overview.denied'))
         ->and(__('ai.examples.fg_readiness'))->not->toBe('ai.examples.fg_readiness');
 })->with(['id', 'en', 'ko']);
+
+test('"sampai mana" on an FG adds the Journey numbers to the readiness answer', function () {
+    $case = bqCase('667504001');
+    $case->journey_no = 'PJ-NPD-2612-777';
+    $case->save();
+    $user = User::factory()->create(['role' => 'Admin', 'department' => 'PIE']);
+
+    $answer = bqAsk($user, 'FG 667504001 sudah sampai mana?');
+
+    expect($answer['intent'])->toBe('fg_readiness')
+        ->and($answer['text'])->toContain('Quality Cream 667504001')->toContain('Trial:')->toContain('IM:')->toContain('IPC:');
+});
+
+test('journey status answers a visible Journey and says so for an unknown one', function () {
+    $case = bqCase('667504002');
+    $case->journey_no = 'PJ-NPD-2612-778';
+    $case->save();
+    $user = User::factory()->create(['role' => 'Admin', 'department' => 'PIE']);
+
+    $answer = bqAsk($user, 'PJ-NPD-2612-778 sudah sampai mana?');
+    expect($answer['intent'])->toBe('journey_status')
+        ->and($answer['text'])->toContain('PJ-NPD-2612-778')->toContain('Quality Cream 667504002')
+        ->toContain(__('journey.case_status.new'))->toContain(__('ai.answers.journey_status.risk_none'));
+
+    $missing = bqAsk($user, 'PJ-NPD-2612-999 sampai mana?');
+    expect($missing['intent'])->toBe('journey_status')->and($missing['text'])->toContain('PJ-NPD-2612-999')->not->toContain('Quality Cream');
+});
+
+test('journey status is not answered for a user who may not open the Journey', function () {
+    $case = bqCase('667504003');
+    $case->journey_no = 'PJ-NPD-2612-779';
+    $case->save();
+    $viewer = User::factory()->create(['role' => 'Viewer', 'department' => 'PRD']);
+
+    $answer = bqAsk($viewer, 'PJ-NPD-2612-779 sampai mana?');
+
+    expect($answer['intent'])->toBe('journey_status');
+    if (Gate::forUser($viewer)->allows('view', $case)) {
+        expect($answer['text'])->toContain('PJ-NPD-2612-779');
+    } else {
+        expect($answer['text'])->not->toContain('Quality Cream');
+    }
+});
+
+test('im_not_effective lists FG with an IM that is not effective yet, for QA only', function () {
+    $draft = ImMaster::create(['fg_code' => '667504010', 'brand_code' => 'BHM', 'product_part' => 'Part A', 'product_name' => 'IM Draft Cream']);
+    ImRevision::create(['master_id' => $draft->id, 'revision_no' => 1, 'im_number' => 'IM-BHM-A', 'status' => 'Draft', 'review_round' => 0]);
+    $done = ImMaster::create(['fg_code' => '667504011', 'brand_code' => 'BHM', 'product_part' => 'Part B', 'product_name' => 'IM Effective Cream']);
+    ImRevision::create(['master_id' => $done->id, 'revision_no' => 1, 'im_number' => 'IM-BHM-B', 'status' => 'Effective', 'review_round' => 0]);
+
+    $qa = User::factory()->create(['role' => 'Admin', 'department' => 'QAC']);
+    $answer = bqAsk($qa, 'IM mana yang belum efektif?');
+    expect($answer['intent'])->toBe('im_not_effective')
+        ->and($answer['text'])->toContain('667504010')->not->toContain('667504011');
+
+    $prd = User::factory()->create(['role' => 'Staff', 'department' => 'PRD']);
+    $denied = bqAsk($prd, 'IM mana yang belum efektif?');
+    expect($denied['text'])->toBe(__('ai.answers.im_not_effective.denied'))->not->toContain('667504010');
+});
+
+test('the new bot intents have strings in every language', function () {
+    $composer = new BotAnswerComposer;
+    foreach (['id', 'en', 'ko'] as $locale) {
+        app()->setLocale($locale);
+        foreach (['im_not_effective', 'journey_status'] as $intent) {
+            expect(__('ai.examples.'.$intent))->not->toBe('ai.examples.'.$intent);
+        }
+        expect(__('ai.followups.ask.im_not_effective'))->not->toStartWith('ai.followups')
+            ->and($composer->compose('im_not_effective', ['denied' => false, 'count' => 0, 'items' => []])['text'])->toBe(__('ai.answers.im_not_effective.none'))
+            ->and($composer->compose('journey_status', null, ['journey_no' => 'PJ-X'])['text'])->toContain('PJ-X')
+            ->and(__('ai.answers.journey_status.risk_final', ['risk' => 'Low']))->toContain('Low');
+    }
+    app()->setLocale('id');
+});
