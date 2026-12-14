@@ -18,6 +18,13 @@ FROM fdw_trial."audit_logs";
 COMMIT;
 
 BEGIN;
+TRUNCATE raw.trial__line_configuration_lane_users;
+INSERT INTO raw.trial__line_configuration_lane_users ("id", "lane_id", "user_id", "created_at", "updated_at")
+SELECT "id", "lane_id", "user_id", "created_at", "updated_at"
+FROM fdw_trial."line_configuration_lane_users";
+COMMIT;
+
+BEGIN;
 TRUNCATE raw.trial__line_configuration_lanes;
 INSERT INTO raw.trial__line_configuration_lanes ("id", "stage_key", "label", "required_team_id", "created_at", "updated_at")
 SELECT "id", "stage_key", "label", "required_team_id", "created_at", "updated_at"
@@ -29,6 +36,97 @@ TRUNCATE raw.trial__master_options;
 INSERT INTO raw.trial__master_options ("id", "type", "name", "sort_order", "is_active", "deleted_at", "deleted_by")
 SELECT "id", "type", "name", "sort_order", "is_active", "deleted_at", "deleted_by"
 FROM fdw_trial."master_options";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__mc_equipment;
+INSERT INTO raw.trial__mc_equipment ("id", "equipment_code", "line_id", "process_step", "name", "equipment_type", "manufacturer", "model", "serial_no", "year_made", "country", "rated_capacity", "capacity_unit", "max_capacity", "heads", "working_volume", "temp_range", "pressure", "power_kw", "voltage", "compressed_air", "other_utility", "dimension", "weight_kg", "other_spec", "condition", "manual_status", "manual_link", "drawing_link", "qty", "units_good", "units_attention", "units_maintenance", "units_out_of_service", "units_to_verify", "condition_detail", "remarks", "is_active", "deleted_at", "deleted_by", "created_at", "updated_at")
+SELECT "id", "equipment_code", "line_id", "process_step", "name", "equipment_type", "manufacturer", "model", "serial_no", "year_made", "country", "rated_capacity", "capacity_unit", "max_capacity", "heads", "working_volume", "temp_range", "pressure", "power_kw", "voltage", "compressed_air", "other_utility", "dimension", "weight_kg", "other_spec", "condition", "manual_status", "manual_link", "drawing_link", "qty", "units_good", "units_attention", "units_maintenance", "units_out_of_service", "units_to_verify", "condition_detail", "remarks", "is_active", "deleted_at", "deleted_by", "created_at", "updated_at"
+FROM fdw_trial."mc_equipment";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__mc_lines;
+INSERT INTO raw.trial__mc_lines ("id", "line_code", "category", "ipc_category", "line_type", "name", "plant_id", "building", "floor", "area", "status", "products", "rated_capacity", "capacity_unit", "pack_format", "automation_level", "manpower", "pic", "layout_link", "tooling_link", "remarks", "is_active", "deleted_at", "deleted_by", "created_at", "updated_at")
+SELECT "id", "line_code", "category", "ipc_category", "line_type", "name", "plant_id", "building", "floor", "area", "status", "products", "rated_capacity", "capacity_unit", "pack_format", "automation_level", "manpower", "pic", "layout_link", "tooling_link", "remarks", "is_active", "deleted_at", "deleted_by", "created_at", "updated_at"
+FROM fdw_trial."mc_lines";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__mc_option_maps;
+INSERT INTO raw.trial__mc_option_maps ("id", "option_name", "line_id", "equipment_id", "status", "score", "reason", "mapped_by", "created_at", "updated_at", "deleted_at", "deleted_by")
+SELECT "id", "option_name", "line_id", "equipment_id", "status", "score", "reason", "mapped_by", "created_at", "updated_at", "deleted_at", "deleted_by"
+FROM fdw_trial."mc_option_maps";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__mc_plants;
+INSERT INTO raw.trial__mc_plants ("id", "code", "name", "address", "is_active", "deleted_at", "deleted_by", "created_at", "updated_at")
+SELECT "id", "code", "name", "address", "is_active", "deleted_at", "deleted_by", "created_at", "updated_at"
+FROM fdw_trial."mc_plants";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__md_brands;
+INSERT INTO raw.trial__md_brands ("id", "customer_id", "name", "is_active", "created_at", "updated_at")
+SELECT "id", "customer_id", "name", "is_active", "created_at", "updated_at"
+FROM fdw_trial."md_brands";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__md_bulks;
+INSERT INTO raw.trial__md_bulks ("id", "bulk_code", "name", "is_active", "source", "created_by_user_id", "created_by_name", "created_at", "updated_at", "deleted_at", "ierp_supply_type", "ierp_status", "ierp_item_type", "ierp_synced_at")
+SELECT "id", "bulk_code", "name", "is_active", "source", "created_by_user_id", "created_by_name", "created_at", "updated_at", "deleted_at", "ierp_supply_type", "ierp_status", "ierp_item_type", "ierp_synced_at"
+FROM fdw_trial."md_bulks";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__md_change_logs;
+INSERT INTO raw.trial__md_change_logs ("id", "entity", "entity_key", "action", "old_data", "new_data", "source_app", "actor_user_id", "actor_name", "created_at")
+SELECT "id", "entity", "entity_key", "action", "old_data", "new_data", "source_app", "actor_user_id", "actor_name", "created_at"
+FROM fdw_trial."md_change_logs";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__md_customers;
+INSERT INTO raw.trial__md_customers ("id", "code", "name", "customer_code", "category", "is_active", "source", "created_at", "updated_at")
+SELECT "id", "code", "name", "customer_code", "category", "is_active", "source", "created_at", "updated_at"
+FROM fdw_trial."md_customers";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__md_fg_bulks;
+INSERT INTO raw.trial__md_fg_bulks ("id", "fg_code", "bulk_code", "is_primary", "created_at", "updated_at")
+SELECT "id", "fg_code", "bulk_code", "is_primary", "created_at", "updated_at"
+FROM fdw_trial."md_fg_bulks";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__md_fg_packaging_materials;
+INSERT INTO raw.trial__md_fg_packaging_materials ("id", "fg_code", "pm_code", "created_at", "updated_at")
+SELECT "id", "fg_code", "pm_code", "created_at", "updated_at"
+FROM fdw_trial."md_fg_packaging_materials";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__md_finished_goods;
+INSERT INTO raw.trial__md_finished_goods ("id", "fg_code", "name", "brand_customer", "product_type", "is_active", "is_verified", "verified_at", "source", "created_by_user_id", "created_by_name", "created_at", "updated_at", "deleted_at", "ierp_item_type", "ierp_supply_type", "ierp_status", "ierp_synced_at")
+SELECT "id", "fg_code", "name", "brand_customer", "product_type", "is_active", "is_verified", "verified_at", "source", "created_by_user_id", "created_by_name", "created_at", "updated_at", "deleted_at", "ierp_item_type", "ierp_supply_type", "ierp_status", "ierp_synced_at"
+FROM fdw_trial."md_finished_goods";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__md_ierp_items;
+INSERT INTO raw.trial__md_ierp_items ("id", "item_code", "supply_type", "name", "management_type", "management_type_code", "unit", "status", "is_partial", "ierp_id", "ierp_created_at", "ierp_updated_at", "created_at", "updated_at")
+SELECT "id", "item_code", "supply_type", "name", "management_type", "management_type_code", "unit", "status", "is_partial", "ierp_id", "ierp_created_at", "ierp_updated_at", "created_at", "updated_at"
+FROM fdw_trial."md_ierp_items";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__md_packaging_materials;
+INSERT INTO raw.trial__md_packaging_materials ("id", "pm_code", "name", "pm_type", "supplier", "uom", "description", "is_active", "is_verified", "verified_at", "source", "created_by_user_id", "created_by_name", "created_at", "updated_at", "deleted_at", "ierp_supply_type", "ierp_status", "ierp_item_type", "ierp_synced_at")
+SELECT "id", "pm_code", "name", "pm_type", "supplier", "uom", "description", "is_active", "is_verified", "verified_at", "source", "created_by_user_id", "created_by_name", "created_at", "updated_at", "deleted_at", "ierp_supply_type", "ierp_status", "ierp_item_type", "ierp_synced_at"
+FROM fdw_trial."md_packaging_materials";
 COMMIT;
 
 BEGIN;
@@ -46,6 +144,111 @@ FROM fdw_trial."notifications";
 COMMIT;
 
 BEGIN;
+TRUNCATE raw.trial__pm_files;
+INSERT INTO raw.trial__pm_files ("id", "legacy_id", "project_id", "stage_id", "context", "file_name", "mime_type", "size_bytes", "stored_name", "description", "uploaded_by_name", "uploaded_at", "is_missing", "created_at", "updated_at", "tooling_id", "deleted_at", "deleted_by")
+SELECT "id", "legacy_id", "project_id", "stage_id", "context", "file_name", "mime_type", "size_bytes", "stored_name", "description", "uploaded_by_name", "uploaded_at", "is_missing", "created_at", "updated_at", "tooling_id", "deleted_at", "deleted_by"
+FROM fdw_trial."pm_files";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__pm_improvement_files;
+INSERT INTO raw.trial__pm_improvement_files ("id", "legacy_id", "improvement_id", "file_name", "mime_type", "size_bytes", "stored_name", "description", "uploaded_at", "is_missing", "created_at", "updated_at", "phase", "deleted_at", "deleted_by")
+SELECT "id", "legacy_id", "improvement_id", "file_name", "mime_type", "size_bytes", "stored_name", "description", "uploaded_at", "is_missing", "created_at", "updated_at", "phase", "deleted_at", "deleted_by"
+FROM fdw_trial."pm_improvement_files";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__pm_improvements;
+INSERT INTO raw.trial__pm_improvements ("id", "legacy_id", "title", "department", "submitted_by_user_id", "submitted_by_name", "submitted_at", "type", "source", "source_trial_id", "issue", "background", "purpose", "goals", "saving_mp", "quality_metric", "links", "status", "decision", "pi_owner", "pi_feedback", "pi_suggestion", "pi_action", "pi_reason", "feedback_log", "project_id", "updated_by_name", "created_at", "updated_at", "deleted_at", "deleted_by", "after_condition", "after_result", "after_date", "after_pic", "after_links")
+SELECT "id", "legacy_id", "title", "department", "submitted_by_user_id", "submitted_by_name", "submitted_at", "type", "source", "source_trial_id", "issue", "background", "purpose", "goals", "saving_mp", "quality_metric", "links", "status", "decision", "pi_owner", "pi_feedback", "pi_suggestion", "pi_action", "pi_reason", "feedback_log", "project_id", "updated_by_name", "created_at", "updated_at", "deleted_at", "deleted_by", "after_condition", "after_result", "after_date", "after_pic", "after_links"
+FROM fdw_trial."pm_improvements";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__pm_milestones;
+INSERT INTO raw.trial__pm_milestones ("id", "legacy_id", "project_id", "name", "due_date", "status", "note", "created_at", "updated_at", "deleted_at", "deleted_by")
+SELECT "id", "legacy_id", "project_id", "name", "due_date", "status", "note", "created_at", "updated_at", "deleted_at", "deleted_by"
+FROM fdw_trial."pm_milestones";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__pm_projects;
+INSERT INTO raw.trial__pm_projects ("id", "legacy_id", "code", "name", "category", "status", "priority", "pic_user_id", "pic_name", "area", "start_date", "end_date", "progress", "description", "vendor", "budget", "actual", "po", "machine_option_id", "product_id", "created_by_user_id", "created_by_name", "updated_by_user_id", "updated_by_name", "legacy_meta", "created_at", "updated_at", "deleted_at", "deleted_by")
+SELECT "id", "legacy_id", "code", "name", "category", "status", "priority", "pic_user_id", "pic_name", "area", "start_date", "end_date", "progress", "description", "vendor", "budget", "actual", "po", "machine_option_id", "product_id", "created_by_user_id", "created_by_name", "updated_by_user_id", "updated_by_name", "legacy_meta", "created_at", "updated_at", "deleted_at", "deleted_by"
+FROM fdw_trial."pm_projects";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__pm_purchase_order_items;
+INSERT INTO raw.trial__pm_purchase_order_items ("id", "purchase_order_id", "sort_order", "description", "qty", "unit", "unit_price", "due_date", "deleted_at", "deleted_by")
+SELECT "id", "purchase_order_id", "sort_order", "description", "qty", "unit", "unit_price", "due_date", "deleted_at", "deleted_by"
+FROM fdw_trial."pm_purchase_order_items";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__pm_purchase_orders;
+INSERT INTO raw.trial__pm_purchase_orders ("id", "legacy_id", "project_id", "quotation_id", "po_no", "po_date", "vendor_name", "currency", "vendor_address", "attn", "tel", "email", "quotation_no", "subject", "tax_percent", "terms", "delivery", "lead_time", "note", "ship_name", "ship_address", "ship_tel", "ship_attn", "use_signature", "created_by_user_id", "created_by_name", "created_at", "updated_at", "deleted_at", "deleted_by")
+SELECT "id", "legacy_id", "project_id", "quotation_id", "po_no", "po_date", "vendor_name", "currency", "vendor_address", "attn", "tel", "email", "quotation_no", "subject", "tax_percent", "terms", "delivery", "lead_time", "note", "ship_name", "ship_address", "ship_tel", "ship_attn", "use_signature", "created_by_user_id", "created_by_name", "created_at", "updated_at", "deleted_at", "deleted_by"
+FROM fdw_trial."pm_purchase_orders";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__pm_quotations;
+INSERT INTO raw.trial__pm_quotations ("id", "legacy_id", "project_id", "vendor_option_id", "vendor_name", "quotation_no", "amount", "currency", "quotation_date", "valid_until", "status", "note", "link", "file_id", "created_at", "updated_at", "deleted_at", "deleted_by")
+SELECT "id", "legacy_id", "project_id", "vendor_option_id", "vendor_name", "quotation_no", "amount", "currency", "quotation_date", "valid_until", "status", "note", "link", "file_id", "created_at", "updated_at", "deleted_at", "deleted_by"
+FROM fdw_trial."pm_quotations";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__pm_settings;
+INSERT INTO raw.trial__pm_settings ("key", "value", "created_at", "updated_at")
+SELECT "key", "value", "created_at", "updated_at"
+FROM fdw_trial."pm_settings";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__pm_stage_templates;
+INSERT INTO raw.trial__pm_stage_templates ("id", "legacy_id", "name", "category", "owner_name", "stages", "created_at", "updated_at")
+SELECT "id", "legacy_id", "name", "category", "owner_name", "stages", "created_at", "updated_at"
+FROM fdw_trial."pm_stage_templates";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__pm_stages;
+INSERT INTO raw.trial__pm_stages ("id", "legacy_id", "project_id", "stage_type", "name", "pic_user_id", "pic_name", "plan_start", "plan_end", "actual_start", "actual_end", "progress", "is_parallel", "status", "note", "sort_order", "trial_id", "created_at", "updated_at", "deleted_at", "deleted_by")
+SELECT "id", "legacy_id", "project_id", "stage_type", "name", "pic_user_id", "pic_name", "plan_start", "plan_end", "actual_start", "actual_end", "progress", "is_parallel", "status", "note", "sort_order", "trial_id", "created_at", "updated_at", "deleted_at", "deleted_by"
+FROM fdw_trial."pm_stages";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__pm_tooling_approvals;
+INSERT INTO raw.trial__pm_tooling_approvals ("id", "tooling_id", "role", "approved", "signer_user_id", "signer_name", "sign_date", "signed_at", "note", "signature_method", "signed_by_account", "created_at", "updated_at")
+SELECT "id", "tooling_id", "role", "approved", "signer_user_id", "signer_name", "sign_date", "signed_at", "note", "signature_method", "signed_by_account", "created_at", "updated_at"
+FROM fdw_trial."pm_tooling_approvals";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__pm_tooling_items;
+INSERT INTO raw.trial__pm_tooling_items ("id", "tooling_id", "legacy_id", "tool", "actual", "status", "sort_order", "created_at", "updated_at")
+SELECT "id", "tooling_id", "legacy_id", "tool", "actual", "status", "sort_order", "created_at", "updated_at"
+FROM fdw_trial."pm_tooling_items";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__pm_toolings;
+INSERT INTO raw.trial__pm_toolings ("id", "legacy_id", "doc_code", "npd_no", "request_date", "requested_by_name", "submitted_by_user_id", "submitted_by_name", "submitted_at", "sample_status", "sample_send_date", "sample_send_note", "sample_received_date", "sample_received_note", "sample_received_by_user_id", "sample_received_by_name", "due_date", "is_critical", "client_code", "product_name", "marketing", "packdev", "product_type", "packaging_type", "quantity_po", "launch_date", "dimension_packaging", "material_packaging", "bom_primary", "pm_ref_detail", "links", "formula_info", "volume_suggest", "recommended_machine", "need_invest", "need_invest_note", "production_note", "risk_level", "pi_owner_user_id", "pi_owner_name", "status", "status_reason", "project_id", "history_log", "updated_by_name", "created_at", "updated_at", "deleted_at", "deleted_by", "assignees", "client_name", "brand")
+SELECT "id", "legacy_id", "doc_code", "npd_no", "request_date", "requested_by_name", "submitted_by_user_id", "submitted_by_name", "submitted_at", "sample_status", "sample_send_date", "sample_send_note", "sample_received_date", "sample_received_note", "sample_received_by_user_id", "sample_received_by_name", "due_date", "is_critical", "client_code", "product_name", "marketing", "packdev", "product_type", "packaging_type", "quantity_po", "launch_date", "dimension_packaging", "material_packaging", "bom_primary", "pm_ref_detail", "links", "formula_info", "volume_suggest", "recommended_machine", "need_invest", "need_invest_note", "production_note", "risk_level", "pi_owner_user_id", "pi_owner_name", "status", "status_reason", "project_id", "history_log", "updated_by_name", "created_at", "updated_at", "deleted_at", "deleted_by", "assignees", "client_name", "brand"
+FROM fdw_trial."pm_toolings";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__pm_vendor_contacts;
+INSERT INTO raw.trial__pm_vendor_contacts ("id", "name", "contact", "email", "address", "created_at", "updated_at")
+SELECT "id", "name", "contact", "email", "address", "created_at", "updated_at"
+FROM fdw_trial."pm_vendor_contacts";
+COMMIT;
+
+BEGIN;
 TRUNCATE raw.trial__products;
 INSERT INTO raw.trial__products ("id", "product_name", "finish_good_code", "is_active", "deleted_at", "deleted_by")
 SELECT "id", "product_name", "finish_good_code", "is_active", "deleted_at", "deleted_by"
@@ -54,8 +257,8 @@ COMMIT;
 
 BEGIN;
 TRUNCATE raw.trial__trial_additional_attachments;
-INSERT INTO raw.trial__trial_additional_attachments ("id", "trial_id", "original_name", "file_name", "mime_type", "size_bytes", "description", "uploaded_by_user_id", "uploaded_by_name", "uploader_role", "created_at")
-SELECT "id", "trial_id", "original_name", "file_name", "mime_type", "size_bytes", "description", "uploaded_by_user_id", "uploaded_by_name", "uploader_role", "created_at"
+INSERT INTO raw.trial__trial_additional_attachments ("id", "trial_id", "original_name", "file_name", "mime_type", "size_bytes", "description", "uploaded_by_user_id", "uploaded_by_name", "uploader_role", "created_at", "deleted_at", "deleted_by")
+SELECT "id", "trial_id", "original_name", "file_name", "mime_type", "size_bytes", "description", "uploaded_by_user_id", "uploaded_by_name", "uploader_role", "created_at", "deleted_at", "deleted_by"
 FROM fdw_trial."trial_additional_attachments";
 COMMIT;
 
@@ -75,8 +278,8 @@ COMMIT;
 
 BEGIN;
 TRUNCATE raw.trial__trial_line_configuration_reports;
-INSERT INTO raw.trial__trial_line_configuration_reports ("id", "trial_id", "report_date", "client_name", "pic", "operator", "validation_name", "total_qty", "setting_qty", "pass_qty", "ng_qty", "capacity_label", "production_standard", "line_configuration", "opinion", "approved_pie", "approved_pie_by", "approved_pie_at", "approved_pie_user_id", "approved_pie_label", "approved_pie_comment", "checked_prod", "checked_prod_by", "checked_prod_at", "checked_prod_user_id", "checked_prod_label", "checked_prod_comment", "return_prod", "return_prod_by", "return_prod_at", "return_reason", "updated_by_user_id", "version", "is_locked", "locked_at", "created_at", "updated_at")
-SELECT "id", "trial_id", "report_date", "client_name", "pic", "operator", "validation_name", "total_qty", "setting_qty", "pass_qty", "ng_qty", "capacity_label", "production_standard", "line_configuration", "opinion", "approved_pie", "approved_pie_by", "approved_pie_at", "approved_pie_user_id", "approved_pie_label", "approved_pie_comment", "checked_prod", "checked_prod_by", "checked_prod_at", "checked_prod_user_id", "checked_prod_label", "checked_prod_comment", "return_prod", "return_prod_by", "return_prod_at", "return_reason", "updated_by_user_id", "version", "is_locked", "locked_at", "created_at", "updated_at"
+INSERT INTO raw.trial__trial_line_configuration_reports ("id", "trial_id", "report_date", "client_name", "pic", "operator", "validation_name", "total_qty", "setting_qty", "pass_qty", "ng_qty", "capacity_label", "production_standard", "line_configuration", "opinion", "approved_pie", "approved_pie_by", "approved_pie_at", "approved_pie_user_id", "approved_pie_label", "approved_pie_comment", "checked_prod", "checked_prod_by", "checked_prod_at", "checked_prod_user_id", "checked_prod_label", "checked_prod_comment", "return_prod", "return_prod_by", "return_prod_at", "return_reason", "updated_by_user_id", "version", "is_locked", "locked_at", "created_at", "updated_at", "submitted_at", "client_brand")
+SELECT "id", "trial_id", "report_date", "client_name", "pic", "operator", "validation_name", "total_qty", "setting_qty", "pass_qty", "ng_qty", "capacity_label", "production_standard", "line_configuration", "opinion", "approved_pie", "approved_pie_by", "approved_pie_at", "approved_pie_user_id", "approved_pie_label", "approved_pie_comment", "checked_prod", "checked_prod_by", "checked_prod_at", "checked_prod_user_id", "checked_prod_label", "checked_prod_comment", "return_prod", "return_prod_by", "return_prod_at", "return_reason", "updated_by_user_id", "version", "is_locked", "locked_at", "created_at", "updated_at", "submitted_at", "client_brand"
 FROM fdw_trial."trial_line_configuration_reports";
 COMMIT;
 
@@ -113,6 +316,293 @@ TRUNCATE raw.trial__validation_parameters;
 INSERT INTO raw.trial__validation_parameters ("id", "product_type", "parameter_name", "specification", "sort_order", "is_active", "deleted_at", "deleted_by")
 SELECT "id", "product_type", "parameter_name", "specification", "sort_order", "is_active", "deleted_at", "deleted_by"
 FROM fdw_trial."validation_parameters";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_assessment_extras;
+INSERT INTO raw.trial__vd_assessment_extras ("id", "assessment_id", "fg_code", "sku_name", "qty_po_text", "created_at", "updated_at")
+SELECT "id", "assessment_id", "fg_code", "sku_name", "qty_po_text", "created_at", "updated_at"
+FROM fdw_trial."vd_assessment_extras";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_assessment_items;
+INSERT INTO raw.trial__vd_assessment_items ("id", "assessment_id", "kind", "code", "created_at", "updated_at")
+SELECT "id", "assessment_id", "kind", "code", "created_at", "updated_at"
+FROM fdw_trial."vd_assessment_items";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_assessments;
+INSERT INTO raw.trial__vd_assessments ("id", "case_id", "product_id", "product_name", "receive_date", "client", "sales_month", "qty_po", "packaging_type", "validation_scope", "recommended_machine", "qco_no", "qco_link", "pm_received_date", "pm_na", "bulk_received_date", "bulk_na", "risk_level", "notes", "created_by_user_id", "created_by_name", "created_at", "updated_at", "deleted_at", "brand", "sales_date")
+SELECT "id", "case_id", "product_id", "product_name", "receive_date", "client", "sales_month", "qty_po", "packaging_type", "validation_scope", "recommended_machine", "qco_no", "qco_link", "pm_received_date", "pm_na", "bulk_received_date", "bulk_na", "risk_level", "notes", "created_by_user_id", "created_by_name", "created_at", "updated_at", "deleted_at", "brand", "sales_date"
+FROM fdw_trial."vd_assessments";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_attempt_reasons;
+INSERT INTO raw.trial__vd_attempt_reasons ("id", "trial_id", "category", "detail", "five_w", "saved_by_user_id", "saved_by_name", "created_at", "updated_at")
+SELECT "id", "trial_id", "category", "detail", "five_w", "saved_by_user_id", "saved_by_name", "created_at", "updated_at"
+FROM fdw_trial."vd_attempt_reasons";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_case_classifications;
+INSERT INTO raw.trial__vd_case_classifications ("id", "case_id", "process_area", "purpose", "subject", "document_type", "other_purpose_note", "updated_by_user_id", "created_at", "updated_at")
+SELECT "id", "case_id", "process_area", "purpose", "subject", "document_type", "other_purpose_note", "updated_by_user_id", "created_at", "updated_at"
+FROM fdw_trial."vd_case_classifications";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_case_counters;
+INSERT INTO raw.trial__vd_case_counters ("id", "case_type", "period", "last_seq", "created_at", "updated_at")
+SELECT "id", "case_type", "period", "last_seq", "created_at", "updated_at"
+FROM fdw_trial."vd_case_counters";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_case_links;
+INSERT INTO raw.trial__vd_case_links ("id", "case_id", "kind", "ref_id", "ref_key", "attempt_no", "linked_by", "created_at", "updated_at")
+SELECT "id", "case_id", "kind", "ref_id", "ref_key", "attempt_no", "linked_by", "created_at", "updated_at"
+FROM fdw_trial."vd_case_links";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_case_statuses;
+INSERT INTO raw.trial__vd_case_statuses ("id", "case_id", "status", "note", "set_by_user_id", "set_by_name", "created_at", "updated_at")
+SELECT "id", "case_id", "status", "note", "set_by_user_id", "set_by_name", "created_at", "updated_at"
+FROM fdw_trial."vd_case_statuses";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_cases;
+INSERT INTO raw.trial__vd_cases ("id", "case_no", "case_type", "period", "seq", "product_id", "product_name", "source", "created_by_user_id", "notes", "created_at", "updated_at", "deleted_at", "journey_no")
+SELECT "id", "case_no", "case_type", "period", "seq", "product_id", "product_name", "source", "created_by_user_id", "notes", "created_at", "updated_at", "deleted_at", "journey_no"
+FROM fdw_trial."vd_cases";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_feedback_loop_steps;
+INSERT INTO raw.trial__vd_feedback_loop_steps ("id", "loop_id", "step", "state", "ref_kind", "ref_id", "note", "set_by_user_id", "set_by_name", "created_at", "updated_at")
+SELECT "id", "loop_id", "step", "state", "ref_kind", "ref_id", "note", "set_by_user_id", "set_by_name", "created_at", "updated_at"
+FROM fdw_trial."vd_feedback_loop_steps";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_feedback_loops;
+INSERT INTO raw.trial__vd_feedback_loops ("id", "case_id", "fg_code", "trigger_type", "ipc_batch_no", "trigger_note", "status", "opened_by_user_id", "opened_by_name", "closed_at", "closed_by_name", "close_note", "created_at", "updated_at", "deleted_at")
+SELECT "id", "case_id", "fg_code", "trigger_type", "ipc_batch_no", "trigger_note", "status", "opened_by_user_id", "opened_by_name", "closed_at", "closed_by_name", "close_note", "created_at", "updated_at", "deleted_at"
+FROM fdw_trial."vd_feedback_loops";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_fg_mappings;
+INSERT INTO raw.trial__vd_fg_mappings ("id", "fg_code", "item_name", "item_name_previous", "effective_date", "source", "imported_at", "product_id", "verified_at", "verified_by_user_id", "notes", "created_at", "updated_at")
+SELECT "id", "fg_code", "item_name", "item_name_previous", "effective_date", "source", "imported_at", "product_id", "verified_at", "verified_by_user_id", "notes", "created_at", "updated_at"
+FROM fdw_trial."vd_fg_mappings";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_im_evidence;
+INSERT INTO raw.trial__vd_im_evidence ("id", "revision_id", "kind", "trial_id", "case_id", "title", "reference", "note", "added_by_user_id", "created_at", "updated_at")
+SELECT "id", "revision_id", "kind", "trial_id", "case_id", "title", "reference", "note", "added_by_user_id", "created_at", "updated_at"
+FROM fdw_trial."vd_im_evidence";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_im_files;
+INSERT INTO raw.trial__vd_im_files ("id", "revision_id", "category", "caption", "original_name", "file_name", "mime", "size", "uploaded_by_user_id", "created_at", "updated_at", "deleted_at", "deleted_by")
+SELECT "id", "revision_id", "category", "caption", "original_name", "file_name", "mime", "size", "uploaded_by_user_id", "created_at", "updated_at", "deleted_at", "deleted_by"
+FROM fdw_trial."vd_im_files";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_im_masters;
+INSERT INTO raw.trial__vd_im_masters ("id", "fg_code", "brand_code", "product_part", "product_id", "product_name", "customer", "bulk_wip_refs", "created_by_user_id", "created_by_name", "created_at", "updated_at", "brand")
+SELECT "id", "fg_code", "brand_code", "product_part", "product_id", "product_name", "customer", "bulk_wip_refs", "created_by_user_id", "created_by_name", "created_at", "updated_at", "brand"
+FROM fdw_trial."vd_im_masters";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_im_numbers;
+INSERT INTO raw.trial__vd_im_numbers ("id", "number", "brand_code", "product_part", "version_no", "replaces_id", "replaces_number", "revision_reason", "issue_date", "product_id", "fg_codes", "line_machine", "customer", "customer_ref", "status", "void_reason", "issued_by_user_id", "issued_by_name", "created_at", "updated_at", "brand")
+SELECT "id", "number", "brand_code", "product_part", "version_no", "replaces_id", "replaces_number", "revision_reason", "issue_date", "product_id", "fg_codes", "line_machine", "customer", "customer_ref", "status", "void_reason", "issued_by_user_id", "issued_by_name", "created_at", "updated_at", "brand"
+FROM fdw_trial."vd_im_numbers";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_im_parameters;
+INSERT INTO raw.trial__vd_im_parameters ("id", "revision_id", "section", "sort_order", "code", "name", "category", "description", "specification", "frequency", "value_min", "value_max", "unit", "created_at", "updated_at")
+SELECT "id", "revision_id", "section", "sort_order", "code", "name", "category", "description", "specification", "frequency", "value_min", "value_max", "unit", "created_at", "updated_at"
+FROM fdw_trial."vd_im_parameters";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_im_revisions;
+INSERT INTO raw.trial__vd_im_revisions ("id", "master_id", "revision_no", "im_number", "im_number_id", "status", "description", "appearance", "mfg_category", "customer", "customer_ref", "line_label", "issue_date", "effective_from", "effective_at", "superseded_at", "revision_reason", "replaces_number", "content", "legacy_reference", "is_onboarded", "prepared_by_user_id", "prepared_by_name", "approver_user_id", "pending_with", "review_round", "approval_comment", "approved_by", "approved_at", "rejected_by", "rejected_at", "created_at", "updated_at", "brand")
+SELECT "id", "master_id", "revision_no", "im_number", "im_number_id", "status", "description", "appearance", "mfg_category", "customer", "customer_ref", "line_label", "issue_date", "effective_from", "effective_at", "superseded_at", "revision_reason", "replaces_number", "content", "legacy_reference", "is_onboarded", "prepared_by_user_id", "prepared_by_name", "approver_user_id", "pending_with", "review_round", "approval_comment", "approved_by", "approved_at", "rejected_by", "rejected_at", "created_at", "updated_at", "brand"
+FROM fdw_trial."vd_im_revisions";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_im_signoffs;
+INSERT INTO raw.trial__vd_im_signoffs ("id", "revision_id", "round", "stage", "role_label", "user_id", "user_name", "status", "comment", "signed_at", "created_at", "updated_at")
+SELECT "id", "revision_id", "round", "stage", "role_label", "user_id", "user_name", "status", "comment", "signed_at", "created_at", "updated_at"
+FROM fdw_trial."vd_im_signoffs";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_improvement_evaluations;
+INSERT INTO raw.trial__vd_improvement_evaluations ("id", "improvement_id", "aspect", "before_condition", "improvement", "after_condition", "trial_date", "trial_id", "saved_by_user_id", "created_at", "updated_at")
+SELECT "id", "improvement_id", "aspect", "before_condition", "improvement", "after_condition", "trial_date", "trial_id", "saved_by_user_id", "created_at", "updated_at"
+FROM fdw_trial."vd_improvement_evaluations";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_improvement_numbers;
+INSERT INTO raw.trial__vd_improvement_numbers ("id", "improvement_id", "number", "year", "seq", "created_at", "updated_at")
+SELECT "id", "improvement_id", "number", "year", "seq", "created_at", "updated_at"
+FROM fdw_trial."vd_improvement_numbers";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_journey_comments;
+INSERT INTO raw.trial__vd_journey_comments ("id", "case_id", "user_id", "author_dept", "stage", "body", "mentioned_depts", "created_at", "updated_at")
+SELECT "id", "case_id", "user_id", "author_dept", "stage", "body", "mentioned_depts", "created_at", "updated_at"
+FROM fdw_trial."vd_journey_comments";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_journey_documents;
+INSERT INTO raw.trial__vd_journey_documents ("id", "case_id", "kind", "doc_date", "lab_numbers", "cosmax_pic", "client_pic", "cosmax_signed_at", "client_signed_at", "notes", "file_name", "stored_name", "mime", "size", "uploaded_by_user_id", "uploaded_by_name", "created_at", "updated_at", "deleted_at")
+SELECT "id", "case_id", "kind", "doc_date", "lab_numbers", "cosmax_pic", "client_pic", "cosmax_signed_at", "client_signed_at", "notes", "file_name", "stored_name", "mime", "size", "uploaded_by_user_id", "uploaded_by_name", "created_at", "updated_at", "deleted_at"
+FROM fdw_trial."vd_journey_documents";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_mixing_files;
+INSERT INTO raw.trial__vd_mixing_files ("id", "mixing_id", "category", "original_name", "file_name", "mime", "size_bytes", "caption", "uploaded_by", "created_at", "updated_at", "deleted_at", "deleted_by")
+SELECT "id", "mixing_id", "category", "original_name", "file_name", "mime", "size_bytes", "caption", "uploaded_by", "created_at", "updated_at", "deleted_at", "deleted_by"
+FROM fdw_trial."vd_mixing_files";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_mixing_results;
+INSERT INTO raw.trial__vd_mixing_results ("id", "mixing_id", "parameter_id", "decision", "result_value", "remark", "created_at", "updated_at")
+SELECT "id", "mixing_id", "parameter_id", "decision", "result_value", "remark", "created_at", "updated_at"
+FROM fdw_trial."vd_mixing_results";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_mixing_reviews;
+INSERT INTO raw.trial__vd_mixing_reviews ("id", "mixing_id", "department", "review_round", "status", "reviewer_user_id", "reviewer_name", "comment", "reviewed_at", "created_at", "updated_at")
+SELECT "id", "mixing_id", "department", "review_round", "status", "reviewer_user_id", "reviewer_name", "comment", "reviewed_at", "created_at", "updated_at"
+FROM fdw_trial."vd_mixing_reviews";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_mixings;
+INSERT INTO raw.trial__vd_mixings ("id", "mixing_code", "case_id", "product_id", "product_name", "product_type", "mixing_type", "risk_level", "batch_no", "batch_size_kg", "mixing_machine", "mixing_date", "objective", "batch_record_no", "batch_record_revision", "revision_summary", "progress_status", "current_step", "revision_no", "pending_with", "approver_user_id", "final_decision", "approved_by", "approved_at", "rejected_by", "rejected_at", "approval_comment", "created_by", "created_at", "updated_at", "deleted_at", "deleted_by", "first_batch_result", "br_change", "br_action_status", "br_action_done_date", "first_batch_updated_by", "first_batch_updated_at", "planned_departments", "rni_check_comment", "rni_checked_by", "rni_checked_at", "br_revision_date", "product_category")
+SELECT "id", "mixing_code", "case_id", "product_id", "product_name", "product_type", "mixing_type", "risk_level", "batch_no", "batch_size_kg", "mixing_machine", "mixing_date", "objective", "batch_record_no", "batch_record_revision", "revision_summary", "progress_status", "current_step", "revision_no", "pending_with", "approver_user_id", "final_decision", "approved_by", "approved_at", "rejected_by", "rejected_at", "approval_comment", "created_by", "created_at", "updated_at", "deleted_at", "deleted_by", "first_batch_result", "br_change", "br_action_status", "br_action_done_date", "first_batch_updated_by", "first_batch_updated_at", "planned_departments", "rni_check_comment", "rni_checked_by", "rni_checked_at", "br_revision_date", "product_category"
+FROM fdw_trial."vd_mixings";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_number_counters;
+INSERT INTO raw.trial__vd_number_counters ("id", "scope", "period", "last_seq", "created_at", "updated_at")
+SELECT "id", "scope", "period", "last_seq", "created_at", "updated_at"
+FROM fdw_trial."vd_number_counters";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_qco_forms;
+INSERT INTO raw.trial__vd_qco_forms ("id", "case_id", "qco_number", "type_of_order", "issue_date", "mkt_staff_name", "mkt_staff_email", "team_leader_name", "team_leader_email", "client_name", "client_code", "pic_name", "client_email", "business_type", "brand", "product_name", "fg_code", "product_type", "packaging_type", "netto_weight", "order_qty", "yearly_forecast", "target_launching", "destination", "monthly_closing", "pm_items", "certifications", "validation_stage", "manufacturing_stage", "category", "approvals", "final_status", "notes", "created_by_user_id", "created_by_name", "created_at", "updated_at", "deleted_at")
+SELECT "id", "case_id", "qco_number", "type_of_order", "issue_date", "mkt_staff_name", "mkt_staff_email", "team_leader_name", "team_leader_email", "client_name", "client_code", "pic_name", "client_email", "business_type", "brand", "product_name", "fg_code", "product_type", "packaging_type", "netto_weight", "order_qty", "yearly_forecast", "target_launching", "destination", "monthly_closing", "pm_items", "certifications", "validation_stage", "manufacturing_stage", "category", "approvals", "final_status", "notes", "created_by_user_id", "created_by_name", "created_at", "updated_at", "deleted_at"
+FROM fdw_trial."vd_qco_forms";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_qco_numbers;
+INSERT INTO raw.trial__vd_qco_numbers ("id", "number", "year", "seq", "product_id", "product_name", "client", "sales_month", "qty_po", "notes", "status", "void_reason", "issued_by_user_id", "issued_by_name", "created_at", "updated_at", "brand")
+SELECT "id", "number", "year", "seq", "product_id", "product_name", "client", "sales_month", "qty_po", "notes", "status", "void_reason", "issued_by_user_id", "issued_by_name", "created_at", "updated_at", "brand"
+FROM fdw_trial."vd_qco_numbers";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_risk_assessment_changes;
+INSERT INTO raw.trial__vd_risk_assessment_changes ("id", "risk_assessment_id", "case_id", "change_type", "note", "impacted_depts", "previous_final_risk", "recorded_by", "recorded_at", "created_at", "updated_at")
+SELECT "id", "risk_assessment_id", "case_id", "change_type", "note", "impacted_depts", "previous_final_risk", "recorded_by", "recorded_at", "created_at", "updated_at"
+FROM fdw_trial."vd_risk_assessment_changes";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_risk_assessment_depts;
+INSERT INTO raw.trial__vd_risk_assessment_depts ("id", "risk_assessment_id", "dept", "same_as_existing", "existing_sku", "description", "details", "trial_recommendation", "risk", "closed_at", "closed_by", "updated_by", "created_at", "updated_at")
+SELECT "id", "risk_assessment_id", "dept", "same_as_existing", "existing_sku", "description", "details", "trial_recommendation", "risk", "closed_at", "closed_by", "updated_by", "created_at", "updated_at"
+FROM fdw_trial."vd_risk_assessment_depts";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_risk_assessments;
+INSERT INTO raw.trial__vd_risk_assessments ("id", "case_id", "status", "final_risk", "final_trial_scope", "final_note", "confirmed_via", "confirmed_by", "confirmed_at", "created_by", "created_at", "updated_at")
+SELECT "id", "case_id", "status", "final_risk", "final_trial_scope", "final_note", "confirmed_via", "confirmed_by", "confirmed_at", "created_by", "created_at", "updated_at"
+FROM fdw_trial."vd_risk_assessments";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_trial_client_decisions;
+INSERT INTO raw.trial__vd_trial_client_decisions ("id", "trial_id", "decision", "note", "decided_by_user_id", "decided_by_name", "decided_at", "created_at", "updated_at")
+SELECT "id", "trial_id", "decision", "note", "decided_by_user_id", "decided_by_name", "decided_at", "created_at", "updated_at"
+FROM fdw_trial."vd_trial_client_decisions";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_trial_delete_requests;
+INSERT INTO raw.trial__vd_trial_delete_requests ("id", "trial_id", "reason", "status", "requested_by_user_id", "requested_by_name", "decided_by_user_id", "decided_by_name", "decision_note", "decided_at", "created_at", "updated_at")
+SELECT "id", "trial_id", "reason", "status", "requested_by_user_id", "requested_by_name", "decided_by_user_id", "decided_by_name", "decision_note", "decided_at", "created_at", "updated_at"
+FROM fdw_trial."vd_trial_delete_requests";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_trial_meta;
+INSERT INTO raw.trial__vd_trial_meta ("id", "trial_id", "pm_ready_date", "bulk_ready_date", "bulk_ready_na", "dates_defaulted", "client_approved", "client_approval_note", "client_approved_at", "client_approved_by_user_id", "created_at", "updated_at", "recommendation_line")
+SELECT "id", "trial_id", "pm_ready_date", "bulk_ready_date", "bulk_ready_na", "dates_defaulted", "client_approved", "client_approval_note", "client_approved_at", "client_approved_by_user_id", "created_at", "updated_at", "recommendation_line"
+FROM fdw_trial."vd_trial_meta";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_trial_validation_dates;
+INSERT INTO raw.trial__vd_trial_validation_dates ("id", "trial_id", "seq", "scope", "trial_date", "pm_date", "note", "created_at", "updated_at")
+SELECT "id", "trial_id", "seq", "scope", "trial_date", "pm_date", "note", "created_at", "updated_at"
+FROM fdw_trial."vd_trial_validation_dates";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.trial__vd_validation_plans;
+INSERT INTO raw.trial__vd_validation_plans ("id", "case_id", "product_id", "product_name", "week_start", "status", "notes", "ppic_note", "requested_by_user_id", "requested_by_name", "confirmed_by_user_id", "confirmed_by_name", "confirmed_at", "created_at", "updated_at", "deleted_at", "carried_from_id", "carry_reason", "carried_over_at", "notes_scope")
+SELECT "id", "case_id", "product_id", "product_name", "week_start", "status", "notes", "ppic_note", "requested_by_user_id", "requested_by_name", "confirmed_by_user_id", "confirmed_by_name", "confirmed_at", "created_at", "updated_at", "deleted_at", "carried_from_id", "carry_reason", "carried_over_at", "notes_scope"
+FROM fdw_trial."vd_validation_plans";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.ipc__agent_conversation_messages;
+INSERT INTO raw.ipc__agent_conversation_messages ("id", "conversation_id", "participant_type", "participant_id", "agent", "role", "content", "attachments", "steps", "usage", "meta", "status", "created_at", "updated_at")
+SELECT "id", "conversation_id", "participant_type", "participant_id", "agent", "role", "content", "attachments", "steps", "usage", "meta", "status", "created_at", "updated_at"
+FROM fdw_ipc."agent_conversation_messages";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.ipc__agent_conversations;
+INSERT INTO raw.ipc__agent_conversations ("id", "participant_type", "participant_id", "title", "created_at", "updated_at")
+SELECT "id", "participant_type", "participant_id", "title", "created_at", "updated_at"
+FROM fdw_ipc."agent_conversations";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.ipc__fg_bulk_consumption;
+INSERT INTO raw.ipc__fg_bulk_consumption ("id", "fg_batch_id", "fg_code", "fg_lot", "bulk_code", "bulk_lot", "qty_consumed", "unit", "created_at", "updated_at")
+SELECT "id", "fg_batch_id", "fg_code", "fg_lot", "bulk_code", "bulk_lot", "qty_consumed", "unit", "created_at", "updated_at"
+FROM fdw_ipc."fg_bulk_consumption";
 COMMIT;
 
 BEGIN;
@@ -172,17 +662,31 @@ FROM fdw_ipc."finished_checks";
 COMMIT;
 
 BEGIN;
+TRUNCATE raw.ipc__ipc_ai_field_feedback;
+INSERT INTO raw.ipc__ipc_ai_field_feedback ("id", "ipc_batch_id", "ipc_log_id", "field_key", "field_type", "ai_value", "ai_trusted", "final_value", "source", "outcome", "packaging_type", "created_at", "updated_at")
+SELECT "id", "ipc_batch_id", "ipc_log_id", "field_key", "field_type", "ai_value", "ai_trusted", "final_value", "source", "outcome", "packaging_type", "created_at", "updated_at"
+FROM fdw_ipc."ipc_ai_field_feedback";
+COMMIT;
+
+BEGIN;
 TRUNCATE raw.ipc__ipc_approval_revisions;
-INSERT INTO raw.ipc__ipc_approval_revisions ("id", "ipc_approval_id", "revision_no", "decision", "approver_user_id", "remarks", "decided_at", "created_at", "updated_at")
-SELECT "id", "ipc_approval_id", "revision_no", "decision", "approver_user_id", "remarks", "decided_at", "created_at", "updated_at"
+INSERT INTO raw.ipc__ipc_approval_revisions ("id", "ipc_approval_id", "revision_no", "level", "decision", "approver_user_id", "remarks", "decided_at", "created_at", "updated_at")
+SELECT "id", "ipc_approval_id", "revision_no", "level", "decision", "approver_user_id", "remarks", "decided_at", "created_at", "updated_at"
 FROM fdw_ipc."ipc_approval_revisions";
 COMMIT;
 
 BEGIN;
 TRUNCATE raw.ipc__ipc_approvals;
-INSERT INTO raw.ipc__ipc_approvals ("id", "ipc_batch_id", "stage", "decision", "approver_user_id", "remarks", "approved_at", "created_at", "updated_at")
-SELECT "id", "ipc_batch_id", "stage", "decision", "approver_user_id", "remarks", "approved_at", "created_at", "updated_at"
+INSERT INTO raw.ipc__ipc_approvals ("id", "ipc_batch_id", "stage", "decision", "approver_user_id", "remarks", "approved_at", "l2_decision", "l2_approver_user_id", "l2_remarks", "l2_decided_at", "created_at", "updated_at")
+SELECT "id", "ipc_batch_id", "stage", "decision", "approver_user_id", "remarks", "approved_at", "l2_decision", "l2_approver_user_id", "l2_remarks", "l2_decided_at", "created_at", "updated_at"
 FROM fdw_ipc."ipc_approvals";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.ipc__ipc_approved_batches_completed;
+INSERT INTO raw.ipc__ipc_approved_batches_completed ("ipc_batch_id", "migrated_at")
+SELECT "ipc_batch_id", "migrated_at"
+FROM fdw_ipc."ipc_approved_batches_completed";
 COMMIT;
 
 BEGIN;
@@ -200,17 +704,66 @@ FROM fdw_ipc."ipc_batch_bulk_codes";
 COMMIT;
 
 BEGIN;
+TRUNCATE raw.ipc__ipc_batch_im_events;
+INSERT INTO raw.ipc__ipc_batch_im_events ("id", "ipc_batch_id", "event", "user_id", "reason", "data", "created_at")
+SELECT "id", "ipc_batch_id", "event", "user_id", "reason", "data", "created_at"
+FROM fdw_ipc."ipc_batch_im_events";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.ipc__ipc_batch_im_outcomes;
+INSERT INTO raw.ipc__ipc_batch_im_outcomes ("id", "ipc_batch_id", "rule_key", "label", "outcome", "expected", "actual", "detail", "confirmed_decision", "confirmed_for_outcome", "confirmed_reason", "confirmed_by", "confirmed_at", "evaluated_at", "created_at", "updated_at")
+SELECT "id", "ipc_batch_id", "rule_key", "label", "outcome", "expected", "actual", "detail", "confirmed_decision", "confirmed_for_outcome", "confirmed_reason", "confirmed_by", "confirmed_at", "evaluated_at", "created_at", "updated_at"
+FROM fdw_ipc."ipc_batch_im_outcomes";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.ipc__ipc_batch_im_snapshots;
+INSERT INTO raw.ipc__ipc_batch_im_snapshots ("id", "ipc_batch_id", "im_revision_id", "fg_code", "im_number", "revision_no", "effective_from", "payload", "captured_by", "captured_at", "created_at", "updated_at")
+SELECT "id", "ipc_batch_id", "im_revision_id", "fg_code", "im_number", "revision_no", "effective_from", "payload", "captured_by", "captured_at", "created_at", "updated_at"
+FROM fdw_ipc."ipc_batch_im_snapshots";
+COMMIT;
+
+BEGIN;
 TRUNCATE raw.ipc__ipc_batches;
-INSERT INTO raw.ipc__ipc_batches ("id", "master_product_id", "master_product_bulk_code_id", "no_batch", "mixing_date", "exp_date", "bulk_code", "master_line_id", "created_by", "current_stage", "flow_type", "archived_at", "archived_by", "created_at", "updated_at", "deleted_at", "deleted_by")
-SELECT "id", "master_product_id", "master_product_bulk_code_id", "no_batch", "mixing_date", "exp_date", "bulk_code", "master_line_id", "created_by", "current_stage", "flow_type", "archived_at", "archived_by", "created_at", "updated_at", "deleted_at", "deleted_by"
+INSERT INTO raw.ipc__ipc_batches ("id", "master_product_id", "master_product_bulk_code_id", "no_batch", "fg_batch_id", "run_id", "mixing_date", "exp_date", "shelf_life_months", "primary_packaging_type", "bulk_code", "master_line_id", "created_by", "current_stage", "flow_type", "archived_at", "archived_by", "created_at", "updated_at", "deleted_at", "deleted_by")
+SELECT "id", "master_product_id", "master_product_bulk_code_id", "no_batch", "fg_batch_id", "run_id", "mixing_date", "exp_date", "shelf_life_months", "primary_packaging_type", "bulk_code", "master_line_id", "created_by", "current_stage", "flow_type", "archived_at", "archived_by", "created_at", "updated_at", "deleted_at", "deleted_by"
 FROM fdw_ipc."ipc_batches";
 COMMIT;
 
 BEGIN;
+TRUNCATE raw.ipc__ipc_client_events;
+INSERT INTO raw.ipc__ipc_client_events ("id", "fingerprint", "kind", "message", "detail", "url", "user_id", "ipc_batch_id", "browser", "os", "device", "online", "net_type", "app_version", "occurred_at", "resolved_at", "created_at")
+SELECT "id", "fingerprint", "kind", "message", "detail", "url", "user_id", "ipc_batch_id", "browser", "os", "device", "online", "net_type", "app_version", "occurred_at", "resolved_at", "created_at"
+FROM fdw_ipc."ipc_client_events";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.ipc__ipc_data_flags;
+INSERT INTO raw.ipc__ipc_data_flags ("id", "source_table", "source_id", "field", "flag", "reason", "detected_by", "created_at")
+SELECT "id", "source_table", "source_id", "field", "flag", "reason", "detected_by", "created_at"
+FROM fdw_ipc."ipc_data_flags";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.ipc__ipc_fg_batches;
+INSERT INTO raw.ipc__ipc_fg_batches ("id", "fg_code", "fg_batch_no", "qty", "batch_date", "source_file", "imported_by", "created_at", "updated_at")
+SELECT "id", "fg_code", "fg_batch_no", "qty", "batch_date", "source_file", "imported_by", "created_at", "updated_at"
+FROM fdw_ipc."ipc_fg_batches";
+COMMIT;
+
+BEGIN;
 TRUNCATE raw.ipc__ipc_logs;
-INSERT INTO raw.ipc__ipc_logs ("id", "request_id", "ipc_batch_id", "stage", "field_type", "image_path", "vision_status", "engine_used", "confidence", "format_valid", "ocr_value", "raw_ocr_text", "error_reason", "match_method", "processing_time_ms", "vision_response", "decision", "decision_reason", "expected_value", "computed_value", "created_by", "created_at", "updated_at")
-SELECT "id", "request_id", "ipc_batch_id", "stage", "field_type", "image_path", "vision_status", "engine_used", "confidence", "format_valid", "ocr_value", "raw_ocr_text", "error_reason", "match_method", "processing_time_ms", "vision_response", "decision", "decision_reason", "expected_value", "computed_value", "created_by", "created_at", "updated_at"
+INSERT INTO raw.ipc__ipc_logs ("id", "request_id", "ipc_batch_id", "stage", "field_type", "image_path", "vision_status", "engine_used", "confidence", "format_valid", "ocr_value", "raw_ocr_text", "error_reason", "match_method", "processing_time_ms", "vision_response", "decision", "decision_reason", "expected_value", "computed_value", "comparison", "created_by", "created_at", "updated_at")
+SELECT "id", "request_id", "ipc_batch_id", "stage", "field_type", "image_path", "vision_status", "engine_used", "confidence", "format_valid", "ocr_value", "raw_ocr_text", "error_reason", "match_method", "processing_time_ms", "vision_response", "decision", "decision_reason", "expected_value", "computed_value", "comparison", "created_by", "created_at", "updated_at"
 FROM fdw_ipc."ipc_logs";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.ipc__ipc_no_batch_normalized;
+INSERT INTO raw.ipc__ipc_no_batch_normalized ("ipc_batch_id", "old_no_batch", "new_no_batch", "normalized_at")
+SELECT "ipc_batch_id", "old_no_batch", "new_no_batch", "normalized_at"
+FROM fdw_ipc."ipc_no_batch_normalized";
 COMMIT;
 
 BEGIN;
@@ -221,6 +774,13 @@ FROM fdw_ipc."ipc_print_logs";
 COMMIT;
 
 BEGIN;
+TRUNCATE raw.ipc__ipc_print_stage_migrated;
+INSERT INTO raw.ipc__ipc_print_stage_migrated ("ipc_batch_id", "migrated_at")
+SELECT "ipc_batch_id", "migrated_at"
+FROM fdw_ipc."ipc_print_stage_migrated";
+COMMIT;
+
+BEGIN;
 TRUNCATE raw.ipc__ipc_report_documents;
 INSERT INTO raw.ipc__ipc_report_documents ("id", "report_key", "doc_number", "revision", "title", "effective_date", "created_at", "updated_at")
 SELECT "id", "report_key", "doc_number", "revision", "title", "effective_date", "created_at", "updated_at"
@@ -228,9 +788,23 @@ FROM fdw_ipc."ipc_report_documents";
 COMMIT;
 
 BEGIN;
+TRUNCATE raw.ipc__ipc_round_corrections;
+INSERT INTO raw.ipc__ipc_round_corrections ("id", "ipc_batch_id", "stage", "revision_no", "status", "requested_by", "request_note", "requested_at", "corrected_by", "correction_reason", "corrected_at", "before_data", "after_data", "created_at", "updated_at")
+SELECT "id", "ipc_batch_id", "stage", "revision_no", "status", "requested_by", "request_note", "requested_at", "corrected_by", "correction_reason", "corrected_at", "before_data", "after_data", "created_at", "updated_at"
+FROM fdw_ipc."ipc_round_corrections";
+COMMIT;
+
+BEGIN;
+TRUNCATE raw.ipc__ipc_settings;
+INSERT INTO raw.ipc__ipc_settings ("key", "value", "created_at", "updated_at")
+SELECT "key", "value", "created_at", "updated_at"
+FROM fdw_ipc."ipc_settings";
+COMMIT;
+
+BEGIN;
 TRUNCATE raw.ipc__master_lines;
-INSERT INTO raw.ipc__master_lines ("id", "category", "area", "code", "name", "is_active", "created_at", "updated_at", "deleted_at", "deleted_by")
-SELECT "id", "category", "area", "code", "name", "is_active", "created_at", "updated_at", "deleted_at", "deleted_by"
+INSERT INTO raw.ipc__master_lines ("id", "category", "area", "code", "machine_line_code", "name", "is_active", "created_at", "updated_at", "deleted_at", "deleted_by")
+SELECT "id", "category", "area", "code", "machine_line_code", "name", "is_active", "created_at", "updated_at", "deleted_at", "deleted_by"
 FROM fdw_ipc."master_lines";
 COMMIT;
 
@@ -243,8 +817,8 @@ COMMIT;
 
 BEGIN;
 TRUNCATE raw.ipc__master_products;
-INSERT INTO raw.ipc__master_products ("id", "fg_code", "product_name", "shelf_life_months", "is_active", "created_at", "updated_at", "deleted_at", "deleted_by")
-SELECT "id", "fg_code", "product_name", "shelf_life_months", "is_active", "created_at", "updated_at", "deleted_at", "deleted_by"
+INSERT INTO raw.ipc__master_products ("id", "fg_code", "product_name", "shelf_life_months", "coding_formula", "is_active", "created_at", "updated_at", "deleted_at", "deleted_by")
+SELECT "id", "fg_code", "product_name", "shelf_life_months", "coding_formula", "is_active", "created_at", "updated_at", "deleted_at", "deleted_by"
 FROM fdw_ipc."master_products";
 COMMIT;
 
@@ -299,8 +873,8 @@ COMMIT;
 
 BEGIN;
 TRUNCATE raw.ipc__startup_checks;
-INSERT INTO raw.ipc__startup_checks ("id", "ipc_batch_id", "user_id", "product_standard_status", "sample_challenge_test_status", "wi_im_match_status", "pm_bom_match_status", "bulk_status_status", "machine_vision_status", "machine_weigher_status", "machine_roller_status", "machine_load_cell_status", "machine_balance_status", "validation_report_status", "identity_line_board_status", "scan_bpom_status", "sample_30pcs_appearance_status", "sample_30pcs_vacuum_status", "functional_test_status", "standard_weight_masterbox_status", "filling_range_min", "filling_range_max", "density", "density_not_applicable", "average_of_empty_bottle_weight", "heating", "coding_format_primary", "coding_format_secondary", "coding_format_tersier", "coding_operator_na_primary", "coding_operator_na_secondary", "coding_operator_na_tersier", "product_appearance_status", "product_leakage_test_status", "line_leader_name", "operator_name", "remarks", "completed_at", "created_at", "updated_at")
-SELECT "id", "ipc_batch_id", "user_id", "product_standard_status", "sample_challenge_test_status", "wi_im_match_status", "pm_bom_match_status", "bulk_status_status", "machine_vision_status", "machine_weigher_status", "machine_roller_status", "machine_load_cell_status", "machine_balance_status", "validation_report_status", "identity_line_board_status", "scan_bpom_status", "sample_30pcs_appearance_status", "sample_30pcs_vacuum_status", "functional_test_status", "standard_weight_masterbox_status", "filling_range_min", "filling_range_max", "density", "density_not_applicable", "average_of_empty_bottle_weight", "heating", "coding_format_primary", "coding_format_secondary", "coding_format_tersier", "coding_operator_na_primary", "coding_operator_na_secondary", "coding_operator_na_tersier", "product_appearance_status", "product_leakage_test_status", "line_leader_name", "operator_name", "remarks", "completed_at", "created_at", "updated_at"
+INSERT INTO raw.ipc__startup_checks ("id", "ipc_batch_id", "user_id", "product_standard_status", "sample_challenge_test_status", "wi_im_match_status", "im_document_number", "pm_bom_match_status", "bulk_status_status", "machine_vision_status", "machine_weigher_status", "machine_roller_status", "machine_load_cell_status", "machine_balance_status", "validation_report_status", "identity_line_board_status", "scan_bpom_status", "sample_30pcs_appearance_status", "sample_30pcs_vacuum_status", "functional_test_status", "standard_weight_masterbox_status", "filling_range_min", "filling_range_max", "density", "density_not_applicable", "average_of_empty_bottle_weight", "heating", "coding_format_primary", "coding_format_secondary", "coding_format_tersier", "coding_operator_na_primary", "coding_operator_na_secondary", "coding_operator_na_tersier", "product_appearance_status", "product_leakage_test_status", "line_leader_name", "operator_name", "remarks", "completed_at", "created_at", "updated_at")
+SELECT "id", "ipc_batch_id", "user_id", "product_standard_status", "sample_challenge_test_status", "wi_im_match_status", "im_document_number", "pm_bom_match_status", "bulk_status_status", "machine_vision_status", "machine_weigher_status", "machine_roller_status", "machine_load_cell_status", "machine_balance_status", "validation_report_status", "identity_line_board_status", "scan_bpom_status", "sample_30pcs_appearance_status", "sample_30pcs_vacuum_status", "functional_test_status", "standard_weight_masterbox_status", "filling_range_min", "filling_range_max", "density", "density_not_applicable", "average_of_empty_bottle_weight", "heating", "coding_format_primary", "coding_format_secondary", "coding_format_tersier", "coding_operator_na_primary", "coding_operator_na_secondary", "coding_operator_na_tersier", "product_appearance_status", "product_leakage_test_status", "line_leader_name", "operator_name", "remarks", "completed_at", "created_at", "updated_at"
 FROM fdw_ipc."startup_checks";
 COMMIT;
 

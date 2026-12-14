@@ -29,6 +29,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { AiDraftBox } from '@/components/validation/ai-draft-box';
 import { ToolingPreviewDialog } from '@/components/validation/tooling-preview-dialog';
 import { useTranslation } from '@/hooks/use-translation';
 import { cn } from '@/lib/utils';
@@ -146,9 +147,11 @@ function RiskPill({ risk }: { risk: string | null }) {
 export function RiskAssessmentPanel({
     caseId,
     risk,
+    aiEnabled = false,
 }: {
     caseId: number;
     risk: RiskAssessmentData;
+    aiEnabled?: boolean;
 }) {
     const { t } = useTranslation();
     const [open, setOpen] = useState<RiskCard['dept'] | null>(null);
@@ -266,6 +269,7 @@ export function RiskAssessmentPanel({
                     caseId={caseId}
                     card={openCard}
                     risk={risk}
+                    aiEnabled={aiEnabled}
                     onClose={() => setOpen(null)}
                 />
             )}
@@ -935,11 +939,13 @@ function DeptDialog({
     caseId,
     card,
     risk,
+    aiEnabled,
     onClose,
 }: {
     caseId: number;
     card: RiskCard;
     risk: ExistingRisk;
+    aiEnabled: boolean;
     onClose: () => void;
 }) {
     const { t } = useTranslation();
@@ -988,6 +994,15 @@ function DeptDialog({
                                 name="close"
                                 defaultValue="0"
                             />
+                            {aiEnabled && editable && (
+                                <AiDraftBox
+                                    runUrl={`/journey/${caseId}/risk-assessment/depts/${dept}/ai-history`}
+                                    rateUrl={(draftId) =>
+                                        `/journey/${caseId}/risk-assessment/ai-history/${draftId}/rate`
+                                    }
+                                    i18nPrefix="risk.ai"
+                                />
+                            )}
                             <fieldset
                                 disabled={!editable}
                                 className="grid gap-x-5 gap-y-4 sm:grid-cols-2 [&>*]:animate-in [&>*]:duration-300 [&>*]:fade-in [&>*]:slide-in-from-bottom-1"

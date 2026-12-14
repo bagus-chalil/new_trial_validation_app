@@ -25,6 +25,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { AiDraftBox } from '@/components/validation/ai-draft-box';
 import { useTranslation } from '@/hooks/use-translation';
 
 export type LoopStep = {
@@ -313,176 +314,19 @@ function StepDialog({
     );
 }
 
-function xsrfToken(): string {
-    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
-
-    return match ? decodeURIComponent(match[1]) : '';
-}
-
 /**
  * "AI draft suggestion" for an open loop: the Vision Service words a first reading of the IPC
  * outcome and the FG history. Advice text only; nothing is saved or linked from here.
  */
 function LoopAiDraft({ caseId, loopId }: { caseId: number; loopId: number }) {
-    const { t } = useTranslation();
-    const [state, setState] = useState<{
-        loading: boolean;
-        text?: string;
-        error?: string;
-        draftId?: number;
-    }>({ loading: false });
-    const [rated, setRated] = useState<number | null>(null);
-    const [correcting, setCorrecting] = useState(false);
-    const [correction, setCorrection] = useState('');
-
-    async function rate(rating: 1 | -1, note?: string) {
-        if (!state.draftId) {
-            return;
-        }
-
-        setRated(rating);
-        setCorrecting(false);
-
-        await fetch(
-            `/journey/${caseId}/feedback-loops/${loopId}/ai-draft/${state.draftId}/rate`,
-            {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-XSRF-TOKEN': xsrfToken(),
-                },
-                body: JSON.stringify({ rating, correction: note ?? null }),
-            },
-        ).catch(() => undefined);
-    }
-
-    async function run() {
-        setState({ loading: true });
-        setRated(null);
-        setCorrecting(false);
-        setCorrection('');
-
-        try {
-            const response = await fetch(
-                `/journey/${caseId}/feedback-loops/${loopId}/ai-draft`,
-                {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: {
-                        Accept: 'application/json',
-                        'Content-Type': 'application/json',
-                        'X-XSRF-TOKEN': xsrfToken(),
-                    },
-                },
-            );
-            const data = (await response.json().catch(() => ({}))) as {
-                ok?: boolean;
-                text?: string;
-                error?: string;
-                draft_id?: number;
-            };
-
-            setState(
-                data.ok && data.text
-                    ? {
-                          loading: false,
-                          text: data.text,
-                          draftId: data.draft_id,
-                      }
-                    : {
-                          loading: false,
-                          error: data.error ?? t('insight.errors.failed'),
-                      },
-            );
-        } catch {
-            setState({ loading: false, error: t('journey.loop.ai.network') });
-        }
-    }
+    const base = `/journey/${caseId}/feedback-loops/${loopId}/ai-draft`;
 
     return (
-        <div className="space-y-2">
-            <Button
-                variant="outline"
-                size="sm"
-                disabled={state.loading}
-                onClick={run}
-            >
-                {state.loading
-                    ? t('journey.loop.ai.busy')
-                    : t('journey.loop.ai.button')}
-            </Button>
-            {state.loading && (
-                <p className="text-xs text-muted-foreground">
-                    {t('insight.wait_hint')}
-                </p>
-            )}
-            {state.error && (
-                <p className="text-xs text-destructive">{state.error}</p>
-            )}
-            {state.text && (
-                <div className="space-y-1 rounded-md border border-dashed bg-muted/30 p-3">
-                    <div className="text-xs font-medium text-muted-foreground">
-                        {t('journey.loop.ai.label')}
-                    </div>
-                    <p className="text-sm whitespace-pre-line">{state.text}</p>
-                    <p className="text-xs text-muted-foreground">
-                        {t('journey.loop.ai.hint')}
-                    </p>
-                    {state.draftId && (
-                        <div className="space-y-2 pt-1">
-                            {rated === null ? (
-                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                    <span>{t('journey.loop.ai.rate_q')}</span>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => rate(1)}
-                                    >
-                                        👍
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => setCorrecting(true)}
-                                    >
-                                        👎
-                                    </Button>
-                                </div>
-                            ) : (
-                                <p className="text-xs text-muted-foreground">
-                                    {t('journey.loop.ai.rate_thanks')}
-                                </p>
-                            )}
-                            {correcting && (
-                                <div className="space-y-2">
-                                    <Textarea
-                                        value={correction}
-                                        maxLength={1000}
-                                        placeholder={t(
-                                            'journey.loop.ai.correction_placeholder',
-                                        )}
-                                        onChange={(e) =>
-                                            setCorrection(e.target.value)
-                                        }
-                                    />
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        onClick={() => rate(-1, correction)}
-                                    >
-                                        {t('journey.loop.ai.rate_send')}
-                                    </Button>
-                                </div>
-                            )}
-                        </div>
-                    )}
-                </div>
-            )}
-        </div>
+        <AiDraftBox
+            runUrl={base}
+            rateUrl={(draftId) => `${base}/${draftId}/rate`}
+            i18nPrefix="journey.loop.ai"
+        />
     );
 }
 

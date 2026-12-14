@@ -63,6 +63,10 @@ Route::middleware(['auth', 'verified'])->prefix('journey')->as('journey.')->grou
         ->whereNumber('case')->whereIn('dept', ['prni', 'rni_formulator', 'rni_ct', 'pie'])->name('risk.save');
     Route::put('{case}/risk-assessment/depts/{dept}/recommendation', [ValidationRiskAssessmentController::class, 'adjust'])
         ->whereNumber('case')->whereIn('dept', ['prni', 'rni_formulator', 'rni_ct', 'pie'])->name('risk.adjust');
+    Route::post('{case}/risk-assessment/depts/{dept}/ai-history', [ValidationRiskAssessmentController::class, 'aiHistory'])
+        ->whereNumber('case')->whereIn('dept', ['prni', 'rni_formulator', 'rni_ct', 'pie'])->middleware('throttle:6,1')->name('risk.ai-history');
+    Route::post('{case}/risk-assessment/ai-history/{draft}/rate', [ValidationRiskAssessmentController::class, 'rateAiHistory'])
+        ->whereNumber('case')->whereNumber('draft')->middleware('throttle:30,1')->name('risk.ai-history.rate');
     Route::post('{case}/risk-assessment/confirm', [ValidationRiskAssessmentController::class, 'confirm'])->whereNumber('case')->name('risk.confirm');
     Route::post('{case}/risk-assessment/change', [ValidationRiskAssessmentController::class, 'change'])->whereNumber('case')->name('risk.change');
     Route::post('{case}/risk-assessment/reopen', [ValidationRiskAssessmentController::class, 'reopen'])->whereNumber('case')->name('risk.reopen');

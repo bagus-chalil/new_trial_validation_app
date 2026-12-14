@@ -729,6 +729,7 @@ export default function JourneyShow({
                             <RiskAssessmentPanel
                                 caseId={caseData.id}
                                 risk={riskAssessment}
+                                aiEnabled={aiEnabled}
                             />
                         )}
                     </div>

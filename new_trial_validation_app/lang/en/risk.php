@@ -183,4 +183,22 @@ return [
         'empty' => 'Nothing found.',
         'pick' => 'Search & preview a Check Tooling…',
     ],
+    'ai' => [
+        'button' => 'Similar history (AI)',
+        'busy' => 'Gathering history...',
+        'label' => 'Similar history (AI, not a risk rating)',
+        'hint' => 'Summarised from older Journeys with a similar FG, Bulk, or customer and packaging. Food for thought only: you still enter the risk level yourself.',
+        'none' => 'No similar history for this product yet.',
+        'related' => 'Older cases used',
+        'tier' => [
+            'fg' => 'Same FG',
+            'bulk' => 'Same Bulk',
+            'client' => 'Same customer & packaging',
+        ],
+        'network' => 'Cannot reach the server.',
+        'rate_q' => 'Was this summary helpful?',
+        'rate_thanks' => 'Thanks, your rating is saved.',
+        'correction_placeholder' => 'What is missing or wrong? (optional)',
+        'rate_send' => 'Send',
+    ],
 ];

@@ -183,4 +183,22 @@ return [
         'empty' => 'Tidak ditemukan.',
         'pick' => 'Cari & lihat Check Tooling…',
     ],
+    'ai' => [
+        'button' => 'Riwayat serupa (AI)',
+        'busy' => 'Menyusun riwayat...',
+        'label' => 'Riwayat serupa (AI, bukan penilaian risiko)',
+        'hint' => 'Dirangkum dari Journey lama dengan FG, Bulk, atau customer dan kemasan yang mirip. Hanya bahan pertimbangan: tingkat risiko tetap Anda isi sendiri.',
+        'none' => 'Belum ada riwayat serupa untuk produk ini.',
+        'related' => 'Kasus lama yang dipakai',
+        'tier' => [
+            'fg' => 'FG sama',
+            'bulk' => 'Bulk sama',
+            'client' => 'Customer & kemasan sama',
+        ],
+        'network' => 'Tidak bisa menghubungi server.',
+        'rate_q' => 'Ringkasan ini membantu?',
+        'rate_thanks' => 'Terima kasih, penilaian Anda tersimpan.',
+        'correction_placeholder' => 'Apa yang kurang atau salah? (opsional)',
+        'rate_send' => 'Kirim',
+    ],
 ];

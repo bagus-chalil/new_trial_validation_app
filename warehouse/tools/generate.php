@@ -17,7 +17,7 @@ $root = dirname(__DIR__, 2);
 
 $sources = [
     'trial' => [
-        'db' => 'trial_validation_system', 'env' => "$root/new_trial_validation_app/.env",
+        'db' => getenv('TRIAL_DB') ?: 'new_trial_validation_system', 'env' => "$root/new_trial_validation_app/.env",
         'fdw' => 'fdw_trial',
         'categories' => [
             'framework' => ['cache', 'cache_locks', 'failed_jobs', 'job_batches', 'jobs', 'migrations', 'password_reset_tokens', 'sessions', 'sso_tickets'],
@@ -26,7 +26,7 @@ $sources = [
         ],
     ],
     'ipc' => [
-        'db' => 'ipc_system', 'env' => "$root/ipc_app/.env",
+        'db' => getenv('IPC_DB') ?: 'ipc_system', 'env' => "$root/ipc_app/.env",
         'fdw' => 'fdw_ipc',
         'categories' => [
             'framework' => ['cache', 'cache_locks', 'failed_jobs', 'job_batches', 'jobs', 'migrations', 'password_reset_tokens', 'sessions'],
@@ -37,7 +37,7 @@ $sources = [
 ];
 
 // Columns never copied into raw.
-const SENSITIVE_COLS = '/(^|_)(password|password_hash|remember_token|token|secret|ip_address|user_agent)$/i';
+const SENSITIVE_COLS = '/(^|_)(password|password_hash|remember_token|token|secret|ip_address|user_agent|signature_image|phone)$/i';
 
 // Free-text/JSON audit columns that can embed password hashes (confirmed:
 // activity_logs module=USER rows contain a "password_hash" key). Redacted to

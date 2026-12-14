@@ -3,10 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Validation\RiskAssessmentWorkflow;
+use App\Models\AiDraftFeedback;
+use App\Models\RiskAssessment;
 use App\Models\ValidationCase;
+use App\Services\Ai\DraftFeedbackLogger;
+use App\Services\Ai\InsightClient;
+use App\Services\Ai\RiskHistoryAnalyzer;
 use App\Services\Validation\RiskAssessmentRules as Rules;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -112,6 +119,54 @@ class ValidationRiskAssessmentController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('risk.toast.reopened')]);
 
         return back();
+    }
+
+    /**
+     * "Riwayat serupa (AI)" for one department card: older Journeys of a similar FG / Bulk / customer,
+     * worded by the Vision Service. Advice only; the risk level stays the department's own input.
+     */
+    public function aiHistory(Request $request, int $case, string $dept, RiskHistoryAnalyzer $analyzer): JsonResponse
+    {
+        abort_unless(config('ai.insights.enabled'), 404);
+
+        $case = $this->caseFor($case);
+        abort_unless(in_array($dept, Rules::DEPTS, true) && Rules::canFill($request->user(), $dept), 403);
+
+        // The Ollama server is serial, so a long answer must not be stacked by double clicks.
+        $lock = Cache::lock('risk-history-ai', 200);
+        if (! $lock->get()) {
+            return response()->json(['ok' => false, 'error' => __('insight.errors.busy')], 429);
+        }
+
+        try {
+            return response()->json($analyzer->analyze($case, $dept, app()->getLocale(), $request->user()));
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /** Thumbs up/down + short correction on a shown history suggestion (feeds `ai:export-golden`). */
+    public function rateAiHistory(Request $request, int $case, int $draft, DraftFeedbackLogger $logger): JsonResponse
+    {
+        abort_unless(config('ai.insights.enabled'), 404);
+
+        $case = $this->caseFor($case);
+        $ra = RiskAssessment::query()->where('case_id', $case->id)->firstOrFail();
+        abort_unless(collect(Rules::DEPTS)->contains(fn (string $d) => Rules::canFill($request->user(), $d)), 403);
+
+        $row = AiDraftFeedback::query()
+            ->where('kind', InsightClient::KIND_RISK_HISTORY_SUGGESTION)
+            ->where('subject_type', RiskHistoryAnalyzer::SUBJECT)
+            ->where('subject_id', $ra->id)
+            ->findOrFail($draft);
+
+        $data = $request->validate([
+            'rating' => ['required', 'integer', Rule::in([1, -1])],
+            'correction' => ['nullable', 'string', 'max:1000'],
+        ]);
+        $logger->rate($row, $request->user(), (int) $data['rating'], $data['correction'] ?? null);
+
+        return response()->json(['ok' => true]);
     }
 
     private function caseFor(int $id): ValidationCase

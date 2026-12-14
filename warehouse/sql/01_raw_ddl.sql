@@ -14,6 +14,11 @@ CREATE TABLE raw.trial__audit_logs AS SELECT "id", "trial_id", "user_id", "user_
 ALTER TABLE raw.trial__audit_logs ADD PRIMARY KEY ("id");
 ALTER TABLE raw.trial__audit_logs ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
+DROP TABLE IF EXISTS raw.trial__line_configuration_lane_users;
+CREATE TABLE raw.trial__line_configuration_lane_users AS SELECT "id", "lane_id", "user_id", "created_at", "updated_at" FROM fdw_trial."line_configuration_lane_users" WITH NO DATA;
+ALTER TABLE raw.trial__line_configuration_lane_users ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__line_configuration_lane_users ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
 DROP TABLE IF EXISTS raw.trial__line_configuration_lanes;
 CREATE TABLE raw.trial__line_configuration_lanes AS SELECT "id", "stage_key", "label", "required_team_id", "created_at", "updated_at" FROM fdw_trial."line_configuration_lanes" WITH NO DATA;
 ALTER TABLE raw.trial__line_configuration_lanes ADD PRIMARY KEY ("id");
@@ -23,6 +28,71 @@ DROP TABLE IF EXISTS raw.trial__master_options;
 CREATE TABLE raw.trial__master_options AS SELECT "id", "type", "name", "sort_order", "is_active", "deleted_at", "deleted_by" FROM fdw_trial."master_options" WITH NO DATA;
 ALTER TABLE raw.trial__master_options ADD PRIMARY KEY ("id");
 ALTER TABLE raw.trial__master_options ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__mc_equipment;
+CREATE TABLE raw.trial__mc_equipment AS SELECT "id", "equipment_code", "line_id", "process_step", "name", "equipment_type", "manufacturer", "model", "serial_no", "year_made", "country", "rated_capacity", "capacity_unit", "max_capacity", "heads", "working_volume", "temp_range", "pressure", "power_kw", "voltage", "compressed_air", "other_utility", "dimension", "weight_kg", "other_spec", "condition", "manual_status", "manual_link", "drawing_link", "qty", "units_good", "units_attention", "units_maintenance", "units_out_of_service", "units_to_verify", "condition_detail", "remarks", "is_active", "deleted_at", "deleted_by", "created_at", "updated_at" FROM fdw_trial."mc_equipment" WITH NO DATA;
+ALTER TABLE raw.trial__mc_equipment ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__mc_equipment ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__mc_lines;
+CREATE TABLE raw.trial__mc_lines AS SELECT "id", "line_code", "category", "ipc_category", "line_type", "name", "plant_id", "building", "floor", "area", "status", "products", "rated_capacity", "capacity_unit", "pack_format", "automation_level", "manpower", "pic", "layout_link", "tooling_link", "remarks", "is_active", "deleted_at", "deleted_by", "created_at", "updated_at" FROM fdw_trial."mc_lines" WITH NO DATA;
+ALTER TABLE raw.trial__mc_lines ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__mc_lines ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__mc_option_maps;
+CREATE TABLE raw.trial__mc_option_maps AS SELECT "id", "option_name", "line_id", "equipment_id", "status", "score", "reason", "mapped_by", "created_at", "updated_at", "deleted_at", "deleted_by" FROM fdw_trial."mc_option_maps" WITH NO DATA;
+ALTER TABLE raw.trial__mc_option_maps ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__mc_option_maps ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__mc_plants;
+CREATE TABLE raw.trial__mc_plants AS SELECT "id", "code", "name", "address", "is_active", "deleted_at", "deleted_by", "created_at", "updated_at" FROM fdw_trial."mc_plants" WITH NO DATA;
+ALTER TABLE raw.trial__mc_plants ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__mc_plants ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__md_brands;
+CREATE TABLE raw.trial__md_brands AS SELECT "id", "customer_id", "name", "is_active", "created_at", "updated_at" FROM fdw_trial."md_brands" WITH NO DATA;
+ALTER TABLE raw.trial__md_brands ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__md_brands ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__md_bulks;
+CREATE TABLE raw.trial__md_bulks AS SELECT "id", "bulk_code", "name", "is_active", "source", "created_by_user_id", "created_by_name", "created_at", "updated_at", "deleted_at", "ierp_supply_type", "ierp_status", "ierp_item_type", "ierp_synced_at" FROM fdw_trial."md_bulks" WITH NO DATA;
+ALTER TABLE raw.trial__md_bulks ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__md_bulks ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__md_change_logs;
+CREATE TABLE raw.trial__md_change_logs AS SELECT "id", "entity", "entity_key", "action", "old_data", "new_data", "source_app", "actor_user_id", "actor_name", "created_at" FROM fdw_trial."md_change_logs" WITH NO DATA;
+ALTER TABLE raw.trial__md_change_logs ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__md_change_logs ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__md_customers;
+CREATE TABLE raw.trial__md_customers AS SELECT "id", "code", "name", "customer_code", "category", "is_active", "source", "created_at", "updated_at" FROM fdw_trial."md_customers" WITH NO DATA;
+ALTER TABLE raw.trial__md_customers ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__md_customers ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__md_fg_bulks;
+CREATE TABLE raw.trial__md_fg_bulks AS SELECT "id", "fg_code", "bulk_code", "is_primary", "created_at", "updated_at" FROM fdw_trial."md_fg_bulks" WITH NO DATA;
+ALTER TABLE raw.trial__md_fg_bulks ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__md_fg_bulks ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__md_fg_packaging_materials;
+CREATE TABLE raw.trial__md_fg_packaging_materials AS SELECT "id", "fg_code", "pm_code", "created_at", "updated_at" FROM fdw_trial."md_fg_packaging_materials" WITH NO DATA;
+ALTER TABLE raw.trial__md_fg_packaging_materials ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__md_fg_packaging_materials ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__md_finished_goods;
+CREATE TABLE raw.trial__md_finished_goods AS SELECT "id", "fg_code", "name", "brand_customer", "product_type", "is_active", "is_verified", "verified_at", "source", "created_by_user_id", "created_by_name", "created_at", "updated_at", "deleted_at", "ierp_item_type", "ierp_supply_type", "ierp_status", "ierp_synced_at" FROM fdw_trial."md_finished_goods" WITH NO DATA;
+ALTER TABLE raw.trial__md_finished_goods ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__md_finished_goods ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__md_ierp_items;
+CREATE TABLE raw.trial__md_ierp_items AS SELECT "id", "item_code", "supply_type", "name", "management_type", "management_type_code", "unit", "status", "is_partial", "ierp_id", "ierp_created_at", "ierp_updated_at", "created_at", "updated_at" FROM fdw_trial."md_ierp_items" WITH NO DATA;
+ALTER TABLE raw.trial__md_ierp_items ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__md_ierp_items ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__md_packaging_materials;
+CREATE TABLE raw.trial__md_packaging_materials AS SELECT "id", "pm_code", "name", "pm_type", "supplier", "uom", "description", "is_active", "is_verified", "verified_at", "source", "created_by_user_id", "created_by_name", "created_at", "updated_at", "deleted_at", "ierp_supply_type", "ierp_status", "ierp_item_type", "ierp_synced_at" FROM fdw_trial."md_packaging_materials" WITH NO DATA;
+ALTER TABLE raw.trial__md_packaging_materials ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__md_packaging_materials ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
 DROP TABLE IF EXISTS raw.trial__notification_user_status;
 CREATE TABLE raw.trial__notification_user_status AS SELECT "id", "notification_id", "user_id", "is_read", "read_at", "is_removed", "removed_at", "created_at" FROM fdw_trial."notification_user_status" WITH NO DATA;
@@ -34,13 +104,88 @@ CREATE TABLE raw.trial__notifications AS SELECT "id", "user_id", "role_target", 
 ALTER TABLE raw.trial__notifications ADD PRIMARY KEY ("id");
 ALTER TABLE raw.trial__notifications ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
+DROP TABLE IF EXISTS raw.trial__pm_files;
+CREATE TABLE raw.trial__pm_files AS SELECT "id", "legacy_id", "project_id", "stage_id", "context", "file_name", "mime_type", "size_bytes", "stored_name", "description", "uploaded_by_name", "uploaded_at", "is_missing", "created_at", "updated_at", "tooling_id", "deleted_at", "deleted_by" FROM fdw_trial."pm_files" WITH NO DATA;
+ALTER TABLE raw.trial__pm_files ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__pm_files ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__pm_improvement_files;
+CREATE TABLE raw.trial__pm_improvement_files AS SELECT "id", "legacy_id", "improvement_id", "file_name", "mime_type", "size_bytes", "stored_name", "description", "uploaded_at", "is_missing", "created_at", "updated_at", "phase", "deleted_at", "deleted_by" FROM fdw_trial."pm_improvement_files" WITH NO DATA;
+ALTER TABLE raw.trial__pm_improvement_files ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__pm_improvement_files ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__pm_improvements;
+CREATE TABLE raw.trial__pm_improvements AS SELECT "id", "legacy_id", "title", "department", "submitted_by_user_id", "submitted_by_name", "submitted_at", "type", "source", "source_trial_id", "issue", "background", "purpose", "goals", "saving_mp", "quality_metric", "links", "status", "decision", "pi_owner", "pi_feedback", "pi_suggestion", "pi_action", "pi_reason", "feedback_log", "project_id", "updated_by_name", "created_at", "updated_at", "deleted_at", "deleted_by", "after_condition", "after_result", "after_date", "after_pic", "after_links" FROM fdw_trial."pm_improvements" WITH NO DATA;
+ALTER TABLE raw.trial__pm_improvements ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__pm_improvements ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__pm_milestones;
+CREATE TABLE raw.trial__pm_milestones AS SELECT "id", "legacy_id", "project_id", "name", "due_date", "status", "note", "created_at", "updated_at", "deleted_at", "deleted_by" FROM fdw_trial."pm_milestones" WITH NO DATA;
+ALTER TABLE raw.trial__pm_milestones ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__pm_milestones ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__pm_projects;
+CREATE TABLE raw.trial__pm_projects AS SELECT "id", "legacy_id", "code", "name", "category", "status", "priority", "pic_user_id", "pic_name", "area", "start_date", "end_date", "progress", "description", "vendor", "budget", "actual", "po", "machine_option_id", "product_id", "created_by_user_id", "created_by_name", "updated_by_user_id", "updated_by_name", "legacy_meta", "created_at", "updated_at", "deleted_at", "deleted_by" FROM fdw_trial."pm_projects" WITH NO DATA;
+ALTER TABLE raw.trial__pm_projects ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__pm_projects ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__pm_purchase_order_items;
+CREATE TABLE raw.trial__pm_purchase_order_items AS SELECT "id", "purchase_order_id", "sort_order", "description", "qty", "unit", "unit_price", "due_date", "deleted_at", "deleted_by" FROM fdw_trial."pm_purchase_order_items" WITH NO DATA;
+ALTER TABLE raw.trial__pm_purchase_order_items ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__pm_purchase_order_items ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__pm_purchase_orders;
+CREATE TABLE raw.trial__pm_purchase_orders AS SELECT "id", "legacy_id", "project_id", "quotation_id", "po_no", "po_date", "vendor_name", "currency", "vendor_address", "attn", "tel", "email", "quotation_no", "subject", "tax_percent", "terms", "delivery", "lead_time", "note", "ship_name", "ship_address", "ship_tel", "ship_attn", "use_signature", "created_by_user_id", "created_by_name", "created_at", "updated_at", "deleted_at", "deleted_by" FROM fdw_trial."pm_purchase_orders" WITH NO DATA;
+ALTER TABLE raw.trial__pm_purchase_orders ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__pm_purchase_orders ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__pm_quotations;
+CREATE TABLE raw.trial__pm_quotations AS SELECT "id", "legacy_id", "project_id", "vendor_option_id", "vendor_name", "quotation_no", "amount", "currency", "quotation_date", "valid_until", "status", "note", "link", "file_id", "created_at", "updated_at", "deleted_at", "deleted_by" FROM fdw_trial."pm_quotations" WITH NO DATA;
+ALTER TABLE raw.trial__pm_quotations ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__pm_quotations ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__pm_settings;
+CREATE TABLE raw.trial__pm_settings AS SELECT "key", "value", "created_at", "updated_at" FROM fdw_trial."pm_settings" WITH NO DATA;
+ALTER TABLE raw.trial__pm_settings ADD PRIMARY KEY ("key");
+ALTER TABLE raw.trial__pm_settings ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__pm_stage_templates;
+CREATE TABLE raw.trial__pm_stage_templates AS SELECT "id", "legacy_id", "name", "category", "owner_name", "stages", "created_at", "updated_at" FROM fdw_trial."pm_stage_templates" WITH NO DATA;
+ALTER TABLE raw.trial__pm_stage_templates ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__pm_stage_templates ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__pm_stages;
+CREATE TABLE raw.trial__pm_stages AS SELECT "id", "legacy_id", "project_id", "stage_type", "name", "pic_user_id", "pic_name", "plan_start", "plan_end", "actual_start", "actual_end", "progress", "is_parallel", "status", "note", "sort_order", "trial_id", "created_at", "updated_at", "deleted_at", "deleted_by" FROM fdw_trial."pm_stages" WITH NO DATA;
+ALTER TABLE raw.trial__pm_stages ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__pm_stages ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__pm_tooling_approvals;
+CREATE TABLE raw.trial__pm_tooling_approvals AS SELECT "id", "tooling_id", "role", "approved", "signer_user_id", "signer_name", "sign_date", "signed_at", "note", "signature_method", "signed_by_account", "created_at", "updated_at" FROM fdw_trial."pm_tooling_approvals" WITH NO DATA;
+ALTER TABLE raw.trial__pm_tooling_approvals ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__pm_tooling_approvals ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__pm_tooling_items;
+CREATE TABLE raw.trial__pm_tooling_items AS SELECT "id", "tooling_id", "legacy_id", "tool", "actual", "status", "sort_order", "created_at", "updated_at" FROM fdw_trial."pm_tooling_items" WITH NO DATA;
+ALTER TABLE raw.trial__pm_tooling_items ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__pm_tooling_items ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__pm_toolings;
+CREATE TABLE raw.trial__pm_toolings AS SELECT "id", "legacy_id", "doc_code", "npd_no", "request_date", "requested_by_name", "submitted_by_user_id", "submitted_by_name", "submitted_at", "sample_status", "sample_send_date", "sample_send_note", "sample_received_date", "sample_received_note", "sample_received_by_user_id", "sample_received_by_name", "due_date", "is_critical", "client_code", "product_name", "marketing", "packdev", "product_type", "packaging_type", "quantity_po", "launch_date", "dimension_packaging", "material_packaging", "bom_primary", "pm_ref_detail", "links", "formula_info", "volume_suggest", "recommended_machine", "need_invest", "need_invest_note", "production_note", "risk_level", "pi_owner_user_id", "pi_owner_name", "status", "status_reason", "project_id", "history_log", "updated_by_name", "created_at", "updated_at", "deleted_at", "deleted_by", "assignees", "client_name", "brand" FROM fdw_trial."pm_toolings" WITH NO DATA;
+ALTER TABLE raw.trial__pm_toolings ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__pm_toolings ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__pm_vendor_contacts;
+CREATE TABLE raw.trial__pm_vendor_contacts AS SELECT "id", "name", "contact", "email", "address", "created_at", "updated_at" FROM fdw_trial."pm_vendor_contacts" WITH NO DATA;
+ALTER TABLE raw.trial__pm_vendor_contacts ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__pm_vendor_contacts ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
 DROP TABLE IF EXISTS raw.trial__products;
 CREATE TABLE raw.trial__products AS SELECT "id", "product_name", "finish_good_code", "is_active", "deleted_at", "deleted_by" FROM fdw_trial."products" WITH NO DATA;
 ALTER TABLE raw.trial__products ADD PRIMARY KEY ("id");
 ALTER TABLE raw.trial__products ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
 DROP TABLE IF EXISTS raw.trial__trial_additional_attachments;
-CREATE TABLE raw.trial__trial_additional_attachments AS SELECT "id", "trial_id", "original_name", "file_name", "mime_type", "size_bytes", "description", "uploaded_by_user_id", "uploaded_by_name", "uploader_role", "created_at" FROM fdw_trial."trial_additional_attachments" WITH NO DATA;
+CREATE TABLE raw.trial__trial_additional_attachments AS SELECT "id", "trial_id", "original_name", "file_name", "mime_type", "size_bytes", "description", "uploaded_by_user_id", "uploaded_by_name", "uploader_role", "created_at", "deleted_at", "deleted_by" FROM fdw_trial."trial_additional_attachments" WITH NO DATA;
 ALTER TABLE raw.trial__trial_additional_attachments ADD PRIMARY KEY ("id");
 ALTER TABLE raw.trial__trial_additional_attachments ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
@@ -55,7 +200,7 @@ ALTER TABLE raw.trial__trial_edit_permissions ADD PRIMARY KEY ("id");
 ALTER TABLE raw.trial__trial_edit_permissions ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
 DROP TABLE IF EXISTS raw.trial__trial_line_configuration_reports;
-CREATE TABLE raw.trial__trial_line_configuration_reports AS SELECT "id", "trial_id", "report_date", "client_name", "pic", "operator", "validation_name", "total_qty", "setting_qty", "pass_qty", "ng_qty", "capacity_label", "production_standard", "line_configuration", "opinion", "approved_pie", "approved_pie_by", "approved_pie_at", "approved_pie_user_id", "approved_pie_label", "approved_pie_comment", "checked_prod", "checked_prod_by", "checked_prod_at", "checked_prod_user_id", "checked_prod_label", "checked_prod_comment", "return_prod", "return_prod_by", "return_prod_at", "return_reason", "updated_by_user_id", "version", "is_locked", "locked_at", "created_at", "updated_at" FROM fdw_trial."trial_line_configuration_reports" WITH NO DATA;
+CREATE TABLE raw.trial__trial_line_configuration_reports AS SELECT "id", "trial_id", "report_date", "client_name", "pic", "operator", "validation_name", "total_qty", "setting_qty", "pass_qty", "ng_qty", "capacity_label", "production_standard", "line_configuration", "opinion", "approved_pie", "approved_pie_by", "approved_pie_at", "approved_pie_user_id", "approved_pie_label", "approved_pie_comment", "checked_prod", "checked_prod_by", "checked_prod_at", "checked_prod_user_id", "checked_prod_label", "checked_prod_comment", "return_prod", "return_prod_by", "return_prod_at", "return_reason", "updated_by_user_id", "version", "is_locked", "locked_at", "created_at", "updated_at", "submitted_at", "client_brand" FROM fdw_trial."trial_line_configuration_reports" WITH NO DATA;
 ALTER TABLE raw.trial__trial_line_configuration_reports ADD PRIMARY KEY ("id");
 ALTER TABLE raw.trial__trial_line_configuration_reports ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
@@ -83,6 +228,211 @@ DROP TABLE IF EXISTS raw.trial__validation_parameters;
 CREATE TABLE raw.trial__validation_parameters AS SELECT "id", "product_type", "parameter_name", "specification", "sort_order", "is_active", "deleted_at", "deleted_by" FROM fdw_trial."validation_parameters" WITH NO DATA;
 ALTER TABLE raw.trial__validation_parameters ADD PRIMARY KEY ("id");
 ALTER TABLE raw.trial__validation_parameters ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_assessment_extras;
+CREATE TABLE raw.trial__vd_assessment_extras AS SELECT "id", "assessment_id", "fg_code", "sku_name", "qty_po_text", "created_at", "updated_at" FROM fdw_trial."vd_assessment_extras" WITH NO DATA;
+ALTER TABLE raw.trial__vd_assessment_extras ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_assessment_extras ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_assessment_items;
+CREATE TABLE raw.trial__vd_assessment_items AS SELECT "id", "assessment_id", "kind", "code", "created_at", "updated_at" FROM fdw_trial."vd_assessment_items" WITH NO DATA;
+ALTER TABLE raw.trial__vd_assessment_items ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_assessment_items ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_assessments;
+CREATE TABLE raw.trial__vd_assessments AS SELECT "id", "case_id", "product_id", "product_name", "receive_date", "client", "sales_month", "qty_po", "packaging_type", "validation_scope", "recommended_machine", "qco_no", "qco_link", "pm_received_date", "pm_na", "bulk_received_date", "bulk_na", "risk_level", "notes", "created_by_user_id", "created_by_name", "created_at", "updated_at", "deleted_at", "brand", "sales_date" FROM fdw_trial."vd_assessments" WITH NO DATA;
+ALTER TABLE raw.trial__vd_assessments ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_assessments ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_attempt_reasons;
+CREATE TABLE raw.trial__vd_attempt_reasons AS SELECT "id", "trial_id", "category", "detail", "five_w", "saved_by_user_id", "saved_by_name", "created_at", "updated_at" FROM fdw_trial."vd_attempt_reasons" WITH NO DATA;
+ALTER TABLE raw.trial__vd_attempt_reasons ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_attempt_reasons ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_case_classifications;
+CREATE TABLE raw.trial__vd_case_classifications AS SELECT "id", "case_id", "process_area", "purpose", "subject", "document_type", "other_purpose_note", "updated_by_user_id", "created_at", "updated_at" FROM fdw_trial."vd_case_classifications" WITH NO DATA;
+ALTER TABLE raw.trial__vd_case_classifications ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_case_classifications ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_case_counters;
+CREATE TABLE raw.trial__vd_case_counters AS SELECT "id", "case_type", "period", "last_seq", "created_at", "updated_at" FROM fdw_trial."vd_case_counters" WITH NO DATA;
+ALTER TABLE raw.trial__vd_case_counters ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_case_counters ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_case_links;
+CREATE TABLE raw.trial__vd_case_links AS SELECT "id", "case_id", "kind", "ref_id", "ref_key", "attempt_no", "linked_by", "created_at", "updated_at" FROM fdw_trial."vd_case_links" WITH NO DATA;
+ALTER TABLE raw.trial__vd_case_links ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_case_links ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_case_statuses;
+CREATE TABLE raw.trial__vd_case_statuses AS SELECT "id", "case_id", "status", "note", "set_by_user_id", "set_by_name", "created_at", "updated_at" FROM fdw_trial."vd_case_statuses" WITH NO DATA;
+ALTER TABLE raw.trial__vd_case_statuses ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_case_statuses ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_cases;
+CREATE TABLE raw.trial__vd_cases AS SELECT "id", "case_no", "case_type", "period", "seq", "product_id", "product_name", "source", "created_by_user_id", "notes", "created_at", "updated_at", "deleted_at", "journey_no" FROM fdw_trial."vd_cases" WITH NO DATA;
+ALTER TABLE raw.trial__vd_cases ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_cases ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_feedback_loop_steps;
+CREATE TABLE raw.trial__vd_feedback_loop_steps AS SELECT "id", "loop_id", "step", "state", "ref_kind", "ref_id", "note", "set_by_user_id", "set_by_name", "created_at", "updated_at" FROM fdw_trial."vd_feedback_loop_steps" WITH NO DATA;
+ALTER TABLE raw.trial__vd_feedback_loop_steps ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_feedback_loop_steps ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_feedback_loops;
+CREATE TABLE raw.trial__vd_feedback_loops AS SELECT "id", "case_id", "fg_code", "trigger_type", "ipc_batch_no", "trigger_note", "status", "opened_by_user_id", "opened_by_name", "closed_at", "closed_by_name", "close_note", "created_at", "updated_at", "deleted_at" FROM fdw_trial."vd_feedback_loops" WITH NO DATA;
+ALTER TABLE raw.trial__vd_feedback_loops ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_feedback_loops ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_fg_mappings;
+CREATE TABLE raw.trial__vd_fg_mappings AS SELECT "id", "fg_code", "item_name", "item_name_previous", "effective_date", "source", "imported_at", "product_id", "verified_at", "verified_by_user_id", "notes", "created_at", "updated_at" FROM fdw_trial."vd_fg_mappings" WITH NO DATA;
+ALTER TABLE raw.trial__vd_fg_mappings ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_fg_mappings ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_im_evidence;
+CREATE TABLE raw.trial__vd_im_evidence AS SELECT "id", "revision_id", "kind", "trial_id", "case_id", "title", "reference", "note", "added_by_user_id", "created_at", "updated_at" FROM fdw_trial."vd_im_evidence" WITH NO DATA;
+ALTER TABLE raw.trial__vd_im_evidence ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_im_evidence ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_im_files;
+CREATE TABLE raw.trial__vd_im_files AS SELECT "id", "revision_id", "category", "caption", "original_name", "file_name", "mime", "size", "uploaded_by_user_id", "created_at", "updated_at", "deleted_at", "deleted_by" FROM fdw_trial."vd_im_files" WITH NO DATA;
+ALTER TABLE raw.trial__vd_im_files ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_im_files ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_im_masters;
+CREATE TABLE raw.trial__vd_im_masters AS SELECT "id", "fg_code", "brand_code", "product_part", "product_id", "product_name", "customer", "bulk_wip_refs", "created_by_user_id", "created_by_name", "created_at", "updated_at", "brand" FROM fdw_trial."vd_im_masters" WITH NO DATA;
+ALTER TABLE raw.trial__vd_im_masters ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_im_masters ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_im_numbers;
+CREATE TABLE raw.trial__vd_im_numbers AS SELECT "id", "number", "brand_code", "product_part", "version_no", "replaces_id", "replaces_number", "revision_reason", "issue_date", "product_id", "fg_codes", "line_machine", "customer", "customer_ref", "status", "void_reason", "issued_by_user_id", "issued_by_name", "created_at", "updated_at", "brand" FROM fdw_trial."vd_im_numbers" WITH NO DATA;
+ALTER TABLE raw.trial__vd_im_numbers ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_im_numbers ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_im_parameters;
+CREATE TABLE raw.trial__vd_im_parameters AS SELECT "id", "revision_id", "section", "sort_order", "code", "name", "category", "description", "specification", "frequency", "value_min", "value_max", "unit", "created_at", "updated_at" FROM fdw_trial."vd_im_parameters" WITH NO DATA;
+ALTER TABLE raw.trial__vd_im_parameters ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_im_parameters ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_im_revisions;
+CREATE TABLE raw.trial__vd_im_revisions AS SELECT "id", "master_id", "revision_no", "im_number", "im_number_id", "status", "description", "appearance", "mfg_category", "customer", "customer_ref", "line_label", "issue_date", "effective_from", "effective_at", "superseded_at", "revision_reason", "replaces_number", "content", "legacy_reference", "is_onboarded", "prepared_by_user_id", "prepared_by_name", "approver_user_id", "pending_with", "review_round", "approval_comment", "approved_by", "approved_at", "rejected_by", "rejected_at", "created_at", "updated_at", "brand" FROM fdw_trial."vd_im_revisions" WITH NO DATA;
+ALTER TABLE raw.trial__vd_im_revisions ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_im_revisions ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_im_signoffs;
+CREATE TABLE raw.trial__vd_im_signoffs AS SELECT "id", "revision_id", "round", "stage", "role_label", "user_id", "user_name", "status", "comment", "signed_at", "created_at", "updated_at" FROM fdw_trial."vd_im_signoffs" WITH NO DATA;
+ALTER TABLE raw.trial__vd_im_signoffs ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_im_signoffs ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_improvement_evaluations;
+CREATE TABLE raw.trial__vd_improvement_evaluations AS SELECT "id", "improvement_id", "aspect", "before_condition", "improvement", "after_condition", "trial_date", "trial_id", "saved_by_user_id", "created_at", "updated_at" FROM fdw_trial."vd_improvement_evaluations" WITH NO DATA;
+ALTER TABLE raw.trial__vd_improvement_evaluations ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_improvement_evaluations ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_improvement_numbers;
+CREATE TABLE raw.trial__vd_improvement_numbers AS SELECT "id", "improvement_id", "number", "year", "seq", "created_at", "updated_at" FROM fdw_trial."vd_improvement_numbers" WITH NO DATA;
+ALTER TABLE raw.trial__vd_improvement_numbers ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_improvement_numbers ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_journey_comments;
+CREATE TABLE raw.trial__vd_journey_comments AS SELECT "id", "case_id", "user_id", "author_dept", "stage", "body", "mentioned_depts", "created_at", "updated_at" FROM fdw_trial."vd_journey_comments" WITH NO DATA;
+ALTER TABLE raw.trial__vd_journey_comments ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_journey_comments ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_journey_documents;
+CREATE TABLE raw.trial__vd_journey_documents AS SELECT "id", "case_id", "kind", "doc_date", "lab_numbers", "cosmax_pic", "client_pic", "cosmax_signed_at", "client_signed_at", "notes", "file_name", "stored_name", "mime", "size", "uploaded_by_user_id", "uploaded_by_name", "created_at", "updated_at", "deleted_at" FROM fdw_trial."vd_journey_documents" WITH NO DATA;
+ALTER TABLE raw.trial__vd_journey_documents ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_journey_documents ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_mixing_files;
+CREATE TABLE raw.trial__vd_mixing_files AS SELECT "id", "mixing_id", "category", "original_name", "file_name", "mime", "size_bytes", "caption", "uploaded_by", "created_at", "updated_at", "deleted_at", "deleted_by" FROM fdw_trial."vd_mixing_files" WITH NO DATA;
+ALTER TABLE raw.trial__vd_mixing_files ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_mixing_files ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_mixing_results;
+CREATE TABLE raw.trial__vd_mixing_results AS SELECT "id", "mixing_id", "parameter_id", "decision", "result_value", "remark", "created_at", "updated_at" FROM fdw_trial."vd_mixing_results" WITH NO DATA;
+ALTER TABLE raw.trial__vd_mixing_results ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_mixing_results ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_mixing_reviews;
+CREATE TABLE raw.trial__vd_mixing_reviews AS SELECT "id", "mixing_id", "department", "review_round", "status", "reviewer_user_id", "reviewer_name", "comment", "reviewed_at", "created_at", "updated_at" FROM fdw_trial."vd_mixing_reviews" WITH NO DATA;
+ALTER TABLE raw.trial__vd_mixing_reviews ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_mixing_reviews ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_mixings;
+CREATE TABLE raw.trial__vd_mixings AS SELECT "id", "mixing_code", "case_id", "product_id", "product_name", "product_type", "mixing_type", "risk_level", "batch_no", "batch_size_kg", "mixing_machine", "mixing_date", "objective", "batch_record_no", "batch_record_revision", "revision_summary", "progress_status", "current_step", "revision_no", "pending_with", "approver_user_id", "final_decision", "approved_by", "approved_at", "rejected_by", "rejected_at", "approval_comment", "created_by", "created_at", "updated_at", "deleted_at", "deleted_by", "first_batch_result", "br_change", "br_action_status", "br_action_done_date", "first_batch_updated_by", "first_batch_updated_at", "planned_departments", "rni_check_comment", "rni_checked_by", "rni_checked_at", "br_revision_date", "product_category" FROM fdw_trial."vd_mixings" WITH NO DATA;
+ALTER TABLE raw.trial__vd_mixings ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_mixings ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_number_counters;
+CREATE TABLE raw.trial__vd_number_counters AS SELECT "id", "scope", "period", "last_seq", "created_at", "updated_at" FROM fdw_trial."vd_number_counters" WITH NO DATA;
+ALTER TABLE raw.trial__vd_number_counters ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_number_counters ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_qco_forms;
+CREATE TABLE raw.trial__vd_qco_forms AS SELECT "id", "case_id", "qco_number", "type_of_order", "issue_date", "mkt_staff_name", "mkt_staff_email", "team_leader_name", "team_leader_email", "client_name", "client_code", "pic_name", "client_email", "business_type", "brand", "product_name", "fg_code", "product_type", "packaging_type", "netto_weight", "order_qty", "yearly_forecast", "target_launching", "destination", "monthly_closing", "pm_items", "certifications", "validation_stage", "manufacturing_stage", "category", "approvals", "final_status", "notes", "created_by_user_id", "created_by_name", "created_at", "updated_at", "deleted_at" FROM fdw_trial."vd_qco_forms" WITH NO DATA;
+ALTER TABLE raw.trial__vd_qco_forms ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_qco_forms ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_qco_numbers;
+CREATE TABLE raw.trial__vd_qco_numbers AS SELECT "id", "number", "year", "seq", "product_id", "product_name", "client", "sales_month", "qty_po", "notes", "status", "void_reason", "issued_by_user_id", "issued_by_name", "created_at", "updated_at", "brand" FROM fdw_trial."vd_qco_numbers" WITH NO DATA;
+ALTER TABLE raw.trial__vd_qco_numbers ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_qco_numbers ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_risk_assessment_changes;
+CREATE TABLE raw.trial__vd_risk_assessment_changes AS SELECT "id", "risk_assessment_id", "case_id", "change_type", "note", "impacted_depts", "previous_final_risk", "recorded_by", "recorded_at", "created_at", "updated_at" FROM fdw_trial."vd_risk_assessment_changes" WITH NO DATA;
+ALTER TABLE raw.trial__vd_risk_assessment_changes ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_risk_assessment_changes ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_risk_assessment_depts;
+CREATE TABLE raw.trial__vd_risk_assessment_depts AS SELECT "id", "risk_assessment_id", "dept", "same_as_existing", "existing_sku", "description", "details", "trial_recommendation", "risk", "closed_at", "closed_by", "updated_by", "created_at", "updated_at" FROM fdw_trial."vd_risk_assessment_depts" WITH NO DATA;
+ALTER TABLE raw.trial__vd_risk_assessment_depts ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_risk_assessment_depts ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_risk_assessments;
+CREATE TABLE raw.trial__vd_risk_assessments AS SELECT "id", "case_id", "status", "final_risk", "final_trial_scope", "final_note", "confirmed_via", "confirmed_by", "confirmed_at", "created_by", "created_at", "updated_at" FROM fdw_trial."vd_risk_assessments" WITH NO DATA;
+ALTER TABLE raw.trial__vd_risk_assessments ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_risk_assessments ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_trial_client_decisions;
+CREATE TABLE raw.trial__vd_trial_client_decisions AS SELECT "id", "trial_id", "decision", "note", "decided_by_user_id", "decided_by_name", "decided_at", "created_at", "updated_at" FROM fdw_trial."vd_trial_client_decisions" WITH NO DATA;
+ALTER TABLE raw.trial__vd_trial_client_decisions ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_trial_client_decisions ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_trial_delete_requests;
+CREATE TABLE raw.trial__vd_trial_delete_requests AS SELECT "id", "trial_id", "reason", "status", "requested_by_user_id", "requested_by_name", "decided_by_user_id", "decided_by_name", "decision_note", "decided_at", "created_at", "updated_at" FROM fdw_trial."vd_trial_delete_requests" WITH NO DATA;
+ALTER TABLE raw.trial__vd_trial_delete_requests ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_trial_delete_requests ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_trial_meta;
+CREATE TABLE raw.trial__vd_trial_meta AS SELECT "id", "trial_id", "pm_ready_date", "bulk_ready_date", "bulk_ready_na", "dates_defaulted", "client_approved", "client_approval_note", "client_approved_at", "client_approved_by_user_id", "created_at", "updated_at", "recommendation_line" FROM fdw_trial."vd_trial_meta" WITH NO DATA;
+ALTER TABLE raw.trial__vd_trial_meta ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_trial_meta ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_trial_validation_dates;
+CREATE TABLE raw.trial__vd_trial_validation_dates AS SELECT "id", "trial_id", "seq", "scope", "trial_date", "pm_date", "note", "created_at", "updated_at" FROM fdw_trial."vd_trial_validation_dates" WITH NO DATA;
+ALTER TABLE raw.trial__vd_trial_validation_dates ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_trial_validation_dates ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.trial__vd_validation_plans;
+CREATE TABLE raw.trial__vd_validation_plans AS SELECT "id", "case_id", "product_id", "product_name", "week_start", "status", "notes", "ppic_note", "requested_by_user_id", "requested_by_name", "confirmed_by_user_id", "confirmed_by_name", "confirmed_at", "created_at", "updated_at", "deleted_at", "carried_from_id", "carry_reason", "carried_over_at", "notes_scope" FROM fdw_trial."vd_validation_plans" WITH NO DATA;
+ALTER TABLE raw.trial__vd_validation_plans ADD PRIMARY KEY ("id");
+ALTER TABLE raw.trial__vd_validation_plans ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.ipc__agent_conversation_messages;
+CREATE TABLE raw.ipc__agent_conversation_messages AS SELECT "id", "conversation_id", "participant_type", "participant_id", "agent", "role", "content", "attachments", "steps", "usage", "meta", "status", "created_at", "updated_at" FROM fdw_ipc."agent_conversation_messages" WITH NO DATA;
+ALTER TABLE raw.ipc__agent_conversation_messages ADD PRIMARY KEY ("id");
+ALTER TABLE raw.ipc__agent_conversation_messages ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.ipc__agent_conversations;
+CREATE TABLE raw.ipc__agent_conversations AS SELECT "id", "participant_type", "participant_id", "title", "created_at", "updated_at" FROM fdw_ipc."agent_conversations" WITH NO DATA;
+ALTER TABLE raw.ipc__agent_conversations ADD PRIMARY KEY ("id");
+ALTER TABLE raw.ipc__agent_conversations ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.ipc__fg_bulk_consumption;
+CREATE TABLE raw.ipc__fg_bulk_consumption AS SELECT "id", "fg_batch_id", "fg_code", "fg_lot", "bulk_code", "bulk_lot", "qty_consumed", "unit", "created_at", "updated_at" FROM fdw_ipc."fg_bulk_consumption" WITH NO DATA;
+ALTER TABLE raw.ipc__fg_bulk_consumption ADD PRIMARY KEY ("id");
+ALTER TABLE raw.ipc__fg_bulk_consumption ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
 DROP TABLE IF EXISTS raw.ipc__filling_check_revision_samples;
 CREATE TABLE raw.ipc__filling_check_revision_samples AS SELECT "id", "filling_check_revision_id", "sample_no", "weight_value", "weight_result", "created_at", "updated_at" FROM fdw_ipc."filling_check_revision_samples" WITH NO DATA;
@@ -124,15 +474,25 @@ CREATE TABLE raw.ipc__finished_checks AS SELECT "id", "ipc_batch_id", "user_id",
 ALTER TABLE raw.ipc__finished_checks ADD PRIMARY KEY ("id");
 ALTER TABLE raw.ipc__finished_checks ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
+DROP TABLE IF EXISTS raw.ipc__ipc_ai_field_feedback;
+CREATE TABLE raw.ipc__ipc_ai_field_feedback AS SELECT "id", "ipc_batch_id", "ipc_log_id", "field_key", "field_type", "ai_value", "ai_trusted", "final_value", "source", "outcome", "packaging_type", "created_at", "updated_at" FROM fdw_ipc."ipc_ai_field_feedback" WITH NO DATA;
+ALTER TABLE raw.ipc__ipc_ai_field_feedback ADD PRIMARY KEY ("id");
+ALTER TABLE raw.ipc__ipc_ai_field_feedback ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
 DROP TABLE IF EXISTS raw.ipc__ipc_approval_revisions;
-CREATE TABLE raw.ipc__ipc_approval_revisions AS SELECT "id", "ipc_approval_id", "revision_no", "decision", "approver_user_id", "remarks", "decided_at", "created_at", "updated_at" FROM fdw_ipc."ipc_approval_revisions" WITH NO DATA;
+CREATE TABLE raw.ipc__ipc_approval_revisions AS SELECT "id", "ipc_approval_id", "revision_no", "level", "decision", "approver_user_id", "remarks", "decided_at", "created_at", "updated_at" FROM fdw_ipc."ipc_approval_revisions" WITH NO DATA;
 ALTER TABLE raw.ipc__ipc_approval_revisions ADD PRIMARY KEY ("id");
 ALTER TABLE raw.ipc__ipc_approval_revisions ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
 DROP TABLE IF EXISTS raw.ipc__ipc_approvals;
-CREATE TABLE raw.ipc__ipc_approvals AS SELECT "id", "ipc_batch_id", "stage", "decision", "approver_user_id", "remarks", "approved_at", "created_at", "updated_at" FROM fdw_ipc."ipc_approvals" WITH NO DATA;
+CREATE TABLE raw.ipc__ipc_approvals AS SELECT "id", "ipc_batch_id", "stage", "decision", "approver_user_id", "remarks", "approved_at", "l2_decision", "l2_approver_user_id", "l2_remarks", "l2_decided_at", "created_at", "updated_at" FROM fdw_ipc."ipc_approvals" WITH NO DATA;
 ALTER TABLE raw.ipc__ipc_approvals ADD PRIMARY KEY ("id");
 ALTER TABLE raw.ipc__ipc_approvals ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.ipc__ipc_approved_batches_completed;
+CREATE TABLE raw.ipc__ipc_approved_batches_completed AS SELECT "ipc_batch_id", "migrated_at" FROM fdw_ipc."ipc_approved_batches_completed" WITH NO DATA;
+ALTER TABLE raw.ipc__ipc_approved_batches_completed ADD PRIMARY KEY ("ipc_batch_id");
+ALTER TABLE raw.ipc__ipc_approved_batches_completed ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
 DROP TABLE IF EXISTS raw.ipc__ipc_attachments;
 CREATE TABLE raw.ipc__ipc_attachments AS SELECT "id", "ipc_batch_id", "stage", "field_label", "file_path", "uploaded_by", "created_at", "updated_at" FROM fdw_ipc."ipc_attachments" WITH NO DATA;
@@ -144,28 +504,78 @@ CREATE TABLE raw.ipc__ipc_batch_bulk_codes AS SELECT "id", "ipc_batch_id", "mast
 ALTER TABLE raw.ipc__ipc_batch_bulk_codes ADD PRIMARY KEY ("id");
 ALTER TABLE raw.ipc__ipc_batch_bulk_codes ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
+DROP TABLE IF EXISTS raw.ipc__ipc_batch_im_events;
+CREATE TABLE raw.ipc__ipc_batch_im_events AS SELECT "id", "ipc_batch_id", "event", "user_id", "reason", "data", "created_at" FROM fdw_ipc."ipc_batch_im_events" WITH NO DATA;
+ALTER TABLE raw.ipc__ipc_batch_im_events ADD PRIMARY KEY ("id");
+ALTER TABLE raw.ipc__ipc_batch_im_events ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.ipc__ipc_batch_im_outcomes;
+CREATE TABLE raw.ipc__ipc_batch_im_outcomes AS SELECT "id", "ipc_batch_id", "rule_key", "label", "outcome", "expected", "actual", "detail", "confirmed_decision", "confirmed_for_outcome", "confirmed_reason", "confirmed_by", "confirmed_at", "evaluated_at", "created_at", "updated_at" FROM fdw_ipc."ipc_batch_im_outcomes" WITH NO DATA;
+ALTER TABLE raw.ipc__ipc_batch_im_outcomes ADD PRIMARY KEY ("id");
+ALTER TABLE raw.ipc__ipc_batch_im_outcomes ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.ipc__ipc_batch_im_snapshots;
+CREATE TABLE raw.ipc__ipc_batch_im_snapshots AS SELECT "id", "ipc_batch_id", "im_revision_id", "fg_code", "im_number", "revision_no", "effective_from", "payload", "captured_by", "captured_at", "created_at", "updated_at" FROM fdw_ipc."ipc_batch_im_snapshots" WITH NO DATA;
+ALTER TABLE raw.ipc__ipc_batch_im_snapshots ADD PRIMARY KEY ("id");
+ALTER TABLE raw.ipc__ipc_batch_im_snapshots ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
 DROP TABLE IF EXISTS raw.ipc__ipc_batches;
-CREATE TABLE raw.ipc__ipc_batches AS SELECT "id", "master_product_id", "master_product_bulk_code_id", "no_batch", "mixing_date", "exp_date", "bulk_code", "master_line_id", "created_by", "current_stage", "flow_type", "archived_at", "archived_by", "created_at", "updated_at", "deleted_at", "deleted_by" FROM fdw_ipc."ipc_batches" WITH NO DATA;
+CREATE TABLE raw.ipc__ipc_batches AS SELECT "id", "master_product_id", "master_product_bulk_code_id", "no_batch", "fg_batch_id", "run_id", "mixing_date", "exp_date", "shelf_life_months", "primary_packaging_type", "bulk_code", "master_line_id", "created_by", "current_stage", "flow_type", "archived_at", "archived_by", "created_at", "updated_at", "deleted_at", "deleted_by" FROM fdw_ipc."ipc_batches" WITH NO DATA;
 ALTER TABLE raw.ipc__ipc_batches ADD PRIMARY KEY ("id");
 ALTER TABLE raw.ipc__ipc_batches ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
+DROP TABLE IF EXISTS raw.ipc__ipc_client_events;
+CREATE TABLE raw.ipc__ipc_client_events AS SELECT "id", "fingerprint", "kind", "message", "detail", "url", "user_id", "ipc_batch_id", "browser", "os", "device", "online", "net_type", "app_version", "occurred_at", "resolved_at", "created_at" FROM fdw_ipc."ipc_client_events" WITH NO DATA;
+ALTER TABLE raw.ipc__ipc_client_events ADD PRIMARY KEY ("id");
+ALTER TABLE raw.ipc__ipc_client_events ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.ipc__ipc_data_flags;
+CREATE TABLE raw.ipc__ipc_data_flags AS SELECT "id", "source_table", "source_id", "field", "flag", "reason", "detected_by", "created_at" FROM fdw_ipc."ipc_data_flags" WITH NO DATA;
+ALTER TABLE raw.ipc__ipc_data_flags ADD PRIMARY KEY ("id");
+ALTER TABLE raw.ipc__ipc_data_flags ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.ipc__ipc_fg_batches;
+CREATE TABLE raw.ipc__ipc_fg_batches AS SELECT "id", "fg_code", "fg_batch_no", "qty", "batch_date", "source_file", "imported_by", "created_at", "updated_at" FROM fdw_ipc."ipc_fg_batches" WITH NO DATA;
+ALTER TABLE raw.ipc__ipc_fg_batches ADD PRIMARY KEY ("id");
+ALTER TABLE raw.ipc__ipc_fg_batches ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
 DROP TABLE IF EXISTS raw.ipc__ipc_logs;
-CREATE TABLE raw.ipc__ipc_logs AS SELECT "id", "request_id", "ipc_batch_id", "stage", "field_type", "image_path", "vision_status", "engine_used", "confidence", "format_valid", "ocr_value", "raw_ocr_text", "error_reason", "match_method", "processing_time_ms", "vision_response", "decision", "decision_reason", "expected_value", "computed_value", "created_by", "created_at", "updated_at" FROM fdw_ipc."ipc_logs" WITH NO DATA;
+CREATE TABLE raw.ipc__ipc_logs AS SELECT "id", "request_id", "ipc_batch_id", "stage", "field_type", "image_path", "vision_status", "engine_used", "confidence", "format_valid", "ocr_value", "raw_ocr_text", "error_reason", "match_method", "processing_time_ms", "vision_response", "decision", "decision_reason", "expected_value", "computed_value", "comparison", "created_by", "created_at", "updated_at" FROM fdw_ipc."ipc_logs" WITH NO DATA;
 ALTER TABLE raw.ipc__ipc_logs ADD PRIMARY KEY ("id");
 ALTER TABLE raw.ipc__ipc_logs ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.ipc__ipc_no_batch_normalized;
+CREATE TABLE raw.ipc__ipc_no_batch_normalized AS SELECT "ipc_batch_id", "old_no_batch", "new_no_batch", "normalized_at" FROM fdw_ipc."ipc_no_batch_normalized" WITH NO DATA;
+ALTER TABLE raw.ipc__ipc_no_batch_normalized ADD PRIMARY KEY ("ipc_batch_id");
+ALTER TABLE raw.ipc__ipc_no_batch_normalized ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
 DROP TABLE IF EXISTS raw.ipc__ipc_print_logs;
 CREATE TABLE raw.ipc__ipc_print_logs AS SELECT "id", "ipc_batch_id", "stage", "printed_by_user_id", "printed_at", "created_at", "updated_at" FROM fdw_ipc."ipc_print_logs" WITH NO DATA;
 ALTER TABLE raw.ipc__ipc_print_logs ADD PRIMARY KEY ("id");
 ALTER TABLE raw.ipc__ipc_print_logs ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
+DROP TABLE IF EXISTS raw.ipc__ipc_print_stage_migrated;
+CREATE TABLE raw.ipc__ipc_print_stage_migrated AS SELECT "ipc_batch_id", "migrated_at" FROM fdw_ipc."ipc_print_stage_migrated" WITH NO DATA;
+ALTER TABLE raw.ipc__ipc_print_stage_migrated ADD PRIMARY KEY ("ipc_batch_id");
+ALTER TABLE raw.ipc__ipc_print_stage_migrated ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
 DROP TABLE IF EXISTS raw.ipc__ipc_report_documents;
 CREATE TABLE raw.ipc__ipc_report_documents AS SELECT "id", "report_key", "doc_number", "revision", "title", "effective_date", "created_at", "updated_at" FROM fdw_ipc."ipc_report_documents" WITH NO DATA;
 ALTER TABLE raw.ipc__ipc_report_documents ADD PRIMARY KEY ("id");
 ALTER TABLE raw.ipc__ipc_report_documents ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
+DROP TABLE IF EXISTS raw.ipc__ipc_round_corrections;
+CREATE TABLE raw.ipc__ipc_round_corrections AS SELECT "id", "ipc_batch_id", "stage", "revision_no", "status", "requested_by", "request_note", "requested_at", "corrected_by", "correction_reason", "corrected_at", "before_data", "after_data", "created_at", "updated_at" FROM fdw_ipc."ipc_round_corrections" WITH NO DATA;
+ALTER TABLE raw.ipc__ipc_round_corrections ADD PRIMARY KEY ("id");
+ALTER TABLE raw.ipc__ipc_round_corrections ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
+DROP TABLE IF EXISTS raw.ipc__ipc_settings;
+CREATE TABLE raw.ipc__ipc_settings AS SELECT "key", "value", "created_at", "updated_at" FROM fdw_ipc."ipc_settings" WITH NO DATA;
+ALTER TABLE raw.ipc__ipc_settings ADD PRIMARY KEY ("key");
+ALTER TABLE raw.ipc__ipc_settings ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
+
 DROP TABLE IF EXISTS raw.ipc__master_lines;
-CREATE TABLE raw.ipc__master_lines AS SELECT "id", "category", "area", "code", "name", "is_active", "created_at", "updated_at", "deleted_at", "deleted_by" FROM fdw_ipc."master_lines" WITH NO DATA;
+CREATE TABLE raw.ipc__master_lines AS SELECT "id", "category", "area", "code", "machine_line_code", "name", "is_active", "created_at", "updated_at", "deleted_at", "deleted_by" FROM fdw_ipc."master_lines" WITH NO DATA;
 ALTER TABLE raw.ipc__master_lines ADD PRIMARY KEY ("id");
 ALTER TABLE raw.ipc__master_lines ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
@@ -175,7 +585,7 @@ ALTER TABLE raw.ipc__master_product_bulk_codes ADD PRIMARY KEY ("id");
 ALTER TABLE raw.ipc__master_product_bulk_codes ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
 DROP TABLE IF EXISTS raw.ipc__master_products;
-CREATE TABLE raw.ipc__master_products AS SELECT "id", "fg_code", "product_name", "shelf_life_months", "is_active", "created_at", "updated_at", "deleted_at", "deleted_by" FROM fdw_ipc."master_products" WITH NO DATA;
+CREATE TABLE raw.ipc__master_products AS SELECT "id", "fg_code", "product_name", "shelf_life_months", "coding_formula", "is_active", "created_at", "updated_at", "deleted_at", "deleted_by" FROM fdw_ipc."master_products" WITH NO DATA;
 ALTER TABLE raw.ipc__master_products ADD PRIMARY KEY ("id");
 ALTER TABLE raw.ipc__master_products ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
@@ -215,7 +625,7 @@ ALTER TABLE raw.ipc__roles ADD PRIMARY KEY ("id");
 ALTER TABLE raw.ipc__roles ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 
 DROP TABLE IF EXISTS raw.ipc__startup_checks;
-CREATE TABLE raw.ipc__startup_checks AS SELECT "id", "ipc_batch_id", "user_id", "product_standard_status", "sample_challenge_test_status", "wi_im_match_status", "pm_bom_match_status", "bulk_status_status", "machine_vision_status", "machine_weigher_status", "machine_roller_status", "machine_load_cell_status", "machine_balance_status", "validation_report_status", "identity_line_board_status", "scan_bpom_status", "sample_30pcs_appearance_status", "sample_30pcs_vacuum_status", "functional_test_status", "standard_weight_masterbox_status", "filling_range_min", "filling_range_max", "density", "density_not_applicable", "average_of_empty_bottle_weight", "heating", "coding_format_primary", "coding_format_secondary", "coding_format_tersier", "coding_operator_na_primary", "coding_operator_na_secondary", "coding_operator_na_tersier", "product_appearance_status", "product_leakage_test_status", "line_leader_name", "operator_name", "remarks", "completed_at", "created_at", "updated_at" FROM fdw_ipc."startup_checks" WITH NO DATA;
+CREATE TABLE raw.ipc__startup_checks AS SELECT "id", "ipc_batch_id", "user_id", "product_standard_status", "sample_challenge_test_status", "wi_im_match_status", "im_document_number", "pm_bom_match_status", "bulk_status_status", "machine_vision_status", "machine_weigher_status", "machine_roller_status", "machine_load_cell_status", "machine_balance_status", "validation_report_status", "identity_line_board_status", "scan_bpom_status", "sample_30pcs_appearance_status", "sample_30pcs_vacuum_status", "functional_test_status", "standard_weight_masterbox_status", "filling_range_min", "filling_range_max", "density", "density_not_applicable", "average_of_empty_bottle_weight", "heating", "coding_format_primary", "coding_format_secondary", "coding_format_tersier", "coding_operator_na_primary", "coding_operator_na_secondary", "coding_operator_na_tersier", "product_appearance_status", "product_leakage_test_status", "line_leader_name", "operator_name", "remarks", "completed_at", "created_at", "updated_at" FROM fdw_ipc."startup_checks" WITH NO DATA;
 ALTER TABLE raw.ipc__startup_checks ADD PRIMARY KEY ("id");
 ALTER TABLE raw.ipc__startup_checks ADD COLUMN _loaded_at timestamptz NOT NULL DEFAULT now();
 

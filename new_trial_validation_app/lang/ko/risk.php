@@ -183,4 +183,22 @@ return [
         'empty' => '결과 없음.',
         'pick' => 'Check Tooling 검색 및 미리보기…',
     ],
+    'ai' => [
+        'button' => '유사 이력 (AI)',
+        'busy' => '이력 정리 중...',
+        'label' => '유사 이력 (AI, 위험 평가 아님)',
+        'hint' => 'FG, Bulk 또는 고객과 포장이 비슷한 과거 Journey를 요약했습니다. 참고용일 뿐이며 위험 수준은 직접 입력하세요.',
+        'none' => '이 제품의 유사 이력이 아직 없습니다.',
+        'related' => '사용된 과거 사례',
+        'tier' => [
+            'fg' => '동일 FG',
+            'bulk' => '동일 Bulk',
+            'client' => '동일 고객 및 포장',
+        ],
+        'network' => '서버에 연결할 수 없습니다.',
+        'rate_q' => '이 요약이 도움이 되었나요?',
+        'rate_thanks' => '감사합니다. 평가가 저장되었습니다.',
+        'correction_placeholder' => '부족하거나 잘못된 점은? (선택)',
+        'rate_send' => '보내기',
+    ],
 ];
