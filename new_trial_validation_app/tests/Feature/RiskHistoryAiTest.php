@@ -6,6 +6,7 @@ use App\Models\RiskAssessment;
 use App\Models\RiskAssessmentDept;
 use App\Models\User;
 use App\Models\ValidationCase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -170,4 +171,22 @@ it('falls back to the same Bulk when no older case has the same FG', function ()
         ->assertOk()
         ->assertJsonPath('cases.0.no', 'PJ-NPD-2611-090')
         ->assertJsonPath('cases.0.tier', 'bulk');
+});
+
+it('masks user names and e-mails written in an old card note', function () {
+    Cache::forget('risk-history-person-names');
+    rhUser('PRNI', 'Siti Nurhaliza');
+    $old = rhCase('FG-RH-8', 'PJ-NPD-2611-095');
+    rhFinalOld($old, 'Medium', 'Dilaporkan Siti Nurhaliza lewat siti@cosmax.com, tube bocor');
+    $new = rhCase('FG-RH-8', 'PJ-NPD-2612-108');
+    rhEnable();
+
+    $this->actingAs(rhUser('PRNI', 'Penanya Lain'))->postJson(route('journey.risk.ai-history', [$new->id, 'prni']))->assertOk();
+
+    Http::assertSent(function ($request) {
+        $body = json_encode($request['facts']);
+
+        return str_contains($body, 'tube bocor') && str_contains($body, '[orang]')
+            && ! str_contains($body, 'Nurhaliza') && ! str_contains($body, 'siti@cosmax.com');
+    });
 });

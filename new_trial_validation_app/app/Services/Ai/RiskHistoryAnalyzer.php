@@ -260,7 +260,7 @@ class RiskHistoryAnalyzer
             if ($card !== null && ($card->risk || $card->description || $card->trial_recommendation)) {
                 $line = $no.': kartu '.strtoupper(str_replace('_', '-', $dept)).' risiko '.($card->risk ?: 'belum diisi');
                 foreach (['description' => 'catatan', 'trial_recommendation' => 'rekomendasi trial'] as $field => $label) {
-                    $text = trim((string) preg_replace('/\s+/', ' ', (string) $card->{$field}));
+                    $text = $this->scrub(trim((string) preg_replace('/\s+/', ' ', (string) $card->{$field})));
                     if ($text !== '') {
                         $line .= '; '.$label.': '.mb_substr($text, 0, self::NOTE_CHARS);
                     }
@@ -281,5 +281,49 @@ class RiskHistoryAnalyzer
         }
 
         return $out;
+    }
+
+    /**
+     * Masks e-mail addresses and the names of real users (full name, and each word of 4+ letters) in a
+     * free-text note, so a person written into a department note never reaches the Vision Service.
+     */
+    public function scrub(string $text): string
+    {
+        if ($text === '') {
+            return '';
+        }
+
+        $text = preg_replace('/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/', '[orang]', $text) ?? $text;
+
+        foreach ($this->personNames() as $name) {
+            $text = preg_replace('/(?<![\p{L}\p{N}])'.preg_quote($name, '/').'(?![\p{L}\p{N}])/iu', '[orang]', $text) ?? $text;
+        }
+
+        return $text;
+    }
+
+    /**
+     * @return list<string> longest first
+     */
+    private function personNames(): array
+    {
+        return Cache::remember('risk-history-person-names', 600, function (): array {
+            $names = [];
+            foreach (User::query()->whereNull('deleted_at')->pluck('name') as $full) {
+                $full = trim((string) $full);
+                if (mb_strlen($full) >= 3) {
+                    $names[$full] = true;
+                }
+                foreach (preg_split('/\s+/u', $full) ?: [] as $word) {
+                    if (mb_strlen($word) >= 4) {
+                        $names[$word] = true;
+                    }
+                }
+            }
+            $list = array_map('strval', array_keys($names));
+            usort($list, fn (string $a, string $b) => mb_strlen($b) <=> mb_strlen($a));
+
+            return $list;
+        });
     }
 }
