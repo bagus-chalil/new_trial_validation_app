@@ -115,7 +115,7 @@ Menu **Ringkasan > Product Journey**.
 - Identitas FG, klasifikasi, percobaan ke-n, alasan Trial, Approval Client, Project terkait, dan linimasa lintas modul.
 - **Strip 6 tahap**: Overview, **QCO** (QCO, Formula & NPD Confirmation, Risk Assessment), **Trial Validation**, **Instruksi Mutu**,
   **IPC**, **Quality Surveillance**. Tiap tahap berstatus Selesai / Berjalan / Langkah berikutnya / Belum mulai, dihitung otomatis
-  dari data (tidak ada isian tambahan). Tahap 4-6 menampilkan ringkasan satu baris (misalnya "IM :nomor berlaku", jumlah batch IPC dan
+  dari data (tidak ada isian tambahan). Tahap 4-6 menampilkan ringkasan satu baris (misalnya "IM berlaku" disertai nomornya, jumlah batch IPC dan
   hasil terakhir, jumlah loop terbuka) atau alasan mengapa tahap itu masih menunggu.
 - Tab **QCO**: *Dokumen awal* (unggah **Formula Confirmation** dan **NPD Confirmation** yang sudah ditandatangani, lengkap dengan
   tanggal dokumen, No. Lab, PIC, tanggal tanda tangan), *Form QCO*, dan *Risk Assessment*.
