@@ -74,7 +74,7 @@ Grup menu utama (sidebar):
   Tombol di atas daftar Journey membuka *Quality Overview*, *Kesiapan Produk*, dan *Validation Assessment*.
 - **Validasi**: Trial & Mixing (tab Trial Fillpack, Mixing, Aktivitas Batch Pertama), **Perlu Saya** (review, approval, revisi dalam satu
   halaman), Konfigurasi Line, Improve Next Batch, Laporan (termasuk Disetujui / Ditolak), QCO & IM (nomor QCO, nomor IM, IM Master).
-- **Project**: Portofolio (PIE / Admin), Improvement, Check Tooling, Quotation (yang berhak).
+- **Project**: Portofolio (PIE / Admin), Improvement, Check Tooling, Keuangan (Quotation & PO, bagi yang berhak).
 - **Master Data**: Master Data iERP, Customer & Brand, Master Line & Mesin, Parameter, Master Pilihan Form (tiga yang terakhir
   untuk PIE / PROD).
 - **Manajemen Pengguna**: Pengguna (Admin), Hak Akses dan Lane Approval (Super Admin).
