@@ -28,10 +28,9 @@ class CreateTrial
     {
         $dates = Arr::only($data, ['pm_ready_date', 'bulk_ready_date', 'bulk_ready_na']);
         $runs = (array) ($data['validation_dates'] ?? []);
-        $recommendation = array_key_exists('recommendation_line', $data) ? (string) $data['recommendation_line'] : null;
-        $data = Arr::except($data, ['pm_ready_date', 'bulk_ready_date', 'bulk_ready_na', 'validation_dates', 'recommendation_line']);
+        $data = Arr::except($data, ['pm_ready_date', 'bulk_ready_date', 'bulk_ready_na', 'validation_dates']);
 
-        return DB::transaction(function () use ($data, $dates, $runs, $recommendation, $user) {
+        return DB::transaction(function () use ($data, $dates, $runs, $user) {
             $product = Product::where('id', $data['product_id'])->firstOrFail();
 
             $trial = new Trial([
@@ -58,7 +57,6 @@ class CreateTrial
             ]);
 
             app(SaveTrialMeta::class)->saveDates($trial, $dates);
-            app(SaveTrialMeta::class)->saveRecommendationLine($trial, $recommendation);
             app(SaveTrialValidationDates::class)($trial, $runs);
             EnsureCaseForTrial::safely($trial, $user->id);
             app(SaveTrialMeta::class)->syncToAssessment($trial, $dates);

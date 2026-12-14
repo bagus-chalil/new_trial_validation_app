@@ -60,7 +60,6 @@ type TrialData = {
     risk_level: string;
     validation_scope: string[];
     machine_used: string[];
-    recommendation_line?: string | null;
     estimate_qty: string;
     batch_number: string | null;
     bulk_code: string | null;
@@ -98,7 +97,6 @@ type PageProps = {
     prefill?: {
         product_id: number | null;
         machine_used: string[];
-        recommendation_line?: string | null;
         validation_scope?: string[];
         product_type?: string | null;
         validation_category?: string | null;
@@ -173,9 +171,6 @@ function TrialFormBody({
         setRuns((prev) =>
             prev.map((r, idx) => (idx === i ? { ...r, ...patch } : r)),
         );
-    const [recommendationLine, setRecommendationLine] = useState(
-        trial?.recommendation_line ?? prefill?.recommendation_line ?? '',
-    );
     const [machineUsed, setMachineUsed] = useState<string[]>(
         trial?.machine_used ?? prefill?.machine_used ?? [],
     );
@@ -904,44 +899,6 @@ function TrialFormBody({
                                         />
                                         <InputError
                                             message={errors.validation_scope}
-                                        />
-                                    </div>
-
-                                    <div className="grid min-w-0 gap-2">
-                                        <Label htmlFor="recommendation_line">
-                                            {t(
-                                                'report.info.recommendation_line',
-                                            )}
-                                        </Label>
-                                        <input
-                                            type="hidden"
-                                            name="recommendation_line"
-                                            value={recommendationLine}
-                                        />
-                                        <Combobox
-                                            options={[
-                                                ...new Set([
-                                                    ...masterOptions.machine_used,
-                                                    ...(recommendationLine !==
-                                                    ''
-                                                        ? [recommendationLine]
-                                                        : []),
-                                                ]),
-                                            ].map((value) => ({
-                                                value,
-                                                label: value,
-                                            }))}
-                                            value={recommendationLine}
-                                            onChange={setRecommendationLine}
-                                            placeholder={t(
-                                                'wizard.form.placeholders.machine_used',
-                                            )}
-                                            searchPlaceholder={t(
-                                                'wizard.form.placeholders.machine_used_search',
-                                            )}
-                                        />
-                                        <InputError
-                                            message={errors.recommendation_line}
                                         />
                                     </div>
 

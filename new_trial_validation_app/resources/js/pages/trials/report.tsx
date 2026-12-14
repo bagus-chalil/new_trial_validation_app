@@ -57,7 +57,6 @@ type TrialData = {
     validation_date: string | null;
     risk_level: string;
     machine_used: string[] | null;
-    recommendation_line?: string | null;
     created_by: string | null;
     progress_status: string;
     final_decision: string | null;
@@ -550,10 +549,6 @@ export default function TrialReport({
                                 [
                                     'machine_used',
                                     (trial.machine_used ?? []).join(', '),
-                                ],
-                                [
-                                    'recommendation_line',
-                                    trial.recommendation_line ?? '-',
                                 ],
                                 [
                                     'tooling_codes',

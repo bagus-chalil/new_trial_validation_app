@@ -59,7 +59,6 @@ class TrialRequestRules
             'pm_ready_date' => ['nullable', 'date'],
             'bulk_ready_date' => ['nullable', 'date'],
             // Piloting #6: Recommendation Line (a Machine Master line name).
-            'recommendation_line' => ['nullable', 'string', 'max:255'],
             // Piloting #8: the trial uses no new bulk, so no Bulk date is needed.
             'bulk_ready_na' => ['nullable', 'boolean'],
         ];
