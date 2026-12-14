@@ -166,6 +166,7 @@ class ValidationJourneyController extends Controller
             'canComment' => JourneyCommentWorkflow::canComment($request->user()),
             'loopCandidates' => FeedbackLoopWorkflow::available() ? app(FeedbackLoopWorkflow::class)->candidates($case, $request->user()) : null,
             'canManageLoops' => Gate::forUser($request->user())->allows('manageFeedbackLoop', $case),
+            'aiEnabled' => (bool) config('ai.insights.enabled'),
             'canCreateMixing' => Gate::forUser($request->user())->allows('create', Mixing::class),
             'canCreateTrial' => Gate::forUser($request->user())->allows('create', Trial::class),
             'canManageCase' => ValidationRoles::isPie($request->user()),

@@ -156,6 +156,7 @@ type PageProps = {
     timeline: TimelineEvent[];
     feedbackLoops: FeedbackLoop[];
     loopCandidates: Record<string, Record<string, string>> | null;
+    aiEnabled: boolean;
     canManageLoops: boolean;
     mixings: CaseMixing[];
     canCreateMixing: boolean;
@@ -493,6 +494,7 @@ export default function JourneyShow({
     timeline,
     feedbackLoops,
     loopCandidates,
+    aiEnabled,
     canManageLoops,
     mixings,
     canCreateMixing,
@@ -1060,6 +1062,7 @@ export default function JourneyShow({
                             loops={feedbackLoops}
                             candidates={loopCandidates}
                             canManage={canManageLoops}
+                            aiEnabled={aiEnabled}
                             ipcBatches={ipc.batches}
                         />
                     </div>

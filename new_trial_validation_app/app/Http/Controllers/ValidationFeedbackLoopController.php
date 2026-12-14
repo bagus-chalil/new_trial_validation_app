@@ -2,11 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AiDraftFeedback;
 use App\Models\ValidationCase;
 use App\Models\ValidationFeedbackLoop;
+use App\Services\Ai\DraftFeedbackLogger;
+use App\Services\Ai\FeedbackLoopDraftAnalyzer;
+use App\Services\Ai\InsightClient;
 use App\Services\Validation\FeedbackLoopWorkflow;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -66,6 +72,50 @@ class ValidationFeedbackLoopController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('journey.loop.toast.closed')]);
 
         return back();
+    }
+
+    /** "Draf saran AI": advice text for an open loop. Read-only; the people decide what to link. */
+    public function aiDraft(Request $request, int $case, int $loop, FeedbackLoopDraftAnalyzer $analyzer): JsonResponse
+    {
+        abort_unless(config('ai.insights.enabled'), 404);
+
+        $case = $this->case($case);
+        $loop = $this->loop($case, $loop);
+        abort_unless($loop->status === 'Open', 422);
+
+        // The Ollama server is serial, so a long draft must not be stacked by double clicks.
+        $lock = Cache::lock('feedback-loop-draft-ai', 200);
+        if (! $lock->get()) {
+            return response()->json(['ok' => false, 'error' => __('insight.errors.busy')], 429);
+        }
+
+        try {
+            return response()->json($analyzer->analyze($case, $loop->load('steps'), app()->getLocale(), $request->user()));
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /** Thumbs up/down + short correction on a shown AI draft (feeds `ai:export-golden`). */
+    public function rateAiDraft(Request $request, int $case, int $loop, int $draft, DraftFeedbackLogger $logger): JsonResponse
+    {
+        abort_unless(config('ai.insights.enabled'), 404);
+
+        $case = $this->case($case);
+        $loop = $this->loop($case, $loop);
+        $row = AiDraftFeedback::query()
+            ->where('kind', InsightClient::KIND_FEEDBACK_LOOP_DRAFT)
+            ->where('subject_type', 'vd_feedback_loop')
+            ->where('subject_id', $loop->id)
+            ->findOrFail($draft);
+
+        $data = $request->validate([
+            'rating' => ['required', 'integer', Rule::in([1, -1])],
+            'correction' => ['nullable', 'string', 'max:1000'],
+        ]);
+        $logger->rate($row, $request->user(), (int) $data['rating'], $data['correction'] ?? null);
+
+        return response()->json(['ok' => true]);
     }
 
     private function case(int $id): ValidationCase

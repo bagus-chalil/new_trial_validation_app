@@ -73,6 +73,11 @@ Route::middleware(['auth', 'verified'])->prefix('journey')->as('journey.')->grou
         ->whereNumber('case')->whereNumber('loop')->whereIn('step', ['assessment', 'improvement', 'revalidation', 'im_revision'])->name('loops.step');
     Route::post('{case}/feedback-loops/{loop}/close', [ValidationFeedbackLoopController::class, 'close'])
         ->whereNumber('case')->whereNumber('loop')->name('loops.close');
+    // AI draft (advice text only, never writes): needs the Vision Service, see config ai.insights.
+    Route::post('{case}/feedback-loops/{loop}/ai-draft', [ValidationFeedbackLoopController::class, 'aiDraft'])
+        ->whereNumber('case')->whereNumber('loop')->middleware('throttle:6,1')->name('loops.ai-draft');
+    Route::post('{case}/feedback-loops/{loop}/ai-draft/{draft}/rate', [ValidationFeedbackLoopController::class, 'rateAiDraft'])
+        ->whereNumber('case')->whereNumber('loop')->whereNumber('draft')->middleware('throttle:30,1')->name('loops.ai-draft.rate');
 });
 
 // Trial Validation v2.0 Tahap 2: Validation Assessment register and weekly Validation Plan.

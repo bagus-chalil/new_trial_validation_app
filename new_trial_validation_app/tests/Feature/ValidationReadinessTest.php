@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AiDraftFeedback;
 use App\Models\ImMaster;
 use App\Models\ImNumber;
 use App\Models\ImRevision;
@@ -14,7 +15,9 @@ use App\Models\ValidationPlan;
 use App\Services\Validation\IpcBatchLookup;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 /*
  * Trial Validation v2.0 Tahap 9, Paket A: product readiness matrix per FG
@@ -536,4 +539,81 @@ test('readiness lang group has id en ko parity', function () {
     $keys = fn (string $locale) => array_keys(Arr::dot(require lang_path("{$locale}/readiness.php")));
 
     expect($keys('en'))->toBe($keys('id'))->and($keys('ko'))->toBe($keys('id'));
+});
+
+test('AI draft for an open loop is off by default, advisory-only and sends facts without people names', function () {
+    $case = rdLoopCase('FG-AI1', 'FAIL');
+    $admin = rdAdmin();
+    test()->actingAs($admin)->post(route('journey.loops.store', $case), ['trigger_type' => 'ipc_fail', 'ipc_batch_no' => 'B-FG-AI1', 'trigger_note' => 'Berat isi di bawah batas'])->assertRedirect();
+    $loop = ValidationFeedbackLoop::firstOrFail();
+    $url = route('journey.loops.ai-draft', [$case, $loop]);
+
+    config(['ai.insights.enabled' => false]);
+    test()->actingAs($admin)->postJson($url)->assertNotFound();
+
+    config(['ai.insights.enabled' => true, 'ai.insights.base_url' => 'http://vision.test']);
+    Http::fake(['vision.test/*' => Http::response(['status' => 'OK', 'text' => 'Draf uji.'], 200)]);
+
+    test()->actingAs($admin)->postJson($url)->assertOk()->assertJson(['ok' => true, 'text' => 'Draf uji.']);
+
+    Http::assertSent(function ($request) use ($admin) {
+        $body = json_encode($request['facts']);
+
+        return str_ends_with($request->url(), '/api/insights/summarize')
+            && $request['kind'] === 'feedback_loop_draft'
+            && str_contains($body, 'B-FG-AI1')
+            && str_contains($body, 'filling_weight: FAIL')
+            && str_contains($body, 'Berat isi di bawah batas')
+            && ! str_contains($body, (string) $admin->name);
+    });
+
+    $stranger = User::factory()->create(['role' => 'Staff', 'department' => 'PRD']);
+    test()->actingAs($stranger)->postJson($url)->assertForbidden();
+});
+
+test('AI draft reports a Vision Service failure as a readable error and refuses a closed loop', function () {
+    $case = rdLoopCase('FG-AI2', 'REVIEW');
+    $admin = rdAdmin();
+    test()->actingAs($admin)->post(route('journey.loops.store', $case), ['trigger_type' => 'manual'])->assertRedirect();
+    $loop = ValidationFeedbackLoop::firstOrFail();
+
+    config(['ai.insights.enabled' => true, 'ai.insights.base_url' => 'http://vision.test']);
+    Http::fake(['vision.test/*' => Http::response('', 500)]);
+
+    test()->actingAs($admin)->postJson(route('journey.loops.ai-draft', [$case, $loop]))->assertOk()->assertJson(['ok' => false]);
+
+    $loop->status = 'Closed';
+    $loop->save();
+    test()->actingAs($admin)->postJson(route('journey.loops.ai-draft', [$case, $loop]))->assertStatus(422);
+});
+
+test('AI draft is logged, can be rated with a correction, and only thumbs-up rows reach the golden export', function () {
+    $case = rdLoopCase('FG-AI3', 'FAIL');
+    $admin = rdAdmin();
+    test()->actingAs($admin)->post(route('journey.loops.store', $case), ['trigger_type' => 'ipc_fail', 'ipc_batch_no' => 'B-FG-AI3'])->assertRedirect();
+    $loop = ValidationFeedbackLoop::firstOrFail();
+
+    config(['ai.insights.enabled' => true, 'ai.insights.base_url' => 'http://vision.test']);
+    Http::fake(['vision.test/*' => Http::response(['status' => 'OK', 'text' => 'Draf bagus.'], 200)]);
+
+    $draftId = test()->actingAs($admin)->postJson(route('journey.loops.ai-draft', [$case, $loop]))->assertOk()->json('draft_id');
+    expect($draftId)->not->toBeNull();
+
+    $rate = route('journey.loops.ai-draft.rate', [$case, $loop, $draftId]);
+    test()->actingAs($admin)->postJson($rate, ['rating' => 5])->assertStatus(422);
+    test()->actingAs($admin)->postJson($rate, ['rating' => -1, 'correction' => 'Kurang menyebut bulk'])->assertOk();
+
+    $row = AiDraftFeedback::findOrFail($draftId);
+    expect($row->rating)->toBe(-1)->and($row->correction)->toBe('Kurang menyebut bulk')->and($row->rated_by_ref)->not->toBe($admin->email);
+
+    $this->artisan('ai:export-golden')->assertSuccessful();
+    expect(Storage::disk('local')->allFiles('ai-golden'))->not->toBeEmpty();
+    $golden = Storage::disk('local')->get(Storage::disk('local')->allFiles('ai-golden')[0]);
+    expect(trim($golden))->toBe('');
+
+    test()->actingAs($admin)->postJson($rate, ['rating' => 1])->assertOk();
+    Storage::disk('local')->deleteDirectory('ai-golden');
+    $this->artisan('ai:export-golden')->assertSuccessful();
+    expect(Storage::disk('local')->get(Storage::disk('local')->allFiles('ai-golden')[0]))->toContain('Draf bagus.');
+    Storage::disk('local')->deleteDirectory('ai-golden');
 });

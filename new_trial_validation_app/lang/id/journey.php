@@ -332,6 +332,17 @@ return [
             'ref' => 'Dokumen itu bukan milik Case ini.',
             'close' => 'Semua langkah harus selesai atau dilewati sebelum loop ditutup.',
         ],
+        'ai' => [
+            'button' => 'Draf saran AI',
+            'busy' => 'Menulis draf...',
+            'label' => 'Draf saran AI (bukan keputusan)',
+            'hint' => 'Dibuat dari fakta batch IPC dan riwayat FG ini. Hanya saran awal: periksa dulu, lalu isi langkah loop sendiri.',
+            'network' => 'Tidak bisa menghubungi server.',
+            'rate_q' => 'Draf ini membantu?',
+            'rate_thanks' => 'Terima kasih, penilaian Anda tersimpan.',
+            'correction_placeholder' => 'Apa yang kurang atau salah? (opsional)',
+            'rate_send' => 'Kirim',
+        ],
         'toast' => [
             'opened' => 'Feedback loop dibuka.',
             'step_saved' => 'Langkah disimpan.',

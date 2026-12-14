@@ -19,6 +19,8 @@ class InsightClient
 
     public const KIND_QUALITY_OVERVIEW = 'quality_overview';
 
+    public const KIND_FEEDBACK_LOOP_DRAFT = 'feedback_loop_draft';
+
     public const KIND_BOT_ANSWER = 'bot_answer';
 
     public const ERR_UNREACHABLE = 'unreachable';

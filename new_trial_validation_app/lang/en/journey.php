@@ -332,6 +332,17 @@ return [
             'ref' => 'That document does not belong to this Case.',
             'close' => 'Every step must be done or skipped before the loop is closed.',
         ],
+        'ai' => [
+            'button' => 'AI draft suggestion',
+            'busy' => 'Writing draft...',
+            'label' => 'AI draft suggestion (not a decision)',
+            'hint' => 'Built from the IPC batch facts and this FG\'s history. A first suggestion only: check it, then fill the loop steps yourself.',
+            'network' => 'Cannot reach the server.',
+            'rate_q' => 'Was this draft helpful?',
+            'rate_thanks' => 'Thanks, your rating is saved.',
+            'correction_placeholder' => 'What is missing or wrong? (optional)',
+            'rate_send' => 'Send',
+        ],
         'toast' => [
             'opened' => 'Feedback loop opened.',
             'step_saved' => 'Step saved.',
