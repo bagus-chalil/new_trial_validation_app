@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -29,11 +30,17 @@ class StoreUserRequest extends FormRequest
             $emailRules[] = Rule::unique('users', 'email')->ignore($this->input('id'));
         }
 
+        // A password is only mandatory for a brand new account. When an existing
+        // user is edited (by id, or matched by email) it may stay empty, which
+        // keeps the current password: that is how a role alone gets changed.
+        $isExisting = $this->filled('id') || User::where('email', (string) $this->input('email'))->exists();
+        $passwordRules = $isExisting ? ['nullable', 'string', 'min:8'] : ['required', 'string', 'min:8'];
+
         return [
             'id' => ['nullable', 'integer', 'exists:users,id'],
             'name' => ['required', 'string', 'max:191'],
             'email' => $emailRules,
-            'password' => ['required', 'string', 'min:8'],
+            'password' => $passwordRules,
             'role' => ['required', 'string', 'max:50'],
         ];
     }

@@ -36,7 +36,7 @@ return [
         'email_locked' => 'Email tidak dapat diubah setelah user dibuat.',
         'password' => 'Password',
         'new_password' => 'Password Baru',
-        'password_reenter' => 'Wajib diisi ulang untuk menyimpan perubahan',
+        'password_reenter' => 'Kosongkan jika tidak ingin mengubah password',
         'role_hint' => 'Untuk menjadikan user ini reviewer department tertentu, atur "Review Team" di halaman Hak Akses.',
         'empty' => 'Belum ada user.',
         'delete_title' => 'Hapus akun user ini?',

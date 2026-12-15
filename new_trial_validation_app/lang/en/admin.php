@@ -36,7 +36,7 @@ return [
         'email_locked' => 'The email cannot be changed after the user is created.',
         'password' => 'Password',
         'new_password' => 'New Password',
-        'password_reenter' => 'Required again to save changes',
+        'password_reenter' => 'Leave empty to keep the current password',
         'role_hint' => 'To make this user a reviewer for a specific department, set their "Review Team" on the Access Rights page.',
         'empty' => 'No users yet.',
         'delete_title' => 'Delete this user account?',

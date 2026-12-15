@@ -223,3 +223,35 @@ test('a deactivated user cannot log in but an active one can', function () {
     $this->post(route('login.store'), ['email' => $active->email, 'password' => 'secret-pass-1']);
     $this->assertAuthenticatedAs($active);
 });
+
+test('an existing user can be edited without a password, which keeps the current one', function () {
+    $admin = makeUser(['role' => 'Admin']);
+    $user = makeUser(['role' => 'Staff', 'password_hash' => Hash::make('old-password-1')]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.users.store'), [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'password' => '',
+            'role' => 'Viewer',
+        ])
+        ->assertSessionHasNoErrors();
+
+    $user->refresh();
+    expect($user->role)->toBe('Viewer')
+        ->and(Hash::check('old-password-1', $user->password_hash))->toBeTrue();
+});
+
+test('a new user still needs a password', function () {
+    $admin = makeUser(['role' => 'Admin']);
+
+    $this->actingAs($admin)
+        ->post(route('admin.users.store'), [
+            'name' => 'Brand New',
+            'email' => 'brand.new@example.test',
+            'password' => '',
+            'role' => 'Staff',
+        ])
+        ->assertSessionHasErrors('password');
+});

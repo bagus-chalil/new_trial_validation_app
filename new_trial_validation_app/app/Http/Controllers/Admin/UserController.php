@@ -92,7 +92,10 @@ class UserController extends Controller
         $user->name = $data['name'];
         $user->email = $data['email'];
         $user->role = $role;
-        $user->password_hash = Hash::make($data['password']);
+        // Empty password on an existing user = keep the current one.
+        if (filled($data['password'] ?? null)) {
+            $user->password_hash = Hash::make($data['password']);
+        }
         $wasInactive = $existing !== null && (! $existing->is_active || $existing->deleted_at !== null);
         $user->is_active = true;
         $user->deleted_at = null;
