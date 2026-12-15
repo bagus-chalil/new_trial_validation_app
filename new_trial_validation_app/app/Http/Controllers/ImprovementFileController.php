@@ -8,13 +8,14 @@ use App\Http\Requests\Improvements\StoreImprovementFileRequest;
 use App\Models\Improvement;
 use App\Models\ImprovementFile;
 use App\Support\ProjectOptions;
+use App\Support\RangeFileResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use InvalidArgumentException;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /** Improvement attachments: private disk, policy-gated download (same rules as project files). */
 class ImprovementFileController extends Controller
@@ -40,7 +41,7 @@ class ImprovementFileController extends Controller
         return to_route('projects.improvements.show', $improvement);
     }
 
-    public function show(Request $request, int $improvement, int $file): StreamedResponse
+    public function show(Request $request, int $improvement, int $file): SymfonyResponse
     {
         $improvement = Improvement::whereNull('deleted_at')->findOrFail($improvement);
 
@@ -55,11 +56,11 @@ class ImprovementFileController extends Controller
         $extension = strtolower(pathinfo($stored, PATHINFO_EXTENSION));
         $inlineType = ProjectOptions::INLINE_TYPES[$extension] ?? null;
 
-        return $disk->response($stored, $file->file_name, [
+        return RangeFileResponse::make($disk, $stored, $file->file_name, [
             'Content-Type' => $inlineType ?? 'application/octet-stream',
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; sandbox",
-        ], $inlineType ? 'inline' : 'attachment');
+        ], $inlineType !== null);
     }
 
     public function destroy(Request $request, int $improvement, int $file, DeleteImprovementFile $action): RedirectResponse

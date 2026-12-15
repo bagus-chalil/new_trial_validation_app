@@ -8,13 +8,14 @@ use App\Http\Requests\Projects\StoreProjectFileRequest;
 use App\Models\Project;
 use App\Models\ProjectFile;
 use App\Support\ProjectOptions;
+use App\Support\RangeFileResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use InvalidArgumentException;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Upload / download / delete of project files. Files are never reachable by a
@@ -50,7 +51,7 @@ class ProjectFileController extends Controller
         return to_route('projects.show', $project);
     }
 
-    public function show(int $project, int $file): StreamedResponse
+    public function show(int $project, int $file): SymfonyResponse
     {
         $project = Project::whereNull('deleted_at')->findOrFail($project);
 
@@ -70,11 +71,11 @@ class ProjectFileController extends Controller
         $extension = strtolower(pathinfo($stored, PATHINFO_EXTENSION));
         $inlineType = ProjectOptions::INLINE_TYPES[$extension] ?? null;
 
-        return $disk->response($stored, $file->file_name, [
+        return RangeFileResponse::make($disk, $stored, $file->file_name, [
             'Content-Type' => $inlineType ?? 'application/octet-stream',
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; sandbox",
-        ], $inlineType ? 'inline' : 'attachment');
+        ], $inlineType !== null);
     }
 
     public function destroy(Request $request, int $project, int $file, DeleteProjectFile $action): RedirectResponse
