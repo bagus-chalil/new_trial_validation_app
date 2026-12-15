@@ -13,6 +13,7 @@ use App\Services\Validation\DashboardDrilldown;
 use App\Services\Validation\DashboardValidationOverview;
 use App\Services\Validation\TrialDeleteState;
 use App\Services\Work\PendingActions;
+use App\Services\Work\ProjectWork;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -163,11 +164,13 @@ class DashboardController extends Controller
     public function myWork(Request $request): Response
     {
         $user = $request->user();
+        $pending = PendingActions::for($user);
 
         return Inertia::render('my-work', [
             'canCreateTrial' => Gate::forUser($user)->allows('create', Trial::class),
             // Single source of truth for the "Pekerjaan Saya" inbox page.
-            'pending' => PendingActions::for($user),
+            'pending' => $pending,
+            'projectWork' => ProjectWork::for($user, $pending['todo']),
         ]);
     }
 }

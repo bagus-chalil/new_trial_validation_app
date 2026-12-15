@@ -55,7 +55,7 @@ type Kpi = {
     mine: number;
 };
 
-type Filters = { q: string; status: string; scope: string };
+type Filters = { q: string; status: string; scope: string; sort: string };
 
 type PageProps = {
     items: Item[];
@@ -78,12 +78,13 @@ export default function ToolingIndex({
     const [q, setQ] = useState(filters.q);
     const [status, setStatus] = useState(filters.status);
     const [scope, setScope] = useState(filters.scope);
+    const [sort, setSort] = useState(filters.sort);
     const url = toolingsIndex().url;
 
     function visit(next: Partial<Filters>) {
         router.get(
             url,
-            { q, status, scope, ...next },
+            { q, status, scope, sort, ...next },
             { preserveState: true, replace: true },
         );
     }
@@ -97,11 +98,12 @@ export default function ToolingIndex({
         setQ('');
         setStatus('');
         setScope('active');
+        setSort('');
         router.get(url);
     }
 
     function pickKpi(next: Partial<Filters>) {
-        const merged = { q, status: '', scope: 'all', ...next };
+        const merged = { q, status: '', scope: 'all', sort, ...next };
         setStatus(merged.status);
         setScope(merged.scope);
         router.get(url, merged, { preserveState: true, replace: true });
@@ -224,6 +226,18 @@ export default function ToolingIndex({
                             label: toolingStatusLabel(t, s),
                         }))}
                         className="min-w-52"
+                    />
+                    <FilterSelect
+                        label={t('toolings.sort.label')}
+                        value={sort}
+                        onChange={setSort}
+                        options={[
+                            {
+                                value: 'status',
+                                label: t('toolings.sort.status'),
+                            },
+                        ]}
+                        className="min-w-44"
                     />
                 </FilterBar>
 

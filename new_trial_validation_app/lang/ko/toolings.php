@@ -220,8 +220,8 @@ return [
         'create_title' => '금형 점검 요청 작성',
         'edit_title' => '금형 점검 요청 수정',
         'submit' => '요청 저장',
-        'section_drawings' => '도면 / 참고 첨부파일',
-        'drawings_hint' => '선택 사항. 사진, PDF 또는 증빙 문서 (파일당 최대 :max MB). 상세 페이지에서 나중에 추가할 수도 있습니다.',
+        'section_drawings' => '포장재 사진 및 도면 첨부',
+        'drawings_hint' => '선택 사항. 포장재 샘플 사진, 도면, PDF 또는 증빙 문서를 업로드하세요 (파일당 최대 :max MB). 나중에 상세 페이지에서도 추가할 수 있습니다.',
         'step_request' => '요청 정보',
         'step_packaging' => '패키징',
         'step_attachments' => '참고 및 첨부',
@@ -333,5 +333,9 @@ return [
     'my_work' => [
         'title' => '금형 점검',
         'view_all' => '금형 점검 전체 보기',
+    ],
+    'sort' => [
+        'label' => '정렬',
+        'status' => '상태 (진행 순서)',
     ],
 ];

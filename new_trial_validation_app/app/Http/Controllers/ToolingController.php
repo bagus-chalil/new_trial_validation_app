@@ -45,6 +45,7 @@ class ToolingController extends Controller
         $user = $request->user();
         $q = trim((string) $request->query('q', ''));
         $status = (string) $request->query('status', '');
+        $sort = $request->query('sort') === 'status' ? 'status' : '';
         $scope = in_array($request->query('scope'), ['active', 'mine', 'all'], true) ? (string) $request->query('scope') : 'active';
 
         $all = Tooling::query()->visibleTo($user)->whereNull('deleted_at')->with('approvals')->orderByDesc('id')->get();
@@ -73,6 +74,8 @@ class ToolingController extends Controller
 
                 return str_contains($haystack, mb_strtolower($q));
             })
+            // Newest first by default; "status" follows the workflow order, newest first inside a status.
+            ->when($sort === 'status', fn ($c) => $c->sort(fn (Tooling $a, Tooling $b) => [array_search($a->status, ToolingOptions::STATUSES, true) ?: 99, $b->id] <=> [array_search($b->status, ToolingOptions::STATUSES, true) ?: 99, $a->id]))
             ->take(300)
             ->map(fn (Tooling $t) => $this->summary($t, $user))
             ->values();
@@ -81,7 +84,7 @@ class ToolingController extends Controller
             'items' => $items,
             'kpi' => $kpi,
             'statuses' => ToolingOptions::STATUSES,
-            'filters' => ['q' => $q, 'status' => $status, 'scope' => $scope],
+            'filters' => ['q' => $q, 'status' => $status, 'scope' => $scope, 'sort' => $sort],
             'can' => ['create' => $user->can('create', Tooling::class)],
             'myRoles' => ToolingWorkflow::rolesFor($user),
         ]);

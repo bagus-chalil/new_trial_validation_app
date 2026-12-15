@@ -220,8 +220,8 @@ return [
         'create_title' => 'New Check Tooling Request',
         'edit_title' => 'Edit Check Tooling Request',
         'submit' => 'Save Request',
-        'section_drawings' => 'Drawing / reference attachments',
-        'drawings_hint' => 'Optional. Photos, PDFs or supporting documents (max :max MB per file). You can also add files later from the detail page.',
+        'section_drawings' => 'Packaging photos & drawing attachments',
+        'drawings_hint' => 'Optional. Upload packaging sample photos, drawings, PDFs or supporting documents (max :max MB per file). Attachments can also be added later from the detail page.',
         'step_request' => 'Request data',
         'step_packaging' => 'Packaging',
         'step_attachments' => 'References & files',
@@ -333,5 +333,9 @@ return [
     'my_work' => [
         'title' => 'Check Tooling',
         'view_all' => 'View all Check Tooling',
+    ],
+    'sort' => [
+        'label' => 'Sort by',
+        'status' => 'Status (workflow order)',
     ],
 ];

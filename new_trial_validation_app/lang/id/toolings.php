@@ -220,8 +220,8 @@ return [
         'create_title' => 'Buat Request Check Tooling',
         'edit_title' => 'Ubah Request Check Tooling',
         'submit' => 'Simpan Request',
-        'section_drawings' => 'Lampiran drawing / referensi',
-        'drawings_hint' => 'Opsional. Foto, PDF, atau dokumen pendukung (maks. :max MB per file). Lampiran juga bisa ditambah nanti dari halaman detail.',
+        'section_drawings' => 'Foto packaging & lampiran drawing',
+        'drawings_hint' => 'Opsional. Unggah foto sampel packaging, drawing, PDF, atau dokumen pendukung (maks. :max MB per file). Lampiran juga bisa ditambah nanti dari halaman detail.',
         'step_request' => 'Data request',
         'step_packaging' => 'Packaging',
         'step_attachments' => 'Referensi & lampiran',
@@ -333,5 +333,9 @@ return [
     'my_work' => [
         'title' => 'Check Tooling',
         'view_all' => 'Lihat semua Check Tooling',
+    ],
+    'sort' => [
+        'label' => 'Urutkan',
+        'status' => 'Status (sesuai alur)',
     ],
 ];
