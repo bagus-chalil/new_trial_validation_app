@@ -88,7 +88,7 @@ export function FeatureListDialog({
                 }
             }}
         >
-            <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-3xl">
+            <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-5xl">
                 {kind && (
                     <>
                         <DialogTitle>

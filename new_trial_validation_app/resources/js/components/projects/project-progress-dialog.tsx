@@ -140,7 +140,7 @@ export function ProjectDashboardDialogs({ view, board, onChange }: Props) {
                 }
             }}
         >
-            <DialogContent className="flex max-h-[88vh] flex-col gap-0 p-0 sm:max-w-3xl">
+            <DialogContent className="flex max-h-[88vh] w-[95vw] flex-col gap-0 p-0 sm:max-w-6xl">
                 {view?.type === 'list' && (
                     <ListView
                         status={view.status}
@@ -552,7 +552,7 @@ function ProgressView({
                                             </p>
                                         )}
                                         {st.files.length > 0 && (
-                                            <div className="grid gap-2 sm:grid-cols-2">
+                                            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                                                 {st.files.map((f) => (
                                                     <StageFileCard
                                                         key={f.id}
