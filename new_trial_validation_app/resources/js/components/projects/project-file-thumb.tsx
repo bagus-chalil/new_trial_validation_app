@@ -1,8 +1,9 @@
-import { FileText, FileWarning } from 'lucide-react';
+import { FileText, FileWarning, Film } from 'lucide-react';
 import { AttachmentImagePreview } from '@/components/attachment-image-preview';
 import { FilePreviewLink } from '@/components/file-preview-link';
 
 const IMAGE_EXT = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
+const VIDEO_EXT = ['mp4', 'webm', 'mov', 'm4v'];
 
 function extOf(name: string): string {
     return name.split('.').pop()?.toLowerCase() ?? '';
@@ -55,7 +56,11 @@ export function ProjectFileThumb({
                     fileName={name}
                     className="flex size-14 shrink-0 items-center justify-center rounded-md bg-muted"
                 >
-                    <FileText className="size-6 text-muted-foreground" />
+                    {VIDEO_EXT.includes(ext) ? (
+                        <Film className="size-6 text-muted-foreground" />
+                    ) : (
+                        <FileText className="size-6 text-muted-foreground" />
+                    )}
                 </FilePreviewLink>
             )}
             <FilePreviewLink

@@ -8,13 +8,17 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 
-type Kind = 'image' | 'pdf' | null;
+type Kind = 'image' | 'pdf' | 'video' | null;
 
 function kindOf(name: string): Kind {
     const ext = name.split('.').pop()?.toLowerCase() ?? '';
 
     if (['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) {
         return 'image';
+    }
+
+    if (['mp4', 'webm', 'mov', 'm4v'].includes(ext)) {
+        return 'video';
     }
 
     return ext === 'pdf' ? 'pdf' : null;
@@ -109,6 +113,14 @@ export function FilePreviewLink({
                                 src={url}
                                 alt={fileName}
                                 className="mx-auto max-h-full max-w-full object-contain"
+                            />
+                        ) : kind === 'video' ? (
+                            <video
+                                src={url}
+                                controls
+                                autoPlay
+                                playsInline
+                                className="mx-auto max-h-full max-w-full"
                             />
                         ) : blobUrl ? (
                             <iframe
