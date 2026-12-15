@@ -13,6 +13,7 @@ type DocKind =
     | 'mixing'
     | 'risk'
     | 'tooling'
+    | 'project'
     | 'improvement'
     | 'line'
     | 'im'
@@ -42,6 +43,7 @@ const DOCS: DocKind[] = [
     'mixing',
     'risk',
     'tooling',
+    'project',
     'improvement',
     'line',
     'im',
@@ -57,6 +59,7 @@ const KNOWN_ACTIONS = [
     'confirm',
     'acknowledge',
     'decide',
+    'progress',
     'waiting',
 ];
 // Items waiting at least this many days are highlighted.

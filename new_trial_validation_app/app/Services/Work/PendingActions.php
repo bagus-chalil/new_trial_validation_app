@@ -7,6 +7,7 @@ use App\Models\Improvement;
 use App\Models\ImRevision;
 use App\Models\ImSignoff;
 use App\Models\Mixing;
+use App\Models\Project;
 use App\Models\Tooling;
 use App\Models\Trial;
 use App\Models\TrialDeleteRequest;
@@ -63,6 +64,7 @@ final class PendingActions
             ->merge(self::ownMixings($user, ['Draft'], 'continue'))
             ->merge(self::riskCards($user))
             ->merge(self::toolings($user))
+            ->merge(self::projects($user))
             ->merge(self::improvements($user))
             ->merge(self::lineConfigs($user))
             ->merge(self::imRevisions($user))
@@ -107,6 +109,7 @@ final class PendingActions
                     'mixing' => $todo->where('doc', 'mixing')->count(),
                     'risk' => $todo->where('doc', 'risk')->count(),
                     'tooling' => $todo->where('doc', 'tooling')->count(),
+                    'project' => $todo->where('doc', 'project')->count(),
                     'improvement' => $todo->where('doc', 'improvement')->count(),
                     'line' => $todo->where('doc', 'line')->count(),
                     'im' => $todo->where('doc', 'im')->count(),
@@ -115,7 +118,7 @@ final class PendingActions
                 ];
             });
         } catch (\Throwable) {
-            return array_fill_keys(['todo', 'review', 'approve', 'revise', 'mixing', 'risk', 'tooling', 'improvement', 'line', 'im', 'plan', 'delete'], 0);
+            return array_fill_keys(['todo', 'review', 'approve', 'revise', 'mixing', 'risk', 'tooling', 'project', 'improvement', 'line', 'im', 'plan', 'delete'], 0);
         }
     }
 
@@ -316,6 +319,43 @@ final class PendingActions
         }
 
         return $items;
+    }
+
+    /**
+     * Open projects the user is PIC of (the old Project Tracking "My Work").
+     * Matched by the PIC account only; imported projects whose PIC never
+     * matched an account stay out, they have no owner here.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private static function projects(User $user): Collection
+    {
+        return Project::query()
+            ->whereNull('deleted_at')
+            ->where('pic_user_id', $user->id)
+            ->where('status', '!=', 'Completed')
+            ->with(['stages' => fn ($q) => $q->whereNull('deleted_at')])
+            ->orderBy('updated_at')
+            ->get()
+            ->map(function (Project $p) {
+                $stage = $p->stages->first(fn ($s) => $s->status !== 'Completed');
+
+                return self::item(
+                    key: 'project-'.$p->id,
+                    doc: 'project',
+                    action: 'progress',
+                    label: (string) $p->code,
+                    product: (string) $p->name,
+                    detail: implode(' · ', array_filter([
+                        $p->status,
+                        $p->progress.'%',
+                        $stage?->name,
+                    ])),
+                    url: route('projects.show', $p->id),
+                    caseId: null,
+                    since: $p->updated_at,
+                );
+            });
     }
 
     /** @return Collection<int, array<string, mixed>> */
