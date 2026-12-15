@@ -133,7 +133,8 @@ function UserFormDialog({
                                     id="password"
                                     name="password"
                                     type="password"
-                                    required
+                                    required={!editingUser}
+                                    autoComplete="new-password"
                                     placeholder={
                                         editingUser
                                             ? t('admin.users.password_reenter')
