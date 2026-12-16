@@ -43,7 +43,7 @@ return [
         'masters' => '폼 선택 항목 마스터',
         'users' => '사용자',
         'access_rights' => '접근 권한',
-        'line_configuration' => '레인 승인',
+        'line_configuration' => '승인 관리',
         'line_config_reports' => '라인 구성',
         'notifications' => '알림',
         'trash' => '휴지통',

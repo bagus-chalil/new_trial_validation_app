@@ -98,7 +98,7 @@ return [
         'approver' => 'Approver',
         'approver_placeholder' => 'Select approver...',
         'approver_search' => 'Search approver...',
-        'approver_lane_hint' => 'Set in Lane Configuration. Any one of them approving completes the trial.',
+        'approver_lane_hint' => 'Set in Approval Management. Any one of them approving completes the trial.',
         'view_detail' => 'View Trial Detail',
         'submit' => 'Submit for Review',
     ],

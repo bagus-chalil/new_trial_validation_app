@@ -98,7 +98,7 @@ return [
         'approver' => '승인자',
         'approver_placeholder' => '승인자 선택...',
         'approver_search' => '승인자 검색...',
-        'approver_lane_hint' => '레인 구성에서 설정됩니다. 한 명만 승인해도 트라이얼이 완료됩니다.',
+        'approver_lane_hint' => '승인 관리에서 설정됩니다. 한 명만 승인해도 트라이얼이 완료됩니다.',
         'view_detail' => '트라이얼 상세 보기',
         'submit' => '검토 요청 제출',
     ],

@@ -98,7 +98,7 @@ return [
     ],
 
     'lanes' => [
-        'title' => '레인 구성',
+        'title' => '승인 관리',
         'description' => 'Super Admin 전용: 라인 구성 보고서의 각 서명 단계별 표시 라벨과 필수 팀을 설정합니다.',
         'card_title' => '서명 단계',
         'edit_title' => '레인 수정',

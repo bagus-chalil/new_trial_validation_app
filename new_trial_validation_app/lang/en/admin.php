@@ -98,7 +98,7 @@ return [
     ],
 
     'lanes' => [
-        'title' => 'Lane Configuration',
+        'title' => 'Approval Management',
         'description' => 'Super Admin only: set the label and required team for each sign-off stage of the Line Configuration Report.',
         'card_title' => 'Sign-off Stages',
         'edit_title' => 'Edit Lane',

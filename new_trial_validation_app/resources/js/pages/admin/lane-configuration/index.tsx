@@ -304,6 +304,6 @@ export default function AdminLaneConfigurationIndex({
 
 AdminLaneConfigurationIndex.layout = {
     breadcrumbs: [
-        { title: 'Lane Configuration', href: laneConfigurationIndex() },
+        { title: 'Approval Management', href: laneConfigurationIndex() },
     ],
 };

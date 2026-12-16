@@ -45,7 +45,7 @@ return [
         'masters' => 'Master Pilihan Form',
         'users' => 'Pengguna',
         'access_rights' => 'Hak Akses',
-        'line_configuration' => 'Lane Approval',
+        'line_configuration' => 'Approval Management',
         'line_config_reports' => 'Konfigurasi Line',
         'notifications' => 'Notifikasi',
         'trash' => 'Tempat Sampah',

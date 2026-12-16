@@ -98,7 +98,7 @@ return [
     ],
 
     'lanes' => [
-        'title' => 'Konfigurasi Lane',
+        'title' => 'Approval Management',
         'description' => 'Khusus Super Admin: atur label dan tim yang wajib untuk setiap tahap sign-off pada Line Configuration Report.',
         'card_title' => 'Tahap Sign-off',
         'edit_title' => 'Ubah Lane',

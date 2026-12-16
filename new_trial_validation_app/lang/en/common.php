@@ -43,7 +43,7 @@ return [
         'masters' => 'Form Option Master',
         'users' => 'Users',
         'access_rights' => 'Access Rights',
-        'line_configuration' => 'Lane Approval',
+        'line_configuration' => 'Approval Management',
         'line_config_reports' => 'Line Configuration',
         'notifications' => 'Notifications',
         'trash' => 'Trash',
