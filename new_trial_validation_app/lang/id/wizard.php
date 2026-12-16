@@ -98,6 +98,7 @@ return [
         'approver' => 'Approver',
         'approver_placeholder' => 'Pilih approver...',
         'approver_search' => 'Cari approver...',
+        'approver_lane_hint' => 'Diatur di Konfigurasi Lane. Cukup salah satu yang approve, trial langsung selesai.',
         'view_detail' => 'Lihat Detail Trial',
         'submit' => 'Ajukan untuk Review',
     ],

@@ -154,6 +154,12 @@ class TrialPolicy
             return (int) $trial->approver_user_id === $user->id;
         }
 
+        // No approver picked on the trial: the approvers set in Konfigurasi
+        // Lane ("Approval Trial") may decide it — any one of them is enough.
+        if (\App\Models\LineConfigurationLane::isTrialApprover($user)) {
+            return true;
+        }
+
         // Trials migrated from the legacy app (mostly June 2026) never had an
         // approver picked — legacy let any Manager QAC approve them. Keep that
         // for approver-less *legacy* trials only, so they don't become

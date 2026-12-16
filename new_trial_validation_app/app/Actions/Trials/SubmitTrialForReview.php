@@ -32,7 +32,7 @@ class SubmitTrialForReview
      * @param  list<string>  $departments
      * @param  array<string, int>  $reviewerUserIds  department => assigned reviewer's user id
      */
-    public function __invoke(Trial $trial, array $departments, array $reviewerUserIds, User $approver, User $submittedBy): Trial
+    public function __invoke(Trial $trial, array $departments, array $reviewerUserIds, ?User $approver, User $submittedBy): Trial
     {
         DB::transaction(function () use ($trial, $departments, $reviewerUserIds, $approver, $submittedBy) {
             $round = $trial->currentReviewRound();
@@ -61,7 +61,8 @@ class SubmitTrialForReview
             $trial->progress_status = 'In Review';
             $trial->current_step = 'Review';
             $trial->pending_with = implode(',', $departments);
-            $trial->approver_user_id = $approver->id;
+            // null = decided by the Konfigurasi Lane "Approval Trial" approvers.
+            $trial->approver_user_id = $approver?->id;
             // Cleared here so TrialReviewPolicy::update() (which requires
             // final_decision === null) allows review on a resubmitted round —
             // SaveApprovalDecision sets this on Need Revision/Rejected and it
@@ -78,7 +79,7 @@ class SubmitTrialForReview
                 'record_id' => (string) $trial->id,
                 'record_label' => $trial->trial_code,
                 'old_data' => null,
-                'new_data' => json_encode(['round' => $round, 'departments' => $departments, 'reviewer_user_ids' => $reviewerUserIds, 'approver' => $approver->email]),
+                'new_data' => json_encode(['round' => $round, 'departments' => $departments, 'reviewer_user_ids' => $reviewerUserIds, 'approver' => $approver?->email]),
             ]);
         });
 

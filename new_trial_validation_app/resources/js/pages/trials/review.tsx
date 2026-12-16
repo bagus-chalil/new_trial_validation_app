@@ -66,6 +66,7 @@ type PageProps = {
     reviews: ReviewItem[];
     approvers: ApproverOption[];
     selectedApproverId: number | null;
+    laneApprovers: string[];
     completeness: string[];
     canEdit: boolean;
 };
@@ -84,6 +85,7 @@ export default function TrialReview({
     reviews,
     approvers,
     selectedApproverId,
+    laneApprovers,
     completeness,
     canEdit,
 }: PageProps) {
@@ -386,27 +388,47 @@ export default function TrialReview({
                                             })}
                                         </div>
 
-                                        <div className="grid gap-2 sm:w-2/3">
-                                            <Label htmlFor="approver_user_id">
-                                                {t('wizard.review.approver')}
-                                            </Label>
-                                            <Combobox
-                                                options={approverOptions}
-                                                value={approverId}
-                                                onChange={setApproverId}
-                                                placeholder={t(
-                                                    'wizard.review.approver_placeholder',
-                                                )}
-                                                searchPlaceholder={t(
-                                                    'wizard.review.approver_search',
-                                                )}
-                                            />
-                                            <input
-                                                type="hidden"
-                                                name="approver_user_id"
-                                                value={approverId}
-                                            />
-                                        </div>
+                                        {laneApprovers.length > 0 ? (
+                                            <div className="grid gap-1 sm:w-2/3">
+                                                <Label>
+                                                    {t(
+                                                        'wizard.review.approver',
+                                                    )}
+                                                </Label>
+                                                <p className="text-sm">
+                                                    {laneApprovers.join(', ')}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {t(
+                                                        'wizard.review.approver_lane_hint',
+                                                    )}
+                                                </p>
+                                            </div>
+                                        ) : (
+                                            <div className="grid gap-2 sm:w-2/3">
+                                                <Label htmlFor="approver_user_id">
+                                                    {t(
+                                                        'wizard.review.approver',
+                                                    )}
+                                                </Label>
+                                                <Combobox
+                                                    options={approverOptions}
+                                                    value={approverId}
+                                                    onChange={setApproverId}
+                                                    placeholder={t(
+                                                        'wizard.review.approver_placeholder',
+                                                    )}
+                                                    searchPlaceholder={t(
+                                                        'wizard.review.approver_search',
+                                                    )}
+                                                />
+                                                <input
+                                                    type="hidden"
+                                                    name="approver_user_id"
+                                                    value={approverId}
+                                                />
+                                            </div>
+                                        )}
                                     </CardContent>
                                 </Card>
 
@@ -435,7 +457,8 @@ export default function TrialReview({
                                             processing ||
                                             departments.length === 0 ||
                                             !allReviewersAssigned ||
-                                            !approverId
+                                            (laneApprovers.length === 0 &&
+                                                !approverId)
                                         }
                                     >
                                         {t('wizard.review.submit')}

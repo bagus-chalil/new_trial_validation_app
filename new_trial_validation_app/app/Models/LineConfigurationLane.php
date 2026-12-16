@@ -144,6 +144,25 @@ class LineConfigurationLane extends Model
             ->all();
     }
 
+    public const TRIAL_APPROVAL = 'trial_approval';
+
+    /**
+     * Users configured as final Trial approvers (Konfigurasi Lane). Any one
+     * of them may decide a trial; the first decision ends the approval.
+     * Empty = not configured, the wizard falls back to a per-trial picker.
+     *
+     * @return array<int, int>
+     */
+    public static function trialApproverIds(): array
+    {
+        return static::signerUserIds(static::TRIAL_APPROVAL);
+    }
+
+    public static function isTrialApprover(User $user): bool
+    {
+        return in_array((int) $user->id, static::trialApproverIds(), true);
+    }
+
     /**
      * Who may sign (acknowledge / approve / return) a stage. No one is
      * assigned on the form: an explicit user list wins when configured, else

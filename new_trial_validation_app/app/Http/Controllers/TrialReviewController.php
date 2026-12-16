@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Trials\CheckTrialCompleteness;
 use App\Actions\Trials\SubmitTrialForReview;
 use App\Http\Requests\Trials\SubmitTrialForReviewRequest;
+use App\Models\LineConfigurationLane;
 use App\Models\Trial;
 use App\Models\TrialReview;
 use App\Models\User;
@@ -81,6 +82,13 @@ class TrialReviewController extends Controller
                 'label' => trim((string) ($u->name ?: $u->email)).' - '.$u->effectiveRole(),
             ]),
             'selectedApproverId' => $trial->approver_user_id,
+            // Set in Konfigurasi Lane: the wizard shows them instead of a picker.
+            'laneApprovers' => User::query()
+                ->whereIn('id', LineConfigurationLane::trialApproverIds())
+                ->where('is_active', 1)->whereNull('deleted_at')
+                ->orderBy('name')->get(['id', 'name', 'email'])
+                ->map(fn (User $u) => trim((string) ($u->name ?: $u->email)))
+                ->values(),
             'completeness' => (new CheckTrialCompleteness)($trial),
             'canEdit' => Gate::allows('submitForReview', $trial),
         ]);
@@ -89,9 +97,12 @@ class TrialReviewController extends Controller
     public function store(SubmitTrialForReviewRequest $request, int $trial, SubmitTrialForReview $action): RedirectResponse
     {
         $trial = Trial::whereNull('deleted_at')->findOrFail($trial);
-        $approverQuery = User::where('is_active', 1)->whereNull('deleted_at');
-        User::applyEffectiveRoleIn($approverQuery, User::approverEligibleRoles());
-        $approver = $approverQuery->findOrFail($request->integer('approver_user_id'));
+        $approver = null;
+        if ($request->filled('approver_user_id')) {
+            $approverQuery = User::where('is_active', 1)->whereNull('deleted_at');
+            User::applyEffectiveRoleIn($approverQuery, User::approverEligibleRoles());
+            $approver = $approverQuery->findOrFail($request->integer('approver_user_id'));
+        }
 
         $action($trial, $request->departments(), $request->reviewerUserIds(), $approver, $request->user());
 

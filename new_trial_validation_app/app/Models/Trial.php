@@ -382,11 +382,18 @@ class Trial extends Model
         if (in_array($statusGroup, ['waiting', 'tracking'], true)) {
             if (! $canSeeAllApprovals) {
                 $query->where(function (Builder $q) use ($user, $statusGroup) {
+                    $isLaneApprover = LineConfigurationLane::isTrialApprover($user);
                     if ($statusGroup === 'tracking') {
                         $q->where('trials_header.progress_status', '!=', 'Ready for Approval')
                             ->orWhere('trials_header.approver_user_id', $user->id);
+                        if ($isLaneApprover) {
+                            $q->orWhereNull('trials_header.approver_user_id');
+                        }
                     } else {
                         $q->where('trials_header.approver_user_id', $user->id);
+                        if ($isLaneApprover) {
+                            $q->orWhereNull('trials_header.approver_user_id');
+                        }
                     }
                 });
             } elseif (! $user->isAdmin()) {
@@ -427,6 +434,11 @@ class Trial extends Model
         if (! $user->isAdmin()) {
             $query->where(function (Builder $q) use ($user) {
                 $q->where('trials_header.approver_user_id', $user->id);
+
+                // Lane-configured approvers see every trial without a picked approver.
+                if (LineConfigurationLane::isTrialApprover($user)) {
+                    $q->orWhereNull('trials_header.approver_user_id');
+                }
 
                 // Approver-less legacy trials: see TrialPolicy::approve().
                 if ($user->role === 'Manager QAC' && config('trials.legacy_cutoff')) {

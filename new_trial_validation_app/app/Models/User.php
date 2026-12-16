@@ -541,6 +541,7 @@ class User extends Authenticatable
     {
         return $this->isAdmin()
             || in_array($this->effectiveRole(), self::approverEligibleRoles(), true)
-            || $this->hasAssignedApproval();
+            || $this->hasAssignedApproval()
+            || LineConfigurationLane::isTrialApprover($this);
     }
 }

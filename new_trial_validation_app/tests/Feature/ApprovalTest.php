@@ -212,3 +212,38 @@ test('a soft-deleted trial 404s on the approval decision route', function () {
         'signature_password' => 'password',
     ])->assertNotFound();
 });
+
+test('lane-configured approvers: either one may approve a trial without a picked approver, then it is done', function () {
+    $moon = User::factory()->create();
+    $kim = User::factory()->create();
+    $stranger = User::factory()->create();
+    $laneId = \Illuminate\Support\Facades\DB::table('line_configuration_lanes')->where('stage_key', 'trial_approval')->value('id')
+        ?? \Illuminate\Support\Facades\DB::table('line_configuration_lanes')->insertGetId([
+            'stage_key' => 'trial_approval', 'label' => 'Approval Trial', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    foreach ([$moon, $kim] as $u) {
+        \Illuminate\Support\Facades\DB::table('line_configuration_lane_users')->insert([
+            'lane_id' => $laneId, 'user_id' => $u->id, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+    $trial = makeApprovableTrial(['approver_user_id' => null]);
+
+    // Both see it in their queue, a stranger does not.
+    $this->actingAs($moon)->get(route('approvals.index'))->assertOk();
+    $this->actingAs($stranger)->get(route('approvals.index'))->assertForbidden();
+
+    $this->actingAs($kim)->post(route('approvals.update', $trial), [
+        'decision' => 'Approved',
+        'approval_comment' => 'OK',
+        'signature_password' => 'password',
+    ])->assertRedirect(route('approvals.index'));
+
+    expect($trial->fresh()->progress_status)->toBe('Approved');
+
+    // The other approver can no longer act: the trial is no longer Ready for Approval.
+    $this->actingAs($moon)->post(route('approvals.update', $trial), [
+        'decision' => 'Approved',
+        'approval_comment' => 'Again',
+        'signature_password' => 'password',
+    ])->assertSessionHasErrors('decision');
+});

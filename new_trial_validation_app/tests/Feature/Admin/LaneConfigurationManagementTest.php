@@ -19,7 +19,7 @@ test('super admin can view lane configuration with both stages and the review te
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->has('lanes', 2)
+        ->has('lanes', 3)
         ->has('reviewTeams'));
 });
 

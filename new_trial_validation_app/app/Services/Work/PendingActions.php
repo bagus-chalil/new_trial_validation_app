@@ -192,9 +192,16 @@ final class PendingActions
         return Trial::query()
             ->whereNull('deleted_at')
             ->where('progress_status', 'Ready for Approval')
-            ->where('approver_user_id', $user->id)
+            ->where(function ($q) use ($user) {
+                $q->where('approver_user_id', $user->id);
+                if (\App\Models\LineConfigurationLane::isTrialApprover($user)) {
+                    $q->orWhereNull('approver_user_id');
+                }
+            })
             ->orderBy('updated_at')
             ->get()
+            ->filter(fn (Trial $t) => ! \App\Support\SelfApprovalGuard::isPreparerByEmail($user, $t->created_by))
+            ->values()
             ->map(fn (Trial $t) => self::trialItem($t, 'approve', 'trial-approve-'.$t->id));
     }
 

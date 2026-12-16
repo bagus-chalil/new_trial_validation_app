@@ -6,6 +6,7 @@ use App\Actions\Notifications\CreateNotification;
 use App\Actions\Projects\SyncProjectStagesFromTrial;
 use App\Mail\TrialApprovalRequestedMail;
 use App\Models\ActivityLog;
+use App\Models\LineConfigurationLane;
 use App\Models\Trial;
 use App\Models\TrialReview;
 use App\Models\User;
@@ -148,7 +149,14 @@ class SaveDepartmentReview
         $promoted = false;
         if (! $pendingDepartments) {
             $approver = $trial->approver_user_id ? User::find($trial->approver_user_id) : null;
-            $pendingWith = trim((string) ($approver->name ?? '')) ?: ($approver->email ?? 'Manager QAC');
+            $laneNames = $approver ? [] : User::query()
+                ->whereIn('id', LineConfigurationLane::trialApproverIds())
+                ->where('is_active', 1)->whereNull('deleted_at')
+                ->orderBy('name')->get(['name', 'email'])
+                ->map(fn (User $u) => trim((string) ($u->name ?: $u->email)))->all();
+            $pendingWith = $laneNames !== []
+                ? implode(' / ', $laneNames)
+                : (trim((string) ($approver->name ?? '')) ?: ($approver->email ?? 'Manager QAC'));
 
             $trial->progress_status = 'Ready for Approval';
             $trial->current_step = 'Approval';
@@ -170,14 +178,24 @@ class SaveDepartmentReview
 
         $approver = $trial->approver_user_id ? User::find($trial->approver_user_id) : null;
 
-        (new CreateNotification)([
-            'user_id' => $approver?->id,
-            'role_target' => $approver ? null : 'Manager QAC',
-            'trial_id' => $trial->id,
-            'title' => 'Trial Waiting Final Approval',
-            'message' => "Trial {$trial->trial_code} - {$trial->product_name} sudah selesai direview dan menunggu final approval.",
-            'type' => 'approval',
-        ]);
+        $laneIds = $approver ? [] : LineConfigurationLane::trialApproverIds();
+        $targets = $approver ? [$approver->id] : ($laneIds !== [] ? $laneIds : [null]);
+
+        foreach ($targets as $targetId) {
+            (new CreateNotification)([
+                'user_id' => $targetId,
+                'role_target' => $targetId ? null : 'Manager QAC',
+                'trial_id' => $trial->id,
+                'title' => 'Trial Waiting Final Approval',
+                'message' => "Trial {$trial->trial_code} - {$trial->product_name} sudah selesai direview dan menunggu final approval.",
+                'type' => 'approval',
+            ]);
+        }
+
+        if ($laneIds !== []) {
+            User::query()->whereIn('id', $laneIds)->where('is_active', 1)->whereNull('deleted_at')->get()
+                ->each(fn (User $u) => $this->emailApprover($trial, $u));
+        }
 
         (new CreateNotification)([
             'role_target' => 'Admin',

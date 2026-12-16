@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Trials;
 
 use App\Actions\Trials\CheckTrialCompleteness;
+use App\Models\LineConfigurationLane;
 use App\Models\Trial;
 use App\Models\User;
 use App\Support\SelfApprovalGuard;
@@ -36,8 +37,9 @@ class SubmitTrialForReviewRequest extends FormRequest
             'departments' => ['required', 'array', 'min:1'],
             'departments.*' => [Rule::in(User::reviewerDepartmentCodes())],
             'reviewer_user_ids' => ['required', 'array'],
+            // Approvers set in Konfigurasi Lane make the per-trial pick unnecessary.
             'approver_user_id' => [
-                'required',
+                LineConfigurationLane::trialApproverIds() === [] ? 'required' : 'nullable',
                 'integer',
                 Rule::exists('users', 'id')
                     ->where('is_active', 1)
@@ -83,6 +85,16 @@ class SubmitTrialForReviewRequest extends FormRequest
 
             // Brief 02: the preparer is never picked as reviewer or approver.
             $pickedIds = array_merge(array_values($this->reviewerUserIds()), [(int) $this->input('approver_user_id')]);
+            if (LineConfigurationLane::trialApproverIds() !== [] && ! $this->filled('approver_user_id')) {
+                // Lane approvers: the preparer may be listed, but someone else must remain.
+                $others = array_filter(
+                    LineConfigurationLane::trialApproverIds(),
+                    fn (int $id) => ! SelfApprovalGuard::isPreparerByEmail(User::find($id) ?? new User, $trial->created_by),
+                );
+                if ($others === []) {
+                    $validator->errors()->add('approver_user_id', __('messages.validation.self_approval'));
+                }
+            }
             $preparer = User::query()->whereIn('id', array_filter($pickedIds))->get()
                 ->first(fn (User $u) => SelfApprovalGuard::isPreparerByEmail($u, $trial->created_by));
             if ($preparer !== null) {
