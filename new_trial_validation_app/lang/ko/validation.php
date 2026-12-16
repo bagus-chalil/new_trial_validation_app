@@ -167,6 +167,8 @@ return [
     ],
 
     'attributes' => [
+        'validation_dates.*.trial_date' => '트라이얼 날짜',
+        'validation_dates.*.pm_date' => 'PM 입고일',
         'product_id' => '제품',
         'product_type' => '포장 유형',
         'validation_date' => '검증일',

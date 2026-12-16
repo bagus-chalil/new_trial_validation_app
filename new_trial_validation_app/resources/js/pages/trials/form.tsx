@@ -167,6 +167,13 @@ function TrialFormBody({
                   },
               ],
     );
+    // The packaging received date is the latest PM date of the trial schedule.
+    const latestRunPmDate =
+        runs
+            .map((r) => r.pm_date)
+            .filter((d): d is string => Boolean(d))
+            .sort()
+            .pop() ?? null;
     const updateRun = (i: number, patch: Partial<ValidationRun>) =>
         setRuns((prev) =>
             prev.map((r, idx) => (idx === i ? { ...r, ...patch } : r)),
@@ -362,7 +369,7 @@ function TrialFormBody({
                     options={{ preserveScroll: true }}
                     className="space-y-6"
                 >
-                    {({ processing, errors }) => (
+                    {({ processing, errors, clearErrors }) => (
                         <>
                             <input
                                 type="hidden"
@@ -595,13 +602,16 @@ function TrialFormBody({
                                                             value={
                                                                 run.trial_date
                                                             }
-                                                            onChange={(e) =>
+                                                            onChange={(e) => {
+                                                                clearErrors(
+                                                                    `validation_dates.${i}.trial_date` as never,
+                                                                );
                                                                 updateRun(i, {
                                                                     trial_date:
                                                                         e.target
                                                                             .value,
-                                                                })
-                                                            }
+                                                                });
+                                                            }}
                                                             aria-invalid={Boolean(
                                                                 errors[
                                                                     `validation_dates.${i}.trial_date`
@@ -718,24 +728,16 @@ function TrialFormBody({
                                         />
                                     </div>
 
-                                    <div className="grid content-start gap-2">
-                                        <Label htmlFor="pm_ready_date">
-                                            {t('journey.form.pm_ready_date')}
-                                        </Label>
-                                        <Input
-                                            id="pm_ready_date"
-                                            name="pm_ready_date"
-                                            type="date"
-                                            defaultValue={
-                                                trial?.pm_ready_date ??
-                                                prefill?.pm_ready_date ??
-                                                ''
-                                            }
-                                        />
-                                        <InputError
-                                            message={errors.pm_ready_date}
-                                        />
-                                    </div>
+                                    <input
+                                        type="hidden"
+                                        name="pm_ready_date"
+                                        value={
+                                            latestRunPmDate ??
+                                            trial?.pm_ready_date ??
+                                            prefill?.pm_ready_date ??
+                                            ''
+                                        }
+                                    />
 
                                     <div className="grid content-start gap-2">
                                         <Label htmlFor="bulk_ready_date">

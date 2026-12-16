@@ -200,6 +200,8 @@ return [
     */
 
     'attributes' => [
+        'validation_dates.*.trial_date' => 'Trial date',
+        'validation_dates.*.pm_date' => 'PM receive date',
         'product_id' => 'product',
         'product_type' => 'packaging type',
         'validation_date' => 'validation date',

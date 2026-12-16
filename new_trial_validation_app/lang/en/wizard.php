@@ -13,7 +13,7 @@ return [
             'trial_n' => 'Trial :n',
             'scope' => 'Scope (e.g. Filling)',
             'trial_date' => 'Trial date',
-            'pm_date' => 'PM date',
+            'pm_date' => 'PM receive date',
             'note' => 'Note',
             'remove' => 'Remove',
             'add' => 'Add trial',

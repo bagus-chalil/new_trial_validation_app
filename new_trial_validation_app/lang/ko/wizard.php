@@ -13,7 +13,7 @@ return [
             'trial_n' => '트라이얼 :n',
             'scope' => '범위 (예: Filling)',
             'trial_date' => '트라이얼 날짜',
-            'pm_date' => 'PM 날짜',
+            'pm_date' => 'PM 입고일',
             'note' => '비고',
             'remove' => '삭제',
             'add' => '트라이얼 추가',

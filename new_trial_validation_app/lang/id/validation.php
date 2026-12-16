@@ -167,6 +167,8 @@ return [
     ],
 
     'attributes' => [
+        'validation_dates.*.trial_date' => 'Tanggal trial',
+        'validation_dates.*.pm_date' => 'Tanggal PM diterima',
         'product_id' => 'Produk',
         'product_type' => 'Packaging Type',
         'validation_date' => 'Tanggal Validasi',

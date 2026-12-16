@@ -13,7 +13,7 @@ return [
             'trial_n' => 'Trial :n',
             'scope' => 'Scope (mis. Filling)',
             'trial_date' => 'Tanggal trial',
-            'pm_date' => 'Tanggal PM',
+            'pm_date' => 'Tanggal PM diterima',
             'note' => 'Catatan',
             'remove' => 'Hapus',
             'add' => 'Tambah trial',
