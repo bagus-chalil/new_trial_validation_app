@@ -75,7 +75,10 @@ class ValidationLineConfigurationController extends Controller
         $status = $request->query('status');
         $status = in_array($status, [...self::STATUSES, self::WAITING_ON_ME], true) ? $status : null;
 
+        // Only the current version of each report: a returned version is locked
+        // and replaced by a new one, so counting it would keep it "Revision Required".
         $reports = TrialLineConfigurationReport::query()
+            ->where(fn ($q) => $q->where('is_locked', 0)->orWhereNull('is_locked'))
             ->orderByDesc('id')
             ->get();
 

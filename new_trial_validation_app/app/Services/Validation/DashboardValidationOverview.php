@@ -141,6 +141,7 @@ class DashboardValidationOverview
     private static function lineConfig(?array $period): array
     {
         $reports = TrialLineConfigurationReport::query()
+            ->where(fn ($q) => $q->where('is_locked', 0)->orWhereNull('is_locked'))
             ->whereNotNull('submitted_at')
             ->when($period !== null, fn ($q) => $q->whereBetween('created_at', self::range($period)))
             ->get(['checked_prod', 'approved_pie', 'return_prod', 'submitted_at']);
@@ -159,6 +160,7 @@ class DashboardValidationOverview
         }
 
         $draft = TrialLineConfigurationReport::query()
+            ->where(fn ($q) => $q->where('is_locked', 0)->orWhereNull('is_locked'))
             ->whereNull('submitted_at')
             ->when($period !== null, fn ($q) => $q->whereBetween('created_at', self::range($period)))
             ->count();
