@@ -70,6 +70,11 @@ return [
         'line_configuration' => '라인 구성',
     ],
 
+    'master_pick' => [
+        'other' => '기타 (직접 입력)',
+        'search' => '마스터에서 검색…',
+        'manual_placeholder' => '여기에 입력',
+    ],
     'columns' => [
         'line' => '라인',
         'workers' => '인원',

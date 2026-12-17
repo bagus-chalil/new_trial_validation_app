@@ -70,6 +70,11 @@ return [
         'line_configuration' => 'Line Configuration',
     ],
 
+    'master_pick' => [
+        'other' => 'Lainnya (ketik manual)',
+        'search' => 'Cari di master…',
+        'manual_placeholder' => 'Ketik di sini',
+    ],
     'columns' => [
         'line' => 'Line',
         'workers' => 'Jumlah Pekerja',

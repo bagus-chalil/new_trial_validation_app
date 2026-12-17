@@ -17,6 +17,7 @@ use App\Models\TrialWeighing;
 use App\Models\User;
 use App\Models\ValidationParameter;
 use App\Services\Ai\TrialSummaryBuilder;
+use App\Services\Machines\LineConfigurationMasterOptions;
 use App\Services\Pdf\ExportFormat;
 use App\Services\Pdf\PdfService;
 use App\Services\Validation\CaseToolingCodes;
@@ -271,6 +272,7 @@ class TrialReportController extends Controller
             ])->values(),
             'lineConfigurationSigners' => $lineConfigurationSigners,
             'lineConfigurationLanes' => LineConfigurationLane::labels(),
+            'lineMasterOptions' => LineConfigurationMasterOptions::get(),
             'canApprovePieLineConfigurationReport' => $canApprovePie,
             'canCheckProdLineConfigurationReport' => $canCheckProd,
             'canReturnLineConfigurationReport' => $canReturn,

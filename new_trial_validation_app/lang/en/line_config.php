@@ -70,6 +70,11 @@ return [
         'line_configuration' => 'Line Configuration',
     ],
 
+    'master_pick' => [
+        'other' => 'Other (type manually)',
+        'search' => 'Search master…',
+        'manual_placeholder' => 'Type here',
+    ],
     'columns' => [
         'line' => 'Line',
         'workers' => 'Workers',

@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import {
     CircleAlert,
     CircleCheck,
@@ -15,6 +15,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import TrialLineConfigurationReportController from '@/actions/App/Http/Controllers/TrialLineConfigurationReportController';
 import InputError from '@/components/input-error';
+import { MasterOrManualInput } from '@/components/trials/master-or-manual-input';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -564,6 +565,11 @@ function EditableLineConfigurationReport({
     onSaved: () => void;
 }) {
     const { t } = useTranslation();
+    const masterOptions = (
+        usePage().props as unknown as {
+            lineMasterOptions?: { lines: string[]; equipment: string[] };
+        }
+    ).lineMasterOptions ?? { lines: [], equipment: [] };
     /**
      * Written straight to the DOM (not via state) by each submit button's
      * onClick, so the value is already in place when Inertia's Form reads
@@ -858,8 +864,9 @@ function EditableLineConfigurationReport({
                                 {standardRows.map(({ key, row }, index) => (
                                     <TableRow key={key}>
                                         <TableCell>
-                                            <Input
+                                            <MasterOrManualInput
                                                 name={`production_standard[${index}][line]`}
+                                                options={masterOptions.lines}
                                                 defaultValue={row.line ?? ''}
                                             />
                                         </TableCell>
@@ -976,8 +983,11 @@ function EditableLineConfigurationReport({
                                             {index + 1}
                                         </TableCell>
                                         <TableCell>
-                                            <Input
+                                            <MasterOrManualInput
                                                 name={`line_configuration[${index}][equipment]`}
+                                                options={
+                                                    masterOptions.equipment
+                                                }
                                                 defaultValue={
                                                     row.equipment ?? ''
                                                 }
