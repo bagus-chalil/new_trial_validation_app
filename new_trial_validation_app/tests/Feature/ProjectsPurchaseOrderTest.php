@@ -60,7 +60,7 @@ test('a PIE account creates a PO: items, totals, vendor book, project po number 
     expect($order->po_no)->toBe('001/PO/PI/XI/2026')
         ->and($order->currency)->toBe('IDR')
         ->and($order->items)->toHaveCount(2)
-        ->and($order->totals())->toBe(['sub' => 2500000.0, 'tax' => 275000.0, 'total' => 2775000.0])
+        ->and($order->totals())->toBe(['sub' => 2500000.0, 'disc' => 0.0, 'tax' => 275000.0, 'total' => 2775000.0])
         ->and($order->created_by_user_id)->toBe($user->id);
 
     expect($project->fresh()->po)->toBe('001/PO/PI/XI/2026')
@@ -216,4 +216,48 @@ test('the cross-project list filters by vendor and search and the project page l
     $this->actingAs($user)->get(route('projects.purchase-orders.index', ['vendor' => 'Beta Vendor']))->assertInertia(fn ($page) => $page->has('items.data', 1)->where('items.data.0.po_no', '002/B'));
     $this->actingAs($user)->get(route('projects.purchase-orders.index', ['q' => 'machine']))->assertInertia(fn ($page) => $page->has('items.data', 1)->where('items.data.0.po_no', '001/A'));
     $this->actingAs($user)->get(route('projects.show', $a))->assertInertia(fn ($page) => $page->has('purchaseOrders', 1)->where('purchaseOrders.0.po_no', '001/A')->where('can.purchaseOrder', true));
+});
+
+test('a percentage discount comes off the sub total before tax', function () {
+    $project = poProject();
+
+    $this->actingAs(poPie())->post(route('projects.purchase-orders.store', $project), poPayload(['discount' => 10, 'discount_type' => 'pct']))->assertSessionHasNoErrors();
+
+    $order = PurchaseOrder::firstOrFail();
+    expect($order->discount_type)->toBe('pct')
+        ->and($order->totals())->toBe(['sub' => 2500000.0, 'disc' => 250000.0, 'tax' => 247500.0, 'total' => 2497500.0]);
+});
+
+test('a fixed-amount discount is taken as is and never goes below zero', function () {
+    $project = poProject();
+    $user = poPie();
+
+    $this->actingAs($user)->post(route('projects.purchase-orders.store', $project), poPayload(['discount' => 500000, 'discount_type' => 'amount']))->assertSessionHasNoErrors();
+    $order = PurchaseOrder::firstOrFail();
+    expect($order->totals())->toBe(['sub' => 2500000.0, 'disc' => 500000.0, 'tax' => 220000.0, 'total' => 2220000.0]);
+
+    $order->update(['discount' => 9000000]);
+    expect($order->fresh()->load('items')->totals())->toBe(['sub' => 2500000.0, 'disc' => 2500000.0, 'tax' => 0.0, 'total' => 0.0]);
+});
+
+test('a percentage discount above 100 or a negative discount is rejected', function () {
+    $project = poProject();
+    $user = poPie();
+
+    $this->actingAs($user)->post(route('projects.purchase-orders.store', $project), poPayload(['discount' => 150, 'discount_type' => 'pct']))->assertSessionHasErrors('discount');
+    $this->actingAs($user)->post(route('projects.purchase-orders.store', $project), poPayload(['discount' => -1, 'discount_type' => 'amount']))->assertSessionHasErrors('discount');
+    $this->actingAs($user)->post(route('projects.purchase-orders.store', $project), poPayload(['discount' => 5, 'discount_type' => 'bad']))->assertSessionHasErrors('discount_type');
+
+    expect(PurchaseOrder::count())->toBe(0);
+});
+
+test('a PO without discount fields keeps the old totals', function () {
+    $project = poProject();
+
+    $this->actingAs(poPie())->post(route('projects.purchase-orders.store', $project), poPayload())->assertSessionHasNoErrors();
+
+    $order = PurchaseOrder::firstOrFail();
+    expect((float) $order->discount)->toBe(0.0)
+        ->and($order->discount_type)->toBe('pct')
+        ->and($order->totals()['total'])->toBe(2775000.0);
 });

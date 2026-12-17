@@ -44,6 +44,10 @@ return [
         'quotation_no' => '거래처 견적 번호',
         'subject' => '제목',
         'tax' => '세금 (%)',
+        'discount' => '할인',
+        'discount_type' => '할인 유형',
+        'discount_pct' => '비율 (%)',
+        'discount_amount' => '정액',
         'terms' => '결제 조건',
         'delivery' => '납품 장소',
         'lead_time' => '리드 타임',
@@ -78,6 +82,7 @@ return [
         'line_total' => '금액',
         'sub' => '소계',
         'tax' => '세금',
+        'discount' => '할인',
         'grand' => '총계',
     ],
 

@@ -42,6 +42,8 @@ type Order = {
     quotation_no: string;
     subject: string;
     tax_percent: number;
+    discount: number;
+    discount_type: 'pct' | 'amount';
     terms: string;
     delivery: string;
     lead_time: string;
@@ -84,7 +86,7 @@ type PoDocument = {
 type PageProps = {
     project: { id: number; code: string; name: string; pic_name: string };
     order: Order;
-    totals: { sub: number; tax: number; total: number };
+    totals: { sub: number; disc: number; tax: number; total: number };
     documentLanguage: string;
     document: PoDocument;
     canEdit: boolean;
@@ -397,6 +399,20 @@ export default function PurchaseOrderShow({
                                             {num(totals.sub)}
                                         </td>
                                     </tr>
+                                    {totals.disc > 0 && (
+                                        <tr>
+                                            <td colSpan={5} />
+                                            <td className="text-right text-neutral-600">
+                                                {lb.disc}
+                                                {order.discount_type === 'pct'
+                                                    ? ` ${order.discount}%`
+                                                    : ''}
+                                            </td>
+                                            <td className="text-right tabular-nums">
+                                                -{num(totals.disc)}
+                                            </td>
+                                        </tr>
+                                    )}
                                     {order.tax_percent > 0 && (
                                         <tr>
                                             <td colSpan={5} />

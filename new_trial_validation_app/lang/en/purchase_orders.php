@@ -44,6 +44,10 @@ return [
         'quotation_no' => 'Vendor quotation no.',
         'subject' => 'Subject',
         'tax' => 'Tax (%)',
+        'discount' => 'Discount',
+        'discount_type' => 'Discount type',
+        'discount_pct' => 'Percentage (%)',
+        'discount_amount' => 'Fixed amount',
         'terms' => 'Payment',
         'delivery' => 'Delivery place',
         'lead_time' => 'Lead time',
@@ -78,6 +82,7 @@ return [
         'line_total' => 'Amount',
         'sub' => 'Sub total',
         'tax' => 'Tax',
+        'discount' => 'Discount',
         'grand' => 'Grand total',
     ],
 

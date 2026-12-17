@@ -78,7 +78,7 @@ export default function ToolingIndex({
     const [q, setQ] = useState(filters.q);
     const [status, setStatus] = useState(filters.status);
     const [scope, setScope] = useState(filters.scope);
-    const [sort, setSort] = useState(filters.sort);
+    const [sort, setSort] = useState(filters.sort || 'updated_desc');
     const url = toolingsIndex().url;
 
     function visit(next: Partial<Filters>) {
@@ -232,6 +232,26 @@ export default function ToolingIndex({
                         value={sort}
                         onChange={setSort}
                         options={[
+                            {
+                                value: 'updated_desc',
+                                label: t('toolings.sort.updated_desc'),
+                            },
+                            {
+                                value: 'npd_desc',
+                                label: t('toolings.sort.npd_desc'),
+                            },
+                            {
+                                value: 'npd_asc',
+                                label: t('toolings.sort.npd_asc'),
+                            },
+                            {
+                                value: 'updated_asc',
+                                label: t('toolings.sort.updated_asc'),
+                            },
+                            {
+                                value: 'name_asc',
+                                label: t('toolings.sort.name_asc'),
+                            },
                             {
                                 value: 'status',
                                 label: t('toolings.sort.status'),

@@ -336,6 +336,11 @@ return [
     ],
     'sort' => [
         'label' => 'Sort by',
+        'updated_desc' => 'Recently updated',
+        'npd_desc' => 'Form / NPD no. (high to low)',
+        'npd_asc' => 'Form / NPD no. (low to high)',
+        'updated_asc' => 'Oldest updated',
+        'name_asc' => 'Product name (A-Z)',
         'status' => 'Status (workflow order)',
     ],
 ];

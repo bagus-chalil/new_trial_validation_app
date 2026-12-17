@@ -44,6 +44,10 @@ return [
         'quotation_no' => 'No. quotation vendor',
         'subject' => 'Subjek',
         'tax' => 'PPN (%)',
+        'discount' => 'Diskon',
+        'discount_type' => 'Tipe diskon',
+        'discount_pct' => 'Persentase (%)',
+        'discount_amount' => 'Nominal',
         'terms' => 'Pembayaran',
         'delivery' => 'Lokasi pengiriman',
         'lead_time' => 'Lead time',
@@ -78,6 +82,7 @@ return [
         'line_total' => 'Jumlah',
         'sub' => 'Sub total',
         'tax' => 'PPN',
+        'discount' => 'Diskon',
         'grand' => 'Grand total',
     ],
 

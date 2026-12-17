@@ -336,6 +336,11 @@ return [
     ],
     'sort' => [
         'label' => '정렬',
+        'updated_desc' => '최근 업데이트순',
+        'npd_desc' => '양식/NPD 번호 (내림차순)',
+        'npd_asc' => '양식/NPD 번호 (오름차순)',
+        'updated_asc' => '오래된 업데이트순',
+        'name_asc' => '제품명 (가나다/ABC순)',
         'status' => '상태 (진행 순서)',
     ],
 ];

@@ -336,6 +336,11 @@ return [
     ],
     'sort' => [
         'label' => 'Urutkan',
+        'updated_desc' => 'Terbaru diupdate',
+        'npd_desc' => 'No. Form / NPD (besar ke kecil)',
+        'npd_asc' => 'No. Form / NPD (kecil ke besar)',
+        'updated_asc' => 'Terlama diupdate',
+        'name_asc' => 'Nama produk (A-Z)',
         'status' => 'Status (sesuai alur)',
     ],
 ];

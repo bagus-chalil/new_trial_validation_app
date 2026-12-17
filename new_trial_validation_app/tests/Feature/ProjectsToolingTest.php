@@ -373,3 +373,19 @@ test('one person cannot sign two boxes on the same request', function () {
     $rni = toolingUser('RNI');
     expect($rni->can('signRni', $tooling))->toBeTrue();
 });
+
+test('the Check Tooling list sorts by form number, name and update time, and searches the form code', function () {
+    $prni = toolingUser('PRNI');
+    foreach ([['9/NPD/A', 'Zeta'], ['120/NPD/B', 'Alpha'], ['15/NPD/C', 'Mid']] as [$npd, $name]) {
+        $this->actingAs($prni)->post(route('projects.toolings.store'), toolingRequestPayload(['npd_no' => $npd, 'product_name' => $name]))->assertRedirect();
+    }
+    $reader = toolingUser('RNI', 'RNI');
+    $order = fn (array $query) => $this->actingAs($reader)->get(route('projects.toolings.index', ['scope' => 'all'] + $query))
+        ->viewData('page')['props']['items'];
+
+    expect(collect($order(['sort' => 'npd_desc']))->pluck('npd_no')->all())->toBe(['120/NPD/B', '15/NPD/C', '9/NPD/A'])
+        ->and(collect($order(['sort' => 'npd_asc']))->pluck('npd_no')->all())->toBe(['9/NPD/A', '15/NPD/C', '120/NPD/B'])
+        ->and(collect($order(['sort' => 'name_asc']))->pluck('product_name')->all())->toBe(['Alpha', 'Mid', 'Zeta'])
+        ->and(collect($order(['sort' => 'updated_desc']))->pluck('npd_no')->first())->toBe('15/NPD/C')
+        ->and(collect($order(['q' => Tooling::firstOrFail()->doc_code]))->count())->toBe(3);
+});

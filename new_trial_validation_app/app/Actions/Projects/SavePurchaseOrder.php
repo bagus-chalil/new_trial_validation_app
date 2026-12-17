@@ -41,6 +41,8 @@ class SavePurchaseOrder
                 'quotation_no' => trim((string) ($data['quotation_no'] ?? '')),
                 'subject' => trim((string) ($data['subject'] ?? '')),
                 'tax_percent' => $data['tax_percent'] ?? 0,
+                'discount' => $data['discount'] ?? 0,
+                'discount_type' => ($data['discount_type'] ?? 'pct') === 'amount' ? 'amount' : 'pct',
                 'terms' => $data['terms'] ?? null,
                 'delivery' => trim((string) ($data['delivery'] ?? '')),
                 'lead_time' => trim((string) ($data['lead_time'] ?? '')),

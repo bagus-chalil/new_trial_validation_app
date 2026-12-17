@@ -43,6 +43,8 @@ class SavePurchaseOrderRequest extends FormRequest
             'quotation_no' => ['nullable', 'string', 'max:120'],
             'subject' => ['nullable', 'string', 'max:255'],
             'tax_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'discount_type' => ['nullable', Rule::in(['pct', 'amount'])],
+            'discount' => ['nullable', 'numeric', 'min:0', $this->input('discount_type') === 'amount' ? 'max:9999999999999' : 'max:100'],
             'terms' => ['nullable', 'string', 'max:1000'],
             'delivery' => ['nullable', 'string', 'max:255'],
             'lead_time' => ['nullable', 'string', 'max:255'],

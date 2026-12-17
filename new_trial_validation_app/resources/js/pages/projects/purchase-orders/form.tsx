@@ -44,6 +44,8 @@ type Order = {
     quotation_no: string;
     subject: string;
     tax_percent: number;
+    discount: number;
+    discount_type: 'pct' | 'amount';
     terms: string;
     delivery: string;
     lead_time: string;
@@ -103,6 +105,10 @@ export default function PurchaseOrderForm({
         order.quotation_id ? String(order.quotation_id) : NO_QUOTATION,
     );
     const [tax, setTax] = useState(String(order.tax_percent));
+    const [discount, setDiscount] = useState(String(order.discount ?? 0));
+    const [discountType, setDiscountType] = useState<'pct' | 'amount'>(
+        order.discount_type === 'amount' ? 'amount' : 'pct',
+    );
     const [useSignature, setUseSignature] = useState(order.use_signature);
     const [items, setItems] = useState<ItemRow[]>(
         order.items.length > 0
@@ -122,7 +128,13 @@ export default function PurchaseOrderForm({
         (a, i) => a + (Number(i.qty) || 0) * (Number(i.unit_price) || 0),
         0,
     );
-    const taxAmount = Math.round((sub * (Number(tax) || 0)) / 100);
+    const rawDiscount = Math.max(0, Number(discount) || 0);
+    const discountAmount =
+        discountType === 'amount'
+            ? Math.min(sub, rawDiscount)
+            : Math.round((sub * Math.min(100, rawDiscount)) / 100);
+    const afterDiscount = Math.max(0, sub - discountAmount);
+    const taxAmount = Math.round((afterDiscount * (Number(tax) || 0)) / 100);
 
     function patchItem(index: number, patch: Partial<ItemRow>) {
         setItems((prev) =>
@@ -704,6 +716,90 @@ export default function PurchaseOrderForm({
                                         <div className="flex items-center justify-between gap-3">
                                             <span className="text-muted-foreground">
                                                 {t(
+                                                    'purchase_orders.fields.discount_type',
+                                                )}
+                                            </span>
+                                            <Select
+                                                name="discount_type"
+                                                value={discountType}
+                                                onValueChange={(v) => {
+                                                    const next =
+                                                        v === 'amount'
+                                                            ? 'amount'
+                                                            : 'pct';
+                                                    setDiscountType(next);
+
+                                                    if (
+                                                        next === 'pct' &&
+                                                        Number(discount) > 100
+                                                    ) {
+                                                        setDiscount('100');
+                                                    }
+                                                }}
+                                            >
+                                                <SelectTrigger className="w-40">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="pct">
+                                                        {t(
+                                                            'purchase_orders.fields.discount_pct',
+                                                        )}
+                                                    </SelectItem>
+                                                    <SelectItem value="amount">
+                                                        {t(
+                                                            'purchase_orders.fields.discount_amount',
+                                                        )}{' '}
+                                                        (
+                                                        {vendor.currency ||
+                                                            'IDR'}
+                                                        )
+                                                    </SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-3">
+                                            <span className="text-muted-foreground">
+                                                {t(
+                                                    'purchase_orders.fields.discount',
+                                                )}
+                                            </span>
+                                            <Input
+                                                name="discount"
+                                                type="number"
+                                                step="any"
+                                                min="0"
+                                                max={
+                                                    discountType === 'pct'
+                                                        ? 100
+                                                        : undefined
+                                                }
+                                                className="w-24 text-right"
+                                                value={discount}
+                                                onChange={(e) =>
+                                                    setDiscount(e.target.value)
+                                                }
+                                            />
+                                        </div>
+                                        <InputError message={errors.discount} />
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">
+                                                {t(
+                                                    'purchase_orders.items.discount',
+                                                )}
+                                            </span>
+                                            <span>
+                                                -
+                                                {formatMoney(
+                                                    discountAmount,
+                                                    vendor.currency || 'IDR',
+                                                    intlLocale,
+                                                )}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-3">
+                                            <span className="text-muted-foreground">
+                                                {t(
                                                     'purchase_orders.fields.tax',
                                                 )}
                                             </span>
@@ -743,7 +839,7 @@ export default function PurchaseOrderForm({
                                             </span>
                                             <span>
                                                 {formatMoney(
-                                                    sub + taxAmount,
+                                                    afterDiscount + taxAmount,
                                                     vendor.currency || 'IDR',
                                                     intlLocale,
                                                 )}

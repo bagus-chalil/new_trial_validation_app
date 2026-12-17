@@ -245,6 +245,8 @@ class LegacyProjectImporter
                     'quotation_no' => mb_substr(trim((string) ($po['qno'] ?? '')), 0, 120),
                     'subject' => mb_substr(trim((string) ($po['subject'] ?? '')), 0, 255),
                     'tax_percent' => max(0, min(100, (float) ($po['tax'] ?? 0))),
+                    'discount' => max(0, (float) ($po['discount'] ?? 0)),
+                    'discount_type' => ($po['discountType'] ?? 'pct') === 'amount' ? 'amount' : 'pct',
                     'terms' => $this->nullableText($po['terms'] ?? null),
                     'delivery' => mb_substr(trim((string) ($po['delivery'] ?? '')), 0, 255),
                     'lead_time' => mb_substr(trim((string) ($po['leadTime'] ?? '')), 0, 255),

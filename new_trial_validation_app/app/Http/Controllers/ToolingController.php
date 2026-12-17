@@ -38,6 +38,46 @@ use InvalidArgumentException;
  */
 class ToolingController extends Controller
 {
+    /** Sort keys of the list; '' means "recently updated first". */
+    private const SORTS = ['updated_desc', 'updated_asc', 'npd_desc', 'npd_asc', 'name_asc', 'status'];
+
+    /**
+     * Form / NPD numbers look like "123/PRNI/..." (leading number) or free text.
+     * Numbers compare by their leading digits, then naturally; empty ones go last.
+     */
+    private function compare(Tooling $a, Tooling $b, string $sort): int
+    {
+        $updated = fn (Tooling $t): int => (int) ($t->updated_at?->getTimestamp() ?? 0);
+        $recent = fn () => [$updated($b), $b->id] <=> [$updated($a), $a->id];
+
+        return match ($sort) {
+            'updated_asc' => [$updated($a), $a->id] <=> [$updated($b), $b->id],
+            'name_asc' => strnatcasecmp((string) $a->product_name, (string) $b->product_name) ?: $recent(),
+            'status' => [array_search($a->status, ToolingOptions::STATUSES, true) ?: 99, $b->id] <=> [array_search($b->status, ToolingOptions::STATUSES, true) ?: 99, $a->id],
+            'npd_desc', 'npd_asc' => $this->compareNpd($a, $b, $sort === 'npd_desc'),
+            default => $recent(),
+        };
+    }
+
+    private function compareNpd(Tooling $a, Tooling $b, bool $descending): int
+    {
+        $rawA = trim((string) $a->npd_no);
+        $rawB = trim((string) $b->npd_no);
+        if ($rawA === '' || $rawB === '') {
+            return $rawA === $rawB ? [$b->id] <=> [$a->id] : ($rawA === '' ? 1 : -1);
+        }
+
+        $numA = preg_match('/^(\d+)(?:\/.*)?$/', $rawA, $ma) === 1 ? (int) $ma[1] : null;
+        $numB = preg_match('/^(\d+)(?:\/.*)?$/', $rawB, $mb) === 1 ? (int) $mb[1] : null;
+
+        $cmp = ($numA !== null && $numB !== null && $numA !== $numB) ? $numA <=> $numB : strnatcasecmp($rawA, $rawB);
+        if ($cmp === 0) {
+            $cmp = $a->id <=> $b->id;
+        }
+
+        return $descending ? -$cmp : $cmp;
+    }
+
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', Tooling::class);
@@ -45,7 +85,7 @@ class ToolingController extends Controller
         $user = $request->user();
         $q = trim((string) $request->query('q', ''));
         $status = (string) $request->query('status', '');
-        $sort = $request->query('sort') === 'status' ? 'status' : '';
+        $sort = in_array($request->query('sort'), self::SORTS, true) ? (string) $request->query('sort') : '';
         $scope = in_array($request->query('scope'), ['active', 'mine', 'all'], true) ? (string) $request->query('scope') : 'active';
 
         $all = Tooling::query()->visibleTo($user)->whereNull('deleted_at')->with('approvals')->orderByDesc('id')->get();
@@ -70,12 +110,12 @@ class ToolingController extends Controller
                 if ($q === '') {
                     return true;
                 }
-                $haystack = mb_strtolower(implode(' ', [$t->npd_no, $t->product_name, $t->client_code, $t->packaging_type, $t->submitted_by_name, $t->requested_by_name]));
+                $haystack = mb_strtolower(implode(' ', [$t->doc_code, $t->npd_no, $t->product_name, $t->client_code, $t->marketing, $t->packdev, $t->packaging_type, $t->submitted_by_name, $t->requested_by_name]));
 
                 return str_contains($haystack, mb_strtolower($q));
             })
-            // Newest first by default; "status" follows the workflow order, newest first inside a status.
-            ->when($sort === 'status', fn ($c) => $c->sort(fn (Tooling $a, Tooling $b) => [array_search($a->status, ToolingOptions::STATUSES, true) ?: 99, $b->id] <=> [array_search($b->status, ToolingOptions::STATUSES, true) ?: 99, $a->id]))
+            // Default: most recently updated first. Same sort keys as the Project Tracking list.
+            ->sort(fn (Tooling $a, Tooling $b) => $this->compare($a, $b, $sort))
             ->take(300)
             ->map(fn (Tooling $t) => $this->summary($t, $user))
             ->values();

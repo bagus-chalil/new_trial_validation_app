@@ -32,8 +32,8 @@ final class PurchaseOrderSettings
     ];
 
     private const LABELS = [
-        'en' => ['to' => 'TO', 'ship' => 'SHIP TO', 'po' => 'PO. Number', 'date' => 'PO. Date', 'tel' => 'Telp', 'attn' => 'Attn', 'email' => 'E-mail', 'no' => 'No.', 'desc' => 'DESCRIPTION', 'qty' => 'QTY', 'unit' => 'Unit', 'due' => 'Due Date', 'price' => 'Unit Price', 'total' => 'Total', 'sub' => 'SUB TOTAL', 'tax' => 'Tax', 'grand' => 'GRAND TOTAL', 'pay' => 'Payment', 'lead' => 'Lead Time', 'deliv' => 'Delivery Place'],
-        'id' => ['to' => 'KEPADA', 'ship' => 'KIRIM KE', 'po' => 'No. PO', 'date' => 'Tanggal PO', 'tel' => 'Telp', 'attn' => 'Up.', 'email' => 'E-mail', 'no' => 'No.', 'desc' => 'DESKRIPSI', 'qty' => 'QTY', 'unit' => 'Satuan', 'due' => 'Tgl. Kirim', 'price' => 'Harga Satuan', 'total' => 'Jumlah', 'sub' => 'SUB TOTAL', 'tax' => 'PPN', 'grand' => 'GRAND TOTAL', 'pay' => 'Pembayaran', 'lead' => 'Lead Time', 'deliv' => 'Lokasi Pengiriman'],
+        'en' => ['to' => 'TO', 'ship' => 'SHIP TO', 'po' => 'PO. Number', 'date' => 'PO. Date', 'tel' => 'Telp', 'attn' => 'Attn', 'email' => 'E-mail', 'no' => 'No.', 'desc' => 'DESCRIPTION', 'qty' => 'QTY', 'unit' => 'Unit', 'due' => 'Due Date', 'price' => 'Unit Price', 'total' => 'Total', 'sub' => 'SUB TOTAL', 'disc' => 'Discount', 'tax' => 'Tax', 'grand' => 'GRAND TOTAL', 'pay' => 'Payment', 'lead' => 'Lead Time', 'deliv' => 'Delivery Place'],
+        'id' => ['to' => 'KEPADA', 'ship' => 'KIRIM KE', 'po' => 'No. PO', 'date' => 'Tanggal PO', 'tel' => 'Telp', 'attn' => 'Up.', 'email' => 'E-mail', 'no' => 'No.', 'desc' => 'DESKRIPSI', 'qty' => 'QTY', 'unit' => 'Satuan', 'due' => 'Tgl. Kirim', 'price' => 'Harga Satuan', 'total' => 'Jumlah', 'sub' => 'SUB TOTAL', 'disc' => 'Diskon', 'tax' => 'PPN', 'grand' => 'GRAND TOTAL', 'pay' => 'Pembayaran', 'lead' => 'Lead Time', 'deliv' => 'Lokasi Pengiriman'],
     ];
 
     /** @return array<string, mixed> */

@@ -378,7 +378,7 @@ test('import brings Purchase Orders with items, the vendor contact book and seed
         ->and($po->quotation_id)->toBe(ProjectQuotation::where('legacy_id', 'quo-1')->value('id'))
         ->and($po->use_signature)->toBeTrue()
         ->and($po->items)->toHaveCount(1)
-        ->and($po->totals())->toBe(['sub' => 2000.0, 'tax' => 220.0, 'total' => 2220.0]);
+        ->and($po->totals())->toBe(['sub' => 2000.0, 'disc' => 0.0, 'tax' => 220.0, 'total' => 2220.0]);
 
     expect(VendorContact::where('name', 'PT Vendor Satu')->value('contact'))->toBe('Ms. Satu')
         ->and(VendorContact::where('name', 'PT Vendor Dua')->exists())->toBeTrue();

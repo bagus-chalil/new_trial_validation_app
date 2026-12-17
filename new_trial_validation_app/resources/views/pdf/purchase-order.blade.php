@@ -92,6 +92,9 @@
         </tr>
       @endforeach
       <tr><td colspan="5" class="nb"></td><td class="lb">{{ $lb['sub'] }}</td><td class="r">{{ $numberFmt($totals['sub']) }}</td></tr>
+      @if ($totals['disc'] > 0)
+        <tr><td colspan="5" class="nb"></td><td class="lb">{{ $lb['disc'] }}@if ($po->discount_type !== 'amount') {{ rtrim(rtrim(number_format((float) $po->discount, 2, '.', ''), '0'), '.') }}%@endif</td><td class="r">-{{ $numberFmt($totals['disc']) }}</td></tr>
+      @endif
       @if ((float) $po->tax_percent > 0)
         <tr><td colspan="5" class="nb"></td><td class="lb">{{ $lb['tax'] }} {{ rtrim(rtrim(number_format((float) $po->tax_percent, 2, '.', ''), '0'), '.') }}%</td><td class="r">{{ $numberFmt($totals['tax']) }}</td></tr>
       @endif
