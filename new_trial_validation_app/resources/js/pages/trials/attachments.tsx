@@ -48,6 +48,8 @@ type PageProps = {
     canEdit: boolean;
 };
 
+// Server post_max_size is 18M (deploy/README.md); keep the check below it.
+const MAX_TOTAL_BYTES = 15 * 1024 * 1024;
 const ACCEPTED_TYPES = 'image/jpeg,image/png,image/webp,image/gif';
 
 function groupByCategory(
@@ -143,6 +145,9 @@ export default function TrialAttachments({
         setSelected(next);
         syncInput(next);
     }
+
+    const totalBytes = selected.reduce((sum, f) => sum + f.size, 0);
+    const tooLarge = totalBytes > MAX_TOTAL_BYTES;
 
     const backHref = weighing.edit({ trial: trial.id, section: 'Filling' }).url;
     const grouped = groupByCategory(files);
@@ -268,6 +273,28 @@ export default function TrialAttachments({
                                         />
                                     </div>
 
+                                    {tooLarge && (
+                                        <Alert variant="destructive">
+                                            <AlertDescription>
+                                                {t(
+                                                    'wizard.attachments.total_too_large',
+                                                    {
+                                                        size: (
+                                                            totalBytes /
+                                                            1024 /
+                                                            1024
+                                                        ).toFixed(1),
+                                                        max: String(
+                                                            MAX_TOTAL_BYTES /
+                                                                1024 /
+                                                                1024,
+                                                        ),
+                                                    },
+                                                )}
+                                            </AlertDescription>
+                                        </Alert>
+                                    )}
+
                                     <UploadPreview
                                         files={selected}
                                         onRemove={removeSelected}
@@ -278,6 +305,7 @@ export default function TrialAttachments({
                                             type="submit"
                                             disabled={
                                                 processing ||
+                                                tooLarge ||
                                                 categories.length === 0
                                             }
                                         >

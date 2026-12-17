@@ -74,6 +74,7 @@ return [
         'caption' => '설명 (선택 사항)',
         'caption_placeholder' => '이 사진에 대한 간단한 설명을 입력해 주십시오...',
         'photos' => '사진',
+        'total_too_large' => '선택한 사진의 총 용량이 :size MB로, 한 번에 올릴 수 있는 :max MB를 초과합니다. 사진을 줄여 여러 번에 나눠 업로드하세요.',
         'upload' => '업로드',
         'remove' => '제외',
         'delete' => '삭제',

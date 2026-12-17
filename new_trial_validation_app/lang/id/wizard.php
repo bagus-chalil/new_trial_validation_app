@@ -74,6 +74,7 @@ return [
         'caption' => 'Keterangan (Opsional)',
         'caption_placeholder' => 'Tambahkan keterangan singkat tentang foto ini...',
         'photos' => 'Foto',
+        'total_too_large' => 'Total foto yang dipilih :size MB, melebihi batas :max MB per upload. Kurangi foto lalu upload dalam beberapa kali.',
         'upload' => 'Unggah',
         'remove' => 'Batalkan',
         'delete' => 'Hapus',

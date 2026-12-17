@@ -74,6 +74,7 @@ return [
         'caption' => 'Caption (Optional)',
         'caption_placeholder' => 'Add a short description of this photo...',
         'photos' => 'Photos',
+        'total_too_large' => 'Selected photos total :size MB, over the :max MB limit per upload. Remove some photos and upload them in several batches.',
         'upload' => 'Upload',
         'remove' => 'Remove',
         'delete' => 'Delete',
