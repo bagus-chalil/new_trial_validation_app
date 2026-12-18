@@ -397,3 +397,50 @@ test('import brings Purchase Orders with items, the vendor contact book and seed
         ->and(PurchaseOrder::first()->items()->count())->toBe(1)
         ->and(PurchaseOrderSettings::get()['company'])->toBe('Edited Co');
 });
+
+test('a re-import never overwrites a Check Tooling that was signed inside this app', function () {
+    $dir = pmLegacySource();
+    $src = DB::connection('legacy_src');
+    $state = json_decode((string) $src->table('settings')->where('key_name', 'tracker_state')->value('value_json'), true);
+    $tool = fn (string $id, string $sample) => [
+        'id' => $id, 'npdNo' => $id.'/NPD', 'productName' => 'Cushion', 'status' => 'Menunggu Sampel', 'sampleStatus' => $sample,
+        'submittedBy' => 'PRNI', 'submittedAt' => 1794000000000,
+        'approvals' => [['role' => 'prni', 'approved' => true, 'name' => 'Mella', 'date' => '2026-11-12']],
+    ];
+    $state['toolings'] = [$tool('tlg-a', 'Menunggu Sampel'), $tool('tlg-b', 'Menunggu Sampel')];
+    $src->table('settings')->where('key_name', 'tracker_state')->update(['value_json' => json_encode($state)]);
+
+    pmRunImport($dir);
+
+    // Someone signs tlg-a as RNI inside the new app (password signature), the old tracker knows nothing about it.
+    $a = Tooling::where('legacy_id', 'tlg-a')->firstOrFail();
+    ToolingApproval::firstOrNew(['tooling_id' => $a->id, 'role' => 'rni'])
+        ->fill(['approved' => true, 'signature_method' => 'password', 'signed_by_account' => 'rni@example.test', 'signed_at' => now()])->save();
+
+    // The (frozen) tracker later shows the sample as received for both toolings.
+    $state['toolings'] = [$tool('tlg-a', 'Sampel Diterima'), $tool('tlg-b', 'Sampel Diterima')];
+    $src->table('settings')->where('key_name', 'tracker_state')->update(['value_json' => json_encode($state)]);
+
+    expect(pmRunImport($dir))->toBe(0);
+    expect(Artisan::output())->toContain('Protected')->toContain('tlg-a/NPD');
+
+    $a->refresh();
+    expect($a->sample_status)->toBe('Menunggu Sampel')                       // untouched
+        ->and($a->approvalFor('rni')->approved)->toBeTrue()
+        ->and($a->approvalFor('rni')->signature_method)->toBe('password')
+        ->and(Tooling::where('legacy_id', 'tlg-b')->value('sample_status'))->toBe('Sampel Diterima'); // unsigned one still syncs
+});
+
+test('a re-import does not mark files that are usable in this app as missing', function () {
+    $dir = pmLegacySource();
+    pmRunImport($dir);
+    expect(ProjectFile::where('legacy_id', 'f1')->value('is_missing'))->toBeFalse()   // present in the source dir
+        ->and(ProjectFile::where('legacy_id', 'f3')->value('is_missing'))->toBeTrue();  // never present
+
+    // The old file folder is no longer reachable from this machine.
+    unlink($dir.'/PRJ-001_stage.pdf');
+    expect(pmRunImport($dir))->toBe(0);
+
+    expect(ProjectFile::where('legacy_id', 'f1')->value('is_missing'))->toBeFalse()   // not downgraded
+        ->and(ProjectFile::where('legacy_id', 'f3')->value('is_missing'))->toBeTrue();
+});
