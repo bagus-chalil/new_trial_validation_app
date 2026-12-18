@@ -105,6 +105,7 @@ return [
         'title' => 'Purchase Order',
         'empty' => 'Belum ada Purchase Order untuk project ini.',
         'new' => 'Buat PO',
+        'view_po' => 'Lihat PO :no',
         'open_list' => 'Semua PO',
     ],
 

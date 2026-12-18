@@ -105,6 +105,7 @@ return [
         'title' => '구매 주문서',
         'empty' => '이 프로젝트에는 아직 구매 주문서가 없습니다.',
         'new' => 'PO 작성',
+        'view_po' => 'PO :no 보기',
         'open_list' => '전체 PO',
     ],
 

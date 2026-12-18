@@ -206,6 +206,7 @@ class ProjectController extends Controller
             ])->values(),
             'purchaseOrders' => ! $canFinance ? [] : PurchaseOrder::query()->where('project_id', $project->id)->with('items')->orderByDesc('po_date')->orderByDesc('id')->get()->map(fn (PurchaseOrder $po) => [
                 'id' => $po->id,
+                'quotation_id' => $po->quotation_id,
                 'po_no' => $po->po_no,
                 'po_date' => $po->po_date?->format('Y-m-d'),
                 'vendor_name' => $po->vendor_name,

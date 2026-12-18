@@ -126,7 +126,8 @@ class ProjectPurchaseOrderController extends Controller
                 'ship_attn' => $project->pic_name,
                 'use_signature' => false,
                 'items' => [[
-                    'description' => '',
+                    // Same as the old tracker: project name, plus the quotation note when there is one.
+                    'description' => $project->name.($quotation !== null && trim((string) $quotation->note) !== '' ? ' - '.trim((string) $quotation->note) : ''),
                     'qty' => 1,
                     'unit' => 'Unit',
                     'unit_price' => $quotation ? (float) $quotation->amount : 0,

@@ -133,6 +133,7 @@ type PageProps = {
     quotations: Quotation[];
     purchaseOrders: {
         id: number;
+        quotation_id: number | null;
         po_no: string;
         po_date: string | null;
         vendor_name: string;
@@ -1212,6 +1213,58 @@ export default function ProjectShow({
                                                             q.status,
                                                         )}
                                                     </Badge>
+                                                    {q.status === 'Terpilih' &&
+                                                        can.purchaseOrder &&
+                                                        (() => {
+                                                            const po =
+                                                                purchaseOrders.find(
+                                                                    (p) =>
+                                                                        p.quotation_id ===
+                                                                        q.id,
+                                                                );
+
+                                                            return (
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant={
+                                                                        po
+                                                                            ? 'outline'
+                                                                            : 'default'
+                                                                    }
+                                                                    className="mt-2 block w-fit"
+                                                                    asChild
+                                                                >
+                                                                    <Link
+                                                                        href={
+                                                                            po
+                                                                                ? poShow(
+                                                                                      po.id,
+                                                                                  )
+                                                                                : poCreate(
+                                                                                      project.id,
+                                                                                      {
+                                                                                          query: {
+                                                                                              quotation:
+                                                                                                  q.id,
+                                                                                          },
+                                                                                      },
+                                                                                  )
+                                                                        }
+                                                                    >
+                                                                        {po
+                                                                            ? t(
+                                                                                  'purchase_orders.project_card.view_po',
+                                                                                  {
+                                                                                      no: po.po_no,
+                                                                                  },
+                                                                              )
+                                                                            : t(
+                                                                                  'purchase_orders.project_card.new',
+                                                                              )}
+                                                                    </Link>
+                                                                </Button>
+                                                            );
+                                                        })()}
                                                 </TableCell>
                                                 <TableCell>
                                                     {q.file ? (
