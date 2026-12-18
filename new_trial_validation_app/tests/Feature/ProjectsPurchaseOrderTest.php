@@ -261,3 +261,35 @@ test('a PO without discount fields keeps the old totals', function () {
         ->and($order->discount_type)->toBe('pct')
         ->and($order->totals()['total'])->toBe(2775000.0);
 });
+
+test('a PO started from a selected quotation is pre-filled like the old tracker and the project page links the two', function () {
+    $user = poPie();
+    $project = Project::create(['name' => 'Bushing Roller', 'code' => 'PRJ-075', 'pic_name' => 'Rozy']);
+    $quotation = ProjectQuotation::create([
+        'project_id' => $project->id, 'vendor_name' => 'PT Sobura', 'quotation_no' => 'Q-9', 'amount' => 245000,
+        'currency' => 'IDR', 'status' => 'Terpilih', 'note' => 'Include shipping',
+    ]);
+    VendorContact::create(['name' => 'PT Sobura', 'contact' => 'Pak Budi', 'phone' => '021-5', 'email' => 'b@example.test', 'address' => 'Jl. A']);
+
+    $this->actingAs($user)->get(route('projects.purchase-orders.create', [$project, 'quotation' => $quotation->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('order.quotation_id', $quotation->id)
+            ->where('order.vendor_name', 'PT Sobura')
+            ->where('order.attn', 'Pak Budi')
+            ->where('order.items.0.description', 'Bushing Roller - Include shipping')
+            ->where('order.items.0.unit_price', 245000));
+
+    // Without a note the description is just the project name.
+    $quotation->update(['note' => null]);
+    $this->actingAs($user)->get(route('projects.purchase-orders.create', [$project, 'quotation' => $quotation->id]))
+        ->assertInertia(fn ($page) => $page->where('order.items.0.description', 'Bushing Roller'));
+
+    // After saving, the project page tells which PO belongs to the quotation (button turns into "View PO").
+    $this->actingAs($user)->post(route('projects.purchase-orders.store', $project), poPayload(['quotation_id' => $quotation->id]))->assertRedirect();
+    $po = PurchaseOrder::firstOrFail();
+    $this->actingAs($user)->get(route('projects.show', $project))
+        ->assertInertia(fn ($page) => $page
+            ->where('purchaseOrders.0.id', $po->id)
+            ->where('purchaseOrders.0.quotation_id', $quotation->id));
+});
