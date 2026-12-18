@@ -32,36 +32,65 @@ class ProjectQuotationController extends Controller
             'vendor' => (string) $request->query('vendor', ''),
         ];
 
-        $items = ProjectQuotation::query()
+        $like = $filters['q'] === '' ? null : '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $filters['q']).'%';
+        $byStatusVendor = fn ($query) => $query
+            ->when($filters['status'] !== '', fn ($w) => $w->where('pm_quotations.status', $filters['status']))
+            ->when($filters['vendor'] !== '', fn ($w) => $w->where('pm_quotations.vendor_name', $filters['vendor']));
+
+        // One block per project (like the old tracker), so the page is paginated by
+        // project and each block can show its own "lowest quotation" summary.
+        $matching = ProjectQuotation::query()
             ->join('pm_projects', 'pm_projects.id', '=', 'pm_quotations.project_id')
             ->whereNull('pm_projects.deleted_at')
-            ->when($filters['q'] !== '', function ($query) use ($filters) {
-                $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $filters['q']).'%';
-                $query->where(fn ($w) => $w->where('pm_quotations.vendor_name', 'like', $like)
-                    ->orWhere('pm_quotations.quotation_no', 'like', $like)
-                    ->orWhere('pm_projects.name', 'like', $like)
-                    ->orWhere('pm_projects.code', 'like', $like));
-            })
-            ->when($filters['status'] !== '', fn ($query) => $query->where('pm_quotations.status', $filters['status']))
-            ->when($filters['vendor'] !== '', fn ($query) => $query->where('pm_quotations.vendor_name', $filters['vendor']))
-            ->orderByDesc('pm_quotations.id')
-            ->select('pm_quotations.*', 'pm_projects.name as project_name', 'pm_projects.code as project_code')
-            ->paginate(20)
+            ->when($like !== null, fn ($query) => $query->where(fn ($w) => $w->where('pm_quotations.vendor_name', 'like', $like)
+                ->orWhere('pm_quotations.quotation_no', 'like', $like)
+                ->orWhere('pm_projects.name', 'like', $like)
+                ->orWhere('pm_projects.code', 'like', $like)))
+            ->tap($byStatusVendor)
+            ->select('pm_quotations.project_id');
+
+        $items = Project::query()
+            ->whereNull('deleted_at')
+            ->whereIn('id', $matching)
+            ->with(['quotations' => fn ($query) => $query->with('file')->tap($byStatusVendor)->orderBy('pm_quotations.id')])
+            ->orderByDesc('id')
+            ->paginate(15)
             ->withQueryString()
-            ->through(fn (ProjectQuotation $q) => [
-                'id' => $q->id,
-                'project_id' => $q->project_id,
-                'project_name' => $q->getAttribute('project_name'),
-                'project_code' => $q->getAttribute('project_code'),
-                'vendor_name' => $q->vendor_name,
-                'quotation_no' => $q->quotation_no,
-                'amount' => (float) $q->amount,
-                'currency' => $q->currency,
-                'quotation_date' => $q->quotation_date?->format('Y-m-d'),
-                'valid_until' => $q->valid_until?->format('Y-m-d'),
-                'status' => $q->status,
-                'has_file' => $q->file_id !== null,
-            ]);
+            ->through(function (Project $project) {
+                $rows = $project->quotations;
+                $candidates = $rows->where('status', '!=', 'Ditolak')->where('amount', '>', 0);
+                $mixed = $candidates->pluck('currency')->unique()->count() > 1;
+                $lowest = $mixed ? null : $candidates->sortBy('amount')->first();
+
+                return [
+                    'project_id' => $project->id,
+                    'project_name' => $project->name,
+                    'project_code' => $project->code,
+                    'mixed_currency' => $mixed,
+                    'lowest' => $lowest === null ? null : [
+                        'id' => $lowest->id,
+                        'amount' => (float) $lowest->amount,
+                        'currency' => $lowest->currency,
+                        'vendor_name' => $lowest->vendor_name,
+                    ],
+                    'quotations' => $rows->map(fn (ProjectQuotation $q) => [
+                        'id' => $q->id,
+                        'vendor_name' => $q->vendor_name,
+                        'quotation_no' => $q->quotation_no,
+                        'amount' => (float) $q->amount,
+                        'currency' => $q->currency,
+                        'quotation_date' => $q->quotation_date?->format('Y-m-d'),
+                        'valid_until' => $q->valid_until?->format('Y-m-d'),
+                        'status' => $q->status,
+                        'note' => $q->note,
+                        'link' => $q->link,
+                        'file' => $q->file === null ? null : [
+                            'name' => $q->file->file_name,
+                            'url' => route('projects.files.show', [$project->id, $q->file->id]),
+                        ],
+                    ])->values()->all(),
+                ];
+            });
 
         return Inertia::render('projects/quotations', [
             'items' => $items,

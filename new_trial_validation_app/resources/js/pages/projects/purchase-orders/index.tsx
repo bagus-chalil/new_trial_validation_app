@@ -1,9 +1,13 @@
 import { Head, Link, router } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import { PaginationFooter } from '@/components/pagination-footer';
+import {
+    groupByProject,
+    ProjectGroupHeader,
+} from '@/components/projects/project-group-header';
 import { SectionTabs } from '@/components/projects/section-tabs';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -17,7 +21,6 @@ import {
 } from '@/components/ui/table';
 import { useTranslation } from '@/hooks/use-translation';
 import { formatMoney } from '@/lib/project';
-import { show as projectShow } from '@/routes/projects';
 import {
     index as poIndex,
     show as poShow,
@@ -125,9 +128,6 @@ export default function PurchaseOrderIndex({
                                     <TableHead>
                                         {t('purchase_orders.columns.date')}
                                     </TableHead>
-                                    <TableHead>
-                                        {t('purchase_orders.columns.project')}
-                                    </TableHead>
                                     <TableHead className="hidden md:table-cell">
                                         {t('purchase_orders.columns.vendor')}
                                     </TableHead>
@@ -140,54 +140,54 @@ export default function PurchaseOrderIndex({
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {items.data.map((po) => (
-                                    <TableRow key={po.id}>
-                                        <TableCell className="font-medium">
-                                            <Link
-                                                href={poShow(po.id)}
-                                                className="hover:underline"
-                                            >
-                                                {po.po_no}
-                                            </Link>
-                                            <div className="text-xs font-normal text-muted-foreground md:hidden">
-                                                {po.vendor_name}
-                                            </div>
-                                        </TableCell>
-                                        <TableCell>
-                                            {po.po_date
-                                                ? formatDateOnly(po.po_date)
-                                                : '-'}
-                                        </TableCell>
-                                        <TableCell>
-                                            <Link
-                                                href={projectShow(
-                                                    po.project_id,
-                                                )}
-                                                className="hover:underline"
-                                            >
-                                                {po.project_code}{' '}
-                                                {po.project_name}
-                                            </Link>
-                                        </TableCell>
-                                        <TableCell className="hidden md:table-cell">
-                                            {po.vendor_name}
-                                        </TableCell>
-                                        <TableCell className="hidden max-w-xs truncate lg:table-cell">
-                                            {po.subject || '-'}
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            {formatMoney(
-                                                po.total,
-                                                po.currency,
-                                                intlLocale,
-                                            )}
-                                        </TableCell>
-                                    </TableRow>
+                                {groupByProject(items.data).map((group) => (
+                                    <Fragment key={group.projectId}>
+                                        <ProjectGroupHeader
+                                            group={group}
+                                            colSpan={5}
+                                            itemLabel="PO"
+                                        />
+                                        {group.rows.map((po) => (
+                                            <TableRow key={po.id}>
+                                                <TableCell className="font-medium">
+                                                    <Link
+                                                        href={poShow(po.id)}
+                                                        className="hover:underline"
+                                                    >
+                                                        {po.po_no}
+                                                    </Link>
+                                                    <div className="text-xs font-normal text-muted-foreground md:hidden">
+                                                        {po.vendor_name}
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell>
+                                                    {po.po_date
+                                                        ? formatDateOnly(
+                                                              po.po_date,
+                                                          )
+                                                        : '-'}
+                                                </TableCell>
+                                                <TableCell className="hidden md:table-cell">
+                                                    {po.vendor_name}
+                                                </TableCell>
+                                                <TableCell className="hidden max-w-xs truncate lg:table-cell">
+                                                    {po.subject || '-'}
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    {formatMoney(
+                                                        po.total,
+                                                        po.currency,
+                                                        intlLocale,
+                                                    )}
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </Fragment>
                                 ))}
                                 {items.data.length === 0 && (
                                     <TableRow>
                                         <TableCell
-                                            colSpan={6}
+                                            colSpan={5}
                                             className="py-8 text-center text-muted-foreground"
                                         >
                                             {t('purchase_orders.empty')}

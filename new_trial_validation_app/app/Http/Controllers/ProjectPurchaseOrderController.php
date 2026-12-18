@@ -50,6 +50,7 @@ class ProjectPurchaseOrderController extends Controller
                     ->orWhere('pm_projects.code', 'like', $like));
             })
             ->when($filters['vendor'] !== '', fn ($query) => $query->where('pm_purchase_orders.vendor_name', $filters['vendor']))
+            ->orderByDesc('pm_projects.id')
             ->orderByDesc('pm_purchase_orders.po_date')
             ->orderByDesc('pm_purchase_orders.id')
             ->select('pm_purchase_orders.*', 'pm_projects.name as project_name', 'pm_projects.code as project_code')

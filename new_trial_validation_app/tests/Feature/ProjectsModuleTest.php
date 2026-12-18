@@ -213,7 +213,7 @@ test('quotations CRUD and the cross-project list with filters', function () {
 
     $this->actingAs($staff)->get(route('projects.quotations.index', ['status' => 'Terpilih']))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->has('items.data', 1)->where('items.data.0.vendor_name', 'Vendor B'));
+        ->assertInertia(fn ($page) => $page->has('items.data', 1)->has('items.data.0.quotations', 1)->where('items.data.0.quotations.0.vendor_name', 'Vendor B'));
 
     $this->actingAs($staff)->post(route('projects.quotations.store', $project), array_merge($payload, ['link' => 'not a url']))->assertSessionHasErrors('link');
 
@@ -352,4 +352,32 @@ test('every projects translation key exists in all three locales', function () {
         sort($keys[$locale]);
     }
     expect($keys['en'])->toBe($keys['id'])->and($keys['ko'])->toBe($keys['id']);
+});
+
+test('the Finance quotation list is one block per project with its lowest quotation and no cross-currency comparison', function () {
+    $pie = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
+    $same = Project::create(['name' => 'Same currency', 'code' => 'PRJ-901']);
+    $mixed = Project::create(['name' => 'Mixed currency', 'code' => 'PRJ-902']);
+    ProjectQuotation::create(['project_id' => $same->id, 'vendor_name' => 'Expensive', 'amount' => 900, 'currency' => 'IDR', 'status' => 'Diterima']);
+    $cheap = ProjectQuotation::create(['project_id' => $same->id, 'vendor_name' => 'Cheap', 'amount' => 300, 'currency' => 'IDR', 'status' => 'Diterima', 'note' => 'Include shipping']);
+    ProjectQuotation::create(['project_id' => $same->id, 'vendor_name' => 'Rejected cheapest', 'amount' => 10, 'currency' => 'IDR', 'status' => 'Ditolak']);
+    ProjectQuotation::create(['project_id' => $mixed->id, 'vendor_name' => 'A', 'amount' => 100, 'currency' => 'USD', 'status' => 'Diterima']);
+    ProjectQuotation::create(['project_id' => $mixed->id, 'vendor_name' => 'B', 'amount' => 90000, 'currency' => 'IDR', 'status' => 'Diterima']);
+
+    $this->actingAs($pie)->get(route('projects.quotations.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->has('items.data', 2)
+            ->where('items.data.0.project_code', 'PRJ-902')           // newest project first
+            ->where('items.data.0.mixed_currency', true)
+            ->where('items.data.0.lowest', null)
+            ->where('items.data.1.project_code', 'PRJ-901')
+            ->where('items.data.1.mixed_currency', false)
+            ->where('items.data.1.lowest.id', $cheap->id)             // rejected quotations never count
+            ->has('items.data.1.quotations', 3)
+            ->where('items.data.1.quotations.1.note', 'Include shipping'));
+
+    // The search narrows the projects; a status filter narrows the rows inside them.
+    $this->actingAs($pie)->get(route('projects.quotations.index', ['q' => 'PRJ-901']))
+        ->assertInertia(fn ($page) => $page->has('items.data', 1)->has('items.data.0.quotations', 3));
 });
