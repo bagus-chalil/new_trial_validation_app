@@ -1,5 +1,6 @@
 import { Download, ExternalLink } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { ImageViewerDialog } from '@/components/image-viewer-dialog';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -99,55 +100,61 @@ export function FilePreviewLink({
             >
                 {children}
             </button>
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="flex h-[90vh] w-[95vw] max-w-5xl flex-col gap-3 sm:max-w-5xl">
-                    <DialogTitle className="pr-8 text-base break-all">
-                        {fileName}
-                    </DialogTitle>
-                    <DialogDescription className="sr-only">
-                        {fileName}
-                    </DialogDescription>
-                    <div className="min-h-0 flex-1 overflow-auto rounded border bg-muted/30">
-                        {kind === 'image' ? (
-                            <img
-                                src={url}
-                                alt={fileName}
-                                className="mx-auto max-h-full max-w-full object-contain"
-                            />
-                        ) : kind === 'video' ? (
-                            <video
-                                src={url}
-                                controls
-                                autoPlay
-                                playsInline
-                                className="mx-auto max-h-full max-w-full"
-                            />
-                        ) : blobUrl ? (
-                            <iframe
-                                src={blobUrl}
-                                title={fileName}
-                                className="size-full"
-                            />
-                        ) : (
-                            <p className="p-4 text-sm text-muted-foreground">
-                                {failed ? '⚠' : '…'}
-                            </p>
-                        )}
-                    </div>
-                    <div className="flex justify-end gap-2">
-                        <Button asChild variant="outline" size="sm">
-                            <a href={url} target="_blank" rel="noreferrer">
-                                <ExternalLink className="size-4" />
-                            </a>
-                        </Button>
-                        <Button asChild variant="outline" size="sm">
-                            <a href={url} download={fileName}>
-                                <Download className="size-4" />
-                            </a>
-                        </Button>
-                    </div>
-                </DialogContent>
-            </Dialog>
+            {kind === 'image' ? (
+                <ImageViewerDialog
+                    open={open}
+                    onOpenChange={setOpen}
+                    src={url}
+                    alt={fileName}
+                    fileName={fileName}
+                />
+            ) : (
+                <Dialog open={open} onOpenChange={setOpen}>
+                    <DialogContent className="flex h-[90vh] w-[95vw] max-w-5xl flex-col gap-3 sm:max-w-5xl">
+                        <DialogTitle className="pr-8 text-base break-all">
+                            {fileName}
+                        </DialogTitle>
+                        <DialogDescription className="sr-only">
+                            {fileName}
+                        </DialogDescription>
+                        <div
+                            className={`min-h-0 flex-1 overflow-auto rounded border bg-muted/30 ${kind === 'video' ? 'flex items-center justify-center' : ''}`}
+                        >
+                            {kind === 'video' ? (
+                                <video
+                                    src={url}
+                                    controls
+                                    autoPlay
+                                    playsInline
+                                    className="max-h-full max-w-full"
+                                />
+                            ) : blobUrl ? (
+                                <iframe
+                                    src={blobUrl}
+                                    title={fileName}
+                                    className="size-full"
+                                />
+                            ) : (
+                                <p className="p-4 text-sm text-muted-foreground">
+                                    {failed ? '⚠' : '…'}
+                                </p>
+                            )}
+                        </div>
+                        <div className="flex justify-end gap-2">
+                            <Button asChild variant="outline" size="sm">
+                                <a href={url} target="_blank" rel="noreferrer">
+                                    <ExternalLink className="size-4" />
+                                </a>
+                            </Button>
+                            <Button asChild variant="outline" size="sm">
+                                <a href={url} download={fileName}>
+                                    <Download className="size-4" />
+                                </a>
+                            </Button>
+                        </div>
+                    </DialogContent>
+                </Dialog>
+            )}
         </>
     );
 }

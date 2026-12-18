@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import ValidationImRevisionController from '@/actions/App/Http/Controllers/ValidationImRevisionController';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { FilePreviewLink } from '@/components/file-preview-link';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/hooks/use-translation';
@@ -922,13 +923,17 @@ export function ImageSlot({
                             className="group relative w-40 text-center"
                         >
                             {f.mime.startsWith('image/') ? (
-                                <a href={url} target="_blank" rel="noreferrer">
+                                <FilePreviewLink
+                                    url={url}
+                                    fileName={f.original_name}
+                                    className="block w-full"
+                                >
                                     <img
                                         src={url}
                                         alt={f.caption || f.original_name}
                                         className="mx-auto max-h-40 object-contain"
                                     />
-                                </a>
+                                </FilePreviewLink>
                             ) : (
                                 <a
                                     href={url}
