@@ -69,6 +69,15 @@ class LegacyProjectImporter
     private array $unmatchedNames = [];
 
     /**
+     * Toolings left untouched on a re-import because someone already signed
+     * them inside this app (signature_method other than 'legacy'): the old
+     * tracker cannot know about those signatures, so overwriting would lose them.
+     *
+     * @var list<string>
+     */
+    public array $protectedToolings = [];
+
+    /**
      * @param  array<string, string>  $userMap  legacy name => email
      */
     public function __construct(
@@ -664,7 +673,9 @@ class LegacyProjectImporter
                     'project_id' => $f['project_legacy_id'] !== null ? ($projectIds[$f['project_legacy_id']] ?? null) : null,
                     'stage_id' => $f['stage_legacy_id'] !== null ? ($stageIds[$f['stage_legacy_id']] ?? null) : null,
                     'tooling_id' => $f['tooling_legacy_id'] !== null ? ($toolingIds[$f['tooling_legacy_id']] ?? null) : null,
-                    'is_missing' => $state === 'missing',
+                    // Never downgrade a file already usable in this app just because the
+                    // old tracker's file folder is not reachable from this machine.
+                    'is_missing' => $model->exists && ! $model->is_missing ? false : $state === 'missing',
                 ])->save();
                 $quotationFile[$f['stored_name']] = $model->id;
             }
@@ -686,7 +697,7 @@ class LegacyProjectImporter
                 unset($attrs['improvement_legacy_id'], $attrs['source_state']);
                 $model->fill($attrs + [
                     'improvement_id' => $improvementIds[$f['improvement_legacy_id']],
-                    'is_missing' => $state === 'missing',
+                    'is_missing' => $model->exists && ! $model->is_missing ? false : $state === 'missing',
                 ])->save();
             }
 
@@ -980,6 +991,12 @@ class LegacyProjectImporter
     private function applyTooling(array $t, array $projectIds, callable $tally): int
     {
         $model = Tooling::firstOrNew(['legacy_id' => $t['legacy_id']]);
+        if ($model->exists && ToolingApproval::where('tooling_id', $model->id)
+            ->where('approved', true)->where('signature_method', '!=', 'legacy')->exists()) {
+            $this->protectedToolings[] = (string) ($t['npdNo'] ?? $t['legacy_id']);
+
+            return $model->id;
+        }
         $tally('toolings', ! $model->exists);
         $attrs = $t;
         unset($attrs['project_legacy_id'], $attrs['updated_at'], $attrs['items'], $attrs['approvals']);

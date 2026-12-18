@@ -74,6 +74,9 @@ class ProjectsImportLegacy extends Command
             $rows[] = [$key, json_encode($value)];
         }
         $this->table(['Result', 'Detail'], $rows);
+        if ($importer->protectedToolings !== []) {
+            $this->warn('Protected (signed inside this app, left untouched, review by hand): '.implode(', ', $importer->protectedToolings));
+        }
         $this->info('Import finished.');
 
         return self::SUCCESS;
