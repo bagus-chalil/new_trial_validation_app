@@ -555,6 +555,7 @@ return [
             'stages_title' => 'Tahapan & update aktual (:count)',
             'no_stages' => 'Belum ada tahapan untuk project ini.',
             'no_detail' => 'Belum ada catatan atau dokumentasi untuk stage ini.',
+            'file_note' => 'Keterangan / kondisi',
             'file_missing' => 'file belum tersedia',
             'procurement' => 'Ringkasan Pengadaan & Milestone',
             'quotations' => 'Quotation Masuk',

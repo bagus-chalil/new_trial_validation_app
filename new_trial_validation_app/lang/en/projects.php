@@ -555,6 +555,7 @@ return [
             'stages_title' => 'Stages & actual updates (:count)',
             'no_stages' => 'This project has no stages yet.',
             'no_detail' => 'No notes or documentation for this stage yet.',
+            'file_note' => 'Notes / condition',
             'file_missing' => 'file not available',
             'procurement' => 'Procurement & Milestone Summary',
             'quotations' => 'Quotations Received',

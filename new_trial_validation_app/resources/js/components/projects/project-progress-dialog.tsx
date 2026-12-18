@@ -42,6 +42,10 @@ export type StageFile = {
     name: string;
     mime: string;
     missing: boolean;
+    description: string | null;
+    size_bytes: number;
+    uploaded_by_name: string | null;
+    uploaded_at: string | null;
 };
 
 export type StageDetail = {
@@ -330,7 +334,11 @@ function ProgressView({
     readonly onBack: (() => void) | null;
 }) {
     const { t, intlLocale } = useTranslation();
-    const [openStage, setOpenStage] = useState<number | null>(null);
+    // Open the first stage that has notes or documentation, so the evidence
+    // is visible straight away (like the old tracker) instead of one click deep.
+    const [openStage, setOpenStage] = useState<number | null>(
+        () => p.stages.find((s) => !!s.note || s.files.length > 0)?.id ?? null,
+    );
     const color = STATUS_COLOR[p.status] ?? '#94a3b8';
     const proc = p.procurement;
     const selected = proc?.quotations.find((q) => q.status === 'Terpilih');
@@ -771,6 +779,14 @@ function ProgressView({
     );
 }
 
+function formatSize(bytes: number): string {
+    if (bytes >= 1024 * 1024) {
+        return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+    }
+
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
 function StageFileCard({
     projectId,
     file,
@@ -780,6 +796,13 @@ function StageFileCard({
 }) {
     const { t } = useTranslation();
     const url = fileShow({ project: projectId, file: file.id }).url;
+    const meta = [
+        file.size_bytes > 0 ? formatSize(file.size_bytes) : null,
+        file.uploaded_by_name,
+        file.uploaded_at,
+    ]
+        .filter(Boolean)
+        .join(' · ');
 
     return (
         <ProjectFileThumb
@@ -787,6 +810,9 @@ function StageFileCard({
             name={file.name}
             missing={file.missing}
             missingLabel={t('projects.dashboard.progress.file_missing')}
+            description={file.description}
+            meta={meta}
+            noteLabel={t('projects.dashboard.progress.file_note')}
         />
     );
 }

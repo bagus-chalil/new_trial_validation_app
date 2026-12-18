@@ -555,6 +555,7 @@ return [
             'stages_title' => '단계 및 실제 업데이트 (:count)',
             'no_stages' => '이 프로젝트에는 아직 단계가 없습니다.',
             'no_detail' => '이 단계에는 메모나 문서가 없습니다.',
+            'file_note' => '비고 / 상태',
             'file_missing' => '파일 없음',
             'procurement' => '구매 및 마일스톤 요약',
             'quotations' => '접수된 견적',

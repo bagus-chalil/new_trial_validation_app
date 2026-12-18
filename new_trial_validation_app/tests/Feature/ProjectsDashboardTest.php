@@ -2,6 +2,7 @@
 
 use App\Models\Improvement;
 use App\Models\Project;
+use App\Models\ProjectFile;
 use App\Models\ProjectQuotation;
 use App\Models\ProjectStage;
 use App\Models\PurchaseOrder;
@@ -245,4 +246,23 @@ test('the board carries per-stage details for the expandable rows', function () 
             ->where('board.0.stages.0.progress', 40)
             ->where('board.0.stages.0.actual_start', '2026-11-02')
             ->where('board.0.stages.1.status', 'Not Started'));
+});
+
+test('the board carries each stage file with its note, size, uploader and date', function () {
+    $project = dashProject(['name' => 'Documented']);
+    $stage = ProjectStage::create(['project_id' => $project->id, 'name' => 'Identifikasi masalah', 'status' => 'Completed', 'progress' => 100]);
+    ProjectFile::create([
+        'project_id' => $project->id, 'stage_id' => $stage->id, 'context' => 'stage', 'file_name' => 'kondisi.png',
+        'mime_type' => 'image/png', 'size_bytes' => 73000, 'stored_name' => 'kondisi.png',
+        'description' => 'Current condition, roller memakai sponge', 'uploaded_by_name' => 'Rozy', 'uploaded_at' => '2026-12-17 16:25:00',
+    ]);
+
+    $this->actingAs(dashViewer())->get(route('projects.dashboard'))
+        ->assertInertia(fn ($page) => $page
+            ->has('board.0.stages.0.files', 1)
+            ->where('board.0.stages.0.files.0.name', 'kondisi.png')
+            ->where('board.0.stages.0.files.0.description', 'Current condition, roller memakai sponge')
+            ->where('board.0.stages.0.files.0.size_bytes', 73000)
+            ->where('board.0.stages.0.files.0.uploaded_by_name', 'Rozy')
+            ->where('board.0.stages.0.files.0.uploaded_at', '2026-12-17 16:25'));
 });
