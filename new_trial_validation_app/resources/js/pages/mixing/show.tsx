@@ -31,6 +31,8 @@ type PageProps = {
         batch_size_kg: string | null;
         mixing_machine: string;
         mixing_date: string | null;
+        support_team: string | null;
+        initiated_person_team: string | null;
         br_change: string | null;
         br_revision_date: string | null;
         rni_lead_time_days: number | null;
@@ -184,6 +186,14 @@ export default function MixingShow({
                         <Field
                             label={t('mixing.fields.mixing_machine')}
                             value={mixing.mixing_machine}
+                        />
+                        <Field
+                            label={t('mixing.fields.support_team')}
+                            value={mixing.support_team}
+                        />
+                        <Field
+                            label={t('mixing.fields.initiated_person_team')}
+                            value={mixing.initiated_person_team}
                         />
                         <Field
                             label={t('mixing.fields.batch_record_no')}

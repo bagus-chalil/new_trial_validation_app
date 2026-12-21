@@ -70,7 +70,7 @@ class HandleInertiaRequests extends Middleware
             'canManageSetupMasters' => $request->user() !== null && ValidationRoles::canManageSetupMasters($request->user()),
             'canApproveTrials' => $request->user()?->canApproveTrials() ?? false,
             'canAccessFinance' => $request->user()?->can('access-finance') ?? false,
-            'canViewProjects' => $request->user() !== null && ValidationRoles::inPieUnit($request->user()),
+            'canViewProjects' => $request->user() !== null && ValidationRoles::canViewProjects($request->user()),
             'canViewToolings' => $request->user() !== null && ToolingWorkflow::canSeeAll($request->user()),
             'pendingCounts' => fn () => $request->user() ? PendingActions::counts($request->user()) : null,
             'locale' => app()->getLocale(),

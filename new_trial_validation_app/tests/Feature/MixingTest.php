@@ -56,6 +56,8 @@ function mxHeader(Product $product, array $overrides = []): array
         'batch_size_kg' => 500,
         'mixing_machine' => 'Mixer 1',
         'mixing_date' => '2026-11-20',
+        'support_team' => 'Faris (Produksi)',
+        'initiated_person_team' => 'Rozy (PIE)',
         'br_change' => 'Change',
         'revision_summary' => 'Added a rinse step',
         'br_revision_date' => '2026-11-25',
@@ -531,4 +533,19 @@ it('stores a product category from the master and rejects one that is not in it'
 
     $this->actingAs($owner)->post(route('mixings.store'), mxHeader($product, ['product_category' => 'Nope']))
         ->assertSessionHasErrors('product_category');
+});
+
+test('a mixing records its support team and initiator, both required', function () {
+    $owner = mxStaff();
+    $mixing = mxDraft($owner);
+
+    expect($mixing->support_team)->toBe('Faris (Produksi)')
+        ->and($mixing->initiated_person_team)->toBe('Rozy (PIE)');
+
+    $this->actingAs($owner)->get(route('mixings.show', $mixing))
+        ->assertInertia(fn ($page) => $page->where('mixing.support_team', 'Faris (Produksi)')
+            ->where('mixing.initiated_person_team', 'Rozy (PIE)'));
+
+    $this->actingAs($owner)->post(route('mixings.store'), mxHeader(mxProduct(), ['support_team' => '', 'initiated_person_team' => '']))
+        ->assertSessionHasErrors(['support_team', 'initiated_person_team']);
 });

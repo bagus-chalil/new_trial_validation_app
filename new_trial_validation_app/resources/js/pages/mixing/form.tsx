@@ -32,6 +32,8 @@ type Mixing = {
     batch_size_kg: string | null;
     mixing_machine: string;
     mixing_date: string | null;
+    support_team: string | null;
+    initiated_person_team: string | null;
     br_change: string | null;
     br_revision_date: string | null;
     rni_lead_time_days: number | null;
@@ -366,6 +368,43 @@ export default function MixingForm({
                                         />
                                         <InputError
                                             message={errors.mixing_date}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="support_team">
+                                            {t('mixing.fields.support_team')}
+                                        </Label>
+                                        <Input
+                                            id="support_team"
+                                            name="support_team"
+                                            defaultValue={
+                                                mixing?.support_team ?? ''
+                                            }
+                                            disabled={!canEdit}
+                                        />
+                                        <InputError
+                                            message={errors.support_team}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="initiated_person_team">
+                                            {t(
+                                                'mixing.fields.initiated_person_team',
+                                            )}
+                                        </Label>
+                                        <Input
+                                            id="initiated_person_team"
+                                            name="initiated_person_team"
+                                            defaultValue={
+                                                mixing?.initiated_person_team ??
+                                                ''
+                                            }
+                                            disabled={!canEdit}
+                                        />
+                                        <InputError
+                                            message={
+                                                errors.initiated_person_team
+                                            }
                                         />
                                     </div>
                                 </CardContent>

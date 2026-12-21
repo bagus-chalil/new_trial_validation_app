@@ -52,6 +52,8 @@ return [
         'batch_size_kg' => 'Batch Size (kg)',
         'mixing_machine' => 'Mixing Machine',
         'mixing_date' => 'Mixing Date',
+        'support_team' => 'Support Team',
+        'initiated_person_team' => 'Initiator (person/team)',
         'batch_record_no' => 'Batch Record No.',
         'batch_record_revision' => 'Batch Record Revision',
         'br_change' => 'Batch Record Change',

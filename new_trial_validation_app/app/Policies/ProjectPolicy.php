@@ -11,19 +11,20 @@ use App\Services\Validation\ValidationRoles;
  * Everybody else never sees the portfolio; other departments only see the
  * Improvement requests they submitted themselves (ImprovementPolicy). Creating
  * a Project, including a Self Improvement, needs a PIE/Admin account (a PIE
- * Viewer may read but not change). Editing is limited to the project's PIC or
+ * Viewer may read but not change). Read-only observer departments (BM,
+ * config projects.observer_departments) may read too. Editing is limited to the project's PIC or
  * creator, Admin can edit all.
  */
 class ProjectPolicy
 {
     public function viewAny(User $user): bool
     {
-        return ValidationRoles::inPieUnit($user);
+        return ValidationRoles::canViewProjects($user);
     }
 
     public function view(User $user, Project $project): bool
     {
-        return ValidationRoles::inPieUnit($user);
+        return ValidationRoles::canViewProjects($user);
     }
 
     public function create(User $user): bool

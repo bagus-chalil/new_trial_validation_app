@@ -389,3 +389,42 @@ test('the Check Tooling list sorts by form number, name and update time, and sea
         ->and(collect($order(['sort' => 'updated_desc']))->pluck('npd_no')->first())->toBe('15/NPD/C')
         ->and(collect($order(['q' => Tooling::firstOrFail()->doc_code]))->count())->toBe(3);
 });
+
+test('a BM observer reads every Check Tooling request and project but never creates, edits or signs', function () {
+    $prni = toolingUser('PRNI');
+    $this->actingAs($prni)->post(route('projects.toolings.store'), toolingRequestPayload())->assertRedirect();
+    $tooling = Tooling::firstOrFail();
+    $project = Project::create(['name' => 'Tracked by BM', 'pic_user_id' => toolingUser('PIE')->id]);
+
+    $bm = toolingUser('BM', 'Viewer');
+
+    expect(ToolingWorkflow::rolesFor($bm))->toBe([])
+        ->and(ToolingWorkflow::canSeeAll($bm))->toBeTrue()
+        ->and($bm->can('view', $tooling))->toBeTrue()
+        ->and($bm->can('create', Tooling::class))->toBeFalse()
+        ->and($bm->can('update', $tooling))->toBeFalse()
+        ->and($bm->can('signPrni', $tooling))->toBeFalse()
+        ->and($bm->can('signRni', $tooling))->toBeFalse()
+        ->and($bm->can('viewAny', Project::class))->toBeTrue()
+        ->and($bm->can('view', $project))->toBeTrue()
+        ->and($bm->can('create', Project::class))->toBeFalse()
+        ->and($bm->can('update', $project))->toBeFalse()
+        ->and($bm->can('access-finance'))->toBeFalse();
+
+    $this->actingAs($bm)->get(route('projects.toolings.index', ['scope' => 'all']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->has('items', 1)->where('can.create', false)
+            ->where('canViewToolings', true)->where('canViewProjects', true)->where('canAccessFinance', false));
+    $this->actingAs($bm)->get(route('projects.toolings.show', $tooling))->assertOk();
+    $this->actingAs($bm)->get(route('projects.toolings.report'))->assertOk();
+    $this->actingAs($bm)->get(route('projects.index'))->assertOk();
+    $this->actingAs($bm)->get(route('projects.show', $project))->assertOk();
+    $this->actingAs($bm)->get(route('dashboard'))
+        ->assertInertia(fn ($page) => $page->whereNot('projectOverview', null));
+    $this->actingAs($bm)->post(route('projects.toolings.store'), toolingRequestPayload())->assertForbidden();
+
+    // The observer list is configurable; with it empty BM falls back to "own requests only".
+    config(['projects.observer_departments' => []]);
+    $this->actingAs($bm)->get(route('projects.toolings.index'))->assertForbidden();
+    $this->actingAs($bm)->get(route('projects.index'))->assertForbidden();
+});

@@ -4,6 +4,7 @@ namespace App\Services\Projects;
 
 use App\Models\Tooling;
 use App\Models\User;
+use App\Services\Validation\ValidationRoles;
 use App\Support\ToolingOptions;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -67,10 +68,13 @@ class ToolingWorkflow
         return in_array($role, self::rolesFor($user), true);
     }
 
-    /** Admin or a department that takes part in the flow: may see every request. */
+    /**
+     * Admin, a department that takes part in the flow, or a read-only project
+     * observer (BM, never a signer): may see every request.
+     */
     public static function canSeeAll(User $user): bool
     {
-        return $user->isAdmin() || self::rolesFor($user) !== [];
+        return $user->isAdmin() || self::rolesFor($user) !== [] || ValidationRoles::isProjectObserver($user);
     }
 
     /** Admins manage requests (but never sign): used by the policy for the non-signing steps. */

@@ -16,4 +16,16 @@ return [
     'legacy_user_map' => [
         // 'Zahra' => 'zahra@cosmax.com',
     ],
+
+    /*
+    | Read-only observers (2026-12-21): departments / review units that follow
+    | projects from Check Tooling to the end without taking part in the flow
+    | (BM = brand managers). They read the Project portfolio, detail, Gantt,
+    | dashboard and every Check Tooling request; they never create, edit or
+    | sign, and finance (Quotation & PO) stays closed. Comma list in env.
+    */
+    'observer_departments' => array_values(array_filter(array_map(
+        fn (string $v): string => strtoupper(trim($v)),
+        explode(',', (string) env('PROJECT_OBSERVER_DEPARTMENTS', 'BM')),
+    ))),
 ];

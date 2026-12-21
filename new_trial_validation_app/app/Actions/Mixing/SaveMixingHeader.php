@@ -64,6 +64,8 @@ class SaveMixingHeader
         $mixing->batch_size_kg = $data['batch_size_kg'] ?? null;
         $mixing->mixing_machine = (string) ($data['mixing_machine'] ?? '');
         $mixing->mixing_date = $data['mixing_date'] ?? null;
+        $mixing->support_team = trim((string) ($data['support_team'] ?? '')) ?: null;
+        $mixing->initiated_person_team = trim((string) ($data['initiated_person_team'] ?? '')) ?: null;
         $mixing->batch_record_no = (string) ($data['batch_record_no'] ?? '');
         $mixing->batch_record_revision = (string) ($data['batch_record_revision'] ?? '');
         // #19: "No change" means there is no revision to describe, so the summary is N/A.

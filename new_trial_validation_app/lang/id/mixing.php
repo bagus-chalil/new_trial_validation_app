@@ -52,6 +52,8 @@ return [
         'batch_size_kg' => 'Ukuran Batch (kg)',
         'mixing_machine' => 'Mesin Mixing',
         'mixing_date' => 'Tanggal Mixing',
+        'support_team' => 'Tim Pendukung',
+        'initiated_person_team' => 'Inisiator (orang/tim)',
         'batch_record_no' => 'Nomor Batch Record',
         'batch_record_revision' => 'Revisi Batch Record',
         'br_change' => 'Perubahan Batch Record',

@@ -14,6 +14,34 @@ use Illuminate\Support\Facades\DB;
  */
 final class ValidationRoles
 {
+    /**
+     * Read-only project observer (config projects.observer_departments, default
+     * BM): may SEE projects and every Check Tooling request, any role incl.
+     * Viewer, but never gets a signing role or an edit ability from this.
+     */
+    public static function isProjectObserver(User $user): bool
+    {
+        /** @var array<int, string> $departments */
+        $departments = (array) config('projects.observer_departments', []);
+        if ($departments === []) {
+            return false;
+        }
+
+        foreach ([$user->department, $user->review_unit] as $value) {
+            if (in_array(strtoupper(trim((string) $value)), $departments, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** PIE unit or a read-only project observer: may open the Projects module. */
+    public static function canViewProjects(User $user): bool
+    {
+        return self::inPieUnit($user) || self::isProjectObserver($user);
+    }
+
     /** PIE assesses (sets Risk, D9) and asks PPIC for trial weeks. */
     public static function isPie(User $user): bool
     {

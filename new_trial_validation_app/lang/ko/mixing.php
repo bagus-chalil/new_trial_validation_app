@@ -52,6 +52,8 @@ return [
         'batch_size_kg' => '배치 크기 (kg)',
         'mixing_machine' => '믹싱 설비',
         'mixing_date' => '믹싱 일자',
+        'support_team' => '지원 팀',
+        'initiated_person_team' => '발의자 (개인/팀)',
         'batch_record_no' => '배치 레코드 번호',
         'batch_record_revision' => '배치 레코드 개정',
         'br_change' => '배치 레코드 변경',
