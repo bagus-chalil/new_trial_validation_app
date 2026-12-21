@@ -423,6 +423,25 @@ test('a BM observer reads every Check Tooling request and project but never crea
         ->assertInertia(fn ($page) => $page->whereNot('projectOverview', null));
     $this->actingAs($bm)->post(route('projects.toolings.store'), toolingRequestPayload())->assertForbidden();
 
+    // Every write ability stays closed, also when the request is posted directly (no button needed).
+    foreach (['update', 'signPrni', 'sendSample', 'signRni', 'receiveSample', 'pieCheck', 'signProduction',
+        'assign', 'hold', 'reject', 'resume', 'attach', 'deleteFile', 'promote', 'delete'] as $ability) {
+        expect($bm->can($ability, $tooling))->toBeFalse("BM must not {$ability}");
+    }
+    foreach (['sign-prni', 'send-sample', 'sign-rni', 'receive-sample', 'hold', 'reject', 'assign'] as $step) {
+        $this->actingAs($bm)->post(toolingStep($tooling, $step), ['password' => 'password', 'date' => '2026-11-21', 'reason' => 'x'])
+            ->assertForbidden();
+    }
+    $this->actingAs($bm)->put(route('projects.toolings.update', $tooling), toolingRequestPayload())->assertForbidden();
+    $this->actingAs($bm)->post(route('projects.toolings.files.store', $tooling), [])->assertForbidden();
+    $this->actingAs($bm)->put(route('projects.update', $project), ['name' => 'Hijack'])->assertForbidden();
+    $this->actingAs($bm)->post(route('projects.stages.store', $project), ['name' => 'X'])->assertForbidden();
+    $this->actingAs($bm)->post(route('projects.milestones.store', $project), ['title' => 'X'])->assertForbidden();
+    $this->actingAs($bm)->post(route('projects.quotations.store', $project), [])->assertForbidden();
+    $this->actingAs($bm)->delete(route('projects.destroy', $project))->assertForbidden();
+    expect($tooling->fresh()->approvals()->count())->toBe(0)
+        ->and($project->fresh()->name)->toBe('Tracked by BM');
+
     // The observer list is configurable; with it empty BM falls back to "own requests only".
     config(['projects.observer_departments' => []]);
     $this->actingAs($bm)->get(route('projects.toolings.index'))->assertForbidden();
