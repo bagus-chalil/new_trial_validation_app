@@ -84,6 +84,7 @@ return [
         'no_review' => '아직 검토가 없습니다.',
         'section_after' => '결과 (After)',
         'after_empty' => '기록된 결과가 없습니다.',
+        'after_links_hint' => '한 줄에 하나: URL 또는 제목 | URL (http/https)',
         'file_phase_after' => '결과 증빙',
         'upload_as_after' => '결과 증빙(after)으로 업로드',
         'close' => '완료 처리',
@@ -133,6 +134,15 @@ return [
         'followup' => '프로젝트 후속 조치',
         'followup_none' => '아직 전환되지 않음',
     ],
+    'filter' => [
+        'status' => '상태',
+        'all_status' => '모든 상태',
+        'via' => '경로',
+        'all_via' => '전체',
+        'via_project' => '프로젝트 경유',
+        'via_non_project' => '비프로젝트',
+    ],
+
     'source' => [
         'self' => '자체 개선 (PIE)',
         'other_department' => '타 부서 요청',

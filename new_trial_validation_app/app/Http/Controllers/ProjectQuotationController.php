@@ -4,15 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Actions\Projects\DeleteProjectQuotation;
 use App\Actions\Projects\SaveProjectQuotation;
+use App\Actions\Projects\StoreProjectFile;
 use App\Http\Requests\Projects\SaveProjectQuotationRequest;
 use App\Models\Project;
 use App\Models\ProjectQuotation;
 use App\Support\ProjectOptions;
+use App\Support\ProjectUploadGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 
 /**
  * Quotation & PO. The cross-project list lives here (`projects.quotations.index`);
@@ -102,25 +107,29 @@ class ProjectQuotationController extends Controller
         ]);
     }
 
-    public function store(SaveProjectQuotationRequest $request, int $project, SaveProjectQuotation $action): RedirectResponse
+    public function store(SaveProjectQuotationRequest $request, int $project, SaveProjectQuotation $action, StoreProjectFile $storeFile): RedirectResponse
     {
         Gate::authorize('access-finance');
         $project = Project::whereNull('deleted_at')->findOrFail($project);
 
-        $action($project, null, $request->validated(), $request->user());
+        if (($error = $this->saveWithOptionalFile($request, $project, null, $action, $storeFile)) !== null) {
+            return back()->withErrors(['file' => $error]);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.toast.quotation_saved')]);
 
         return to_route('projects.show', $project);
     }
 
-    public function update(SaveProjectQuotationRequest $request, int $project, int $quotation, SaveProjectQuotation $action): RedirectResponse
+    public function update(SaveProjectQuotationRequest $request, int $project, int $quotation, SaveProjectQuotation $action, StoreProjectFile $storeFile): RedirectResponse
     {
         Gate::authorize('access-finance');
         $project = Project::whereNull('deleted_at')->findOrFail($project);
         $quotation = ProjectQuotation::where('project_id', $project->id)->findOrFail($quotation);
 
-        $action($project, $quotation, $request->validated(), $request->user());
+        if (($error = $this->saveWithOptionalFile($request, $project, $quotation, $action, $storeFile)) !== null) {
+            return back()->withErrors(['file' => $error]);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.toast.quotation_saved')]);
 
@@ -140,5 +149,40 @@ class ProjectQuotationController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.toast.quotation_deleted')]);
 
         return to_route('projects.show', $project);
+    }
+
+    /**
+     * Saves the quotation and, when a file was attached in the same form,
+     * stores it as the quotation's file (a new file replaces the old one).
+     * The file is checked first so a refused file saves nothing. Returns an
+     * error message, or null on success.
+     */
+    private function saveWithOptionalFile(
+        SaveProjectQuotationRequest $request,
+        Project $project,
+        ?ProjectQuotation $quotation,
+        SaveProjectQuotation $action,
+        StoreProjectFile $storeFile,
+    ): ?string {
+        $file = $request->file('file');
+        $upload = $file instanceof UploadedFile ? $file : null;
+
+        try {
+            if ($upload !== null) {
+                ProjectUploadGuard::check($upload);
+            }
+
+            DB::transaction(function () use ($request, $project, $quotation, $action, $storeFile, $upload): void {
+                $saved = $action($project, $quotation, $request->validated(), $request->user());
+
+                if ($upload !== null) {
+                    $storeFile($project, $upload, 'quotation', null, $saved->id, null, $request->user());
+                }
+            });
+        } catch (InvalidArgumentException $e) {
+            return $e->getMessage();
+        }
+
+        return null;
     }
 }

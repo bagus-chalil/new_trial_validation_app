@@ -84,6 +84,7 @@ return [
         'no_review' => 'Belum ada tinjauan.',
         'section_after' => 'Hasil (After)',
         'after_empty' => 'Belum ada catatan hasil.',
+        'after_links_hint' => 'Satu per baris: URL, atau Judul | URL (http/https)',
         'file_phase_after' => 'Bukti hasil',
         'upload_as_after' => 'Unggah sebagai bukti hasil (after)',
         'close' => 'Tandai selesai',
@@ -133,6 +134,15 @@ return [
         'followup' => 'Tindak Lanjut Project',
         'followup_none' => 'Belum dikonversi',
     ],
+    'filter' => [
+        'status' => 'Status',
+        'all_status' => 'Semua status',
+        'via' => 'Asal',
+        'all_via' => 'Semua',
+        'via_project' => 'Via Project',
+        'via_non_project' => 'Non-Project',
+    ],
+
     'source' => [
         'self' => 'Self Improvement (PIE)',
         'other_department' => 'Dari Department Lain',

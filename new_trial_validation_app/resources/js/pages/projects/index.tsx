@@ -1,7 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { AlertTriangle, Plus } from 'lucide-react';
+import { AlertTriangle, Download, Plus } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import ProjectExportController from '@/actions/App/Http/Controllers/ProjectExportController';
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import { PaginationFooter } from '@/components/pagination-footer';
@@ -57,6 +58,7 @@ type Filters = {
 type PageProps = {
     projects: Paginated<ProjectSummary>;
     filters: Filters;
+    sort: { by: string; dir: 'asc' | 'desc' };
     kpi: {
         total: number;
         active: number;
@@ -98,9 +100,46 @@ function KpiCard({
     );
 }
 
+function SortHead({
+    column,
+    label,
+    className,
+    sort,
+    onSort,
+}: {
+    readonly column: string;
+    readonly label: string;
+    readonly className?: string;
+    readonly sort: { by: string; dir: 'asc' | 'desc' };
+    readonly onSort: (column: string) => void;
+}) {
+    const active = sort.by === column;
+    let ariaSort: 'ascending' | 'descending' | 'none' = 'none';
+
+    if (active) {
+        ariaSort = sort.dir === 'asc' ? 'ascending' : 'descending';
+    }
+
+    return (
+        <TableHead className={className} aria-sort={ariaSort}>
+            <button
+                type="button"
+                className="inline-flex items-center gap-1 hover:text-foreground"
+                onClick={() => onSort(column)}
+            >
+                {label}
+                <span aria-hidden className="text-xs">
+                    {active ? (sort.dir === 'asc' ? '▲' : '▼') : ''}
+                </span>
+            </button>
+        </TableHead>
+    );
+}
+
 export default function ProjectsIndex({
     projects,
     filters,
+    sort,
     kpi,
     activeProjects,
     attention,
@@ -114,6 +153,15 @@ export default function ProjectsIndex({
     function submit(e: FormEvent) {
         e.preventDefault();
         router.get(url, form, { preserveState: true, replace: true });
+    }
+
+    function sortBy(column: string) {
+        const dir = sort.by === column && sort.dir === 'asc' ? 'desc' : 'asc';
+        router.get(
+            url,
+            { ...form, sort: column, dir },
+            { preserveState: true, replace: true },
+        );
     }
 
     function reset() {
@@ -169,14 +217,28 @@ export default function ProjectsIndex({
                         title={t('projects.title')}
                         description={t('projects.description')}
                     />
-                    {can.create && (
-                        <Button asChild>
-                            <Link href={create().url}>
-                                <Plus />
-                                {t('projects.new')}
-                            </Link>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button variant="outline" asChild>
+                            <a href={ProjectExportController.projects().url}>
+                                <Download />
+                                {t('projects.export.projects')}
+                            </a>
                         </Button>
-                    )}
+                        <Button variant="outline" asChild>
+                            <a href={ProjectExportController.stages().url}>
+                                <Download />
+                                {t('projects.export.stages')}
+                            </a>
+                        </Button>
+                        {can.create && (
+                            <Button asChild>
+                                <Link href={create().url}>
+                                    <Plus />
+                                    {t('projects.new')}
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -342,27 +404,49 @@ export default function ProjectsIndex({
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>
-                                        {t('projects.table.project')}
-                                    </TableHead>
-                                    <TableHead>
-                                        {t('projects.fields.category')}
-                                    </TableHead>
-                                    <TableHead>
-                                        {t('projects.fields.pic')}
-                                    </TableHead>
-                                    <TableHead>
-                                        {t('projects.fields.status')}
-                                    </TableHead>
-                                    <TableHead>
-                                        {t('projects.fields.priority')}
-                                    </TableHead>
-                                    <TableHead>
-                                        {t('projects.fields.end_date')}
-                                    </TableHead>
-                                    <TableHead className="w-44">
-                                        {t('projects.fields.progress')}
-                                    </TableHead>
+                                    <SortHead
+                                        sort={sort}
+                                        onSort={sortBy}
+                                        column="name"
+                                        label={t('projects.table.project')}
+                                    />
+                                    <SortHead
+                                        sort={sort}
+                                        onSort={sortBy}
+                                        column="category"
+                                        label={t('projects.fields.category')}
+                                    />
+                                    <SortHead
+                                        sort={sort}
+                                        onSort={sortBy}
+                                        column="pic_name"
+                                        label={t('projects.fields.pic')}
+                                    />
+                                    <SortHead
+                                        sort={sort}
+                                        onSort={sortBy}
+                                        column="status"
+                                        label={t('projects.fields.status')}
+                                    />
+                                    <SortHead
+                                        sort={sort}
+                                        onSort={sortBy}
+                                        column="priority"
+                                        label={t('projects.fields.priority')}
+                                    />
+                                    <SortHead
+                                        sort={sort}
+                                        onSort={sortBy}
+                                        column="end_date"
+                                        label={t('projects.fields.end_date')}
+                                    />
+                                    <SortHead
+                                        sort={sort}
+                                        onSort={sortBy}
+                                        column="progress"
+                                        className="w-44"
+                                        label={t('projects.fields.progress')}
+                                    />
                                 </TableRow>
                             </TableHeader>
                             <TableBody>

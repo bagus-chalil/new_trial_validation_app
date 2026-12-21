@@ -22,6 +22,8 @@ class SaveProjectQuotationRequest extends ProjectChildRequest
             'status' => ['required', Rule::in(ProjectOptions::QUOTATION_STATUSES)],
             'note' => ['nullable', 'string', 'max:2000'],
             'link' => ['nullable', 'url', 'max:500'],
+            // Optional attachment; type/size are enforced by ProjectUploadGuard.
+            'file' => ['nullable', 'file'],
         ];
     }
 

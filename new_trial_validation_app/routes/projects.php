@@ -5,12 +5,14 @@ use App\Http\Controllers\ImprovementFileController;
 use App\Http\Controllers\ImprovementReportController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectDashboardController;
+use App\Http\Controllers\ProjectExportController;
 use App\Http\Controllers\ProjectFileController;
 use App\Http\Controllers\ProjectGanttController;
 use App\Http\Controllers\ProjectMilestoneController;
 use App\Http\Controllers\ProjectPurchaseOrderController;
 use App\Http\Controllers\ProjectQuotationController;
 use App\Http\Controllers\ProjectStageController;
+use App\Http\Controllers\ProjectStageLinkController;
 use App\Http\Controllers\ProjectStageTemplateController;
 use App\Http\Controllers\ProjectStageTrialController;
 use App\Http\Controllers\ToolingController;
@@ -22,6 +24,15 @@ Route::middleware(['auth', 'verified'])->prefix('projects')->as('projects.')->gr
     Route::get('/', [ProjectController::class, 'index'])->name('index');
     Route::get('create', [ProjectController::class, 'create'])->name('create');
     Route::post('/', [ProjectController::class, 'store'])->name('store');
+
+    // CSV exports (legacy parity); declared before {project} routes.
+    Route::prefix('export')->as('export.')->group(function () {
+        Route::get('projects', [ProjectExportController::class, 'projects'])->name('projects');
+        Route::get('stages', [ProjectExportController::class, 'stages'])->name('stages');
+        Route::get('quotations', [ProjectExportController::class, 'quotations'])->name('quotations');
+        Route::get('purchase-orders', [ProjectExportController::class, 'purchaseOrders'])->name('purchase-orders');
+        Route::get('improvements', [ProjectExportController::class, 'improvements'])->name('improvements');
+    });
 
     // Cross-project Quotation & PO list; declared before {project} routes.
     Route::get('quotations', [ProjectQuotationController::class, 'index'])->name('quotations.index');
@@ -85,7 +96,7 @@ Route::middleware(['auth', 'verified'])->prefix('projects')->as('projects.')->gr
         Route::delete('{tooling}/files/{file}', [ToolingFileController::class, 'destroy'])->name('files.destroy');
     });
 
-    Route::where(['project' => '[0-9]+', 'stage' => '[0-9]+', 'milestone' => '[0-9]+', 'quotation' => '[0-9]+', 'file' => '[0-9]+'])->group(function () {
+    Route::where(['project' => '[0-9]+', 'stage' => '[0-9]+', 'milestone' => '[0-9]+', 'quotation' => '[0-9]+', 'file' => '[0-9]+', 'link' => '[0-9]+'])->group(function () {
         Route::get('{project}', [ProjectController::class, 'show'])->name('show');
         Route::get('{project}/edit', [ProjectController::class, 'edit'])->name('edit');
         Route::put('{project}', [ProjectController::class, 'update'])->name('update');
@@ -113,8 +124,12 @@ Route::middleware(['auth', 'verified'])->prefix('projects')->as('projects.')->gr
         Route::get('{project}/purchase-orders/create', [ProjectPurchaseOrderController::class, 'create'])->name('purchase-orders.create');
         Route::post('{project}/purchase-orders', [ProjectPurchaseOrderController::class, 'store'])->name('purchase-orders.store');
 
+        Route::post('{project}/stages/{stage}/links', [ProjectStageLinkController::class, 'store'])->name('stage-links.store');
+        Route::delete('{project}/stage-links/{link}', [ProjectStageLinkController::class, 'destroy'])->name('stage-links.destroy');
+
         Route::post('{project}/files', [ProjectFileController::class, 'store'])->name('files.store');
         Route::get('{project}/files/{file}', [ProjectFileController::class, 'show'])->name('files.show');
+        Route::put('{project}/files/{file}', [ProjectFileController::class, 'update'])->name('files.update');
         Route::delete('{project}/files/{file}', [ProjectFileController::class, 'destroy'])->name('files.destroy');
     });
 });

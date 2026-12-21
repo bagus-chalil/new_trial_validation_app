@@ -14,20 +14,30 @@ import {
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { Head, Link, router } from '@inertiajs/react';
-import { FlaskConical, Link2, Pencil, Plus, Upload } from 'lucide-react';
+import {
+    FlaskConical,
+    FolderOpen,
+    Link2,
+    Pencil,
+    Plus,
+    Upload,
+} from 'lucide-react';
 import { useState } from 'react';
 import ProjectController from '@/actions/App/Http/Controllers/ProjectController';
 import ProjectFileController from '@/actions/App/Http/Controllers/ProjectFileController';
 import ProjectMilestoneController from '@/actions/App/Http/Controllers/ProjectMilestoneController';
 import ProjectQuotationController from '@/actions/App/Http/Controllers/ProjectQuotationController';
 import ProjectStageController from '@/actions/App/Http/Controllers/ProjectStageController';
+import ProjectStageLinkController from '@/actions/App/Http/Controllers/ProjectStageLinkController';
 import ProjectStageTrialController from '@/actions/App/Http/Controllers/ProjectStageTrialController';
 import TrialController from '@/actions/App/Http/Controllers/TrialController';
 import TrialReportController from '@/actions/App/Http/Controllers/TrialReportController';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ProgressBar } from '@/components/projects/progress-bar';
 import {
+    FileDescriptionDialog,
     FileUploadDialog,
+    StageLinkDialog,
     MilestoneDialog,
     QuotationDialog,
     StageDialog,
@@ -35,6 +45,7 @@ import {
 } from '@/components/projects/project-dialogs';
 import type {
     Milestone,
+    StageLink,
     ProjectFileItem,
     Quotation,
     Stage,
@@ -45,13 +56,16 @@ import {
     ProjectKpis,
     StageFlow,
     StageQuickProgress,
+    ImprovementBanner,
     ToolingBanner,
 } from '@/components/projects/project-overview-blocks';
 import type {
     FinanceSummary,
+    LinkedImprovement,
     LinkedTooling,
 } from '@/components/projects/project-overview-blocks';
 import { SortableStageRow } from '@/components/projects/sortable-stage-row';
+import { StageDocsDialog } from '@/components/projects/stage-docs-dialog';
 import {
     ApplyTemplateDialog,
     ManageTemplatesDialog,
@@ -142,6 +156,7 @@ type PageProps = {
         total: number;
     }[];
     files: ProjectFileItem[];
+    stageLinks: StageLink[];
     logs: LogItem[];
     options: {
         projectStatuses: string[];
@@ -153,6 +168,7 @@ type PageProps = {
     };
     linkableTrials: { value: string; label: string }[];
     tooling: LinkedTooling | null;
+    improvement: LinkedImprovement | null;
     finance: FinanceSummary | null;
     stageTemplates: StageTemplate[];
     can: {
@@ -347,10 +363,12 @@ export default function ProjectShow({
     quotations,
     purchaseOrders,
     files,
+    stageLinks,
     logs,
     options,
     linkableTrials,
     tooling,
+    improvement,
     finance,
     stageTemplates,
     can,
@@ -379,6 +397,18 @@ export default function ProjectShow({
     const [quotationDialog, setQuotationDialog] = useState<{
         open: boolean;
         item: Quotation | null;
+    }>({ open: false, item: null });
+    const [docLinkDialog, setDocLinkDialog] = useState<{
+        open: boolean;
+        stageId: number | null;
+    }>({ open: false, stageId: null });
+    const [docsStage, setDocsStage] = useState<{
+        open: boolean;
+        stage: Stage | null;
+    }>({ open: false, stage: null });
+    const [descDialog, setDescDialog] = useState<{
+        open: boolean;
+        item: ProjectFileItem | null;
     }>({ open: false, item: null });
     const [fileDialog, setFileDialog] = useState<{
         open: boolean;
@@ -453,6 +483,7 @@ export default function ProjectShow({
 
             <div className="space-y-6 p-4">
                 {tooling && <ToolingBanner tooling={tooling} />}
+                {improvement && <ImprovementBanner improvement={improvement} />}
 
                 {/* Overview: read first, act afterwards. */}
                 <Card>
@@ -814,6 +845,37 @@ export default function ProjectShow({
                                                                         }
                                                                     />
                                                                 )}
+                                                                <Button
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    className="mt-2"
+                                                                    onClick={() =>
+                                                                        setDocsStage(
+                                                                            {
+                                                                                open: true,
+                                                                                stage: s,
+                                                                            },
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <FolderOpen />
+                                                                    {t(
+                                                                        'projects.docs.open',
+                                                                    )}{' '}
+                                                                    (
+                                                                    {stageFiles(
+                                                                        s.id,
+                                                                    ).length +
+                                                                        stageLinks.filter(
+                                                                            (
+                                                                                l,
+                                                                            ) =>
+                                                                                l.stage_id ===
+                                                                                s.id,
+                                                                        )
+                                                                            .length}
+                                                                    )
+                                                                </Button>
                                                                 {stageFiles(
                                                                     s.id,
                                                                 ).map((f) => (
@@ -1449,50 +1511,56 @@ export default function ProjectShow({
                 )}
 
                 {tab === 'files' && (
-                    <SectionCard
-                        title={t('projects.files.title')}
-                        description={t('projects.files.description')}
-                        action={
-                            can.update && (
-                                <Button
-                                    size="sm"
-                                    onClick={() => openUpload('project')}
-                                >
-                                    <Upload />
-                                    {t('projects.files.add')}
-                                </Button>
-                            )
-                        }
-                    >
-                        {projectFiles.length + allStageFiles.length === 0 ? (
-                            <Empty text={t('projects.files.empty')} />
-                        ) : (
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>
-                                            {t('projects.files.file')}
-                                        </TableHead>
-                                        <TableHead>
-                                            {t('projects.files.context')}
-                                        </TableHead>
-                                        <TableHead>
-                                            {t('projects.files.uploaded_by')}
-                                        </TableHead>
-                                        {can.update && (
+                    <>
+                        <SectionCard
+                            title={t('projects.files.title')}
+                            description={t('projects.files.description')}
+                            action={
+                                can.update && (
+                                    <Button
+                                        size="sm"
+                                        onClick={() => openUpload('project')}
+                                    >
+                                        <Upload />
+                                        {t('projects.files.add')}
+                                    </Button>
+                                )
+                            }
+                        >
+                            {projectFiles.length + allStageFiles.length ===
+                            0 ? (
+                                <Empty text={t('projects.files.empty')} />
+                            ) : (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
                                             <TableHead>
-                                                <span className="sr-only">
-                                                    {t(
-                                                        'projects.actions.delete',
-                                                    )}
-                                                </span>
+                                                {t('projects.files.file')}
                                             </TableHead>
-                                        )}
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {[...projectFiles, ...allStageFiles].map(
-                                        (f) => (
+                                            <TableHead>
+                                                {t('projects.files.context')}
+                                            </TableHead>
+                                            <TableHead>
+                                                {t(
+                                                    'projects.files.uploaded_by',
+                                                )}
+                                            </TableHead>
+                                            {can.update && (
+                                                <TableHead>
+                                                    <span className="sr-only">
+                                                        {t(
+                                                            'projects.actions.delete',
+                                                        )}
+                                                    </span>
+                                                </TableHead>
+                                            )}
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {[
+                                            ...projectFiles,
+                                            ...allStageFiles,
+                                        ].map((f) => (
                                             <TableRow key={f.id}>
                                                 <TableCell>
                                                     <FileLink file={f} />
@@ -1504,6 +1572,18 @@ export default function ProjectShow({
                                                             ? ` · ${f.description}`
                                                             : ''}
                                                     </div>
+                                                    {!f.description &&
+                                                        f.context ===
+                                                            'stage' && (
+                                                            <Badge
+                                                                variant="outline"
+                                                                className="mt-1 border-amber-300 text-amber-700"
+                                                            >
+                                                                {t(
+                                                                    'projects.files.needs_description',
+                                                                )}
+                                                            </Badge>
+                                                        )}
                                                 </TableCell>
                                                 <TableCell>
                                                     {t(
@@ -1518,7 +1598,21 @@ export default function ProjectShow({
                                                     {f.uploaded_at}
                                                 </TableCell>
                                                 {can.update && (
-                                                    <TableCell className="text-right">
+                                                    <TableCell className="space-x-1 text-right">
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                setDescDialog({
+                                                                    open: true,
+                                                                    item: f,
+                                                                })
+                                                            }
+                                                        >
+                                                            {t(
+                                                                'projects.files.edit_description',
+                                                            )}
+                                                        </Button>
                                                         <ConfirmDialog
                                                             trigger={
                                                                 <Button
@@ -1553,12 +1647,94 @@ export default function ProjectShow({
                                                     </TableCell>
                                                 )}
                                             </TableRow>
-                                        ),
-                                    )}
-                                </TableBody>
-                            </Table>
-                        )}
-                    </SectionCard>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            )}
+                        </SectionCard>
+                        <SectionCard
+                            title={t('projects.links.title')}
+                            description={t('projects.links.description_text')}
+                            action={
+                                can.update &&
+                                stages.length > 0 && (
+                                    <Button
+                                        size="sm"
+                                        onClick={() =>
+                                            setDocLinkDialog({
+                                                open: true,
+                                                stageId: null,
+                                            })
+                                        }
+                                    >
+                                        <Plus />
+                                        {t('projects.links.add')}
+                                    </Button>
+                                )
+                            }
+                        >
+                            {stageLinks.length === 0 ? (
+                                <Empty text={t('projects.links.empty')} />
+                            ) : (
+                                <ul className="space-y-2 text-sm">
+                                    {stageLinks.map((l) => (
+                                        <li
+                                            key={l.id}
+                                            className="flex flex-wrap items-start justify-between gap-2 border-b pb-2 last:border-0"
+                                        >
+                                            <div className="min-w-0 flex-1">
+                                                <a
+                                                    href={l.url}
+                                                    target="_blank"
+                                                    rel="noreferrer noopener"
+                                                    className="font-medium break-all text-primary underline-offset-2 hover:underline"
+                                                >
+                                                    {l.url}
+                                                </a>
+                                                <div className="text-xs text-muted-foreground">
+                                                    {stages.find(
+                                                        (s) =>
+                                                            s.id === l.stage_id,
+                                                    )?.name ?? ''}
+                                                    {' · '}
+                                                    {l.description}
+                                                    {' · '}
+                                                    {l.created_by_name}
+                                                </div>
+                                            </div>
+                                            {can.update && (
+                                                <ConfirmDialog
+                                                    trigger={
+                                                        <Button
+                                                            variant="destructive"
+                                                            size="sm"
+                                                        >
+                                                            {t(
+                                                                'projects.actions.delete',
+                                                            )}
+                                                        </Button>
+                                                    }
+                                                    title={t(
+                                                        'projects.links.delete_title',
+                                                    )}
+                                                    description={l.url}
+                                                    confirmLabel={t(
+                                                        'projects.actions.delete',
+                                                    )}
+                                                    formProps={ProjectStageLinkController.destroy.form(
+                                                        {
+                                                            project: project.id,
+                                                            link: l.id,
+                                                        },
+                                                    )}
+                                                />
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </SectionCard>
+                    </>
                 )}
 
                 {tab === 'history' && (
@@ -1618,6 +1794,8 @@ export default function ProjectShow({
                         item={stageDialog.item}
                         statuses={options.stageStatuses}
                         types={options.stageTypes}
+                        limitMb={uploadLimitMb}
+                        extensions={allowedExtensions}
                     />
                     <StageTrialLinkDialog
                         key={`link-${linkDialog.stage?.id ?? 'none'}-${linkDialog.open}`}
@@ -1639,6 +1817,44 @@ export default function ProjectShow({
                         item={milestoneDialog.item}
                         statuses={options.milestoneStatuses}
                     />
+                    <StageDocsDialog
+                        key={`docs-${docsStage.stage?.id ?? 'none'}-${docsStage.open}`}
+                        open={docsStage.open}
+                        onOpenChange={(open) =>
+                            setDocsStage((p) => ({ ...p, open }))
+                        }
+                        projectId={project.id}
+                        stage={docsStage.stage}
+                        files={allStageFiles}
+                        links={stageLinks}
+                        canUpdate={can.update}
+                        limitMb={uploadLimitMb}
+                        extensions={allowedExtensions}
+                        onEditDescription={(item) =>
+                            setDescDialog({ open: true, item })
+                        }
+                    />
+                    <StageLinkDialog
+                        key={`stage-link-${docLinkDialog.stageId ?? 'none'}-${docLinkDialog.open}`}
+                        open={docLinkDialog.open}
+                        onOpenChange={(open) =>
+                            setDocLinkDialog((p) => ({ ...p, open }))
+                        }
+                        projectId={project.id}
+                        stages={stages}
+                        presetStageId={
+                            docLinkDialog.stageId ?? stages[0]?.id ?? null
+                        }
+                    />
+                    <FileDescriptionDialog
+                        key={`desc-${descDialog.item?.id ?? 'none'}-${descDialog.open}`}
+                        open={descDialog.open}
+                        onOpenChange={(open) =>
+                            setDescDialog((p) => ({ ...p, open }))
+                        }
+                        projectId={project.id}
+                        item={descDialog.item}
+                    />
                     <QuotationDialog
                         key={`quotation-${quotationDialog.item?.id ?? 'new'}-${quotationDialog.open}`}
                         open={quotationDialog.open}
@@ -1649,6 +1865,8 @@ export default function ProjectShow({
                         item={quotationDialog.item}
                         statuses={options.quotationStatuses}
                         vendors={options.vendors}
+                        limitMb={uploadLimitMb}
+                        extensions={allowedExtensions}
                     />
                     {(templateDialog === 'load' ||
                         templateDialog === 'insert') && (

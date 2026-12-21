@@ -48,6 +48,10 @@ class ImprovementController extends Controller
         $q = trim((string) $request->query('q', ''));
         $source = (string) $request->query('source', '');
         $source = in_array($source, Improvement::SOURCES, true) ? $source : '';
+        $status = (string) $request->query('status', '');
+        $status = in_array($status, Improvement::STATUSES, true) ? $status : '';
+        $via = (string) $request->query('via', '');
+        $via = in_array($via, ['project', 'non_project'], true) ? $via : '';
 
         $query = Improvement::query()->whereNull('deleted_at');
 
@@ -57,11 +61,16 @@ class ImprovementController extends Controller
 
         $items = $query
             ->when($source !== '', fn ($w) => $w->where('source', $source))
+            ->when($status !== '', fn ($w) => $w->where('status', $status))
+            ->when($via === 'project', fn ($w) => $w->whereNotNull('project_id'))
+            ->when($via === 'non_project', fn ($w) => $w->whereNull('project_id'))
             ->when($q !== '', function ($w) use ($q) {
                 $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q).'%';
                 $w->where(fn ($x) => $x->where('title', 'like', $like)
                     ->orWhere('submitted_by_name', 'like', $like)
-                    ->orWhere('department', 'like', $like));
+                    ->orWhere('department', 'like', $like)
+                    ->orWhere('type', 'like', $like)
+                    ->orWhere('issue', 'like', $like));
             })
             ->orderByDesc('id')
             ->limit(300)
@@ -76,7 +85,7 @@ class ImprovementController extends Controller
             'items' => $items->map(fn (Improvement $i) => $this->summary($i) + ['number' => $numbers[$i->id] ?? null])->values(),
             'statuses' => Improvement::STATUSES,
             'sources' => Improvement::SOURCES,
-            'filters' => ['q' => $q, 'source' => $source],
+            'filters' => ['q' => $q, 'source' => $source, 'status' => $status, 'via' => $via],
             'defaults' => ['department' => $this->defaultDepartment($user)],
             'options' => [
                 'departments' => SaveImprovementRequest::departments(),

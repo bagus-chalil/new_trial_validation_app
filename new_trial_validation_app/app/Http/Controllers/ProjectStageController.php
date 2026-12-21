@@ -6,33 +6,42 @@ use App\Actions\Projects\DeleteProjectStage;
 use App\Actions\Projects\MoveProjectStage;
 use App\Actions\Projects\ReorderProjectStages;
 use App\Actions\Projects\SaveProjectStage;
+use App\Actions\Projects\StoreProjectFile;
 use App\Http\Requests\Projects\SaveProjectStageRequest;
 use App\Models\Project;
 use App\Models\ProjectStage;
+use App\Support\ProjectUploadGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
+use InvalidArgumentException;
 
 class ProjectStageController extends Controller
 {
-    public function store(SaveProjectStageRequest $request, int $project, SaveProjectStage $action): RedirectResponse
+    public function store(SaveProjectStageRequest $request, int $project, SaveProjectStage $action, StoreProjectFile $storeFile): RedirectResponse
     {
         $project = Project::whereNull('deleted_at')->findOrFail($project);
 
-        $action($project, null, $request->validated(), $request->user());
+        if (($error = $this->saveWithOptionalFiles($request, $project, null, $action, $storeFile)) !== null) {
+            return back()->withErrors(['files' => $error]);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.toast.stage_saved')]);
 
         return to_route('projects.show', $project);
     }
 
-    public function update(SaveProjectStageRequest $request, int $project, int $stage, SaveProjectStage $action): RedirectResponse
+    public function update(SaveProjectStageRequest $request, int $project, int $stage, SaveProjectStage $action, StoreProjectFile $storeFile): RedirectResponse
     {
         $project = Project::whereNull('deleted_at')->findOrFail($project);
         $stage = ProjectStage::where('project_id', $project->id)->findOrFail($stage);
 
-        $action($project, $stage, $request->validated(), $request->user());
+        if (($error = $this->saveWithOptionalFiles($request, $project, $stage, $action, $storeFile)) !== null) {
+            return back()->withErrors(['files' => $error]);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.toast.stage_saved')]);
 
@@ -81,5 +90,40 @@ class ProjectStageController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.toast.stage_deleted')]);
 
         return to_route('projects.show', $project);
+    }
+
+    /**
+     * Saves the stage and any documentation files attached in the same form.
+     * Every file is checked first so one refused file saves nothing; a failure
+     * while storing rolls the stage back. Returns an error message or null.
+     */
+    private function saveWithOptionalFiles(
+        SaveProjectStageRequest $request,
+        Project $project,
+        ?ProjectStage $stage,
+        SaveProjectStage $action,
+        StoreProjectFile $storeFile,
+    ): ?string {
+        /** @var list<UploadedFile> $uploads */
+        $uploads = array_values(array_filter((array) $request->file('files', [])));
+        $description = $request->filled('file_description') ? (string) $request->input('file_description') : null;
+
+        try {
+            foreach ($uploads as $upload) {
+                ProjectUploadGuard::check($upload);
+            }
+
+            DB::transaction(function () use ($request, $project, $stage, $action, $storeFile, $uploads, $description): void {
+                $saved = $action($project, $stage, $request->validated(), $request->user());
+
+                foreach ($uploads as $upload) {
+                    $storeFile($project, $upload, 'stage', $saved->id, null, $description, $request->user());
+                }
+            });
+        } catch (InvalidArgumentException $e) {
+            return $e->getMessage();
+        }
+
+        return null;
     }
 }

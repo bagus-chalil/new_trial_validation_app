@@ -132,6 +132,8 @@ return [
         'actual_end' => 'Aktual Selesai',
         'progress' => 'Progres (%)',
         'parallel' => 'Berjalan paralel dengan stage lain',
+        'attachments' => 'Lampiran / dokumentasi',
+        'attachments_note' => 'Keterangan file (opsional)',
         'note' => 'Catatan',
         'plan' => 'Rencana',
         'actual' => 'Aktual',
@@ -176,6 +178,7 @@ return [
         'valid_until' => 'Berlaku Sampai',
         'note' => 'Catatan',
         'link' => 'Tautan',
+        'file_replace' => 'Terlampir: :name. Memilih file baru akan menggantinya.',
         'file' => 'File',
         'no_file' => 'Tidak ada file',
         'empty' => 'Belum ada quotation.',
@@ -205,6 +208,14 @@ return [
         ],
     ],
 
+    'export' => [
+        'projects' => 'Ekspor Project (CSV)',
+        'stages' => 'Ekspor Stage (CSV)',
+        'quotations' => 'Ekspor Quotation (CSV)',
+        'purchase_orders' => 'Ekspor PO (CSV)',
+        'improvements' => 'Ekspor Improvement (CSV)',
+    ],
+
     'files' => [
         'title' => 'File',
         'description' => 'Dokumen dan foto project. File hanya dapat diunduh lewat aplikasi ini.',
@@ -226,6 +237,9 @@ return [
         'delete_title' => 'Hapus file ini?',
         'delete_description' => 'File ":name" akan dihapus permanen.',
         'hint' => 'Maksimal :mb MB. Tipe: :types.',
+        'edit_description' => 'Ubah keterangan',
+        'needs_description' => 'Perlu keterangan',
+        'description_hint' => 'Jelaskan isi file ini (kondisi / dokumentasi).',
         'upload' => 'Unggah',
     ],
 
@@ -247,6 +261,9 @@ return [
             'DELETE_QUOTATION' => 'Quotation dihapus',
             'UPLOAD_FILE' => 'File diunggah',
             'DELETE_FILE' => 'File dihapus',
+            'UPDATE_FILE' => 'Keterangan file diubah',
+            'ADD_STAGE_LINK' => 'Link stage ditambahkan',
+            'DELETE_STAGE_LINK' => 'Link stage dihapus',
             'LINK_TRIAL' => 'Trial ditautkan ke stage',
             'UNLINK_TRIAL' => 'Tautan trial dilepas',
             'SYNC_TRIAL_STAGE' => 'Stage mengikuti status trial',
@@ -307,6 +324,28 @@ return [
         'improvements_review' => 'Perlu Anda tinjau: :count',
     ],
 
+    'validation' => [
+        'stages_unfinished' => 'Masih ada stage yang belum selesai. Selesaikan semua stage terlebih dahulu.',
+    ],
+
+    'links' => [
+        'title' => 'Link dokumentasi stage',
+        'description_text' => 'Link OneDrive / SharePoint untuk dokumentasi stage. Keterangan wajib diisi.',
+        'add' => 'Tambah Link',
+        'url' => 'Link (http/https)',
+        'description' => 'Keterangan',
+        'empty' => 'Belum ada link.',
+        'delete_title' => 'Hapus link ini?',
+    ],
+
+    'docs' => [
+        'title' => 'Dokumentasi: :name',
+        'summary' => ':files file, :links link',
+        'missing' => ':count file perlu keterangan',
+        'empty' => 'Belum ada dokumentasi untuk stage ini. Unggah foto atau dokumen di atas.',
+        'open' => 'Dokumentasi',
+    ],
+
     'upload' => [
         'dangerous' => 'File ":name" ditolak: nama file mengandung ekstensi script yang tidak diizinkan.',
         'type_not_allowed' => 'File ":name" ditolak: tipe file tidak diizinkan.',
@@ -360,6 +399,9 @@ return [
         'quotation_deleted' => 'Quotation berhasil dihapus.',
         'file_uploaded' => 'File berhasil diunggah.',
         'file_deleted' => 'File berhasil dihapus.',
+        'file_updated' => 'Keterangan file disimpan.',
+        'link_added' => 'Link ditambahkan.',
+        'link_removed' => 'Link dihapus.',
         'template_applied' => ':count stage ditambahkan dari template.',
         'rescheduled' => 'Jadwal stage berhasil disusun ulang.',
         'template_saved' => 'Template berhasil disimpan.',
@@ -419,6 +461,9 @@ return [
 
     'workspace' => [
         'tooling_banner' => 'Form Check Tooling Terkait',
+        'improvement_banner' => 'Berasal dari Form Improvement',
+        'improvement_open' => 'Buka Improvement',
+        'improvement_print' => 'Cetak form',
         'tooling_product' => 'Produk',
         'tooling_machine' => 'Mesin',
         'tooling_open' => 'Detail Form',

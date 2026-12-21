@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Projects\DeleteProjectFile;
+use App\Actions\Projects\LogProjectActivity;
 use App\Actions\Projects\StoreProjectFile;
 use App\Http\Requests\Projects\StoreProjectFileRequest;
 use App\Models\Project;
@@ -76,6 +77,35 @@ class ProjectFileController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; sandbox",
         ], $inlineType !== null);
+    }
+
+    /**
+     * Edits the description ("keterangan") of an uploaded file. Legacy let the
+     * PIC fill it in after the upload, so documentation could be annotated
+     * later.
+     */
+    public function update(Request $request, int $project, int $file, LogProjectActivity $log): RedirectResponse
+    {
+        $project = Project::whereNull('deleted_at')->findOrFail($project);
+        $file = ProjectFile::where('project_id', $project->id)->findOrFail($file);
+
+        Gate::authorize('update', $project);
+
+        if ($file->context === 'quotation') {
+            Gate::authorize('access-finance');
+        }
+
+        $data = $request->validate(['description' => ['nullable', 'string', 'max:500']]);
+        $description = trim((string) ($data['description'] ?? ''));
+
+        $file->description = $description === '' ? null : $description;
+        $file->save();
+
+        $log($request->user(), 'UPDATE_FILE', $project->id, $project->name, null, ['file' => $file->file_name]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.toast.file_updated')]);
+
+        return to_route('projects.show', $project);
     }
 
     public function destroy(Request $request, int $project, int $file, DeleteProjectFile $action): RedirectResponse

@@ -1,7 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, Download } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { Fragment, useState } from 'react';
+import ProjectExportController from '@/actions/App/Http/Controllers/ProjectExportController';
 import { FilePreviewLink } from '@/components/file-preview-link';
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
@@ -117,11 +118,31 @@ export default function ProjectQuotations({
 
             <div className="space-y-6 p-4">
                 <SectionTabs section="finance" active="quotations" />
-                <Heading
-                    className="space-y-0.5"
-                    title={t('projects.quotation.page.title')}
-                    description={t('projects.quotation.page.description')}
-                />
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <Heading
+                        className="space-y-0.5"
+                        title={t('projects.quotation.page.title')}
+                        description={t('projects.quotation.page.description')}
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button variant="outline" asChild>
+                            <a href={ProjectExportController.quotations().url}>
+                                <Download />
+                                {t('projects.export.quotations')}
+                            </a>
+                        </Button>
+                        <Button variant="outline" asChild>
+                            <a
+                                href={
+                                    ProjectExportController.purchaseOrders().url
+                                }
+                            >
+                                <Download />
+                                {t('projects.export.purchase_orders')}
+                            </a>
+                        </Button>
+                    </div>
+                </div>
 
                 <FilterBar
                     searchValue={form.q}

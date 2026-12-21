@@ -916,6 +916,27 @@ export default function ImprovementShow({
                                                     }
                                                 />
                                             </FieldBlock>
+                                            <FieldBlock
+                                                label={t(
+                                                    'improvements.fields.after_links',
+                                                )}
+                                                error={errors.after_links_text}
+                                            >
+                                                <Textarea
+                                                    name="after_links_text"
+                                                    rows={3}
+                                                    placeholder={t(
+                                                        'improvements.show.after_links_hint',
+                                                    )}
+                                                    defaultValue={improvement.after_links
+                                                        .map((l) =>
+                                                            l.title
+                                                                ? `${l.title} | ${l.url}`
+                                                                : l.url,
+                                                        )
+                                                        .join('\n')}
+                                                />
+                                            </FieldBlock>
                                         </div>
                                         <div>
                                             <Button

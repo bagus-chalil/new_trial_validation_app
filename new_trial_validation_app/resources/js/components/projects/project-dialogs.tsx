@@ -5,6 +5,7 @@ import ProjectFileController from '@/actions/App/Http/Controllers/ProjectFileCon
 import ProjectMilestoneController from '@/actions/App/Http/Controllers/ProjectMilestoneController';
 import ProjectQuotationController from '@/actions/App/Http/Controllers/ProjectQuotationController';
 import ProjectStageController from '@/actions/App/Http/Controllers/ProjectStageController';
+import ProjectStageLinkController from '@/actions/App/Http/Controllers/ProjectStageLinkController';
 import ProjectStageTrialController from '@/actions/App/Http/Controllers/ProjectStageTrialController';
 import { Combobox } from '@/components/combobox';
 import InputError from '@/components/input-error';
@@ -160,9 +161,13 @@ export function StageDialog({
     item,
     statuses,
     types,
+    limitMb,
+    extensions,
 }: DialogProps<Stage> & {
     readonly statuses: string[];
     readonly types: string[];
+    readonly limitMb: number;
+    readonly extensions: string[];
 }) {
     const { t } = useTranslation();
     const [parallel, setParallel] = useState(item?.is_parallel ?? false);
@@ -307,6 +312,29 @@ export function StageDialog({
                                     name="note"
                                     rows={3}
                                     defaultValue={item?.note ?? ''}
+                                />
+                            </Field>
+                            <Field
+                                label={t('projects.stage.attachments')}
+                                error={errors.files ?? errors['files.0']}
+                                className="md:col-span-2"
+                            >
+                                <Input type="file" name="files[]" multiple />
+                                <p className="text-xs text-muted-foreground">
+                                    {t('projects.files.hint', {
+                                        mb: limitMb,
+                                        types: extensions.join(', '),
+                                    })}
+                                </p>
+                            </Field>
+                            <Field
+                                label={t('projects.stage.attachments_note')}
+                                error={errors.file_description}
+                                className="md:col-span-2"
+                            >
+                                <Input
+                                    name="file_description"
+                                    maxLength={500}
                                 />
                             </Field>
                             <DialogFooter className="md:col-span-2">
@@ -499,9 +527,13 @@ export function QuotationDialog({
     item,
     statuses,
     vendors,
+    limitMb,
+    extensions,
 }: DialogProps<Quotation> & {
     readonly statuses: string[];
     readonly vendors: string[];
+    readonly limitMb: number;
+    readonly extensions: string[];
 }) {
     const { t } = useTranslation();
     const formProps = item
@@ -632,7 +664,184 @@ export function QuotationDialog({
                                     defaultValue={item?.note ?? ''}
                                 />
                             </Field>
+                            <Field
+                                label={t('projects.quotation.file')}
+                                error={errors.file}
+                                className="md:col-span-2"
+                            >
+                                <Input type="file" name="file" />
+                                <p className="text-xs text-muted-foreground">
+                                    {item?.file
+                                        ? t('projects.quotation.file_replace', {
+                                              name: item.file.file_name,
+                                          })
+                                        : t('projects.files.hint', {
+                                              mb: limitMb,
+                                              types: extensions.join(', '),
+                                          })}
+                                </p>
+                            </Field>
                             <DialogFooter className="md:col-span-2">
+                                <Button type="submit" disabled={processing}>
+                                    {t('projects.actions.save')}
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    )}
+                </Form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+export type StageLink = {
+    id: number;
+    stage_id: number;
+    url: string;
+    description: string;
+    created_by_name: string;
+    created_at: string | null;
+};
+
+/** Add a documentation link (OneDrive / SharePoint) to a stage. */
+export function StageLinkDialog({
+    open,
+    onOpenChange,
+    projectId,
+    stages,
+    presetStageId,
+}: Omit<DialogProps<never>, 'item'> & {
+    readonly stages: Stage[];
+    readonly presetStageId: number | null;
+}) {
+    const { t } = useTranslation();
+    const [stageId, setStageId] = useState(String(presetStageId ?? ''));
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-lg">
+                <DialogHeader>
+                    <DialogTitle>{t('projects.links.add')}</DialogTitle>
+                </DialogHeader>
+                <Form
+                    {...ProjectStageLinkController.store.form({
+                        project: projectId,
+                        stage: Number(stageId) || 0,
+                    })}
+                    options={{ preserveScroll: true }}
+                    onSuccess={() => onOpenChange(false)}
+                    className="grid gap-4"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <Field label={t('projects.files.target_stage')}>
+                                <Select
+                                    value={stageId}
+                                    onValueChange={setStageId}
+                                >
+                                    <SelectTrigger className="w-full">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {stages.map((s) => (
+                                            <SelectItem
+                                                key={s.id}
+                                                value={String(s.id)}
+                                            >
+                                                {s.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </Field>
+                            <Field
+                                label={t('projects.links.url')}
+                                error={errors.url}
+                            >
+                                <Input
+                                    type="url"
+                                    name="url"
+                                    required
+                                    placeholder="https://"
+                                />
+                            </Field>
+                            <Field
+                                label={t('projects.links.description')}
+                                error={errors.description}
+                            >
+                                <Textarea
+                                    name="description"
+                                    rows={3}
+                                    required
+                                    maxLength={500}
+                                />
+                            </Field>
+                            <DialogFooter>
+                                <Button
+                                    type="submit"
+                                    disabled={processing || stageId === ''}
+                                >
+                                    {t('projects.actions.save')}
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    )}
+                </Form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/** Edit the description ("keterangan") of an already uploaded file. */
+export function FileDescriptionDialog({
+    open,
+    onOpenChange,
+    projectId,
+    item,
+}: DialogProps<ProjectFileItem>) {
+    const { t } = useTranslation();
+
+    if (!item) {
+        return null;
+    }
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-lg">
+                <DialogHeader>
+                    <DialogTitle>
+                        {t('projects.files.edit_description')}
+                    </DialogTitle>
+                </DialogHeader>
+                <Form
+                    {...ProjectFileController.update.form({
+                        project: projectId,
+                        file: item.id,
+                    })}
+                    options={{ preserveScroll: true }}
+                    onSuccess={() => onOpenChange(false)}
+                    className="grid gap-4"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <p className="truncate text-sm text-muted-foreground">
+                                {item.file_name}
+                            </p>
+                            <Field
+                                label={t('projects.files.description_label')}
+                                error={errors.description}
+                            >
+                                <Textarea
+                                    name="description"
+                                    rows={3}
+                                    maxLength={500}
+                                    placeholder={t(
+                                        'projects.files.description_hint',
+                                    )}
+                                    defaultValue={item.description ?? ''}
+                                />
+                            </Field>
+                            <DialogFooter>
                                 <Button type="submit" disabled={processing}>
                                     {t('projects.actions.save')}
                                 </Button>

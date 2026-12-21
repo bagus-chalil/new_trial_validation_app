@@ -132,6 +132,8 @@ return [
         'actual_end' => 'Actual End',
         'progress' => 'Progress (%)',
         'parallel' => 'Runs in parallel with other stages',
+        'attachments' => 'Attachments / documentation',
+        'attachments_note' => 'Description of the files (optional)',
         'note' => 'Note',
         'plan' => 'Plan',
         'actual' => 'Actual',
@@ -176,6 +178,7 @@ return [
         'valid_until' => 'Valid Until',
         'note' => 'Note',
         'link' => 'Link',
+        'file_replace' => 'Attached: :name. Choosing a new file replaces it.',
         'file' => 'File',
         'no_file' => 'No file',
         'empty' => 'No quotations yet.',
@@ -205,6 +208,14 @@ return [
         ],
     ],
 
+    'export' => [
+        'projects' => 'Export Projects (CSV)',
+        'stages' => 'Export Stages (CSV)',
+        'quotations' => 'Export Quotations (CSV)',
+        'purchase_orders' => 'Export POs (CSV)',
+        'improvements' => 'Export Improvements (CSV)',
+    ],
+
     'files' => [
         'title' => 'Files',
         'description' => 'Project documents and photos. Files can only be downloaded through this application.',
@@ -226,6 +237,9 @@ return [
         'delete_title' => 'Delete this file?',
         'delete_description' => 'File ":name" will be permanently deleted.',
         'hint' => 'Maximum :mb MB. Types: :types.',
+        'edit_description' => 'Edit description',
+        'needs_description' => 'Description needed',
+        'description_hint' => 'Describe what this file shows (condition / documentation).',
         'upload' => 'Upload',
     ],
 
@@ -247,6 +261,9 @@ return [
             'DELETE_QUOTATION' => 'Quotation deleted',
             'UPLOAD_FILE' => 'File uploaded',
             'DELETE_FILE' => 'File deleted',
+            'UPDATE_FILE' => 'File description updated',
+            'ADD_STAGE_LINK' => 'Stage link added',
+            'DELETE_STAGE_LINK' => 'Stage link removed',
             'LINK_TRIAL' => 'Trial linked to stage',
             'UNLINK_TRIAL' => 'Trial unlinked',
             'SYNC_TRIAL_STAGE' => 'Stage synced from trial status',
@@ -307,6 +324,28 @@ return [
         'improvements_review' => 'Waiting for your review: :count',
     ],
 
+    'validation' => [
+        'stages_unfinished' => 'This project still has stages that are not completed. Complete all stages first.',
+    ],
+
+    'links' => [
+        'title' => 'Stage documentation links',
+        'description_text' => 'OneDrive / SharePoint links for stage documentation. A description is required.',
+        'add' => 'Add Link',
+        'url' => 'Link (http/https)',
+        'description' => 'Description',
+        'empty' => 'No links yet.',
+        'delete_title' => 'Remove this link?',
+    ],
+
+    'docs' => [
+        'title' => 'Documentation: :name',
+        'summary' => ':files file(s), :links link(s)',
+        'missing' => ':count file(s) need a description',
+        'empty' => 'No documentation for this stage yet. Upload a photo or document above.',
+        'open' => 'Documentation',
+    ],
+
     'upload' => [
         'dangerous' => 'File ":name" rejected: the file name contains a script extension that is not allowed.',
         'type_not_allowed' => 'File ":name" rejected: file type is not allowed.',
@@ -360,6 +399,9 @@ return [
         'quotation_deleted' => 'Quotation deleted.',
         'file_uploaded' => 'File uploaded.',
         'file_deleted' => 'File deleted.',
+        'file_updated' => 'File description saved.',
+        'link_added' => 'Link added.',
+        'link_removed' => 'Link removed.',
         'template_applied' => ':count stages added from the template.',
         'rescheduled' => 'Stage schedule rebuilt.',
         'template_saved' => 'Template saved.',
@@ -419,6 +461,9 @@ return [
 
     'workspace' => [
         'tooling_banner' => 'Related Check Tooling Form',
+        'improvement_banner' => 'Related Improvement Form',
+        'improvement_open' => 'Open Improvement',
+        'improvement_print' => 'Print form',
         'tooling_product' => 'Product',
         'tooling_machine' => 'Machine',
         'tooling_open' => 'Form Detail',

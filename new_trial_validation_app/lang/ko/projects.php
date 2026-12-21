@@ -132,6 +132,8 @@ return [
         'actual_end' => '실제 종료',
         'progress' => '진행률 (%)',
         'parallel' => '다른 단계와 병행 진행',
+        'attachments' => '첨부 / 문서',
+        'attachments_note' => '파일 설명 (선택)',
         'note' => '비고',
         'plan' => '계획',
         'actual' => '실제',
@@ -176,6 +178,7 @@ return [
         'valid_until' => '유효 기간',
         'note' => '비고',
         'link' => '링크',
+        'file_replace' => '첨부됨: :name. 새 파일을 선택하면 교체됩니다.',
         'file' => '파일',
         'no_file' => '파일 없음',
         'empty' => '등록된 견적이 없습니다.',
@@ -205,6 +208,14 @@ return [
         ],
     ],
 
+    'export' => [
+        'projects' => '프로젝트 내보내기 (CSV)',
+        'stages' => '단계 내보내기 (CSV)',
+        'quotations' => '견적 내보내기 (CSV)',
+        'purchase_orders' => 'PO 내보내기 (CSV)',
+        'improvements' => '개선 내보내기 (CSV)',
+    ],
+
     'files' => [
         'title' => '파일',
         'description' => '프로젝트 문서와 사진입니다. 파일은 이 애플리케이션을 통해서만 다운로드할 수 있습니다.',
@@ -226,6 +237,9 @@ return [
         'delete_title' => '이 파일을 삭제하시겠습니까?',
         'delete_description' => '파일 ":name"이(가) 영구 삭제됩니다.',
         'hint' => '최대 :mb MB. 형식: :types.',
+        'edit_description' => '설명 수정',
+        'needs_description' => '설명 필요',
+        'description_hint' => '이 파일의 내용을 설명하세요 (상태 / 문서).',
         'upload' => '업로드',
     ],
 
@@ -247,6 +261,9 @@ return [
             'DELETE_QUOTATION' => '견적 삭제',
             'UPLOAD_FILE' => '파일 업로드',
             'DELETE_FILE' => '파일 삭제',
+            'UPDATE_FILE' => '파일 설명 수정',
+            'ADD_STAGE_LINK' => '단계 링크 추가',
+            'DELETE_STAGE_LINK' => '단계 링크 삭제',
             'LINK_TRIAL' => 'Trial이 단계에 연결됨',
             'UNLINK_TRIAL' => 'Trial 연결 해제',
             'SYNC_TRIAL_STAGE' => 'Trial 상태에 따라 단계 갱신',
@@ -307,6 +324,28 @@ return [
         'improvements_review' => '검토 대기: :count',
     ],
 
+    'validation' => [
+        'stages_unfinished' => '완료되지 않은 단계가 있습니다. 모든 단계를 먼저 완료하세요.',
+    ],
+
+    'links' => [
+        'title' => '단계 문서 링크',
+        'description_text' => '단계 문서용 OneDrive / SharePoint 링크입니다. 설명은 필수입니다.',
+        'add' => '링크 추가',
+        'url' => '링크 (http/https)',
+        'description' => '설명',
+        'empty' => '링크가 없습니다.',
+        'delete_title' => '이 링크를 삭제할까요?',
+    ],
+
+    'docs' => [
+        'title' => '문서: :name',
+        'summary' => '파일 :files개, 링크 :links개',
+        'missing' => '설명이 필요한 파일 :count개',
+        'empty' => '이 단계에는 아직 문서가 없습니다. 위에서 사진이나 문서를 업로드하세요.',
+        'open' => '문서',
+    ],
+
     'upload' => [
         'dangerous' => '파일 ":name" 거부됨: 허용되지 않는 스크립트 확장자가 파일명에 포함되어 있습니다.',
         'type_not_allowed' => '파일 ":name" 거부됨: 허용되지 않는 파일 형식입니다.',
@@ -360,6 +399,9 @@ return [
         'quotation_deleted' => '견적이 삭제되었습니다.',
         'file_uploaded' => '파일이 업로드되었습니다.',
         'file_deleted' => '파일이 삭제되었습니다.',
+        'file_updated' => '파일 설명이 저장되었습니다.',
+        'link_added' => '링크가 추가되었습니다.',
+        'link_removed' => '링크가 삭제되었습니다.',
         'template_applied' => '템플릿에서 :count개 단계가 추가되었습니다.',
         'rescheduled' => '단계 일정이 재배치되었습니다.',
         'template_saved' => '템플릿이 저장되었습니다.',
@@ -419,6 +461,9 @@ return [
 
     'workspace' => [
         'tooling_banner' => '관련 Check Tooling 양식',
+        'improvement_banner' => '관련 개선 양식',
+        'improvement_open' => '개선 열기',
+        'improvement_print' => '양식 인쇄',
         'tooling_product' => '제품',
         'tooling_machine' => '설비',
         'tooling_open' => '양식 상세',

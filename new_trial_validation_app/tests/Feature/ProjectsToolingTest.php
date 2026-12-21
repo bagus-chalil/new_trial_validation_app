@@ -255,7 +255,7 @@ test('the improvement reviewer records the after result and after evidence files
     $improvement = Improvement::create(['title' => 'Guide', 'submitted_by_user_id' => $owner->id, 'status' => 'Disetujui']);
 
     $this->actingAs($pi)->post(route('projects.improvements.review', $improvement), [
-        'status' => 'Selesai', 'decision' => 'Suggestion Only',
+        'status' => 'Selesai', 'decision' => 'Suggestion Only', 'pi_reason' => 'Cukup dengan guide', 'pi_suggestion' => 'Pakai guide',
         'after_condition' => 'Guide centered', 'after_result' => 'Trial OK', 'after_date' => '2026-11-17', 'after_pic' => 'Rozy',
     ])->assertRedirect();
     $fresh = $improvement->fresh();

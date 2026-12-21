@@ -24,6 +24,11 @@ class SaveProjectStageRequest extends ProjectChildRequest
             'is_parallel' => ['nullable', 'boolean'],
             'status' => ['required', Rule::in(ProjectOptions::STAGE_STATUSES)],
             'note' => ['nullable', 'string', 'max:2000'],
+            // Optional documentation attached to this stage; each file is
+            // checked by ProjectUploadGuard.
+            'files' => ['nullable', 'array', 'max:20'],
+            'files.*' => ['file'],
+            'file_description' => ['nullable', 'string', 'max:500'],
         ];
     }
 

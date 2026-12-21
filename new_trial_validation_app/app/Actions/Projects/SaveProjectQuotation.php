@@ -48,6 +48,47 @@ class SaveProjectQuotation
             ($this->log)($user, 'UPDATE_QUOTATION', $project->id, $project->name, $old, $quotation->only(array_keys($old)));
         }
 
+        $this->applySelectionRules($project, $quotation, $user);
+
         return $quotation;
+    }
+
+    /**
+     * Legacy rule: only one quotation of a project can be "Terpilih". Choosing
+     * one sends the previously chosen one back to "Diterima" and copies the
+     * vendor to the project; un-choosing the chosen one re-points the project
+     * vendor at whichever quotation is still chosen.
+     */
+    private function applySelectionRules(Project $project, ProjectQuotation $quotation, User $user): void
+    {
+        if ($quotation->status === 'Terpilih') {
+            $demoted = ProjectQuotation::query()
+                ->where('project_id', $project->id)
+                ->where('id', '!=', $quotation->id)
+                ->where('status', 'Terpilih')
+                ->get();
+
+            foreach ($demoted as $other) {
+                $other->status = 'Diterima';
+                $other->save();
+            }
+
+            if ($quotation->vendor_name !== '' && $project->vendor !== $quotation->vendor_name) {
+                $project->vendor = $quotation->vendor_name;
+                $project->save();
+            }
+
+            return;
+        }
+
+        $stillChosen = ProjectQuotation::query()
+            ->where('project_id', $project->id)
+            ->where('status', 'Terpilih')
+            ->first();
+
+        if ($stillChosen && $stillChosen->vendor_name !== '' && $project->vendor !== $stillChosen->vendor_name) {
+            $project->vendor = $stillChosen->vendor_name;
+            $project->save();
+        }
     }
 }

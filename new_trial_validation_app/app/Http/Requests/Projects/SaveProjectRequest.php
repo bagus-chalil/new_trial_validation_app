@@ -3,7 +3,9 @@
 namespace App\Http\Requests\Projects;
 
 use App\Models\Project;
+use App\Models\ProjectStage;
 use App\Support\ProjectOptions;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -40,6 +42,31 @@ class SaveProjectRequest extends FormRequest
             'machine_option_id' => ['nullable', 'integer', Rule::exists('master_options', 'id')->where('type', 'machine_used')->where('is_active', 1)->whereNull('deleted_at')],
             'product_id' => ['nullable', 'integer', Rule::exists('products', 'id')->where('is_active', 1)->whereNull('deleted_at')],
         ];
+    }
+
+    /**
+     * Legacy rule: a project cannot be marked Completed while it still has
+     * stages that are not Completed.
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $project = $this->route('project');
+
+            if (! $project || $this->input('status') !== 'Completed') {
+                return;
+            }
+
+            $open = ProjectStage::query()
+                ->where('project_id', (int) $project)
+                ->whereNull('deleted_at')
+                ->where('status', '!=', 'Completed')
+                ->exists();
+
+            if ($open) {
+                $validator->errors()->add('status', __('projects.validation.stages_unfinished'));
+            }
+        });
     }
 
     /**

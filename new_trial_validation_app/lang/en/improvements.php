@@ -84,6 +84,7 @@ return [
         'no_review' => 'No review yet.',
         'section_after' => 'Result (After)',
         'after_empty' => 'No result recorded yet.',
+        'after_links_hint' => 'One per line: URL, or Title | URL (http/https)',
         'file_phase_after' => 'Result evidence',
         'upload_as_after' => 'Upload as result evidence (after)',
         'close' => 'Mark as done',
@@ -133,6 +134,15 @@ return [
         'followup' => 'Project follow-up',
         'followup_none' => 'Not converted yet',
     ],
+    'filter' => [
+        'status' => 'Status',
+        'all_status' => 'All statuses',
+        'via' => 'Origin',
+        'all_via' => 'All',
+        'via_project' => 'Via Project',
+        'via_non_project' => 'Non-Project',
+    ],
+
     'source' => [
         'self' => 'Self Improvement (PIE)',
         'other_department' => 'From Another Department',

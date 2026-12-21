@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { Check, Wrench } from 'lucide-react';
+import { Check, Lightbulb, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import ProjectStageController from '@/actions/App/Http/Controllers/ProjectStageController';
 import { ProgressBar } from '@/components/projects/progress-bar';
@@ -10,6 +10,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useTranslation } from '@/hooks/use-translation';
 import { formatMoney } from '@/lib/project';
 import { cn } from '@/lib/utils';
+import {
+    pdf as improvementPdf,
+    show as improvementShow,
+} from '@/routes/projects/improvements';
 import { show as toolingShow } from '@/routes/projects/toolings';
 
 export type LinkedTooling = {
@@ -19,6 +23,16 @@ export type LinkedTooling = {
     status: string;
     product_name: string;
     recommended_machine: string;
+    can_view: boolean;
+};
+
+export type LinkedImprovement = {
+    id: number;
+    number: string | null;
+    title: string;
+    status: string;
+    department: string;
+    submitted_by_name: string;
     can_view: boolean;
 };
 
@@ -117,6 +131,51 @@ export function ToolingBanner({
                         {t('projects.workspace.tooling_open')}
                     </Link>
                 </Button>
+            )}
+        </div>
+    );
+}
+
+export function ImprovementBanner({
+    improvement,
+}: {
+    readonly improvement: LinkedImprovement;
+}) {
+    const { t } = useTranslation();
+
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950">
+            <div className="min-w-0">
+                <div className="flex items-center gap-2 font-semibold text-amber-900 dark:text-amber-100">
+                    <Lightbulb className="size-4" />
+                    {t('projects.workspace.improvement_banner')}
+                    {improvement.number ? `: ${improvement.number}` : ''}
+                    <Badge variant="outline">{improvement.status}</Badge>
+                </div>
+                <p className="mt-1 text-sm text-amber-900/80 dark:text-amber-100/80">
+                    {improvement.title}
+                    {improvement.submitted_by_name &&
+                        ` · ${improvement.submitted_by_name}`}
+                    {improvement.department && ` · ${improvement.department}`}
+                </p>
+            </div>
+            {improvement.can_view && (
+                <div className="flex gap-2">
+                    <Button variant="outline" size="sm" asChild>
+                        <Link href={improvementShow(improvement.id).url}>
+                            {t('projects.workspace.improvement_open')}
+                        </Link>
+                    </Button>
+                    <Button variant="outline" size="sm" asChild>
+                        <a
+                            href={improvementPdf(improvement.id).url}
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            {t('projects.workspace.improvement_print')}
+                        </a>
+                    </Button>
+                </div>
             )}
         </div>
     );

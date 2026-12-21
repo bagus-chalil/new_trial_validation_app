@@ -1,7 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { FolderPlus, Plus } from 'lucide-react';
+import { Download, FolderPlus, Plus } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import ProjectExportController from '@/actions/App/Http/Controllers/ProjectExportController';
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import { ImprovementDialog } from '@/components/improvements/improvement-dialog';
@@ -40,7 +41,7 @@ type PageProps = {
     items: Item[];
     statuses: string[];
     sources: string[];
-    filters: { q: string; source: string };
+    filters: { q: string; source: string; status: string; via: string };
     defaults: { department: string };
     options: { departments: string[]; types: string[] };
     can: { create: boolean; create_project: boolean };
@@ -68,6 +69,8 @@ export default function ImprovementBoard({
     const { t } = useTranslation();
     const [q, setQ] = useState(filters.q);
     const [source, setSource] = useState(filters.source);
+    const [status, setStatus] = useState(filters.status);
+    const [via, setVia] = useState(filters.via);
     const [open, setOpen] = useState(
         (prefill !== null || openCreate) && can.create,
     );
@@ -77,7 +80,12 @@ export default function ImprovementBoard({
         e.preventDefault();
         router.get(
             url,
-            { q, source: source || undefined },
+            {
+                q,
+                source: source || undefined,
+                status: status || undefined,
+                via: via || undefined,
+            },
             { preserveState: true, replace: true },
         );
     }
@@ -85,6 +93,8 @@ export default function ImprovementBoard({
     function reset() {
         setQ('');
         setSource('');
+        setStatus('');
+        setVia('');
         router.get(url);
     }
 
@@ -99,6 +109,16 @@ export default function ImprovementBoard({
                         description={t('improvements.description')}
                     />
                     <div className="flex flex-wrap items-center gap-2">
+                        <Button variant="outline" asChild>
+                            <a
+                                href={
+                                    ProjectExportController.improvements().url
+                                }
+                            >
+                                <Download />
+                                {t('projects.export.improvements')}
+                            </a>
+                        </Button>
                         {can.create_project && (
                             <Button variant="outline" asChild>
                                 <Link href={projectCreate().url}>
@@ -122,7 +142,12 @@ export default function ImprovementBoard({
                     searchPlaceholder={t('improvements.search_placeholder')}
                     onSubmit={submit}
                     onReset={reset}
-                    hasActiveFilters={filters.q !== '' || filters.source !== ''}
+                    hasActiveFilters={
+                        filters.q !== '' ||
+                        filters.source !== '' ||
+                        filters.status !== '' ||
+                        filters.via !== ''
+                    }
                 >
                     <FilterSelect
                         label={t('improvements.source.label')}
@@ -134,6 +159,32 @@ export default function ImprovementBoard({
                             label: improvementSourceLabel(t, s),
                         }))}
                     />
+                    <FilterSelect
+                        label={t('improvements.filter.status')}
+                        value={status}
+                        onChange={setStatus}
+                        placeholder={t('improvements.filter.all_status')}
+                        options={statuses.map((s) => ({
+                            value: s,
+                            label: improvementStatusLabel(t, s),
+                        }))}
+                    />
+                    <FilterSelect
+                        label={t('improvements.filter.via')}
+                        value={via}
+                        onChange={setVia}
+                        placeholder={t('improvements.filter.all_via')}
+                        options={[
+                            {
+                                value: 'project',
+                                label: t('improvements.filter.via_project'),
+                            },
+                            {
+                                value: 'non_project',
+                                label: t('improvements.filter.via_non_project'),
+                            },
+                        ]}
+                    />
                 </FilterBar>
 
                 {items.length === 0 ? (
@@ -144,81 +195,94 @@ export default function ImprovementBoard({
                     </Card>
                 ) : (
                     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-                        {statuses.map((status) => {
-                            const column = items.filter(
-                                (i) => i.status === status,
-                            );
+                        {statuses
+                            .filter(
+                                (st) =>
+                                    filters.status === '' ||
+                                    st === filters.status,
+                            )
+                            .map((status) => {
+                                const column = items.filter(
+                                    (i) => i.status === status,
+                                );
 
-                            return (
-                                <Card key={status} className="gap-3">
-                                    <CardHeader className="flex-row items-center justify-between space-y-0">
-                                        <CardTitle className="text-sm">
-                                            {improvementStatusLabel(t, status)}
-                                        </CardTitle>
-                                        <Badge variant="outline">
-                                            {column.length}
-                                        </Badge>
-                                    </CardHeader>
-                                    <CardContent className="space-y-2">
-                                        {column.length === 0 && (
-                                            <p className="text-xs text-muted-foreground">
-                                                {t('improvements.column_empty')}
-                                            </p>
-                                        )}
-                                        {column.map((item) => (
-                                            <Link
-                                                key={item.id}
-                                                href={show(item.id).url}
-                                                className="block space-y-1.5 rounded-md border p-3 text-sm transition-colors hover:bg-muted/50"
-                                            >
-                                                <div className="font-medium">
-                                                    {item.number && (
-                                                        <span className="mr-2 text-xs text-muted-foreground">
-                                                            {item.number}
-                                                        </span>
+                                return (
+                                    <Card key={status} className="gap-3">
+                                        <CardHeader className="flex-row items-center justify-between space-y-0">
+                                            <CardTitle className="text-sm">
+                                                {improvementStatusLabel(
+                                                    t,
+                                                    status,
+                                                )}
+                                            </CardTitle>
+                                            <Badge variant="outline">
+                                                {column.length}
+                                            </Badge>
+                                        </CardHeader>
+                                        <CardContent className="space-y-2">
+                                            {column.length === 0 && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    {t(
+                                                        'improvements.column_empty',
                                                     )}
-                                                    {item.title}
-                                                </div>
-                                                <div className="text-xs text-muted-foreground">
-                                                    {item.submitted_by_name}
-                                                    {item.department &&
-                                                        ` · ${item.department}`}
-                                                </div>
-                                                <div className="flex flex-wrap items-center gap-1.5">
-                                                    <Badge
-                                                        variant="outline"
-                                                        className={improvementStatusClassName(
-                                                            item.status,
+                                                </p>
+                                            )}
+                                            {column.map((item) => (
+                                                <Link
+                                                    key={item.id}
+                                                    href={show(item.id).url}
+                                                    className="block space-y-1.5 rounded-md border p-3 text-sm transition-colors hover:bg-muted/50"
+                                                >
+                                                    <div className="font-medium">
+                                                        {item.number && (
+                                                            <span className="mr-2 text-xs text-muted-foreground">
+                                                                {item.number}
+                                                            </span>
                                                         )}
-                                                    >
-                                                        {improvementDecisionLabel(
-                                                            t,
-                                                            item.decision,
+                                                        {item.title}
+                                                    </div>
+                                                    <div className="text-xs text-muted-foreground">
+                                                        {item.submitted_by_name}
+                                                        {item.department &&
+                                                            ` · ${item.department}`}
+                                                    </div>
+                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                        <Badge
+                                                            variant="outline"
+                                                            className={improvementStatusClassName(
+                                                                item.status,
+                                                            )}
+                                                        >
+                                                            {improvementDecisionLabel(
+                                                                t,
+                                                                item.decision,
+                                                            )}
+                                                        </Badge>
+                                                        <Badge
+                                                            variant="outline"
+                                                            className={improvementSourceClassName(
+                                                                item.source,
+                                                            )}
+                                                        >
+                                                            {improvementSourceLabel(
+                                                                t,
+                                                                item.source,
+                                                            )}
+                                                        </Badge>
+                                                        {item.submitted_at && (
+                                                            <span className="text-xs text-muted-foreground">
+                                                                {
+                                                                    item.submitted_at
+                                                                }
+                                                            </span>
                                                         )}
-                                                    </Badge>
-                                                    <Badge
-                                                        variant="outline"
-                                                        className={improvementSourceClassName(
-                                                            item.source,
-                                                        )}
-                                                    >
-                                                        {improvementSourceLabel(
-                                                            t,
-                                                            item.source,
-                                                        )}
-                                                    </Badge>
-                                                    {item.submitted_at && (
-                                                        <span className="text-xs text-muted-foreground">
-                                                            {item.submitted_at}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </Link>
-                                        ))}
-                                    </CardContent>
-                                </Card>
-                            );
-                        })}
+                                                    </div>
+                                                </Link>
+                                            ))}
+                                        </CardContent>
+                                    </Card>
+                                );
+                            })}
                     </div>
                 )}
             </div>

@@ -20,6 +20,12 @@ class ReviewImprovement
         return DB::transaction(function () use ($improvement, $data, $user) {
             $old = $improvement->only(['status', 'decision']);
 
+            // Legacy rule: deciding "To Project" approves the improvement,
+            // unless it already reached a final status.
+            if ($data['decision'] === 'To Project' && in_array($data['status'], ['Baru', 'Review PI', 'Menunggu Data'], true)) {
+                $data['status'] = 'Disetujui';
+            }
+
             $improvement->fill([
                 'status' => $data['status'],
                 'decision' => $data['decision'],
@@ -35,6 +41,9 @@ class ReviewImprovement
                 if (array_key_exists($field, $data)) {
                     $improvement->{$field} = filled($data[$field]) ? $data[$field] : null;
                 }
+            }
+            if (array_key_exists('after_links_text', $data)) {
+                $improvement->after_links = $this->parseLinks((string) $data['after_links_text']);
             }
             if (array_key_exists('after_pic', $data)) {
                 $improvement->after_pic = trim((string) $data['after_pic']);
@@ -55,5 +64,27 @@ class ReviewImprovement
 
             return $improvement;
         });
+    }
+
+    /**
+     * "Title | URL" or a bare URL per line; anything that is not http(s) is dropped.
+     *
+     * @return list<array{title: string, url: string}>
+     */
+    private function parseLinks(string $text): array
+    {
+        $links = [];
+
+        foreach (preg_split('/\R/', $text) ?: [] as $line) {
+            $parts = array_map('trim', explode('|', $line, 2));
+            $url = count($parts) === 2 ? $parts[1] : $parts[0];
+            $title = count($parts) === 2 ? $parts[0] : '';
+
+            if (preg_match('#^https?://\S+$#i', $url) === 1) {
+                $links[] = ['title' => mb_substr($title, 0, 200), 'url' => mb_substr($url, 0, 1000)];
+            }
+        }
+
+        return array_slice($links, 0, 20);
     }
 }

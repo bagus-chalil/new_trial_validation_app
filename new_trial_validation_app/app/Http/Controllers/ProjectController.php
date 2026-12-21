@@ -5,13 +5,16 @@ namespace App\Http\Controllers;
 use App\Actions\Improvements\RecordSelfImprovement;
 use App\Actions\Projects\DeleteProject;
 use App\Actions\Projects\SaveProject;
+use App\Actions\Validation\AssignImprovementNumber;
 use App\Http\Requests\Projects\SaveProjectRequest;
 use App\Models\ActivityLog;
+use App\Models\Improvement;
 use App\Models\MasterOption;
 use App\Models\Product;
 use App\Models\Project;
 use App\Models\ProjectFile;
 use App\Models\ProjectStage;
+use App\Models\ProjectStageLink;
 use App\Models\ProjectStageTemplate;
 use App\Models\PurchaseOrder;
 use App\Models\Tooling;
@@ -33,6 +36,9 @@ use Inertia\Response;
  */
 class ProjectController extends Controller
 {
+    /** Columns the portfolio list can be sorted by (whitelist: the value goes into ORDER BY). */
+    private const SORTABLE = ['name', 'code', 'category', 'status', 'priority', 'pic_name', 'start_date', 'end_date', 'progress'];
+
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', Project::class);
@@ -44,6 +50,8 @@ class ProjectController extends Controller
             'priority' => (string) $request->query('priority', ''),
             'pic' => (string) $request->query('pic', ''),
         ];
+        $sort = (string) $request->query('sort', '');
+        $dir = $request->query('dir') === 'desc' ? 'desc' : 'asc';
 
         $projects = Project::query()
             ->whereNull('deleted_at')
@@ -58,9 +66,14 @@ class ProjectController extends Controller
             ->when($filters['category'] !== '', fn ($query) => $query->where('category', $filters['category']))
             ->when($filters['priority'] !== '', fn ($query) => $query->where('priority', $filters['priority']))
             ->when($filters['pic'] !== '', fn ($query) => $query->where('pic_name', $filters['pic']))
-            ->orderByRaw("CASE status WHEN 'Completed' THEN 1 ELSE 0 END")
-            ->orderBy('end_date')
-            ->orderByDesc('id')
+            ->when(
+                in_array($sort, self::SORTABLE, true),
+                fn ($query) => $query->orderBy($sort, $dir)->orderByDesc('id'),
+                fn ($query) => $query
+                    ->orderByRaw("CASE status WHEN 'Completed' THEN 1 ELSE 0 END")
+                    ->orderBy('end_date')
+                    ->orderByDesc('id'),
+            )
             ->paginate(15)
             ->withQueryString()
             ->through(fn (Project $p) => $this->summary($p));
@@ -80,6 +93,7 @@ class ProjectController extends Controller
         return Inertia::render('projects/index', [
             'projects' => $projects,
             'filters' => $filters,
+            'sort' => ['by' => in_array($sort, self::SORTABLE, true) ? $sort : '', 'dir' => $dir],
             'kpi' => $kpi,
             'activeProjects' => $this->activeProjects(),
             'attention' => $this->attention($today),
@@ -165,6 +179,7 @@ class ProjectController extends Controller
         return Inertia::render('projects/show', [
             'project' => $this->detail($project),
             'tooling' => $this->linkedTooling($project, $user),
+            'improvement' => $this->linkedImprovement($project, $user),
             'finance' => $canFinance ? $this->finance($project) : null,
             'stageTemplates' => $canUpdate ? $this->stageTemplates() : [],
             'stages' => $project->stages->map(fn (ProjectStage $s) => [
@@ -215,6 +230,14 @@ class ProjectController extends Controller
                 'total' => $po->totals()['total'],
             ])->values(),
             'files' => $files->where('context', '!=', 'quotation')->map($mapFile)->values(),
+            'stageLinks' => ProjectStageLink::where('project_id', $project->id)->orderByDesc('id')->get()->map(fn (ProjectStageLink $l) => [
+                'id' => $l->id,
+                'stage_id' => $l->stage_id,
+                'url' => $l->url,
+                'description' => $l->description,
+                'created_by_name' => $l->created_by_name,
+                'created_at' => $l->created_at?->format('Y-m-d H:i'),
+            ])->values(),
             'logs' => $logs->map(fn (ActivityLog $l) => [
                 'id' => $l->id,
                 'user_name' => $l->user_name,
@@ -347,6 +370,31 @@ class ProjectController extends Controller
             'product_name' => $tooling->product_name,
             'recommended_machine' => $tooling->recommended_machine,
             'can_view' => $user->can('view', $tooling),
+        ];
+    }
+
+    /**
+     * The Improvement form this project was created from (the old tracker's
+     * "Berasal dari Form Improvement" banner), or null.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function linkedImprovement(Project $project, User $user): ?array
+    {
+        $improvement = Improvement::query()->whereNull('deleted_at')->where('project_id', $project->id)->first();
+
+        if (! $improvement) {
+            return null;
+        }
+
+        return [
+            'id' => $improvement->id,
+            'number' => AssignImprovementNumber::numbersFor(collect([$improvement->id]))[$improvement->id] ?? null,
+            'title' => $improvement->title,
+            'status' => $improvement->status,
+            'department' => $improvement->department,
+            'submitted_by_name' => $improvement->submitted_by_name,
+            'can_view' => $user->can('view', $improvement),
         ];
     }
 
