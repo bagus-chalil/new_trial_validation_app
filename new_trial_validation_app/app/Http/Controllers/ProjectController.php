@@ -21,6 +21,7 @@ use App\Models\Tooling;
 use App\Models\Trial;
 use App\Models\User;
 use App\Services\MasterData\ProductPicker;
+use App\Support\ProjectCategoryColors;
 use App\Support\ProjectOptions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -104,7 +105,11 @@ class ProjectController extends Controller
                 'pics' => Project::query()->whereNull('deleted_at')->where('pic_name', '!=', '')
                     ->distinct()->orderBy('pic_name')->pluck('pic_name'),
             ],
-            'can' => ['create' => $request->user()->can('create', Project::class)],
+            'categoryColors' => ProjectCategoryColors::all(),
+            'can' => [
+                'create' => $request->user()->can('create', Project::class),
+                'manageCategoryColors' => Gate::allows('manage-projects'),
+            ],
         ]);
     }
 
@@ -178,6 +183,7 @@ class ProjectController extends Controller
 
         return Inertia::render('projects/show', [
             'project' => $this->detail($project),
+            'categoryColors' => ProjectCategoryColors::all(),
             'tooling' => $this->linkedTooling($project, $user),
             'improvement' => $this->linkedImprovement($project, $user),
             'finance' => $canFinance ? $this->finance($project) : null,
@@ -572,6 +578,22 @@ class ProjectController extends Controller
             ->take(6)
             ->values()
             ->all();
+    }
+
+    /** Admin picks the colour of each project category (old tracker setting). */
+    public function saveCategoryColors(Request $request): RedirectResponse
+    {
+        Gate::authorize('manage-projects');
+
+        $validated = $request->validate([
+            'colors' => ['present', 'array'],
+            'colors.*' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+        ]);
+        ProjectCategoryColors::save(array_filter($validated['colors'], fn ($v) => $v !== null && $v !== ''));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.category_colors.saved')]);
+
+        return back();
     }
 
     /**

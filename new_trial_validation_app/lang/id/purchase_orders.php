@@ -16,6 +16,7 @@ return [
     'edit' => 'Ubah PO',
     'delete' => 'Hapus PO',
     'print_pdf' => 'Cetak PDF',
+    'download_word' => 'Unduh Word',
     'template_link' => 'Template PO',
     'all_vendors' => 'Semua vendor',
     'view_only' => 'Anda hanya dapat melihat PO. Membuat atau mengubah PO hanya untuk Admin dan akun PIE/PI.',

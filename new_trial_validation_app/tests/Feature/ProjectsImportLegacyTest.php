@@ -14,6 +14,7 @@ use App\Models\ToolingApproval;
 use App\Models\ToolingItem;
 use App\Models\User;
 use App\Models\VendorContact;
+use App\Support\ProjectCategoryColors;
 use App\Support\PurchaseOrderSettings;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -127,7 +128,7 @@ function pmLegacySource(): string
             'feedbackLog' => [['by' => 'Rozy']],
         ]]])],
         ['key_name' => 'tracker', 'value_json' => json_encode([
-            'categories' => [['name' => 'Machine'], ['name' => 'Quality']],
+            'categories' => [['name' => 'Machine', 'color' => '#F97316'], ['name' => 'Quality', 'color' => 'not-a-colour']],
             'vendors' => [['name' => 'PT Vendor Satu', 'contact' => 'Ms. Satu', 'phone' => '021-1', 'email' => 'satu@example.test', 'address' => 'Jl. Satu'], ['name' => 'PT Vendor Dua']],
             'po' => ['company' => 'PT COSMAX INDONESIA', 'docCode' => 'FR.PRC.001.00', 'pattern' => '{NNN}/PO/PI/{RM}/{YYYY}', 'dateFmt' => 'dd-Mmm-yy', 'lang' => 'id', 'tax' => 11, 'logo' => '/cosmax-logo.png',
                 'sign' => [['label' => 'Approved', 'name' => 'Budi', 'title' => 'Mgr', 'img' => 'data:image/png;base64,'.base64_encode('sig')], ['label' => '', 'img' => 'javascript:x']]],
@@ -390,12 +391,17 @@ test('import brings Purchase Orders with items, the vendor contact book and seed
         ->and($template['signers'][0]['image'])->toStartWith('data:image/png')
         ->and($template['signers'][1]['image'])->toBe('');
 
+    // the old category colours come along (a bad value is dropped)
+    expect(ProjectCategoryColors::stored())->toBe(['Machine' => '#f97316']);
+
     // re-run: no duplicates, and an admin-edited template is not overwritten
     PurchaseOrderSettings::save(['company' => 'Edited Co']);
+    ProjectCategoryColors::save(['Machine' => '#000000']);
     expect(pmRunImport($dir))->toBe(0);
     expect(PurchaseOrder::count())->toBe(1)
         ->and(PurchaseOrder::first()->items()->count())->toBe(1)
-        ->and(PurchaseOrderSettings::get()['company'])->toBe('Edited Co');
+        ->and(PurchaseOrderSettings::get()['company'])->toBe('Edited Co')
+        ->and(ProjectCategoryColors::stored())->toBe(['Machine' => '#000000']);
 });
 
 test('a re-import never overwrites a Check Tooling that was signed inside this app', function () {

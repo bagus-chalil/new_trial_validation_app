@@ -278,6 +278,17 @@ export function contextualBreadcrumbs(
             ];
         }
 
+        if (segments[1] === 'vendors') {
+            return [
+                item(projects, '/projects'),
+                item(
+                    t('common.nav.project_quotations'),
+                    '/projects/quotations',
+                ),
+                item(t('common.nav.project_tab_vendors'), '#'),
+            ];
+        }
+
         if (segments[1] === 'dashboard') {
             return [
                 item(projects, '/projects'),

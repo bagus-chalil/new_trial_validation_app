@@ -19,6 +19,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import { PaginationFooter } from '@/components/pagination-footer';
+import { categoryColor } from '@/components/projects/category-colors';
+import type { CategoryColors } from '@/components/projects/category-colors';
 import { SectionTabs } from '@/components/projects/section-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -82,6 +84,7 @@ type PageProps = {
     showCompleted: boolean;
     grouped: boolean;
     categories: string[];
+    categoryColors: CategoryColors;
     completedCount: number;
     pagination: { current_page: number; last_page: number; total: number };
 };
@@ -93,15 +96,6 @@ const SCALES = [
     { key: 'quarter', px: 3, label: 'projects.gantt.scale_quarter' },
 ] as const;
 
-/** Colour per project category (index in the sorted category list). */
-const CATEGORY_PALETTE = [
-    { solid: 'bg-blue-500', soft: 'bg-blue-500/20' },
-    { solid: 'bg-purple-500', soft: 'bg-purple-500/20' },
-    { solid: 'bg-amber-500', soft: 'bg-amber-500/20' },
-    { solid: 'bg-pink-500', soft: 'bg-pink-500/20' },
-    { solid: 'bg-teal-500', soft: 'bg-teal-500/20' },
-    { solid: 'bg-orange-500', soft: 'bg-orange-500/20' },
-];
 const ROW_H = 44;
 const HEADER_H = 56;
 
@@ -168,6 +162,7 @@ export default function ProjectGantt({
     showCompleted,
     grouped,
     categories,
+    categoryColors,
     completedCount,
     pagination,
 }: PageProps) {
@@ -421,12 +416,16 @@ export default function ProjectGantt({
         );
     }
 
+    // Category colours come from the shared setting (Admin can change them).
     const categoryStyle = (category: string | null) => {
-        const i = category ? categories.indexOf(category) : -1;
+        const hex = categoryColor(categoryColors, category);
 
-        return i < 0
-            ? { solid: 'bg-foreground/60', soft: 'bg-foreground/15' }
-            : CATEGORY_PALETTE[i % CATEGORY_PALETTE.length];
+        return {
+            solid: { backgroundColor: hex },
+            soft: {
+                backgroundColor: `color-mix(in oklab, ${hex} 22%, transparent)`,
+            },
+        };
     };
     const dates = (a: string | null, b: string | null) =>
         a || b
@@ -590,10 +589,8 @@ export default function ProjectGantt({
                                             className="flex items-center gap-1.5"
                                         >
                                             <span
-                                                className={cn(
-                                                    'size-2.5 rounded-sm',
-                                                    categoryStyle(cat).solid,
-                                                )}
+                                                className="size-2.5 rounded-sm"
+                                                style={categoryStyle(cat).solid}
                                             />
                                             {cat}
                                         </span>
@@ -717,10 +714,10 @@ export default function ProjectGantt({
                                                     >
                                                         <div className="sticky left-0 z-20 flex items-center gap-2 px-3 py-1.5 text-xs font-semibold tracking-wide uppercase">
                                                             <span
-                                                                className={cn(
-                                                                    'size-2.5 rounded-sm',
-                                                                    catStyle.solid,
-                                                                )}
+                                                                className="size-2.5 rounded-sm"
+                                                                style={
+                                                                    catStyle.solid
+                                                                }
                                                             />
                                                             {p.category ||
                                                                 t(
@@ -827,21 +824,17 @@ export default function ProjectGantt({
                                                             ]}
                                                         >
                                                             <div
-                                                                className={cn(
-                                                                    'absolute top-1/2 h-4 -translate-y-1/2 overflow-hidden rounded-full',
-                                                                    catStyle.soft,
-                                                                )}
+                                                                className="absolute top-1/2 h-4 -translate-y-1/2 overflow-hidden rounded-full"
                                                                 style={{
+                                                                    ...catStyle.soft,
                                                                     left: bar.left,
                                                                     width: bar.width,
                                                                 }}
                                                             >
                                                                 <div
-                                                                    className={cn(
-                                                                        'h-full rounded-full',
-                                                                        catStyle.solid,
-                                                                    )}
+                                                                    className="h-full rounded-full"
                                                                     style={{
+                                                                        ...catStyle.solid,
                                                                         width: `${p.progress}%`,
                                                                     }}
                                                                 />

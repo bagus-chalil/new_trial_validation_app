@@ -6,6 +6,11 @@ import ProjectExportController from '@/actions/App/Http/Controllers/ProjectExpor
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import { PaginationFooter } from '@/components/pagination-footer';
+import {
+    CategoryBadge,
+    CategoryColorsButton,
+} from '@/components/projects/category-colors';
+import type { CategoryColors } from '@/components/projects/category-colors';
 import { ProgressBar } from '@/components/projects/progress-bar';
 import { SectionTabs } from '@/components/projects/section-tabs';
 import { Badge } from '@/components/ui/badge';
@@ -74,7 +79,8 @@ type PageProps = {
         categories: string[];
         pics: string[];
     };
-    can: { create: boolean };
+    categoryColors: CategoryColors;
+    can: { create: boolean; manageCategoryColors: boolean };
 };
 
 function KpiCard({
@@ -144,6 +150,7 @@ export default function ProjectsIndex({
     activeProjects,
     attention,
     options,
+    categoryColors,
     can,
 }: PageProps) {
     const { t, formatDateOnly } = useTranslation();
@@ -230,6 +237,9 @@ export default function ProjectsIndex({
                                 {t('projects.export.stages')}
                             </a>
                         </Button>
+                        {can.manageCategoryColors && (
+                            <CategoryColorsButton colors={categoryColors} />
+                        )}
                         {can.create && (
                             <Button asChild>
                                 <Link href={create().url}>
@@ -465,7 +475,12 @@ export default function ProjectsIndex({
                                                 </div>
                                             )}
                                         </TableCell>
-                                        <TableCell>{p.category}</TableCell>
+                                        <TableCell>
+                                            <CategoryBadge
+                                                category={p.category}
+                                                colors={categoryColors}
+                                            />
+                                        </TableCell>
                                         <TableCell>
                                             {p.pic_name || '-'}
                                         </TableCell>

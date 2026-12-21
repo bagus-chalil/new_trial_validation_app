@@ -237,7 +237,7 @@ export function AppSidebar() {
                               href: quotationsIndex(),
                               icon: Receipt,
                               activePattern:
-                                  /^\/projects\/(quotations|purchase-orders)(\/|$)/,
+                                  /^\/projects\/(quotations|purchase-orders|vendors)(\/|$)/,
                           },
                       ]
                     : []),

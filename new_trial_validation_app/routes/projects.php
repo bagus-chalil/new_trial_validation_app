@@ -15,6 +15,7 @@ use App\Http\Controllers\ProjectStageController;
 use App\Http\Controllers\ProjectStageLinkController;
 use App\Http\Controllers\ProjectStageTemplateController;
 use App\Http\Controllers\ProjectStageTrialController;
+use App\Http\Controllers\ProjectVendorController;
 use App\Http\Controllers\ToolingController;
 use App\Http\Controllers\ToolingFileController;
 use App\Http\Controllers\ToolingReportController;
@@ -34,6 +35,12 @@ Route::middleware(['auth', 'verified'])->prefix('projects')->as('projects.')->gr
         Route::get('improvements', [ProjectExportController::class, 'improvements'])->name('improvements');
     });
 
+    // Vendor contact book (pre-fills a PO); literal paths, declared before {project} routes.
+    Route::get('vendors', [ProjectVendorController::class, 'index'])->name('vendors.index');
+    Route::post('vendors', [ProjectVendorController::class, 'store'])->name('vendors.store');
+    Route::put('vendors/{vendor}', [ProjectVendorController::class, 'update'])->whereNumber('vendor')->name('vendors.update');
+    Route::delete('vendors/{vendor}', [ProjectVendorController::class, 'destroy'])->whereNumber('vendor')->name('vendors.destroy');
+
     // Cross-project Quotation & PO list; declared before {project} routes.
     Route::get('quotations', [ProjectQuotationController::class, 'index'])->name('quotations.index');
 
@@ -44,10 +51,14 @@ Route::middleware(['auth', 'verified'])->prefix('projects')->as('projects.')->gr
         Route::put('template', [ProjectPurchaseOrderController::class, 'updateTemplate'])->name('template.update');
         Route::get('{purchaseOrder}', [ProjectPurchaseOrderController::class, 'show'])->name('show');
         Route::get('{purchaseOrder}/pdf', [ProjectPurchaseOrderController::class, 'pdf'])->name('pdf');
+        Route::get('{purchaseOrder}/word', [ProjectPurchaseOrderController::class, 'word'])->name('word');
         Route::get('{purchaseOrder}/edit', [ProjectPurchaseOrderController::class, 'edit'])->name('edit');
         Route::put('{purchaseOrder}', [ProjectPurchaseOrderController::class, 'update'])->name('update');
         Route::delete('{purchaseOrder}', [ProjectPurchaseOrderController::class, 'destroy'])->name('destroy');
     });
+
+    // Colour per project category (Admin).
+    Route::put('category-colors', [ProjectController::class, 'saveCategoryColors'])->name('category-colors.save');
 
     // "Kelola Template": the shared stage templates, saved as one list.
     Route::put('stage-templates', [ProjectStageTemplateController::class, 'saveAll'])->name('stage-templates.save');

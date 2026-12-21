@@ -16,6 +16,7 @@ return [
     'edit' => 'Edit PO',
     'delete' => 'Delete PO',
     'print_pdf' => 'Print PDF',
+    'download_word' => 'Download Word',
     'template_link' => 'PO template',
     'all_vendors' => 'All vendors',
     'view_only' => 'You can only view POs. Creating or changing a PO is limited to Admin and PIE/PI accounts.',

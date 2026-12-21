@@ -4,6 +4,7 @@ import {
     EllipsisVertical,
     ExternalLink,
     FileDown,
+    FileText,
     Pencil,
     Trash2,
 } from 'lucide-react';
@@ -27,6 +28,7 @@ import {
     edit as poEdit,
     index as poIndex,
     pdf as poPdf,
+    word as poWord,
 } from '@/routes/projects/purchase-orders';
 
 type Order = {
@@ -161,6 +163,12 @@ export default function PurchaseOrderShow({
                             >
                                 <FileDown />
                                 {t('purchase_orders.print_pdf')}
+                            </a>
+                        </Button>
+                        <Button size="sm" variant="outline" asChild>
+                            <a href={poWord(order.id).url}>
+                                <FileText />
+                                {t('purchase_orders.download_word')}
                             </a>
                         </Button>
                         <DropdownMenu>

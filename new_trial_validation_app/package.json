@@ -57,6 +57,7 @@
         "clsx": "^2.1.1",
         "cmdk": "^1.1.1",
         "concurrently": "^10.0.3",
+        "docx-preview": "^0.4.1",
         "globals": "^15.14.0",
         "laravel-vite-plugin": "^3.0.0",
         "lucide-react": "^0.475.0",

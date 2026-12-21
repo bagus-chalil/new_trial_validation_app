@@ -221,19 +221,47 @@ class ProjectPurchaseOrderController extends Controller
     public function pdf(PurchaseOrder $purchaseOrder, PdfService $pdf): HttpResponse
     {
         Gate::authorize('view', $purchaseOrder);
-        $purchaseOrder->load('items');
 
+        return $pdf->fromView('pdf.purchase-order', $this->documentData($purchaseOrder), $this->documentName($purchaseOrder, 'pdf'));
+    }
+
+    /**
+     * The same PO sheet as the PDF, saved as a Word-readable .doc (HTML body),
+     * like the old tracker's "Unduh Word" button: lets procurement tweak the
+     * wording before sending it to the vendor.
+     */
+    public function word(PurchaseOrder $purchaseOrder): HttpResponse
+    {
+        Gate::authorize('view', $purchaseOrder);
+
+        return response(view('pdf.purchase-order', $this->documentData($purchaseOrder))->render(), 200, [
+            'Content-Type' => 'application/msword; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$this->documentName($purchaseOrder, 'doc').'"',
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function documentData(PurchaseOrder $purchaseOrder): array
+    {
+        $purchaseOrder->load('items');
         $template = PurchaseOrderSettings::get();
         $lang = $template['lang'];
 
-        return $pdf->fromView('pdf.purchase-order', [
+        return [
             'po' => $purchaseOrder,
             'totals' => $purchaseOrder->totals(),
             't' => $template,
             'lb' => PurchaseOrderSettings::labels($lang),
             'dateFmt' => fn (?CarbonInterface $date) => PurchaseOrderSettings::formatDate($date, $template['date_format'], $lang),
             'numberFmt' => fn (float $n) => number_format($n, 0, $lang === 'en' ? '.' : ',', $lang === 'en' ? ',' : '.'),
-        ], 'PO-'.preg_replace('/[^A-Za-z0-9._-]+/', '-', $purchaseOrder->po_no).'.pdf');
+        ];
+    }
+
+    private function documentName(PurchaseOrder $purchaseOrder, string $ext): string
+    {
+        return 'PO-'.preg_replace('/[^A-Za-z0-9._-]+/', '-', $purchaseOrder->po_no).'.'.$ext;
     }
 
     public function template(): Response

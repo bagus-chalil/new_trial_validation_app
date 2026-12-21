@@ -16,6 +16,7 @@ return [
     'edit' => 'PO 수정',
     'delete' => 'PO 삭제',
     'print_pdf' => 'PDF 출력',
+    'download_word' => 'Word 다운로드',
     'template_link' => 'PO 템플릿',
     'all_vendors' => '모든 거래처',
     'view_only' => 'PO는 보기만 가능합니다. 작성 및 수정은 관리자와 PIE/PI 계정만 할 수 있습니다.',

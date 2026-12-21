@@ -59,6 +59,7 @@ return [
         'project_tab_list' => 'Daftar',
         'project_toolings_menu' => 'Check Tooling',
         'project_purchase_orders' => 'Purchase Order',
+        'project_tab_vendors' => 'Vendor',
         'project_tab_dashboard' => 'Dashboard',
         'project_gantt' => 'Gantt',
         'project_improvements' => 'Improvement (Project)',
@@ -157,6 +158,14 @@ return [
         'reset_title' => 'Kembalikan ke tampilan awal (pas layar, tanpa rotasi)',
         'rotate_left' => 'Putar kiri',
         'rotate_right' => 'Putar kanan',
+    ],
+
+    'file_preview' => [
+        'speed' => 'Kecepatan',
+        'normal' => 'Normal',
+        'loading' => 'Memuat pratinjau dokumen...',
+        'failed' => 'Pratinjau tidak bisa dibuat. Unduh file untuk membukanya.',
+        'docx_note' => 'Pratinjau sederhana; unduh file untuk tata letak lengkap.',
     ],
 
     'pagination' => [

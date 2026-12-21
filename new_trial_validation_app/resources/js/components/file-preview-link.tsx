@@ -1,5 +1,6 @@
 import { Download, ExternalLink } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { DocxPreview } from '@/components/docx-preview';
 import { ImageViewerDialog } from '@/components/image-viewer-dialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -8,8 +9,9 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { VideoWithSpeed } from '@/components/video-with-speed';
 
-type Kind = 'image' | 'pdf' | 'video' | null;
+type Kind = 'image' | 'pdf' | 'video' | 'docx' | null;
 
 function kindOf(name: string): Kind {
     const ext = name.split('.').pop()?.toLowerCase() ?? '';
@@ -22,11 +24,16 @@ function kindOf(name: string): Kind {
         return 'video';
     }
 
+    if (ext === 'docx') {
+        return 'docx';
+    }
+
     return ext === 'pdf' ? 'pdf' : null;
 }
 
 /**
- * File name that opens an in-page popup preview (image or PDF) instead of a new
+ * File name that opens an in-page popup preview (image, PDF, video with a
+ * speed picker, or DOCX rendered as HTML) instead of a new
  * tab. Other file types fall back to a normal download link. PDFs are fetched
  * into a blob first because the file route sends a sandbox CSP that would stop
  * the browser's PDF viewer inside an iframe.
@@ -121,13 +128,13 @@ export function FilePreviewLink({
                             className={`min-h-0 flex-1 overflow-auto rounded border bg-muted/30 ${kind === 'video' ? 'flex items-center justify-center' : ''}`}
                         >
                             {kind === 'video' ? (
-                                <video
+                                <VideoWithSpeed
                                     src={url}
-                                    controls
                                     autoPlay
-                                    playsInline
-                                    className="max-h-full max-w-full"
+                                    className="max-h-[75vh] max-w-full"
                                 />
+                            ) : kind === 'docx' ? (
+                                <DocxPreview url={url} />
                             ) : blobUrl ? (
                                 <iframe
                                     src={blobUrl}

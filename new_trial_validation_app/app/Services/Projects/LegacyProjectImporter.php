@@ -19,6 +19,7 @@ use App\Models\ToolingApproval;
 use App\Models\ToolingItem;
 use App\Models\User;
 use App\Models\VendorContact;
+use App\Support\ProjectCategoryColors;
 use App\Support\PurchaseOrderSettings;
 use App\Support\ToolingOptions;
 use Illuminate\Contracts\Filesystem\Filesystem;
@@ -111,7 +112,7 @@ class LegacyProjectImporter
             'files' => [], 'improvements' => [], 'improvement_files' => [], 'logs' => [],
             'toolings' => [],
             'templates' => [], 'categories' => [], 'vendors' => [],
-            'purchase_orders' => [], 'vendor_contacts' => [], 'po_template' => null,
+            'purchase_orders' => [], 'vendor_contacts' => [], 'po_template' => null, 'category_colors' => [],
             'source' => [
                 'projects' => $projectRows->count(),
                 'project_stages' => $src->table('project_stages')->count(),
@@ -503,6 +504,12 @@ class LegacyProjectImporter
             $categories[] = $p['category'];
         }
         $plan['categories'] = $this->uniqueNames($categories);
+        foreach (array_filter($tracker['categories'] ?? [], 'is_array') as $cat) {
+            $name = trim((string) ($cat['name'] ?? ''));
+            if ($name !== '' && ProjectCategoryColors::isHex($cat['color'] ?? null)) {
+                $plan['category_colors'][$name] = strtolower((string) $cat['color']);
+            }
+        }
         $vendors = array_column(array_filter($tracker['vendors'] ?? [], 'is_array'), 'name');
         foreach ($plan['quotations'] as $q) {
             $vendors[] = $q['vendor_name'];
@@ -626,6 +633,10 @@ class LegacyProjectImporter
             }
 
             // The PO template is only seeded: once an admin saved one in this app a re-import must not overwrite it.
+            if (($plan['category_colors'] ?? []) !== [] && ProjectSetting::read(ProjectCategoryColors::KEY) === []) {
+                ProjectCategoryColors::save($plan['category_colors']);
+                $tally('category_colors', true);
+            }
             if ($plan['po_template'] !== null && ProjectSetting::read(PurchaseOrderSettings::KEY) === []) {
                 PurchaseOrderSettings::save(array_filter($plan['po_template'], fn ($v) => $v !== '' && $v !== []));
                 $tally('po_template', true);

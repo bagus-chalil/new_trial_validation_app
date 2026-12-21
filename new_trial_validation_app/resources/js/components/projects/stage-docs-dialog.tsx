@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { VideoWithSpeed } from '@/components/video-with-speed';
 import { useTranslation } from '@/hooks/use-translation';
 import { formatBytes } from '@/lib/project';
 
@@ -61,10 +62,8 @@ function DocCard({
                     className="max-h-80 w-full rounded-md bg-muted object-contain"
                 />
             ) : VIDEO_EXT.includes(ext) ? (
-                <video
+                <VideoWithSpeed
                     src={file.url}
-                    controls
-                    preload="metadata"
                     className="max-h-80 w-full rounded-md bg-black"
                 />
             ) : (

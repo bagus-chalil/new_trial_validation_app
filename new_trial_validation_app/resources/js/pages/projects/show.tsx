@@ -33,6 +33,8 @@ import ProjectStageTrialController from '@/actions/App/Http/Controllers/ProjectS
 import TrialController from '@/actions/App/Http/Controllers/TrialController';
 import TrialReportController from '@/actions/App/Http/Controllers/TrialReportController';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { CategoryBadge } from '@/components/projects/category-colors';
+import type { CategoryColors } from '@/components/projects/category-colors';
 import { ProgressBar } from '@/components/projects/progress-bar';
 import {
     FileDescriptionDialog,
@@ -171,6 +173,7 @@ type PageProps = {
     improvement: LinkedImprovement | null;
     finance: FinanceSummary | null;
     stageTemplates: StageTemplate[];
+    categoryColors: CategoryColors;
     can: {
         manageTemplates: boolean;
         finance: boolean;
@@ -371,6 +374,7 @@ export default function ProjectShow({
     improvement,
     finance,
     stageTemplates,
+    categoryColors,
     can,
     uploadLimitMb,
     allowedExtensions,
@@ -565,7 +569,10 @@ export default function ProjectShow({
                                 {project.pic_name}
                             </Info>
                             <Info label={t('projects.fields.category')}>
-                                {project.category}
+                                <CategoryBadge
+                                    category={project.category}
+                                    colors={categoryColors}
+                                />
                             </Info>
                             <Info label={t('projects.fields.area')}>
                                 {project.area}

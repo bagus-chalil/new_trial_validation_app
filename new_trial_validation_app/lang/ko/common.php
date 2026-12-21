@@ -57,6 +57,7 @@ return [
         'project_tab_list' => '목록',
         'project_toolings_menu' => '금형 점검',
         'project_purchase_orders' => '구매 주문서',
+        'project_tab_vendors' => '공급업체',
         'project_tab_dashboard' => '대시보드',
         'project_gantt' => '간트',
         'project_improvements' => '개선 제안 (프로젝트)',
@@ -153,6 +154,14 @@ return [
         'reset_title' => '초기 보기로 되돌리기 (화면 맞춤, 회전 없음)',
         'rotate_left' => '왼쪽으로 회전',
         'rotate_right' => '오른쪽으로 회전',
+    ],
+
+    'file_preview' => [
+        'speed' => '재생 속도',
+        'normal' => '보통',
+        'loading' => '문서 미리보기를 불러오는 중...',
+        'failed' => '미리보기를 만들 수 없습니다. 파일을 내려받아 여세요.',
+        'docx_note' => '간단한 미리보기입니다. 전체 레이아웃은 파일을 내려받아 확인하세요.',
     ],
 
     'pagination' => [

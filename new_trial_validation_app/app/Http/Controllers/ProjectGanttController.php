@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Project;
 use App\Models\ProjectMilestone;
 use App\Models\ProjectStage;
+use App\Support\ProjectCategoryColors;
 use App\Support\ProjectOptions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -87,6 +88,7 @@ class ProjectGanttController extends Controller
             ],
             'grouped' => $grouped,
             'categories' => (clone $base)->whereNotNull('category')->where('category', '!=', '')->distinct()->orderBy('category')->pluck('category')->values(),
+            'categoryColors' => ProjectCategoryColors::all(),
             'showCompleted' => $showCompleted,
             'completedCount' => $completedCount,
             'pagination' => [

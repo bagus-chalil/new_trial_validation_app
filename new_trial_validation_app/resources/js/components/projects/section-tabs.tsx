@@ -13,6 +13,7 @@ import {
     index as toolingQueue,
     report as toolingReport,
 } from '@/routes/projects/toolings';
+import { index as vendorsIndex } from '@/routes/projects/vendors';
 
 export type ProjectSection = 'portfolio' | 'tooling' | 'finance';
 
@@ -58,6 +59,11 @@ const SECTIONS: Record<ProjectSection, Tab[]> = {
             key: 'purchase-orders',
             labelKey: 'common.nav.project_purchase_orders',
             href: purchaseOrdersIndex().url,
+        },
+        {
+            key: 'vendors',
+            labelKey: 'common.nav.project_tab_vendors',
+            href: vendorsIndex().url,
         },
     ],
 };

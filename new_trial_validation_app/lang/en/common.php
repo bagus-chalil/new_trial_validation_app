@@ -57,6 +57,7 @@ return [
         'project_tab_list' => 'List',
         'project_toolings_menu' => 'Check Tooling',
         'project_purchase_orders' => 'Purchase Order',
+        'project_tab_vendors' => 'Vendors',
         'project_tab_dashboard' => 'Dashboard',
         'project_gantt' => 'Gantt',
         'project_improvements' => 'Improvement (Project)',
@@ -153,6 +154,14 @@ return [
         'reset_title' => 'Back to the initial view (fit to screen, no rotation)',
         'rotate_left' => 'Rotate left',
         'rotate_right' => 'Rotate right',
+    ],
+
+    'file_preview' => [
+        'speed' => 'Speed',
+        'normal' => 'Normal',
+        'loading' => 'Loading document preview...',
+        'failed' => 'The preview could not be created. Download the file to open it.',
+        'docx_note' => 'Simple preview; download the file for the full layout.',
     ],
 
     'pagination' => [
