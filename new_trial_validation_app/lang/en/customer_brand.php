@@ -10,8 +10,12 @@ return [
     'brand_name' => 'Brand name',
     'save' => 'Save',
     'cancel' => 'Cancel',
-    'ask_pie' => 'Ask PIE to add a brand.',
+    'ask_pie' => 'Ask QA to add a brand.',
+    'add_customer' => 'Customer not listed? Add customer',
+    'brand_optional' => 'Brand (optional)',
+    'brand_comma_hint' => 'Separate with commas if there is more than one.',
     'page' => [
+        'add_only_note' => 'You can add new customers. Only QA and Admin can change or deactivate existing ones.',
         'title' => 'Customer & Brand',
         'description' => 'A customer is the company that orders; a brand is what it sells. Both are managed here and used in every form.',
         'add' => 'Add customer',

@@ -10,8 +10,12 @@ return [
     'brand_name' => 'Nama brand',
     'save' => 'Simpan',
     'cancel' => 'Batal',
-    'ask_pie' => 'Hubungi PIE untuk menambah brand.',
+    'ask_pie' => 'Hubungi QA untuk menambah brand.',
+    'add_customer' => 'Customer belum ada? Tambah customer',
+    'brand_optional' => 'Brand (opsional)',
+    'brand_comma_hint' => 'Pisahkan dengan koma bila lebih dari satu.',
     'page' => [
+        'add_only_note' => 'Anda dapat menambah customer baru. Hanya QA dan Admin yang dapat mengubah atau menonaktifkan customer yang sudah ada.',
         'title' => 'Customer & Brand',
         'description' => 'Customer adalah perusahaan yang memesan; brand adalah merek yang dijualnya. Keduanya dikelola di sini dan dipakai di semua form.',
         'add' => 'Tambah customer',

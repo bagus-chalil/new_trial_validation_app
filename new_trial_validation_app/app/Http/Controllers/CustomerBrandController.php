@@ -14,7 +14,8 @@ use Inertia\Response;
 
 /**
  * Customer (the company that orders) and Brand (what it sells) master. Everybody
- * logged in reads; PIE and Admin edit (Gate manage-master-data).
+ * logged in reads; QA and Admin edit (Gate manage-master-data); PRNI may only
+ * add new customers (Gate add-customers).
  */
 class CustomerBrandController extends Controller
 {
@@ -55,15 +56,18 @@ class CustomerBrandController extends Controller
             'filters' => ['q' => $q, 'status' => $status],
             'counts' => ['customers' => MdCustomer::query()->count(), 'brands' => MdBrand::query()->where('is_active', true)->count()],
             'categories' => MdCustomer::query()->whereNotNull('category')->distinct()->orderBy('category')->pluck('category')->values(),
-            'can' => ['manage' => Gate::allows('manage-master-data')],
+            'can' => [
+                'manage' => Gate::allows('manage-master-data'),
+                'add' => Gate::allows('add-customers'),
+            ],
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        Gate::authorize('manage-master-data');
-
         $id = $request->filled('id') ? (int) $request->input('id') : null;
+        Gate::authorize($id === null ? 'add-customers' : 'manage-master-data');
+
         $data = $request->validate([
             'id' => ['nullable', 'integer'],
             'code' => ['required', 'string', 'max:20', 'regex:/^[A-Za-z0-9-]+$/'],

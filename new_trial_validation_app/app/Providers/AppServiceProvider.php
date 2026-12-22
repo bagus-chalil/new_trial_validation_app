@@ -123,6 +123,9 @@ class AppServiceProvider extends ServiceProvider
         // Central FG / Bulk / PM master and Customer & Brand: QA editors and Admin edit
         // (changed from PIE on 2026-12-11), everybody logged in reads.
         Gate::define('manage-master-data', fn (User $user) => ValidationRoles::isQaEditor($user));
+        // PRNI may add a new customer (needed when submitting a Check Tooling), but
+        // changing or switching off an existing one stays with manage-master-data.
+        Gate::define('add-customers', fn (User $user) => ValidationRoles::isQaEditor($user) || ValidationRoles::isPrni($user));
         Gate::define('access-finance', fn (User $user) => $user->isAdmin() || ToolingWorkflow::hasRole($user, 'pi'));
         Gate::define('manage-line-configuration-report', fn (User $user) => $user->isAdmin()
             || LineConfigurationLane::userEligibleForStage($user, 'approved_pie'));

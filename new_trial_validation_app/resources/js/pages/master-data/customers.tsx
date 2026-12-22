@@ -53,7 +53,7 @@ type PageProps = {
     filters: { q: string; status: string };
     counts: { customers: number; brands: number };
     categories: string[];
-    can: { manage: boolean };
+    can: { manage: boolean; add: boolean };
 };
 
 function CustomerDialog({
@@ -218,7 +218,11 @@ export default function CustomersIndex({
                 {!can.manage && (
                     <Alert>
                         <AlertDescription>
-                            {t('central_master.readonly_note')}
+                            {t(
+                                can.add
+                                    ? 'customer_brand.page.add_only_note'
+                                    : 'central_master.readonly_note',
+                            )}
                         </AlertDescription>
                     </Alert>
                 )}
@@ -269,7 +273,7 @@ export default function CustomersIndex({
                                             counts.brands.toLocaleString(),
                                         )}
                                 </span>
-                                {can.manage && (
+                                {can.add && (
                                     <Button
                                         onClick={() => setDialog({ row: null })}
                                     >

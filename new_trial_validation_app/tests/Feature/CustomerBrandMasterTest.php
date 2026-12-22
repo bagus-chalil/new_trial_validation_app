@@ -86,6 +86,33 @@ test('the Customer & Brand admin page lists, saves with brands, and switches a c
         ->assertInertia(fn ($page) => $page->component('master-data/customers')->where('customers.total', 1));
 });
 
+test('PRNI can add a customer but cannot edit, extend or switch off an existing one', function () {
+    $prni = User::factory()->create(['role' => 'Staff', 'department' => 'PRNI']);
+    $existing = MdCustomer::create(['code' => 'AAA', 'name' => 'Existing', 'is_active' => true]);
+
+    $this->actingAs($prni)->get(route('projects.toolings.create'))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('canAddCustomers', true)->where('canManageMasterData', false));
+    $this->actingAs($prni)->get(route('master-data.customers.index'))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('can.add', true)->where('can.manage', false));
+
+    $this->actingAs($prni)->post(route('master-data.customers.store'), ['code' => 'new', 'name' => 'New Client', 'brands' => 'Glow, Shine'])->assertRedirect();
+    $option = collect(CustomerCatalog::options())->firstWhere('name', 'New Client');
+    expect($option['code'])->toBe('NEW')->and($option['brands'])->toBe(['Glow', 'Shine']);
+
+    $this->actingAs($prni)->post(route('master-data.customers.store'), ['code' => 'AAA', 'name' => 'Existing'])->assertSessionHasErrors('name');
+    $this->actingAs($prni)->post(route('master-data.customers.store'), ['id' => $existing->id, 'code' => 'BBB', 'name' => 'Renamed'])->assertForbidden();
+    $this->actingAs($prni)->post(route('master-data.customers.brands.store', $existing->id), ['name' => 'X'])->assertForbidden();
+    $this->actingAs($prni)->post(route('master-data.customers.toggle-active', $existing->id))->assertForbidden();
+    expect($existing->fresh()->only(['code', 'name', 'is_active']))->toBe(['code' => 'AAA', 'name' => 'Existing', 'is_active' => true]);
+});
+
+test('a PRNI Viewer and other departments cannot add a customer', function (string $role, string $department) {
+    $user = User::factory()->create(['role' => $role, 'department' => $department]);
+
+    $this->actingAs($user)->post(route('master-data.customers.store'), ['code' => 'NEW', 'name' => 'New Client'])->assertForbidden();
+    expect(MdCustomer::count())->toBe(0);
+})->with([['Viewer', 'PRNI'], ['Staff', 'RNI']]);
+
 test('product category import reads the Product sheet and is idempotent', function () {
     if (! class_exists(ZipArchive::class)) {
         $this->markTestSkipped('ZipArchive extension not enabled.');

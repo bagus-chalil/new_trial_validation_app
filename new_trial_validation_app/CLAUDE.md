@@ -915,3 +915,7 @@ PIE card tooling result is derived: `RiskAssessmentRules::toolingOutcome()` / `t
 ### Product Journey phase 8b: searchable Check Tooling picker with pop-up overview (2026-12-10, not committed)
 
 The PIE card's 'link an existing Check Tooling' native select became the searchable `Combobox`; choosing an item (or clicking a linked one) opens `components/validation/tooling-preview-dialog.tsx`, fed by the JSON route `journey.toolings.preview` (`ValidationCaseToolingController::preview`, view-gated on the Case and the Tooling): key fields, Need invest answer, tool rows, approvals, whether it is already linked here or elsewhere. Linking now happens from that pop-up ('Tautkan ke Journey ini') so the user sees the request first. Lang `risk.tooling_preview.*` id/en/ko; two tests at the end of `tests/Feature/JourneyCommentTest.php`; Chromium-checked on the local DB (search narrowed 3 results, modal shows real data; nothing linked).
+
+### PRNI may add a customer (2026-12-22)
+
+New Gate `add-customers` (QA editors, Admin and non-Viewer PRNI): only creating through `master-data.customers.store` without an `id`. Editing, adding brands to an existing customer and switching off stay with `manage-master-data` (QA / Admin). `CustomerBrandFields` shows "Customer belum ada? Tambah customer" (shared prop `canAddCustomers`): a dialog in the form that saves and picks the new customer without losing the other fields, so it also appears for these users in the QCO and IM forms. No migration.
