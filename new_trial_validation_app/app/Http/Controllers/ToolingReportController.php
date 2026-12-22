@@ -6,10 +6,12 @@ use App\Models\Project;
 use App\Models\Tooling;
 use App\Services\Pdf\PdfService;
 use App\Services\Projects\ToolingWorkflow;
+use App\Support\ProjectOptions;
 use App\Support\ToolingOptions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
@@ -167,7 +169,9 @@ class ToolingReportController extends Controller
         $model = $this->find($tooling);
         Gate::authorize('view', $model);
 
-        return $pdf->fromView('pdf.tooling', $this->formData($model), $this->filename($model, 'pdf'));
+        $data = [...$this->formData($model), 'photos' => $this->photos($model)];
+
+        return $pdf->fromView('pdf.tooling', $data, $this->filename($model, 'pdf'));
     }
 
     /** Word opens an HTML document saved as .doc, same trick as the old app. */
@@ -207,6 +211,30 @@ class ToolingReportController extends Controller
             'tools' => $t->items->filter(fn ($i) => $i->tool !== '' || $i->actual !== '' || $i->status !== '')->values(),
             'approvals' => collect(ToolingOptions::ROLES)->mapWithKeys(fn (string $r) => [$r => $t->approvalFor($r)])->all(),
         ];
+    }
+
+    /**
+     * Attached pictures as data URIs: the headless browser has no session, so
+     * it can't load them from the policy-gated file route. PDF only, Word
+     * doesn't render data URIs.
+     *
+     * @return list<string>
+     */
+    private function photos(Tooling $t): array
+    {
+        $disk = Storage::disk('project_files');
+        $photos = [];
+
+        foreach ($t->files()->where('is_missing', false)->orderBy('id')->get() as $file) {
+            $stored = basename($file->stored_name);
+            $mime = ProjectOptions::INLINE_TYPES[strtolower(pathinfo($stored, PATHINFO_EXTENSION))] ?? '';
+
+            if (str_starts_with($mime, 'image/') && $disk->exists($stored)) {
+                $photos[] = 'data:'.$mime.';base64,'.base64_encode((string) $disk->get($stored));
+            }
+        }
+
+        return $photos;
     }
 
     private function isNeedInvestPending(Tooling $t): bool

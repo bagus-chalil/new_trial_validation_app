@@ -32,6 +32,10 @@
     .stamp { display: inline-block; border: 2px solid #15803d; color: #15803d; padding: 2px 7px; border-radius: 4px; font-size: 9.5px; font-weight: 800; line-height: 1.2; }
     .sig { height: 72px; text-align: center; padding: 4px; }
     .sig img { max-height: 54px; max-width: 140px; }
+    .photos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .photos img { max-height: 110px; max-width: {{ count($photos ?? []) > 2 ? 104 : 160 }}px; object-fit: contain; border: 1px solid #999; }
+    tr { break-inside: avoid; }
+    @media print { body { padding: 0; } }
     @page { size: A4 portrait; margin: 10mm; }
 </style>
 </head>
@@ -60,7 +64,16 @@
   <tr><td class="no">9</td><td class="lbl">Dimension packaging</td><td colspan="3">: {{ $t->dimension_packaging ?: 'please see attachment' }}</td></tr>
   <tr><td class="no">10</td><td class="lbl">Material packaging / concept packaging</td><td colspan="3">: {{ $t->material_packaging ?: 'please see attachment' }}</td></tr>
   <tr><td class="no">11</td><td class="lbl">Bill of material primary</td><td colspan="3">: {{ $t->bom_primary }}</td></tr>
-  <tr><td class="no">12</td><td class="lbl">PM reference picture and detail request</td><td colspan="3" style="height:60px">{!! $nl($t->pm_ref_detail) !!}</td></tr>
+  <tr><td class="no">12</td><td class="lbl">PM reference picture and detail request</td><td colspan="3" style="height:60px">
+    {!! $nl($t->pm_ref_detail) !!}
+    @if (! empty($photos))
+      <div class="photos">
+        @foreach ($photos as $photo)
+          <img src="{{ $photo }}" alt="">
+        @endforeach
+      </div>
+    @endif
+  </td></tr>
   <tr><td class="no">13</td><td class="lbl">Formula information</td><td colspan="3" style="height:48px">{!! $nl($t->formula_info) !!}</td><td class="side" rowspan="2">RNI</td></tr>
   <tr><td class="no">14</td><td class="lbl">Volume suggest</td><td colspan="3" style="height:28px">{{ $t->volume_suggest }}</td></tr>
   <tr><td colspan="2" style="border-bottom:0"></td><td class="subh">Tools</td><td class="subh">Actual</td><td class="subh">Status</td><td class="subh"></td></tr>

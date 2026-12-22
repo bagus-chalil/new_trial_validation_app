@@ -1,9 +1,12 @@
 <?php
 
 use App\Models\Project;
+use App\Models\ProjectFile;
 use App\Models\Tooling;
 use App\Models\User;
+use App\Services\Pdf\PdfRenderer;
 use App\Support\ToolingOptions;
+use Illuminate\Support\Facades\Storage;
 
 function reportUser(): User
 {
@@ -79,4 +82,51 @@ test('only an admin gets the delete button on the report and deleting returns to
         ->assertRedirect(route('projects.toolings.report'));
 
     expect(Tooling::whereNull('deleted_at')->where('id', $tooling->id)->exists())->toBeFalse();
+});
+
+test('the PDF form prints the attached pictures but not deleted, missing or non-image files', function () {
+    Storage::fake('project_files');
+    $tooling = reportTooling(['npd_no' => 'PHOTO-1']);
+
+    $attach = function (string $stored, bool $onDisk = true) use ($tooling): ProjectFile {
+        if ($onDisk) {
+            Storage::disk('project_files')->put($stored, 'content of '.$stored);
+        }
+
+        return ProjectFile::create([
+            'tooling_id' => $tooling->id,
+            'context' => 'tooling',
+            'file_name' => $stored,
+            'mime_type' => 'application/octet-stream',
+            'size_bytes' => 10,
+            'stored_name' => $stored,
+            'uploaded_by_name' => 'Tester',
+        ]);
+    };
+
+    $attach('photo.jpeg');
+    $attach('sample.png');
+    $attach('drawing.pdf');
+    $attach('gone.jpg', onDisk: false);
+    $attach('deleted.jpg')->delete();
+
+    $renderer = new class implements PdfRenderer
+    {
+        public string $html = '';
+
+        public function render(string $html, array $options = []): string
+        {
+            $this->html = $html;
+
+            return '%PDF-1.4';
+        }
+    };
+    app()->instance(PdfRenderer::class, $renderer);
+
+    $this->actingAs(reportUser())->get(route('projects.toolings.pdf', $tooling))->assertOk();
+
+    expect($renderer->html)
+        ->toContain('data:image/jpeg;base64,'.base64_encode('content of photo.jpeg'))
+        ->toContain('data:image/png;base64,'.base64_encode('content of sample.png'))
+        ->and(substr_count($renderer->html, '<img '))->toBe(2);
 });
