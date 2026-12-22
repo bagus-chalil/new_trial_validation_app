@@ -24,7 +24,7 @@ return [
         'sku_name' => 'SKU name (from validation meeting)',
         'sku_name_hint' => 'Filled from the chosen FG name; edit it to match the validation meeting.',
         'fg' => 'FG (central master)',
-        'fg_hint' => 'Required for Medium / High risk, optional for Low.',
+        'fg_hint' => 'Optional. Pick the FG from the list; if it has no code yet, leave it empty and add it later.',
         'fg_search' => 'Search FG code or name',
         'fg_change' => 'Change',
         'fg_verified' => 'Verified',

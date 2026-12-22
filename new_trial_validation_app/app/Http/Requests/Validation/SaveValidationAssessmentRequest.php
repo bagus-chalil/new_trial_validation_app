@@ -49,12 +49,11 @@ class SaveValidationAssessmentRequest extends FormRequest
             // SKU name as agreed in the validation meeting; an existing product keeps its own name.
             'sku_name' => ['nullable', 'string', 'max:255'],
             'product_name' => ['nullable', 'string', 'max:255'],
-            // Central master (Tahap M). Required for Medium / High risk, optional for Low.
+            // Central master (Tahap M). Optional for every risk level: a new FG often has no code yet.
             'fg_code' => [
                 'nullable',
                 'string',
                 'max:60',
-                'required_if:risk_level,Medium,High',
                 Rule::exists('md_finished_goods', 'fg_code')->where('is_active', 1)->whereNull('deleted_at'),
             ],
             'pm_codes' => ['nullable', 'array'],

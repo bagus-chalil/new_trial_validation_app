@@ -24,7 +24,7 @@ return [
         'sku_name' => 'Nama SKU (hasil validation meeting)',
         'sku_name_hint' => 'Terisi otomatis dari nama FG yang dipilih; ubah sesuai hasil validation meeting.',
         'fg' => 'FG (master pusat)',
-        'fg_hint' => 'Wajib untuk risiko Medium / High, boleh kosong untuk Low.',
+        'fg_hint' => 'Opsional. Pilih FG dari daftar; bila belum punya kode, kosongkan dan lengkapi nanti.',
         'fg_search' => 'Cari kode atau nama FG',
         'fg_change' => 'Ganti',
         'fg_verified' => 'Terverifikasi',

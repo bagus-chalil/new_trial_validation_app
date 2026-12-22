@@ -194,18 +194,18 @@ function f3Payload(array $overrides = []): array
     ], $overrides);
 }
 
-test('FG is required for Medium and High risk but not for Low', function () {
+test('FG is optional for every risk level but must exist when given', function () {
     $pie = f3User('PIE');
 
-    foreach (['Medium', 'High'] as $risk) {
-        $this->actingAs($pie)->post(route('validation.assessments.store'), f3Payload(['fg_code' => null, 'risk_level' => $risk]))
-            ->assertSessionHasErrors('fg_code');
-    }
     $this->actingAs($pie)->post(route('validation.assessments.store'), f3Payload(['fg_code' => 'FG-UNKNOWN']))->assertSessionHasErrors('fg_code');
     expect(ValidationCase::count())->toBe(0);
 
-    $this->actingAs($pie)->post(route('validation.assessments.store'), f3Payload(['fg_code' => null, 'risk_level' => 'Low']))->assertSessionHasNoErrors();
-    expect(ValidationAssessment::count())->toBe(1);
+    foreach (['Low', 'Medium', 'High'] as $risk) {
+        $this->actingAs($pie)->post(route('validation.assessments.store'), f3Payload(['fg_code' => null, 'risk_level' => $risk]))
+            ->assertSessionHasNoErrors();
+    }
+    expect(ValidationAssessment::count())->toBe(3)
+        ->and(ValidationAssessment::query()->pluck('product_name')->unique()->all())->toBe(['Meeting SKU']);
 });
 
 test('assessment stores SKU name, FG, PM codes and bulk codes linked to the FG', function () {
