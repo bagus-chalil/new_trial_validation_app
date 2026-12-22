@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $product_id
  * @property string $product_name
  * @property Carbon|null $receive_date
+ * @property Carbon|null $validation_meeting_date
  * @property string $client
  * @property string|null $brand
  * @property Carbon|null $sales_date
@@ -46,6 +47,7 @@ class ValidationAssessment extends Model
     {
         return [
             'receive_date' => 'date',
+            'validation_meeting_date' => 'date',
             'sales_date' => 'date',
             'pm_received_date' => 'date',
             'bulk_received_date' => 'date',

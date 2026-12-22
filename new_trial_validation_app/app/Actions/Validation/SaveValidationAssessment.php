@@ -50,8 +50,6 @@ class SaveValidationAssessment
                 'product_id' => $product?->id,
                 'product_name' => $product === null ? ($skuName !== '' ? $skuName : (string) $fg?->name) : $product->product_name,
                 'receive_date' => $data['receive_date'] ?? null,
-                'client' => trim((string) ($data['client'] ?? '')),
-                'brand' => trim((string) ($data['brand'] ?? '')) ?: null,
                 'sales_date' => ! empty($data['sales_date']) ? $data['sales_date'] : null,
                 // The month stays in sync with the date so old filters / KPIs keep working.
                 'sales_month' => ! empty($data['sales_date']) ? substr((string) $data['sales_date'], 0, 7) : ($data['sales_month'] ?? null),
@@ -62,6 +60,18 @@ class SaveValidationAssessment
                 'risk_level' => $data['risk_level'],
                 'notes' => $data['notes'] ?? null,
             ];
+
+            // The form no longer asks Customer / Brand: keep stored values unless sent.
+            if ($assessment === null || array_key_exists('client', $data)) {
+                $attributes['client'] = trim((string) ($data['client'] ?? ''));
+            }
+            if (array_key_exists('brand', $data)) {
+                $attributes['brand'] = trim((string) $data['brand']) ?: null;
+            }
+
+            if (array_key_exists('validation_meeting_date', $data)) {
+                $attributes['validation_meeting_date'] = $data['validation_meeting_date'] ?: null;
+            }
 
             // Piloting #8: manual QCO number / link, only when the caller sent them.
             foreach (['qco_no', 'qco_link'] as $qcoKey) {

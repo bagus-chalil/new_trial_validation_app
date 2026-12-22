@@ -39,6 +39,7 @@ return [
         'product_name' => 'SKU 이름',
         'product_name_hint' => '신규 SKU가 FG 마스터에 아직 없을 때 입력하세요.',
         'receive_date' => '접수일',
+        'validation_meeting_date' => '밸리데이션 회의일',
         'client' => '고객사',
         'sales_month' => '판매 월',
         'sales_date' => '판매일',

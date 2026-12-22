@@ -79,7 +79,10 @@ return [
         'pending' => 'Menunggu hasil',
     ],
 
+    'meeting_from' => 'Meeting dari',
+    'meeting_to' => 'Meeting sampai',
     'columns' => [
+        'meeting_date' => 'Tgl Meeting',
         'case_no' => 'Nomor Case',
         'product' => 'Produk',
         'fg' => 'Kode FG',

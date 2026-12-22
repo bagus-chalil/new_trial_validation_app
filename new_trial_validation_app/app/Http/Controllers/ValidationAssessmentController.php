@@ -15,7 +15,6 @@ use App\Models\Tooling;
 use App\Models\ValidationAssessment;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
-use App\Services\MasterData\CustomerCatalog;
 use App\Services\MasterData\ProductPicker;
 use App\Services\Validation\AssessmentSourcePrefill;
 use App\Services\Validation\CaseRiskLock;
@@ -45,8 +44,6 @@ class ValidationAssessmentController extends Controller
             'client' => trim((string) $request->query('client', '')),
             'packaging_type' => trim((string) $request->query('packaging_type', '')),
             'sales_month' => trim((string) $request->query('sales_month', '')),
-            'receive_from' => trim((string) $request->query('receive_from', '')),
-            'receive_to' => trim((string) $request->query('receive_to', '')),
         ];
 
         $like = fn (string $v) => '%'.addcslashes($v, '%_\\').'%';
@@ -66,8 +63,6 @@ class ValidationAssessmentController extends Controller
             ->when($f['client'] !== '', fn ($q) => $q->where('client', 'like', $like($f['client'])))
             ->when($f['packaging_type'] !== '', fn ($q) => $q->where('packaging_type', $f['packaging_type']))
             ->when($f['sales_month'] !== '', fn ($q) => $q->where('sales_month', $f['sales_month']))
-            ->when($f['receive_from'] !== '', fn ($q) => $q->whereDate('receive_date', '>=', $f['receive_from']))
-            ->when($f['receive_to'] !== '', fn ($q) => $q->whereDate('receive_date', '<=', $f['receive_to']))
             ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
@@ -94,6 +89,7 @@ class ValidationAssessmentController extends Controller
             'product_name' => $a->product->product_name ?? $a->product_name,
             'finish_good_code' => $a->product?->finish_good_code,
             'receive_date' => $a->receive_date?->toDateString(),
+            'validation_meeting_date' => $a->validation_meeting_date?->toDateString(),
             'client' => $a->client,
             'brand' => $a->brand,
             'sales_date' => $a->sales_date?->toDateString(),
@@ -137,7 +133,6 @@ class ValidationAssessmentController extends Controller
                 'links' => $assessments->linkCollection()->all(),
             ],
             'filters' => $f,
-            'customers' => CustomerCatalog::options(),
             'products' => ProductPicker::all(),
             'masterOptions' => [
                 'product_type' => $option('product_type'),

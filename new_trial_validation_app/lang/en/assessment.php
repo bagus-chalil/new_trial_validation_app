@@ -39,6 +39,7 @@ return [
         'product_name' => 'SKU name',
         'product_name_hint' => 'Fill in when the new SKU is not registered in the FG master.',
         'receive_date' => 'Receive date',
+        'validation_meeting_date' => 'Validation meeting date',
         'client' => 'Customer',
         'sales_month' => 'Sales month',
         'sales_date' => 'Sales date',

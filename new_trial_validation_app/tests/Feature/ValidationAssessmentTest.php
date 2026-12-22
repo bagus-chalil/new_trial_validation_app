@@ -204,8 +204,7 @@ test('the register filters by type, risk, client and search', function () {
         ->and($count(['client' => 'Beta']))->toBe(1)
         ->and($count(['q' => 'Alpha Cream']))->toBe(1)
         ->and($count(['q' => 'FG-2']))->toBe(1)
-        ->and($count(['sales_month' => '2027-02']))->toBe(2)
-        ->and($count(['receive_from' => '2026-12-01']))->toBe(0);
+        ->and($count(['sales_month' => '2027-02']))->toBe(2);
 });
 
 test('admin deletes an assessment and its case, unless a trial is already linked', function () {
@@ -804,4 +803,35 @@ test('PendingActions lists plans to confirm for PPIC, the requester waits, impro
         ->and($docs($admin))->toMatchArray(['delete' => 'decide'])
         ->and($docs($owner, 'waiting'))->toMatchArray(['delete' => 'waiting'])
         ->and($docs($owner))->not->toHaveKey('improvement');
+});
+
+test('an edit from the form keeps the stored customer, brand, QCO and received dates', function () {
+    $pie = vaUser('PIE');
+    vaOptions();
+    $payload = vaPayload(['client' => 'Acme Beauty', 'brand' => 'Acme', 'qco_no' => 'QCO-1', 'pm_received_date' => '2026-12-01']);
+    $this->actingAs($pie)->post(route('validation.assessments.store'), $payload)->assertSessionHasNoErrors();
+    $assessment = ValidationAssessment::query()->latest('id')->firstOrFail();
+
+    $this->actingAs($pie)->put(route('validation.assessments.update', $assessment), Arr::except($payload, ['client', 'brand', 'qco_no', 'pm_received_date']))
+        ->assertSessionHasNoErrors();
+
+    expect($assessment->refresh())
+        ->client->toBe('Acme Beauty')
+        ->brand->toBe('Acme')
+        ->qco_no->toBe('QCO-1')
+        ->and($assessment->pm_received_date?->toDateString())->toBe('2026-12-01');
+});
+
+test('the validation meeting date is saved and filters and sorts the Product Journey list', function () {
+    $pie = vaUser('PIE');
+    $old = vaAssessment($pie, ['validation_meeting_date' => '2026-12-01', 'product_id' => vaProduct('Meet A', 'FG-M1')->id]);
+    $new = vaAssessment($pie, ['validation_meeting_date' => '2026-12-15', 'product_id' => vaProduct('Meet B', 'FG-M2')->id]);
+    $none = vaAssessment($pie, ['product_id' => vaProduct('Meet C', 'FG-M3')->id]);
+
+    $ids = fn (array $query) => collect($this->actingAs($pie)->get(route('journey.index', $query))
+        ->viewData('page')['props']['cases']['data'])->pluck('id')->all();
+
+    expect($ids([]))->toBe([$new->case_id, $old->case_id, $none->case_id])
+        ->and($ids(['meeting_from' => '2026-12-10']))->toBe([$new->case_id])
+        ->and($ids(['meeting_to' => '2026-12-10']))->toBe([$old->case_id]);
 });

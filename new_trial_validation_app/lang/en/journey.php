@@ -79,7 +79,10 @@ return [
         'pending' => 'Awaiting result',
     ],
 
+    'meeting_from' => 'Meeting from',
+    'meeting_to' => 'Meeting until',
     'columns' => [
+        'meeting_date' => 'Meeting date',
         'case_no' => 'Case No.',
         'product' => 'Product',
         'fg' => 'FG Code',

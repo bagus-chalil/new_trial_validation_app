@@ -62,6 +62,7 @@ class SaveValidationAssessmentRequest extends FormRequest
             'bulk_codes' => ['nullable', 'array'],
             'bulk_codes.*' => ['string', 'max:60'],
             'receive_date' => ['required', 'date'],
+            'validation_meeting_date' => ['nullable', 'date'],
             // Customer and Brand are optional (piloting): they are filled in the master data instead.
             'client' => ['nullable', 'string', 'max:150'],
             'brand' => ['nullable', 'string', 'max:150'],

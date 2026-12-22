@@ -60,7 +60,15 @@ class ValidationJourneyController extends Controller
             'q' => trim((string) $request->query('q', '')),
             'type' => trim((string) $request->query('type', '')),
             'cohort' => trim((string) $request->query('cohort', '')),
+            'meeting_from' => trim((string) $request->query('meeting_from', '')),
+            'meeting_to' => trim((string) $request->query('meeting_to', '')),
         ];
+
+        $meetingDate = fn () => ValidationAssessment::query()
+            ->select('validation_meeting_date')
+            ->whereColumn('vd_assessments.case_id', 'vd_cases.id')
+            ->whereNull('vd_assessments.deleted_at')
+            ->limit(1);
 
         $ipcFgCodes = $filters['q'] === '' ? [] : app(IpcBatchLookup::class)->fgCodesForBatchTerm($filters['q']);
 
@@ -81,12 +89,24 @@ class ValidationJourneyController extends Controller
                         ->when($ipcFgCodes !== [], fn ($w) => $w->orWhereHas('product', fn ($p) => $p->whereIn(DB::raw('UPPER(TRIM(finish_good_code))'), $ipcFgCodes)));
                 });
             })
+            ->when($filters['meeting_from'] !== '' || $filters['meeting_to'] !== '', fn ($q) => $q->whereIn('id', ValidationAssessment::query()
+                ->whereNull('deleted_at')
+                ->when($filters['meeting_from'] !== '', fn ($a) => $a->whereDate('validation_meeting_date', '>=', $filters['meeting_from']))
+                ->when($filters['meeting_to'] !== '', fn ($a) => $a->whereDate('validation_meeting_date', '<=', $filters['meeting_to']))
+                ->select('case_id')))
+            // Latest meeting first; Cases without a meeting date follow, newest first.
+            ->orderByDesc($meetingDate())
             ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
 
         $user = $request->user();
-        $rows = $cases->getCollection()->map(function (ValidationCase $case) use ($journey, $user) {
+        $meetingDates = ValidationAssessment::query()
+            ->whereNull('deleted_at')
+            ->whereIn('case_id', $cases->pluck('id'))
+            ->get(['case_id', 'validation_meeting_date'])
+            ->keyBy('case_id');
+        $rows = $cases->getCollection()->map(function (ValidationCase $case) use ($journey, $user, $meetingDates) {
             $built = $journey->build($case, $user);
 
             return [
@@ -94,6 +114,7 @@ class ValidationJourneyController extends Controller
                 'case_no' => $case->case_no,
                 'journey_no' => $case->displayNo(),
                 'case_type' => $case->case_type,
+                'meeting_date' => $meetingDates->get($case->id)?->validation_meeting_date?->toDateString(),
                 'product_name' => $built['case']['product_name'],
                 'finish_good_code' => $built['case']['finish_good_code'],
                 'total' => $built['summary']['total'],

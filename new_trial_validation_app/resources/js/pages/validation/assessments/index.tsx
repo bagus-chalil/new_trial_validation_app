@@ -17,7 +17,6 @@ import { PaginationFooter } from '@/components/pagination-footer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogContent,
@@ -43,8 +42,6 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-import { CustomerBrandFields } from '@/components/validation/customer-brand-fields';
-import type { CustomerOption } from '@/components/validation/customer-brand-fields';
 import { useTranslation } from '@/hooks/use-translation';
 import { journeyTypeLabel } from '@/lib/journey';
 import { show as journeyShow } from '@/routes/journey';
@@ -60,6 +57,7 @@ type Row = {
     product_name: string;
     finish_good_code: string | null;
     receive_date: string | null;
+    validation_meeting_date: string | null;
     client: string;
     brand: string | null;
     sales_date: string | null;
@@ -93,15 +91,12 @@ type Filters = {
     client: string;
     packaging_type: string;
     sales_month: string;
-    receive_from: string;
-    receive_to: string;
 };
 
 type PageProps = {
     assessments: Paginated<Row>;
     filters: Filters;
     products: { id: number; product_name: string; finish_good_code: string }[];
-    customers: CustomerOption[];
     masterOptions: {
         product_type: string[];
         validation_scope: string[];
@@ -162,7 +157,6 @@ function AssessmentDialog({
     masterOptions,
     caseTypes,
     riskLevels,
-    customers,
     canManageMasterData,
 }: {
     canManageMasterData: boolean;
@@ -174,7 +168,6 @@ function AssessmentDialog({
     masterOptions: PageProps['masterOptions'];
     caseTypes: string[];
     riskLevels: string[];
-    customers: CustomerOption[];
 }) {
     const { t } = useTranslation();
     // The product follows the FG on the server; an existing one is only kept
@@ -205,12 +198,10 @@ function AssessmentDialog({
         editing?.bulk_codes ?? [],
     );
     const [pmCodes, setPmCodes] = useState<string[]>(editing?.pm_codes ?? []);
-    // Piloting #8: Bulk may be N/A (no new bulk for this trial).
-    const [bulkNa, setBulkNa] = useState<boolean>(editing?.bulk_na ?? false);
     const [fgDetail, setFgDetail] = useState<FgDetail | null>(null);
     const [fgRefresh, setFgRefresh] = useState(0);
     const fgMissing = (fgDetail?.missing ?? []).filter(
-        (m) => !(m === 'bulk' && bulkNa),
+        (m) => !(m === 'bulk' && editing?.bulk_na),
     );
 
     useEffect(() => {
@@ -317,6 +308,13 @@ function AssessmentDialog({
                                     errors.from_improvement_id
                                 }
                             />
+                            {!editing && source?.values.client && (
+                                <input
+                                    type="hidden"
+                                    name="client"
+                                    value={source.values.client}
+                                />
+                            )}
                             {keepProduct && (
                                 <input
                                     type="hidden"
@@ -544,17 +542,25 @@ function AssessmentDialog({
                                     <InputError message={errors.receive_date} />
                                 </div>
 
-                                <CustomerBrandFields
-                                    customers={customers}
-                                    customerName="client"
-                                    defaultCustomer={
-                                        editing?.client ??
-                                        source?.values.client ??
-                                        ''
-                                    }
-                                    defaultBrand={editing?.brand ?? ''}
-                                    errors={errors}
-                                />
+                                <div className="grid gap-2">
+                                    <Label htmlFor="validation_meeting_date">
+                                        {t(
+                                            'assessment.form.validation_meeting_date',
+                                        )}
+                                    </Label>
+                                    <Input
+                                        id="validation_meeting_date"
+                                        name="validation_meeting_date"
+                                        type="date"
+                                        defaultValue={
+                                            editing?.validation_meeting_date ??
+                                            ''
+                                        }
+                                    />
+                                    <InputError
+                                        message={errors.validation_meeting_date}
+                                    />
+                                </div>
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="sales_date">
@@ -646,87 +652,6 @@ function AssessmentDialog({
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="qco_no">
-                                        {t('assessment.form.qco_no')}
-                                    </Label>
-                                    <Input
-                                        id="qco_no"
-                                        name="qco_no"
-                                        maxLength={80}
-                                        defaultValue={editing?.qco_no ?? ''}
-                                    />
-                                    <InputError message={errors.qco_no} />
-                                </div>
-
-                                <div className="grid gap-2">
-                                    <Label htmlFor="qco_link">
-                                        {t('assessment.form.qco_link')}
-                                    </Label>
-                                    <Input
-                                        id="qco_link"
-                                        name="qco_link"
-                                        maxLength={500}
-                                        defaultValue={editing?.qco_link ?? ''}
-                                    />
-                                    <InputError message={errors.qco_link} />
-                                </div>
-
-                                <div className="grid content-start gap-2">
-                                    <Label htmlFor="pm_received_date">
-                                        {t('assessment.form.pm_received_date')}
-                                    </Label>
-                                    <Input
-                                        id="pm_received_date"
-                                        name="pm_received_date"
-                                        type="date"
-                                        defaultValue={
-                                            editing?.pm_received_date ?? ''
-                                        }
-                                    />
-                                    <InputError
-                                        message={errors.pm_received_date}
-                                    />
-                                </div>
-
-                                <div className="grid content-start gap-2">
-                                    <Label htmlFor="bulk_received_date">
-                                        {t(
-                                            'assessment.form.bulk_received_date',
-                                        )}
-                                    </Label>
-                                    <Input
-                                        id="bulk_received_date"
-                                        name={
-                                            bulkNa
-                                                ? undefined
-                                                : 'bulk_received_date'
-                                        }
-                                        type="date"
-                                        disabled={bulkNa}
-                                        defaultValue={
-                                            editing?.bulk_received_date ?? ''
-                                        }
-                                    />
-                                    <label className="flex items-center gap-2 text-sm">
-                                        <Checkbox
-                                            checked={bulkNa}
-                                            onCheckedChange={(v) =>
-                                                setBulkNa(v === true)
-                                            }
-                                        />
-                                        {t('assessment.form.bulk_na')}
-                                    </label>
-                                    <input
-                                        type="hidden"
-                                        name="bulk_na"
-                                        value={bulkNa ? '1' : '0'}
-                                    />
-                                    <InputError
-                                        message={errors.bulk_received_date}
-                                    />
-                                </div>
-
-                                <div className="grid gap-2">
                                     <Label htmlFor="risk_level">
                                         {t('assessment.form.risk_level')}
                                     </Label>
@@ -769,10 +694,6 @@ function AssessmentDialog({
                                     </p>
                                     <InputError message={errors.risk_level} />
                                 </div>
-
-                                <p className="text-xs text-muted-foreground sm:col-span-2">
-                                    {t('assessment.form.received_hint')}
-                                </p>
 
                                 <div className="grid gap-2 sm:col-span-2">
                                     <Label htmlFor="notes">
@@ -849,7 +770,6 @@ export default function AssessmentsIndex({
     masterOptions,
     caseTypes,
     riskLevels,
-    customers,
     can,
     completeCase,
     startNew,
@@ -970,30 +890,6 @@ export default function AssessmentsIndex({
                                 setForm({
                                     ...form,
                                     sales_month: e.target.value,
-                                })
-                            }
-                        />
-                    </FilterField>
-                    <FilterField label={t('assessment.filters.receive_from')}>
-                        <Input
-                            type="date"
-                            value={form.receive_from}
-                            onChange={(e) =>
-                                setForm({
-                                    ...form,
-                                    receive_from: e.target.value,
-                                })
-                            }
-                        />
-                    </FilterField>
-                    <FilterField label={t('assessment.filters.receive_to')}>
-                        <Input
-                            type="date"
-                            value={form.receive_to}
-                            onChange={(e) =>
-                                setForm({
-                                    ...form,
-                                    receive_to: e.target.value,
                                 })
                             }
                         />
@@ -1207,7 +1103,6 @@ export default function AssessmentsIndex({
                     masterOptions={masterOptions}
                     caseTypes={caseTypes}
                     riskLevels={riskLevels}
-                    customers={customers}
                     canManageMasterData={can.manageMasterData}
                 />
             )}

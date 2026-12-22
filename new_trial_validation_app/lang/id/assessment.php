@@ -39,6 +39,7 @@ return [
         'product_name' => 'Nama SKU',
         'product_name_hint' => 'Isi bila SKU baru belum terdaftar di master FG.',
         'receive_date' => 'Tanggal terima',
+        'validation_meeting_date' => 'Tanggal Validation Meeting',
         'client' => 'Customer',
         'sales_month' => 'Bulan sales',
         'sales_date' => 'Tanggal sales',

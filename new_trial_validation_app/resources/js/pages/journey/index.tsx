@@ -2,13 +2,14 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { FilterBar, FilterSelect } from '@/components/filter-bar';
+import { FilterBar, FilterField, FilterSelect } from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import { JourneyTabs } from '@/components/journey-tabs';
 import { PaginationFooter } from '@/components/pagination-footer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import {
     Table,
     TableBody,
@@ -35,6 +36,7 @@ type CaseRow = {
     case_no: string;
     journey_no: string;
     case_type: string;
+    meeting_date: string | null;
     product_name: string;
     finish_good_code: string | null;
     total: number;
@@ -47,7 +49,13 @@ type CaseRow = {
     };
 };
 
-type Filters = { q: string; type: string; cohort: string };
+type Filters = {
+    q: string;
+    type: string;
+    cohort: string;
+    meeting_from: string;
+    meeting_to: string;
+};
 
 type PageProps = {
     cases: Paginated<CaseRow>;
@@ -62,7 +70,7 @@ export default function JourneyIndex({
     caseTypes,
     canStartQco,
 }: PageProps) {
-    const { t } = useTranslation();
+    const { t, formatDateOnly } = useTranslation();
     const [form, setForm] = useState<Filters>(filters);
     const url = journeyIndex().url;
 
@@ -132,7 +140,7 @@ export default function JourneyIndex({
                     onSubmit={submit}
                     onReset={reset}
                     hasActiveFilters={Boolean(
-                        filters.q || filters.type || filters.cohort,
+                        Object.values(filters).some(Boolean),
                     )}
                 >
                     <FilterSelect
@@ -161,6 +169,27 @@ export default function JourneyIndex({
                             },
                         ]}
                     />
+                    <FilterField label={t('journey.meeting_from')}>
+                        <Input
+                            type="date"
+                            value={form.meeting_from}
+                            onChange={(e) =>
+                                setForm({
+                                    ...form,
+                                    meeting_from: e.target.value,
+                                })
+                            }
+                        />
+                    </FilterField>
+                    <FilterField label={t('journey.meeting_to')}>
+                        <Input
+                            type="date"
+                            value={form.meeting_to}
+                            onChange={(e) =>
+                                setForm({ ...form, meeting_to: e.target.value })
+                            }
+                        />
+                    </FilterField>
                 </FilterBar>
 
                 <Card>
@@ -179,6 +208,9 @@ export default function JourneyIndex({
                                     </TableHead>
                                     <TableHead>
                                         {t('journey.columns.type')}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t('journey.columns.meeting_date')}
                                     </TableHead>
                                     <TableHead>
                                         {t('journey.columns.attempts')}
@@ -223,6 +255,13 @@ export default function JourneyIndex({
                                                 </Badge>
                                             )}
                                         </TableCell>
+                                        <TableCell className="whitespace-nowrap">
+                                            {row.meeting_date
+                                                ? formatDateOnly(
+                                                      row.meeting_date,
+                                                  )
+                                                : '-'}
+                                        </TableCell>
                                         <TableCell>{row.total}</TableCell>
                                         <TableCell>
                                             {row.last_result ? (
@@ -246,7 +285,7 @@ export default function JourneyIndex({
                                 {cases.data.length === 0 && (
                                     <TableRow>
                                         <TableCell
-                                            colSpan={6}
+                                            colSpan={7}
                                             className="p-4 text-center text-muted-foreground"
                                         >
                                             {t('journey.empty')}
@@ -258,7 +297,7 @@ export default function JourneyIndex({
 
                         <PaginationFooter
                             url={url}
-                            query={{ q: filters.q, type: filters.type }}
+                            query={filters}
                             currentPage={cases.current_page}
                             lastPage={cases.last_page}
                             total={cases.total}
