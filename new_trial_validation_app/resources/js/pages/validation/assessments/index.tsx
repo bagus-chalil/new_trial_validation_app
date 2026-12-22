@@ -652,6 +652,19 @@ function AssessmentDialog({
                                 </div>
 
                                 <div className="grid gap-2">
+                                    <Label htmlFor="qco_link">
+                                        {t('assessment.form.qco_link')}
+                                    </Label>
+                                    <Input
+                                        id="qco_link"
+                                        name="qco_link"
+                                        maxLength={500}
+                                        defaultValue={editing?.qco_link ?? ''}
+                                    />
+                                    <InputError message={errors.qco_link} />
+                                </div>
+
+                                <div className="grid gap-2">
                                     <Label htmlFor="risk_level">
                                         {t('assessment.form.risk_level')}
                                     </Label>
