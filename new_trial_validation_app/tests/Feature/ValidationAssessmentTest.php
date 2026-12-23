@@ -203,8 +203,22 @@ test('the register filters by type, risk, client and search', function () {
         ->and($count(['risk_level' => 'Low']))->toBe(1)
         ->and($count(['client' => 'Beta']))->toBe(1)
         ->and($count(['q' => 'Alpha Cream']))->toBe(1)
-        ->and($count(['q' => 'FG-2']))->toBe(1)
-        ->and($count(['sales_month' => '2027-02']))->toBe(2);
+        ->and($count(['q' => 'FG-2']))->toBe(1);
+});
+
+test('the register filters by validation meeting date range', function () {
+    $pie = vaUser('PIE');
+    $old = vaAssessment($pie, ['validation_meeting_date' => '2026-12-01', 'product_id' => vaProduct('Meet A', 'FG-M1')->id]);
+    $new = vaAssessment($pie, ['validation_meeting_date' => '2026-12-15', 'product_id' => vaProduct('Meet B', 'FG-M2')->id]);
+    $none = vaAssessment($pie, ['product_id' => vaProduct('Meet C', 'FG-M3')->id]);
+
+    $ids = fn (array $query) => collect($this->actingAs($pie)->get(route('validation.assessments.index', $query))
+        ->viewData('page')['props']['assessments']['data'])->pluck('id')->all();
+
+    expect($ids([]))->toBe([$none->id, $new->id, $old->id])
+        ->and($ids(['meeting_from' => '2026-12-15']))->toBe([$new->id])
+        ->and($ids(['meeting_to' => '2026-12-01']))->toBe([$old->id])
+        ->and($ids(['meeting_from' => '2026-12-01', 'meeting_to' => '2026-12-15']))->toBe([$new->id, $old->id]);
 });
 
 test('admin deletes an assessment and its case, unless a trial is already linked', function () {

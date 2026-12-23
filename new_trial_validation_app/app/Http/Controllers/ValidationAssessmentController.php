@@ -43,7 +43,8 @@ class ValidationAssessmentController extends Controller
             'risk_level' => trim((string) $request->query('risk_level', '')),
             'client' => trim((string) $request->query('client', '')),
             'packaging_type' => trim((string) $request->query('packaging_type', '')),
-            'sales_month' => trim((string) $request->query('sales_month', '')),
+            'meeting_from' => trim((string) $request->query('meeting_from', '')),
+            'meeting_to' => trim((string) $request->query('meeting_to', '')),
         ];
 
         $like = fn (string $v) => '%'.addcslashes($v, '%_\\').'%';
@@ -62,7 +63,8 @@ class ValidationAssessmentController extends Controller
             ->when(in_array($f['risk_level'], ['Low', 'Medium', 'High'], true), fn ($q) => $q->where('risk_level', $f['risk_level']))
             ->when($f['client'] !== '', fn ($q) => $q->where('client', 'like', $like($f['client'])))
             ->when($f['packaging_type'] !== '', fn ($q) => $q->where('packaging_type', $f['packaging_type']))
-            ->when($f['sales_month'] !== '', fn ($q) => $q->where('sales_month', $f['sales_month']))
+            ->when($f['meeting_from'] !== '', fn ($q) => $q->whereDate('validation_meeting_date', '>=', $f['meeting_from']))
+            ->when($f['meeting_to'] !== '', fn ($q) => $q->whereDate('validation_meeting_date', '<=', $f['meeting_to']))
             ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();

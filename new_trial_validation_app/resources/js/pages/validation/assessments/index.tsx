@@ -90,7 +90,8 @@ type Filters = {
     risk_level: string;
     client: string;
     packaging_type: string;
-    sales_month: string;
+    meeting_from: string;
+    meeting_to: string;
 };
 
 type PageProps = {
@@ -895,14 +896,26 @@ export default function AssessmentsIndex({
                             }
                         />
                     </FilterField>
-                    <FilterField label={t('assessment.filters.sales_month')}>
+                    <FilterField label={t('assessment.filters.meeting_from')}>
                         <Input
-                            type="month"
-                            value={form.sales_month}
+                            type="date"
+                            value={form.meeting_from}
                             onChange={(e) =>
                                 setForm({
                                     ...form,
-                                    sales_month: e.target.value,
+                                    meeting_from: e.target.value,
+                                })
+                            }
+                        />
+                    </FilterField>
+                    <FilterField label={t('assessment.filters.meeting_to')}>
+                        <Input
+                            type="date"
+                            value={form.meeting_to}
+                            onChange={(e) =>
+                                setForm({
+                                    ...form,
+                                    meeting_to: e.target.value,
                                 })
                             }
                         />
