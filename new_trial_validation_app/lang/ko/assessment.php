@@ -71,6 +71,7 @@ return [
         'product' => 'SKU',
         'client' => '고객사',
         'receive_date' => '접수일',
+        'meeting_date' => '회의일',
         'sales_month' => '판매 월',
         'qty_po' => 'PO 수량',
         'packaging' => '포장',

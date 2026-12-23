@@ -71,6 +71,7 @@ return [
         'product' => 'SKU',
         'client' => 'Customer',
         'receive_date' => 'Diterima',
+        'meeting_date' => 'Tgl Meeting',
         'sales_month' => 'Bulan sales',
         'qty_po' => 'Qty PO',
         'packaging' => 'Packaging',

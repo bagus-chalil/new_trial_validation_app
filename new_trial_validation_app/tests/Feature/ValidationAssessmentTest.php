@@ -206,16 +206,17 @@ test('the register filters by type, risk, client and search', function () {
         ->and($count(['q' => 'FG-2']))->toBe(1);
 });
 
-test('the register filters by validation meeting date range', function () {
+test('the register filters by validation meeting date range and lists the latest meeting first', function () {
     $pie = vaUser('PIE');
-    $old = vaAssessment($pie, ['validation_meeting_date' => '2026-12-01', 'product_id' => vaProduct('Meet A', 'FG-M1')->id]);
+    // The latest meeting is created first, so ordering by id alone would fail.
     $new = vaAssessment($pie, ['validation_meeting_date' => '2026-12-15', 'product_id' => vaProduct('Meet B', 'FG-M2')->id]);
+    $old = vaAssessment($pie, ['validation_meeting_date' => '2026-12-01', 'product_id' => vaProduct('Meet A', 'FG-M1')->id]);
     $none = vaAssessment($pie, ['product_id' => vaProduct('Meet C', 'FG-M3')->id]);
 
     $ids = fn (array $query) => collect($this->actingAs($pie)->get(route('validation.assessments.index', $query))
         ->viewData('page')['props']['assessments']['data'])->pluck('id')->all();
 
-    expect($ids([]))->toBe([$none->id, $new->id, $old->id])
+    expect($ids([]))->toBe([$new->id, $old->id, $none->id])
         ->and($ids(['meeting_from' => '2026-12-15']))->toBe([$new->id])
         ->and($ids(['meeting_to' => '2026-12-01']))->toBe([$old->id])
         ->and($ids(['meeting_from' => '2026-12-01', 'meeting_to' => '2026-12-15']))->toBe([$new->id, $old->id]);

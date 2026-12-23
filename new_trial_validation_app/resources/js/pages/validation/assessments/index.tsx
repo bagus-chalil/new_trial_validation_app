@@ -940,6 +940,9 @@ export default function AssessmentsIndex({
                                         {t('assessment.columns.receive_date')}
                                     </TableHead>
                                     <TableHead>
+                                        {t('assessment.columns.meeting_date')}
+                                    </TableHead>
+                                    <TableHead>
                                         {t('assessment.columns.sales_month')}
                                     </TableHead>
                                     <TableHead>
@@ -994,6 +997,13 @@ export default function AssessmentsIndex({
                                             {row.receive_date
                                                 ? formatDateOnly(
                                                       row.receive_date,
+                                                  )
+                                                : '-'}
+                                        </TableCell>
+                                        <TableCell className="whitespace-nowrap">
+                                            {row.validation_meeting_date
+                                                ? formatDateOnly(
+                                                      row.validation_meeting_date,
                                                   )
                                                 : '-'}
                                         </TableCell>
@@ -1092,7 +1102,7 @@ export default function AssessmentsIndex({
                                 {assessments.data.length === 0 && (
                                     <TableRow>
                                         <TableCell
-                                            colSpan={13}
+                                            colSpan={14}
                                             className="p-4 text-center text-muted-foreground"
                                         >
                                             {t('assessment.empty')}

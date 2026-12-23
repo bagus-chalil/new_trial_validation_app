@@ -71,6 +71,7 @@ return [
         'product' => 'SKU',
         'client' => 'Customer',
         'receive_date' => 'Received',
+        'meeting_date' => 'Meeting date',
         'sales_month' => 'Sales month',
         'qty_po' => 'PO qty',
         'packaging' => 'Packaging',

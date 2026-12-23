@@ -65,6 +65,8 @@ class ValidationAssessmentController extends Controller
             ->when($f['packaging_type'] !== '', fn ($q) => $q->where('packaging_type', $f['packaging_type']))
             ->when($f['meeting_from'] !== '', fn ($q) => $q->whereDate('validation_meeting_date', '>=', $f['meeting_from']))
             ->when($f['meeting_to'] !== '', fn ($q) => $q->whereDate('validation_meeting_date', '<=', $f['meeting_to']))
+            // Latest meeting first; rows without a meeting date follow, newest first.
+            ->orderByDesc('validation_meeting_date')
             ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
