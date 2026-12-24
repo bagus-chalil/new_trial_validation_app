@@ -24,6 +24,9 @@ class DataQuestionDetector
 
     private const SUBJECT = '/(?<![\p{L}\p{N}])(customer|customers|klien|client|clients|mesin|machine|machines|risiko|resiko|risk|kategori|category|assessment|assessments|improvement|improvements|tooling|toolings|project|projects|proyek|line)(?![\p{L}\p{N}])|고객|설비|위험/iu';
 
+    /** Things that live in tables the counting datasets do not cover. */
+    private const TABLE = '/(?<![\p{L}\p{N}])(fg|finish(?:ed)? goods?|pm|packaging material|bahan baku|raw material|wip|bom|supplier|suppliers|vendor|vendors|brand|brands|merek|spec|spek|spesifikasi|specification|im|instruksi mutu|qco|po|purchase order|quotation|penawaran|milestone|validation plan|journey|catatan|komentar|remark)(?![\p{L}\p{N}])|공급사|공급업체|브랜드|원료|포장재|규격/iu';
+
     private const FOLLOW_UP = '/^\s*(kalau|kalo|klo|terus|lalu|trus|bagaimana dengan|gimana dengan|gimana kalau|bagaimana kalau|yang|yg|dan|and|what about|how about|then|only|hanya|khusus|그럼|그러면)(?![\p{L}\p{N}])/iu';
 
     public static function prefersData(string $question, string $ruleIntent): bool
@@ -40,6 +43,33 @@ class DataQuestionDetector
         }
 
         return $time || $subject || preg_match(self::SHAPE, $question) === 1;
+    }
+
+    /**
+     * "Cari supplier box X", "trial apa yang alasannya bocor": a loose rule would search trial names only, or
+     * just count all trials, so the AI gets to choose first.
+     *
+     * @param  array<string, mixed>  $params  what the rule did understand
+     */
+    public static function prefersTable(string $question, string $ruleIntent, array $params): bool
+    {
+        if (! in_array($ruleIntent, self::LOOSE, true)) {
+            return false;
+        }
+
+        // A clear counting question goes straight to the data planner, without this extra AI call.
+        return preg_match(self::TABLE, $question) === 1
+            || (self::ignoresWords($question, $ruleIntent, $params) && ! self::prefersData($question, $ruleIntent));
+    }
+
+    /**
+     * "All trials" as the answer to a question that says more than that: the extra words were not understood.
+     *
+     * @param  array<string, mixed>  $params
+     */
+    public static function ignoresWords(string $question, string $intent, array $params): bool
+    {
+        return $intent === IntentRecognizer::INTENT_TRIALS_BY_STATUS && array_filter($params) === [] && TableScanner::keywords($question) !== [];
     }
 
     /** "Kalau bulan lalu?" only makes sense together with the data question before it. */

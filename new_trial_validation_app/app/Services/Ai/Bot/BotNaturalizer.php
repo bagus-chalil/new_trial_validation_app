@@ -43,9 +43,10 @@ class BotNaturalizer
 
     /**
      * @param  list<string>  $people  person names that must not leave the app
+     * @param  string  $kind  bot_answer (reword a ready answer) or table_answer (answer the question from found rows)
      * @return array{ok: true, text: string, cached: bool}|array{ok: false, code: string}
      */
-    public function rewrite(User $user, string $text, array $people, string $locale): array
+    public function rewrite(User $user, string $text, array $people, string $locale, string $kind = InsightClient::KIND_BOT_ANSWER): array
     {
         if (! $this->enabled()) {
             return ['ok' => false, 'code' => 'disabled'];
@@ -57,7 +58,7 @@ class BotNaturalizer
         }
 
         $locale = in_array($locale, ['id', 'en', 'ko'], true) ? $locale : 'id';
-        $cacheKey = 'bot-natural:'.sha1($locale."\n".implode("\n", $facts));
+        $cacheKey = 'bot-natural:'.sha1($kind.$locale."\n".implode("\n", $facts));
         if (is_string($cached = Cache::get($cacheKey))) {
             return ['ok' => true, 'text' => $cached, 'cached' => true];
         }
@@ -77,7 +78,7 @@ class BotNaturalizer
         }
 
         try {
-            $result = $this->insights->summarize(InsightClient::KIND_BOT_ANSWER, $facts, $locale, (int) config('ai.bot_natural.timeout'));
+            $result = $this->insights->summarize($kind, $facts, $locale, (int) config('ai.bot_natural.timeout'));
         } finally {
             $lock->release();
         }
@@ -85,6 +86,9 @@ class BotNaturalizer
         if (! $result['ok']) {
             return ['ok' => false, 'code' => $result['code']];
         }
+
+        // Bold marks and "1." in front of list lines are layout, not facts.
+        $result['text'] = trim(preg_replace(['/\*\*|__/', '/^\h*(?:\d{1,2}[.)]|[*•])\h+/mu'], ['', '- '], $result['text']) ?? $result['text']);
 
         // A number that is not in the facts means the model invented or recalculated something.
         if (! TextFidelity::addsNoNumbers(implode("\n", $facts), $result['text'])) {

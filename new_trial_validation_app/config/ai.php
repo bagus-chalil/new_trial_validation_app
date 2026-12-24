@@ -60,6 +60,20 @@ return [
     ],
 
     /*
+    | Bot: search in the tables themselves ("supplier box X siapa"). The Vision Service picks tables and words
+    | (POST /api/insights/scan), the app searches read-only with the user's own access rights, and the found
+    | rows are read by the AI to answer. Without the AI the words of the question are searched as they are.
+    */
+    'bot_scan' => [
+        'enabled' => (bool) env('BOT_SCAN_ENABLED', true),
+        'min_confidence' => (float) env('BOT_SCAN_MIN_CONFIDENCE', 0.5),
+        'per_minute' => (int) env('BOT_SCAN_PER_MINUTE', 10),
+        'cache_seconds' => (int) env('BOT_SCAN_CACHE_SECONDS', 3600),
+        'lock_wait_seconds' => (int) env('BOT_SCAN_LOCK_WAIT', 8),
+        'timeout' => (int) env('BOT_SCAN_TIMEOUT', 40),
+    ],
+
+    /*
     | Bot: nightly self-study (`ai:bot-learn`). Questions nobody could answer are read again by the AI and
     | only remembered above this stricter confidence.
     */

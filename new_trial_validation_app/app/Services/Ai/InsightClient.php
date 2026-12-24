@@ -31,6 +31,8 @@ class InsightClient
 
     public const KIND_FORM_TEXT_POLISH = 'form_text_polish';
 
+    public const KIND_TABLE_ANSWER = 'table_answer';
+
     public const ERR_UNREACHABLE = 'unreachable';
 
     public const ERR_OUTDATED = 'outdated';
@@ -142,5 +144,37 @@ class InsightClient
         }
 
         return ['ok' => true, 'plan' => $plan];
+    }
+
+    /**
+     * Which tables to search and for which words (`POST /api/insights/scan`). Only table names and column
+     * labels are sent. The pick is untrusted until TableScanner::clean() accepted it.
+     *
+     * @param  list<array{name: string, description: string, columns: list<string>}>  $tables
+     * @return array{ok: true, tables: array<mixed>, keywords: array<mixed>, confidence: float}|array{ok: false, code: string}
+     */
+    public function scan(string $question, array $tables, ?int $timeout = null): array
+    {
+        try {
+            $response = Http::baseUrl(rtrim((string) config('ai.insights.base_url'), '/'))
+                ->timeout($timeout ?? (int) config('ai.insights.timeout'))
+                ->connectTimeout((int) config('ai.insights.connect_timeout'))
+                ->acceptJson()
+                ->post('/api/insights/scan', ['question' => $question, 'tables' => $tables]);
+        } catch (ConnectionException) {
+            return ['ok' => false, 'code' => self::ERR_UNREACHABLE];
+        }
+
+        if (in_array($response->status(), [404, 405], true)) {
+            return ['ok' => false, 'code' => self::ERR_OUTDATED];
+        }
+
+        $picked = $response->json('tables');
+        $keywords = $response->json('keywords');
+        if (! $response->successful() || ! is_array($picked)) {
+            return ['ok' => false, 'code' => self::ERR_FAILED];
+        }
+
+        return ['ok' => true, 'tables' => $picked, 'keywords' => is_array($keywords) ? $keywords : [], 'confidence' => (float) $response->json('confidence', 0)];
     }
 }

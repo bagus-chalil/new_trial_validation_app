@@ -920,6 +920,17 @@ The PIE card's 'link an existing Check Tooling' native select became the searcha
 
 New Gate `add-customers` (QA editors, Admin and non-Viewer PRNI): only creating through `master-data.customers.store` without an `id`. Editing, adding brands to an existing customer and switching off stay with `manage-master-data` (QA / Admin). `CustomerBrandFields` shows "Customer belum ada? Tambah customer" (shared prop `canAddCustomers`): a dialog in the form that saves and picks the new customer without losing the other fields, so it also appears for these users in the QCO and IM forms. No migration.
 
+### Chatbot scans the app's tables, Ollama answers from the rows (2026-12-24)
+
+For questions the counting datasets cannot answer ("bulk untuk FG X apa?", "tooling mana yang butuh invest dan kenapa?"). Intent `table_search`; **no migration**.
+
+- **Flow:** rules -> chip -> memory -> AI router / data planner -> `/api/insights/scan` (AI picks max 3 tables + 6 keywords; only table and column names plus the allowed values of status-like columns are sent) -> the app searches -> `bot/{id}/explain` sends the found rows to `/api/insights/summarize` kind `table_answer`. When the AI is off, `TableScanner::everywhere()` looks for rows that hold every word of the question, and the rows are still shown.
+- **`TableCatalog`** is the closed list (41 sources). A new table = one entry there + the labels in `lang/*/table_scan.php`. The first columns form the row label. Every source must apply the asker's access rights in its `query`; never add accounts, sessions, logs, notifications, people, e-mail or signature columns (`BotTableScanTest` reads every source).
+- **Safety:** the AI never writes SQL (bound values, escaped wildcards); `PeopleMask` hides e-mails and account holders' names before rows go out; an answer with a number that is not in the rows is dropped and only the rows are shown.
+- **Loose rules:** `DataQuestionDetector::prefersTable()` / `ignoresWords()` keep "trial apa yang alasannya bocor?" from being answered with the total of all trials. Clear counting questions skip the extra AI call.
+- **Config:** `ai.bot_scan` (`BOT_SCAN_ENABLED`, on by default; needs `VISION_INSIGHTS_ENABLED`). Deploy the Vision Service first.
+- **Data gaps seen locally:** `md_packaging_materials.supplier` is empty on every row, and trials store no customer, so the bot cannot answer those two.
+
 ### Chatbot reads data + learns nightly, AI form help, guided customer dialog (2026-12-24)
 
 Supersedes the "rule-based only, no LLM" direction of 2026-10-14: the user asked for full use of the local LLM. The Vision Service stays the only AI provider and owns the prompts.

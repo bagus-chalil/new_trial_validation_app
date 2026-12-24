@@ -12,6 +12,8 @@ use App\Services\Ai\Bot\AliasSuggester;
 use App\Services\Ai\Bot\BotLearner;
 use App\Services\Ai\Bot\BotMemory;
 use App\Services\Ai\Bot\Data\DataPlan;
+use App\Services\Ai\Bot\Data\TableAnswer;
+use App\Services\Ai\Bot\Data\TableScanner;
 use App\Services\Ai\Bot\IntentRecognizer;
 use App\Services\Ai\Bot\QuestionClusterer;
 use Illuminate\Http\RedirectResponse;
@@ -35,7 +37,7 @@ class BotQuestionController extends Controller
 {
     private const VIEWS = ['unanswered', 'learned', 'downvoted', 'all', 'rules'];
 
-    public function __construct(private readonly BotMemory $memory, private readonly DataPlan $plans) {}
+    public function __construct(private readonly BotMemory $memory, private readonly DataPlan $plans, private readonly TableScanner $scanner) {}
 
     public function index(Request $request): Response
     {
@@ -157,6 +159,12 @@ class BotQuestionController extends Controller
             $plan = $this->plans->clean($memory->params);
 
             return $plan === null ? '-' : DataPlan::describe($plan);
+        }
+
+        if ($memory->intent === IntentRecognizer::INTENT_TABLE_SEARCH) {
+            $pick = $this->scanner->clean($memory->params);
+
+            return $pick === null ? '-' : TableAnswer::describe($pick);
         }
 
         $key = 'admin.bot_questions.targets.'.$memory->intent;

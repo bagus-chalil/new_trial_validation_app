@@ -209,7 +209,7 @@ return [
         'thanks_up' => 'Thank you. I will learn from this answer.',
         'thanks_down' => 'Sorry, that answer missed the mark. I have noted it and will improve. Try other words, or press one of the examples.',
         'restart' => 'Start a new conversation',
-        'placeholder' => 'Ask about trials…',
+        'placeholder' => 'Ask anything about the data…',
         'send' => 'Send',
         'close' => 'Close',
         'open' => 'Open assistant',
@@ -218,7 +218,7 @@ return [
         'thanks' => 'Thanks for the feedback.',
         'error' => 'Something went wrong. Please try again.',
         'try_asking' => 'Try asking:',
-        'greeting' => 'Hello! I can read trial, mixing, assessment, tooling, project and IPC data within your access rights. Just write in everyday words, or press one of these examples.',
+        'greeting' => 'Hello! I can search and read the data in this app within your access rights: trials, mixing, assessments, tooling, projects, IM, QCO, FG / bulk / PM masters, customers, machines and IPC. Just write in everyday words, or press one of these examples.',
         'open_trial' => 'Open trial',
         'ai_interpreted' => 'Interpreted by AI',
         'ai_interpreted_hint' => 'This question did not match the bot’s rules, so AI picked the closest question type. The data still comes from the system, not from the AI.',
@@ -228,6 +228,10 @@ return [
         'explain_expired' => 'This answer is too old. Ask again to have it explained.',
         'explained_by_ai' => 'Worded by AI from the facts above',
         'explained_by_ai_hint' => 'AI only rewords the system’s facts into sentences; numbers and codes are never added or changed.',
+        'scan_by_ai' => 'Read by AI from the rows below',
+        'scan_by_ai_hint' => 'AI only reads the rows the system found. Please compare with the data below.',
+        'scan_reading' => 'AI is reading the rows found…',
+        'row_details' => 'Show the details of this row',
         'next_steps' => 'Next steps:',
     ],
 
@@ -268,6 +272,7 @@ return [
     ],
 
     'examples' => [
+        'table_search' => 'Find packaging material tube 50 ml',
         'data_types' => 'How many trials per packaging type this month?',
         'data_customers' => 'Which customer has the most assessments?',
         'data_machines' => 'Which machine is used most in trials this year?',

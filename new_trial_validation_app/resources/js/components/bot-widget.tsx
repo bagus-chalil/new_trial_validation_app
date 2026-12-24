@@ -10,7 +10,7 @@ import {
     ThumbsUp,
     X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import TrialReportController from '@/actions/App/Http/Controllers/TrialReportController';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -41,6 +41,9 @@ type BotTable = {
         share: number | null;
         ask: string | null;
         trial_id: number | null;
+        /** Table search: the table the row comes from (when there are several) and all its columns. */
+        source?: string | null;
+        details?: { label: string; value: string }[];
     }[];
     more: number;
 };
@@ -71,6 +74,7 @@ type Message =
 
 const EXAMPLE_KEYS = [
     'my_queue',
+    'table_search',
     'data_types',
     'data_customers',
     'data_machines',
@@ -114,13 +118,19 @@ function DataTable({
                             )}
                             <span className="relative flex items-center gap-2">
                                 <span className="min-w-0 flex-1 break-words">
+                                    {row.source && (
+                                        <span className="block text-[11px] text-muted-foreground">
+                                            {row.source}
+                                        </span>
+                                    )}
                                     {row.label}
                                 </span>
                                 <span className="shrink-0 font-semibold">
                                     {row.text}
                                 </span>
                                 {(row.ask !== null ||
-                                    row.trial_id !== null) && (
+                                    (row.trial_id !== null &&
+                                        !row.details)) && (
                                     <ChevronRight className="size-3 shrink-0 text-muted-foreground" />
                                 )}
                             </span>
@@ -129,7 +139,46 @@ function DataTable({
 
                     return (
                         <li key={i}>
-                            {row.trial_id !== null ? (
+                            {row.details ? (
+                                <details className="group rounded-md bg-muted/50">
+                                    <summary
+                                        title={t('ai.widget.row_details')}
+                                        className={cn(
+                                            ROW_CLASS,
+                                            'flex cursor-pointer list-none items-center gap-2 hover:bg-muted [&::-webkit-details-marker]:hidden',
+                                        )}
+                                    >
+                                        <span className="min-w-0 flex-1">
+                                            {body}
+                                        </span>
+                                        <ChevronRight className="size-3 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
+                                    </summary>
+                                    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 px-2 pt-1 pb-2 text-xs">
+                                        {row.details.map((d) => (
+                                            <Fragment key={d.label}>
+                                                <dt className="text-muted-foreground">
+                                                    {d.label}
+                                                </dt>
+                                                <dd className="min-w-0 break-words">
+                                                    {d.value}
+                                                </dd>
+                                            </Fragment>
+                                        ))}
+                                    </dl>
+                                    {row.trial_id !== null && (
+                                        <Link
+                                            href={
+                                                TrialReportController.show(
+                                                    row.trial_id,
+                                                ).url
+                                            }
+                                            className="block px-2 pb-2 text-xs font-medium text-brand hover:underline"
+                                        >
+                                            {t('ai.widget.open_trial')} →
+                                        </Link>
+                                    )}
+                                </details>
+                            ) : row.trial_id !== null ? (
                                 <Link
                                     href={
                                         TrialReportController.show(row.trial_id)
@@ -167,7 +216,10 @@ function DataTable({
             <p className="flex justify-between gap-2 text-[11px] text-muted-foreground">
                 <span>
                     {table.rows.some(
-                        (r) => r.ask !== null || r.trial_id !== null,
+                        (r) =>
+                            r.ask !== null ||
+                            r.trial_id !== null ||
+                            r.details !== undefined,
                     )
                         ? t('ai.widget.row_hint')
                         : ''}
@@ -419,6 +471,7 @@ export function BotWidget() {
                     }
 
                     const { reply, rated, explain: explained } = msg;
+                    const isScan = reply.intent === 'table_search';
 
                     return (
                         <div key={i} className="space-y-2">
@@ -430,6 +483,37 @@ export function BotWidget() {
                                 <p className="rounded-lg bg-muted px-3 py-2 whitespace-pre-line">
                                     {reply.text}
                                 </p>
+                            )}
+
+                            {explained.status === 'loading' && (
+                                <p className="animate-pulse px-1 text-xs text-muted-foreground">
+                                    {t(
+                                        isScan
+                                            ? 'ai.widget.scan_reading'
+                                            : 'ai.widget.explaining',
+                                    )}
+                                </p>
+                            )}
+                            {explained.status === 'done' && (
+                                <div className="rounded-lg bg-muted px-3 py-2">
+                                    <p className="whitespace-pre-line">
+                                        {explained.text}
+                                    </p>
+                                    <p
+                                        className="mt-1 text-[11px] text-muted-foreground"
+                                        title={t(
+                                            isScan
+                                                ? 'ai.widget.scan_by_ai_hint'
+                                                : 'ai.widget.explained_by_ai_hint',
+                                        )}
+                                    >
+                                        {t(
+                                            isScan
+                                                ? 'ai.widget.scan_by_ai'
+                                                : 'ai.widget.explained_by_ai',
+                                        )}
+                                    </p>
+                                </div>
                             )}
 
                             {reply.table && (
@@ -485,30 +569,10 @@ export function BotWidget() {
                                             {t('ai.widget.explain')}
                                         </button>
                                     )}
-                                    {explained.status === 'loading' && (
-                                        <p className="animate-pulse px-1 text-xs text-muted-foreground">
-                                            {t('ai.widget.explaining')}
-                                        </p>
-                                    )}
                                     {explained.status === 'error' && (
                                         <p className="px-1 text-xs text-muted-foreground">
                                             {explained.message}
                                         </p>
-                                    )}
-                                    {explained.status === 'done' && (
-                                        <div className="rounded-lg bg-muted px-3 py-2">
-                                            <p className="whitespace-pre-line">
-                                                {explained.text}
-                                            </p>
-                                            <p
-                                                className="mt-1 text-[11px] text-muted-foreground"
-                                                title={t(
-                                                    'ai.widget.explained_by_ai_hint',
-                                                )}
-                                            >
-                                                {t('ai.widget.explained_by_ai')}
-                                            </p>
-                                        </div>
                                     )}
                                 </div>
                             )}

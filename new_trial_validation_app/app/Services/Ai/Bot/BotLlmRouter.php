@@ -39,7 +39,8 @@ class BotLlmRouter
         IntentRecognizer::INTENT_FG_READINESS => ['Kesiapan satu FG (kode numerik): status PIE, Trial, IM, dan IPC', ['fg_code'], ['fg_code']],
         IntentRecognizer::INTENT_IM_NOT_EFFECTIVE => ['Daftar FG yang IM-nya sudah dibuat tetapi belum efektif (Draft, In Review, atau Terjadwal); khusus tim QA', [], []],
         IntentRecognizer::INTENT_JOURNEY_STATUS => ['Posisi satu Product Journey menurut nomornya (PJ-NPD-2612-001): status case, Risk Assessment, trial, IM, IPC', ['journey_no'], ['journey_no']],
-        IntentRecognizer::INTENT_DATA_QUERY => ['Pertanyaan data lain: jumlah, daftar, peringkat, perbandingan, atau tren (per periode, customer, mesin, risiko, departemen) tentang trial, mixing, assessment, tooling, improvement, project, atau batch IPC', [], []],
+        IntentRecognizer::INTENT_DATA_QUERY => ['Pertanyaan data lain: jumlah, daftar, peringkat, perbandingan, atau tren (per periode, customer, mesin, risiko, departemen) tentang trial, mixing, assessment, tooling, improvement, project, atau batch IPC. Bukan jumlah data master', [], []],
+        IntentRecognizer::INTENT_TABLE_SEARCH => ['Isi, detail, atau jumlah data terdaftar (berapa customer, brand, FG, mesin), juga trial menurut alasan atau catatannya: master FG, bulk, PM, supplier, bahan baku, customer, brand, mesin, line, spesifikasi, IM, QCO, plan, PO, vendor, tahap project, alat tooling, catatan, komentar', [], []],
         IntentRecognizer::INTENT_WEIGHING_NORM => ['Norma/sebaran berat timbang untuk jenis produk dan bagian (Packaging/Filling)', ['product_type', 'section'], ['product_type', 'section']],
     ];
 

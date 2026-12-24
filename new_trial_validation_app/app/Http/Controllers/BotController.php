@@ -23,15 +23,18 @@ use App\Services\Ai\Bot\Data\DataPlan;
 use App\Services\Ai\Bot\Data\DataQueryPlanner;
 use App\Services\Ai\Bot\Data\DataQueryRunner;
 use App\Services\Ai\Bot\Data\DataQuestionDetector;
+use App\Services\Ai\Bot\Data\TableAnswer;
+use App\Services\Ai\Bot\Data\TableScanner;
 use App\Services\Ai\Bot\IntentRecognizer;
 use App\Services\Ai\Bot\TrialBotTools;
+use App\Services\Ai\InsightClient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 
 /**
  * Trial bot. Rules recognize the intent first; what they cannot express goes to the bot's own memory
- * (BotMemory) and then to the AI, which only ever picks an intent or a query plan from a closed list.
+ * (BotMemory) and then to the AI, which only ever picks an intent, a query plan or tables from a closed list.
  * Data always comes from read-only, policy-scoped tools, and every question is logged as study material
  * for the nightly `ai:bot-learn`.
  */
@@ -53,6 +56,8 @@ class BotController extends Controller
         DataQueryRunner $runner,
         DataPlan $plans,
         DataAnswer $dataAnswer,
+        TableScanner $scanner,
+        TableAnswer $tableAnswer,
     ): JsonResponse {
         /** @var User $user */
         $user = $request->user();
@@ -89,18 +94,28 @@ class BotController extends Controller
         if ($offered !== null) {
             // A chip or bar the bot offered itself: the plan is already known.
             [$intent, $params] = [IntentRecognizer::INTENT_DATA_QUERY, $offered];
-        } elseif ($intent === IntentRecognizer::INTENT_UNKNOWN || $previous !== null || DataQuestionDetector::prefersData($question, $intent)) {
+        } elseif ($intent === IntentRecognizer::INTENT_UNKNOWN || $previous !== null || DataQuestionDetector::prefersData($question, $intent) || DataQuestionDetector::prefersTable($question, $intent, $params)) {
             $remembered = $previous === null ? $memory->recall($question, $productTypes) : null;
             if ($remembered !== null) {
                 [$intent, $params] = [$remembered['intent'], $remembered['params']];
             } else {
                 // Second layer: a closed-list AI pick (validated again) for what the rules could not place.
-                $routed = $intent === IntentRecognizer::INTENT_UNKNOWN && $previous === null
+                $routed = $previous === null && ($intent === IntentRecognizer::INTENT_UNKNOWN || DataQuestionDetector::prefersTable($question, $intent, $params))
                     ? $llmRouter->route($user, $question, $productTypes, $memory->examples($question, false))
                     : ['intent' => IntentRecognizer::INTENT_DATA_QUERY, 'params' => []];
                 if (($routed['intent'] ?? null) === IntentRecognizer::INTENT_DATA_QUERY) {
                     $plan = $planner->plan($user, $question, $previous);
-                    $routed = $plan === null ? null : ['intent' => IntentRecognizer::INTENT_DATA_QUERY, 'params' => $plan];
+                    // Nothing to count or rank: the answer may still be written in one of the tables.
+                    $routed = $plan === null
+                        ? ($previous === null ? ['intent' => IntentRecognizer::INTENT_TABLE_SEARCH, 'params' => []] : null)
+                        : ['intent' => IntentRecognizer::INTENT_DATA_QUERY, 'params' => $plan];
+                }
+                if ($routed !== null && DataQuestionDetector::ignoresWords($question, $routed['intent'], $routed['params'])) {
+                    $routed = ['intent' => IntentRecognizer::INTENT_TABLE_SEARCH, 'params' => []];
+                }
+                if (($routed['intent'] ?? null) === IntentRecognizer::INTENT_TABLE_SEARCH) {
+                    $pick = $scanner->pick($user, $question);
+                    $routed = $pick === null ? null : ['intent' => IntentRecognizer::INTENT_TABLE_SEARCH, 'params' => $pick];
                 }
                 if ($routed !== null) {
                     $intent = $routedIntent = $routed['intent'];
@@ -120,6 +135,29 @@ class BotController extends Controller
             }
         }
 
+        $scan = null;
+        if ($intent === IntentRecognizer::INTENT_TABLE_SEARCH) {
+            $pick = $scanner->clean($params);
+            if ($pick === null || ! $scanner->enabled()) {
+                [$intent, $params, $routedIntent] = [IntentRecognizer::INTENT_UNKNOWN, [], null];
+            } else {
+                [$params, $scan] = [$pick, $scanner->run($user, $pick)];
+            }
+        }
+        if ($intent === IntentRecognizer::INTENT_UNKNOWN) {
+            // Last resort, no AI needed: rows that hold every word of the question.
+            $scan = $scanner->everywhere($user, TableScanner::keywords($question));
+            if ($scan !== null) {
+                [$intent, $params] = [IntentRecognizer::INTENT_TABLE_SEARCH, ['tables' => $scan['tables'], 'keywords' => $scan['keywords']]];
+            }
+        } elseif ($intent === IntentRecognizer::INTENT_SEARCH_TRIALS && $tools->searchTrials($user, (string) ($params['keyword'] ?? ''))['total'] === 0) {
+            // "Cari X" without a trial called X: it may be a customer, a material, a machine.
+            $scan = $scanner->everywhere($user, TableScanner::keywords((string) ($params['keyword'] ?? '')));
+            if ($scan !== null) {
+                [$intent, $params] = [IntentRecognizer::INTENT_TABLE_SEARCH, ['tables' => $scan['tables'], 'keywords' => $scan['keywords']]];
+            }
+        }
+
         if ($intent === IntentRecognizer::INTENT_UNKNOWN) {
             $params['did_you_mean'] = array_column($suggester->suggest($question, $custom), 'intent');
         }
@@ -130,6 +168,11 @@ class BotController extends Controller
             $answer = $dataAnswer->compose($data);
             $hasData = $data['state'] === 'ok';
             $nextSteps = $hasData ? $dataAnswer->followUps($params) : [];
+        } elseif ($scan !== null) {
+            $data = null;
+            $answer = $tableAnswer->compose($question, $scan);
+            $hasData = $scan['rows'] !== [];
+            $nextSteps = $tableAnswer->followUps($scan);
         } else {
             $data = $this->fetch($tools, $user, $intent, $params);
             $answer = $composer->compose($intent, $data, $params);
@@ -151,12 +194,13 @@ class BotController extends Controller
         );
 
         // Kept server side (never trusted back from the client) so "Jelaskan lebih natural" rewrites exactly this answer.
-        $canExplain = $hasData && $naturalizer->enabled() && BotNaturalizer::explainable($intent);
+        $canExplain = $hasData && $naturalizer->enabled() && ($scan !== null || BotNaturalizer::explainable($intent));
         if ($canExplain) {
             Cache::put('bot-answer:'.$interaction->id, [
                 'user_id' => $user->id,
                 'text' => $facts,
                 'people' => $this->peopleIn($data),
+                'kind' => $scan === null ? InsightClient::KIND_BOT_ANSWER : InsightClient::KIND_TABLE_ANSWER,
             ], (int) config('ai.bot_natural.answer_ttl'));
         }
 
@@ -172,7 +216,8 @@ class BotController extends Controller
             'context' => $this->nextContext($intent, $params, $answer['trials'], $hasData, $context, $understoodAs),
             'can_explain' => $canExplain,
             // A data answer already shows its numbers as bars; rewording them unasked would only repeat it.
-            'auto_explain' => $canExplain
+            // Found rows are the opposite: only the AI reading them turns them into an answer.
+            'auto_explain' => $scan !== null ? $canExplain : $canExplain
                 && $intent !== IntentRecognizer::INTENT_DATA_QUERY
                 && (bool) config('ai.bot_natural.auto')
                 && mb_strlen($facts) <= (int) config('ai.bot_natural.auto_max_chars'),
@@ -193,7 +238,7 @@ class BotController extends Controller
         }
 
         $people = array_values(array_filter((array) ($stored['people'] ?? []), 'is_string'));
-        $result = $naturalizer->rewrite($user, (string) $stored['text'], $people, app()->getLocale());
+        $result = $naturalizer->rewrite($user, (string) $stored['text'], $people, app()->getLocale(), (string) ($stored['kind'] ?? InsightClient::KIND_BOT_ANSWER));
 
         return response()->json($result['ok']
             ? ['ok' => true, 'text' => $result['text']]

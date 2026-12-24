@@ -62,6 +62,9 @@ class IntentRecognizer
     /** Free data question answered through a validated query plan (Data\DataQueryRunner); never picked by the rules. */
     public const INTENT_DATA_QUERY = 'data_query';
 
+    /** Question about the content of a table, answered from the rows found there (Data\TableScanner); never picked by the rules. */
+    public const INTENT_TABLE_SEARCH = 'table_search';
+
     public const INTENT_UNKNOWN = 'unknown';
 
     /**

@@ -209,7 +209,7 @@ return [
         'thanks_up' => 'Terima kasih. Jawaban ini saya jadikan bahan belajar.',
         'thanks_down' => 'Maaf, jawabannya belum pas. Sudah saya catat dan akan saya perbaiki. Coba tulis dengan kata lain, atau tekan salah satu contoh.',
         'restart' => 'Mulai percakapan baru',
-        'placeholder' => 'Tanya soal trial…',
+        'placeholder' => 'Tanya apa saja soal data…',
         'send' => 'Kirim',
         'close' => 'Tutup',
         'open' => 'Buka asisten',
@@ -218,7 +218,7 @@ return [
         'thanks' => 'Terima kasih atas masukannya.',
         'error' => 'Terjadi kesalahan. Coba lagi.',
         'try_asking' => 'Coba tanyakan:',
-        'greeting' => 'Halo! Saya bisa membaca data trial, mixing, assessment, tooling, project, dan IPC sesuai akses Anda. Tulis saja dengan bahasa sehari-hari, atau tekan salah satu contoh ini.',
+        'greeting' => 'Halo! Saya bisa mencari dan membaca data di aplikasi ini sesuai akses Anda: trial, mixing, assessment, tooling, project, IM, QCO, master FG / bulk / PM, customer, mesin, dan IPC. Tulis saja dengan bahasa sehari-hari, atau tekan salah satu contoh ini.',
         'open_trial' => 'Buka trial',
         'ai_interpreted' => 'Ditafsirkan AI',
         'ai_interpreted_hint' => 'Pertanyaan ini tidak cocok dengan aturan bot, jadi AI memilih jenis pertanyaan yang paling mendekati. Datanya tetap dari sistem, bukan karangan AI.',
@@ -228,6 +228,10 @@ return [
         'explain_expired' => 'Jawaban ini sudah terlalu lama. Tanyakan lagi untuk dijelaskan.',
         'explained_by_ai' => 'Dirangkai AI dari fakta di atas',
         'explained_by_ai_hint' => 'AI hanya merangkai ulang fakta dari sistem menjadi kalimat; angka dan kode tidak ditambah atau diubah.',
+        'scan_by_ai' => 'Dibaca AI dari baris data di bawah',
+        'scan_by_ai_hint' => 'AI hanya membaca baris data yang ditemukan sistem. Silakan cocokkan dengan data di bawah.',
+        'scan_reading' => 'AI sedang membaca data yang ditemukan…',
+        'row_details' => 'Lihat rincian baris ini',
         'next_steps' => 'Langkah berikutnya:',
     ],
 
@@ -268,6 +272,7 @@ return [
     ],
 
     'examples' => [
+        'table_search' => 'Cari packaging material tube 50 ml',
         'data_types' => 'Berapa trial per jenis kemasan bulan ini?',
         'data_customers' => 'Customer mana yang paling banyak assessment?',
         'data_machines' => 'Mesin apa yang paling sering dipakai trial tahun ini?',
