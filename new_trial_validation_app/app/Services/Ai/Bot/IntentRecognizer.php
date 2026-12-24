@@ -273,6 +273,10 @@ class IntentRecognizer
             return $this->result(self::INTENT_SMALLTALK, ['kind' => $smalltalk]);
         }
         $text = EverydayWords::normalize($text);
+        // Phrases taught by an admin are kept as typed, so they go through the same spelling.
+        foreach (['phrases', 'status'] as $group) {
+            $custom[$group] = array_map(fn (array $phrases) => array_map(EverydayWords::normalize(...), $phrases), $custom[$group] ?? []);
+        }
 
         // A concrete trial code beats everything else; the extra words only pick which question about that trial.
         if (preg_match('/TRIAL-\d{8}-\d{6}(?:-[A-Z0-9]+)?/i', $question, $m)) {

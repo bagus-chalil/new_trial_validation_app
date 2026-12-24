@@ -23,7 +23,7 @@ class EverydayWords
         'gimana' => ['gmn', 'gmna', 'gimna'],
         'sekarang' => ['skrg', 'skrng', 'skr'],
         'sedang' => ['lagi', 'lg'],
-        'untuk' => ['utk', 'buat'],
+        'untuk' => ['utk'],
         'carikan' => ['cariin'],
         'not ok' => ['ng'],
     ];

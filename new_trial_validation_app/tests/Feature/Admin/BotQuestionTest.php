@@ -58,18 +58,18 @@ test('an admin can teach the bot a phrase and the bot then understands it', func
     $admin = User::factory()->create(['role' => 'Admin']);
     $staff = User::factory()->create(['role' => 'Staff']);
 
-    $before = $this->actingAs($staff)->postJson(route('bot.ask'), ['question' => 'trial yang butuh persetujuan?'])->json();
+    $before = $this->actingAs($staff)->postJson(route('bot.ask'), ['question' => 'trial yg blm diketok palu?'])->json();
     expect($before['intent'])->toBe('unknown');
 
     $this->actingAs($admin)->post(route('admin.bot-questions.aliases.store'), [
-        'phrase' => 'Butuh Persetujuan ?',
+        'phrase' => 'Blm Diketok Palu ?',
         'target' => 'trials_by_status',
         'status' => 'Ready for Approval',
     ])->assertRedirect();
 
-    expect(AiBotAlias::firstOrFail())->phrase->toBe('butuh persetujuan')->status->toBe('Ready for Approval');
+    expect(AiBotAlias::firstOrFail())->phrase->toBe('blm diketok palu')->status->toBe('Ready for Approval');
 
-    $after = $this->actingAs($staff)->postJson(route('bot.ask'), ['question' => 'trial yang butuh persetujuan?'])->json();
+    $after = $this->actingAs($staff)->postJson(route('bot.ask'), ['question' => 'trial yg blm diketok palu?'])->json();
     expect($after['intent'])->toBe('trials_by_status');
 });
 
