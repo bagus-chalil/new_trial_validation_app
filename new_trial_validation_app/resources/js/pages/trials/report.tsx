@@ -2,6 +2,7 @@ import { Form, Head, Link } from '@inertiajs/react';
 import ApprovalController from '@/actions/App/Http/Controllers/ApprovalController';
 import ReviewController from '@/actions/App/Http/Controllers/ReviewController';
 import TrialReportController from '@/actions/App/Http/Controllers/TrialReportController';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import { AttachmentImagePreview } from '@/components/attachment-image-preview';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
@@ -32,7 +33,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
 import type { TranslateFn } from '@/hooks/use-translation';
 import type { BomItem } from '@/lib/bom';
@@ -1175,7 +1175,7 @@ export default function TrialReport({
                                                                 </AlertDescription>
                                                             </Alert>
                                                         )}
-                                                        <Textarea
+                                                        <AssistedTextarea
                                                             name="comment"
                                                             required
                                                             placeholder={t(
@@ -1239,7 +1239,7 @@ export default function TrialReport({
                                                                 </AlertDescription>
                                                             </Alert>
                                                         )}
-                                                        <Textarea
+                                                        <AssistedTextarea
                                                             name="comment"
                                                             required
                                                             defaultValue={
@@ -1344,7 +1344,7 @@ export default function TrialReport({
                                                                     'report.approval.comment',
                                                                 )}
                                                             </Label>
-                                                            <Textarea
+                                                            <AssistedTextarea
                                                                 id={`approval_comment_${decision.value}`}
                                                                 name="approval_comment"
                                                                 required

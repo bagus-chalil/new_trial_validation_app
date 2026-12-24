@@ -20,6 +20,7 @@ class AskBotRequest extends FormRequest
             'context' => ['nullable', 'array'],
             'context.trial_code' => ['nullable', 'string', 'max:60'],
             'context.fg_code' => ['nullable', 'string', 'max:20'],
+            'context.data_question' => ['nullable', 'string', 'max:500'],
         ];
     }
 }

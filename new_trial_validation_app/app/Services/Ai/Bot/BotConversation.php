@@ -21,7 +21,7 @@ class BotConversation
 
     /**
      * @param  array<mixed>  $context
-     * @return array{trial_code?: string, fg_code?: string}
+     * @return array{trial_code?: string, fg_code?: string, data_question?: string}
      */
     public static function cleanContext(array $context): array
     {
@@ -35,17 +35,22 @@ class BotConversation
             $clean['fg_code'] = $fg;
         }
 
+        $data = is_string($context['data_question'] ?? null) ? trim($context['data_question']) : '';
+        if ($data !== '') {
+            $clean['data_question'] = mb_substr($data, 0, 250);
+        }
+
         return $clean;
     }
 
     /**
      * The question to recognize, or the original when no reference can be resolved.
      *
-     * @param  array{trial_code?: string, fg_code?: string}  $context  output of cleanContext()
+     * @param  array{trial_code?: string, fg_code?: string, data_question?: string}  $context  output of cleanContext()
      */
     public function resolve(string $question, array $context): string
     {
-        if ($context === [] || ! preg_match(self::REFERENCE, $question)) {
+        if ((! isset($context['trial_code']) && ! isset($context['fg_code'])) || ! preg_match(self::REFERENCE, $question)) {
             return $question;
         }
 

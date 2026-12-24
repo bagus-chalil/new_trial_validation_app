@@ -179,12 +179,13 @@ deploy_legacy_development:
     - php artisan storage:link
     - php artisan migrate --force
     # Self-learning (new_trial_validation_app only). Additive + read-only on app tables: refresh
-    # data flags and lessons right after a deploy, then check the scheduler cron is alive. Both
-    # are warn-only so an AI hiccup never fails a deploy.
+    # data flags and lessons (incl. what the chatbot learned from questions) right after a deploy, then check the
+    # scheduler cron is alive. All are warn-only so an AI hiccup never fails a deploy.
     - |
       if [ "$APP_DIR" = "new_trial_validation_app" ]; then
         php artisan ai:quality-scan --apply || echo "WARNING: ai:quality-scan failed"
         php artisan ai:learn || echo "WARNING: ai:learn failed"
+        php artisan ai:bot-learn || echo "WARNING: ai:bot-learn failed"
         php artisan ai:status || echo "WARNING: ai:status unhealthy - is the schedule:run cron installed? (deploy/README.md section 12)"
       fi
     # ipc_app runs a systemd queue worker (deploy/ipc-app-queue.service.example); this makes it

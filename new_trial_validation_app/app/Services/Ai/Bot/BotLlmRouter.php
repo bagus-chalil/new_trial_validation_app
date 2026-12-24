@@ -39,6 +39,7 @@ class BotLlmRouter
         IntentRecognizer::INTENT_FG_READINESS => ['Kesiapan satu FG (kode numerik): status PIE, Trial, IM, dan IPC', ['fg_code'], ['fg_code']],
         IntentRecognizer::INTENT_IM_NOT_EFFECTIVE => ['Daftar FG yang IM-nya sudah dibuat tetapi belum efektif (Draft, In Review, atau Terjadwal); khusus tim QA', [], []],
         IntentRecognizer::INTENT_JOURNEY_STATUS => ['Posisi satu Product Journey menurut nomornya (PJ-NPD-2612-001): status case, Risk Assessment, trial, IM, IPC', ['journey_no'], ['journey_no']],
+        IntentRecognizer::INTENT_DATA_QUERY => ['Pertanyaan data lain: jumlah, daftar, peringkat, perbandingan, atau tren (per periode, customer, mesin, risiko, departemen) tentang trial, mixing, assessment, tooling, improvement, project, atau batch IPC', [], []],
         IntentRecognizer::INTENT_WEIGHING_NORM => ['Norma/sebaran berat timbang untuk jenis produk dan bagian (Packaging/Filling)', ['product_type', 'section'], ['product_type', 'section']],
     ];
 
@@ -59,15 +60,16 @@ class BotLlmRouter
 
     /**
      * @param  list<string>  $productTypes
+     * @param  list<array<string, mixed>>  $examples  remembered wordings, see BotMemory::examples()
      * @return array{intent: string, params: array<string, mixed>}|null
      */
-    public function route(User $user, string $question, array $productTypes): ?array
+    public function route(User $user, string $question, array $productTypes, array $examples = []): ?array
     {
         if (! $this->enabled()) {
             return null;
         }
 
-        $question = $this->mask($question);
+        $question = self::mask($question);
         $cacheKey = 'bot-route:'.sha1(mb_strtolower($question)."\n".implode('|', $productTypes));
         $cached = Cache::get($cacheKey);
         if (is_array($cached)) {
@@ -89,7 +91,7 @@ class BotLlmRouter
         }
 
         try {
-            $result = $this->insights->route($question, $this->catalog(), $productTypes, (int) config('ai.bot_route.timeout'));
+            $result = $this->insights->route($question, $this->catalog(), $productTypes, (int) config('ai.bot_route.timeout'), $examples);
         } finally {
             $lock->release();
         }
@@ -134,6 +136,7 @@ class BotLlmRouter
                 'limit' => is_numeric($value) ? min(10, max(1, (int) $value)) : null,
                 'days' => is_numeric($value) ? min(365, max(1, (int) $value)) : null,
                 'fg_code' => is_string($value) && preg_match('/^\d{6,12}$/', trim($value)) === 1 ? trim($value) : null,
+                'journey_no' => is_string($value) && preg_match('/^(?:PJ|VAL)-(?:NPD|IMP|MIX)-\d{4}-\d{1,4}$/i', trim($value)) === 1 ? strtoupper(trim($value)) : null,
                 'trial_code' => is_string($value) && preg_match('/^TRIAL-\d{8}-\d{6}(?:-[A-Z0-9]+)?$/i', trim($value)) === 1 ? strtoupper(trim($value)) : null,
                 default => is_string($value) && trim($value) !== '' ? mb_substr(trim($value), 0, 80) : null, // keyword
             };
@@ -170,7 +173,7 @@ class BotLlmRouter
     }
 
     /** Emails never leave the app (names in free text cannot be detected reliably; the service is internal). */
-    private function mask(string $question): string
+    public static function mask(string $question): string
     {
         return trim(preg_replace('/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/', '[email]', $question) ?? $question);
     }

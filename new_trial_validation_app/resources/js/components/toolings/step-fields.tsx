@@ -1,6 +1,7 @@
 import { Plus, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +13,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
 import { toolingRiskLabel, toolingToolStatusLabel } from '@/lib/tooling';
 
@@ -70,7 +70,7 @@ export function NoteField({ errors }: { readonly errors: Errors }) {
 
     return (
         <StepField label={t('toolings.fields.note')} error={errors.note}>
-            <Textarea name="note" rows={2} />
+            <AssistedTextarea name="note" rows={2} />
         </StepField>
     );
 }
@@ -256,7 +256,7 @@ export function PieCheckFields({
                     label={t('toolings.fields.need_invest_note')}
                     error={errors.need_invest_note}
                 >
-                    <Textarea
+                    <AssistedTextarea
                         name="need_invest_note"
                         rows={3}
                         defaultValue={initial.need_invest_note ?? ''}
@@ -266,7 +266,7 @@ export function PieCheckFields({
                     label={t('toolings.fields.production_note')}
                     error={errors.production_note}
                 >
-                    <Textarea
+                    <AssistedTextarea
                         name="production_note"
                         rows={3}
                         defaultValue={initial.production_note ?? ''}

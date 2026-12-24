@@ -3,6 +3,7 @@ import { FileSpreadsheet, FileText, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import ValidationPlanController from '@/actions/App/Http/Controllers/ValidationPlanController';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import { Combobox } from '@/components/combobox';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { FilterBar, FilterField, FilterSelect } from '@/components/filter-bar';
@@ -30,7 +31,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
 import { show as journeyShow } from '@/routes/journey';
 import { index as plansIndex } from '@/routes/validation/plans';
@@ -172,7 +172,7 @@ function RequestDialog({
                                 <Label htmlFor="notes">
                                     {t('assessment.plan.notes')}
                                 </Label>
-                                <Textarea id="notes" name="notes" />
+                                <AssistedTextarea id="notes" name="notes" />
                                 <InputError message={errors.notes} />
                             </div>
                             <DialogFooter>
@@ -475,7 +475,7 @@ export default function PlansIndex({
                                                                         'assessment.plan.ppic_note',
                                                                     )}
                                                                 </Label>
-                                                                <Textarea
+                                                                <AssistedTextarea
                                                                     id={`ppic_note_${row.id}`}
                                                                     name="ppic_note"
                                                                 />

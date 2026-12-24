@@ -2,9 +2,9 @@ import { Form } from '@inertiajs/react';
 import { History, MessageSquare, Send } from 'lucide-react';
 import { useState } from 'react';
 import ValidationJourneyCommentController from '@/actions/App/Http/Controllers/ValidationJourneyCommentController';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
 
 export type ThreadEntry = {
@@ -57,7 +57,7 @@ export function JourneyComments({
                 >
                     {({ processing, errors }) => (
                         <>
-                            <Textarea
+                            <AssistedTextarea
                                 name="body"
                                 rows={3}
                                 placeholder={t('journey.comments.placeholder')}

@@ -4,6 +4,7 @@ import BotQuestionController from '@/actions/App/Http/Controllers/Admin/BotQuest
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { LearnedQuestionsTable } from '@/components/learned-questions-table';
 import { PaginationFooter } from '@/components/pagination-footer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,7 +31,7 @@ import { trialStatusLabel } from '@/lib/trial-status';
 import { index as botQuestionsIndex } from '@/routes/admin/bot-questions';
 import type { Paginated } from '@/types';
 
-type View = 'unanswered' | 'downvoted' | 'all' | 'rules';
+type View = 'unanswered' | 'learned' | 'downvoted' | 'all' | 'rules';
 
 type BotRow = {
     id: number;
@@ -47,6 +48,10 @@ type BotRow = {
     answer_summary?: string | null;
     feedback?: number | null;
     created_at?: string;
+    // "learned" view.
+    meaning?: string;
+    source?: string;
+    used_count?: number;
     // "rules" view.
     phrase?: string;
     target?: string;
@@ -63,10 +68,11 @@ type PageProps = {
         unmatched: number;
         upvoted: number;
         downvoted: number;
+        learned: number;
     };
 };
 
-const VIEWS: View[] = ['unanswered', 'downvoted', 'all', 'rules'];
+const VIEWS: View[] = ['unanswered', 'learned', 'downvoted', 'all', 'rules'];
 const ANY_STATUS = '__any';
 
 function normalizePhrase(text: string): string {
@@ -193,6 +199,7 @@ export default function AdminBotQuestionsIndex({
     const statCards: { key: keyof PageProps['stats']; label: string }[] = [
         { key: 'total', label: t('admin.bot_questions.stats.total') },
         { key: 'unmatched', label: t('admin.bot_questions.stats.unmatched') },
+        { key: 'learned', label: t('admin.bot_questions.stats.learned') },
         { key: 'upvoted', label: t('admin.bot_questions.stats.upvoted') },
         { key: 'downvoted', label: t('admin.bot_questions.stats.downvoted') },
     ];
@@ -209,7 +216,7 @@ export default function AdminBotQuestionsIndex({
                     description={t('admin.bot_questions.description')}
                 />
 
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                     {statCards.map((card) => (
                         <Card key={card.key}>
                             <CardContent className="space-y-1">
@@ -249,139 +256,148 @@ export default function AdminBotQuestionsIndex({
                             ))}
                         </div>
 
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>
-                                        {t(
-                                            rules
-                                                ? 'admin.bot_questions.dialog.phrase'
-                                                : 'admin.bot_questions.question',
-                                        )}
-                                    </TableHead>
-                                    {rules && (
-                                        <>
-                                            <TableHead>
-                                                {t(
-                                                    'admin.bot_questions.rule_target',
-                                                )}
-                                            </TableHead>
-                                            <TableHead>
-                                                {t(
-                                                    'admin.bot_questions.rule_status',
-                                                )}
-                                            </TableHead>
-                                        </>
-                                    )}
-                                    {grouped && (
+                        {view === 'learned' ? (
+                            <LearnedQuestionsTable rows={rows.data} />
+                        ) : (
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
                                         <TableHead>
                                             {t(
-                                                'admin.bot_questions.asked_count',
+                                                rules
+                                                    ? 'admin.bot_questions.dialog.phrase'
+                                                    : 'admin.bot_questions.question',
                                             )}
                                         </TableHead>
-                                    )}
-                                    {!grouped && !rules && (
-                                        <>
+                                        {rules && (
+                                            <>
+                                                <TableHead>
+                                                    {t(
+                                                        'admin.bot_questions.rule_target',
+                                                    )}
+                                                </TableHead>
+                                                <TableHead>
+                                                    {t(
+                                                        'admin.bot_questions.rule_status',
+                                                    )}
+                                                </TableHead>
+                                            </>
+                                        )}
+                                        {grouped && (
                                             <TableHead>
                                                 {t(
-                                                    'admin.bot_questions.intent',
+                                                    'admin.bot_questions.asked_count',
                                                 )}
                                             </TableHead>
+                                        )}
+                                        {!grouped && !rules && (
+                                            <>
+                                                <TableHead>
+                                                    {t(
+                                                        'admin.bot_questions.intent',
+                                                    )}
+                                                </TableHead>
+                                                <TableHead>
+                                                    {t(
+                                                        'admin.bot_questions.status',
+                                                    )}
+                                                </TableHead>
+                                            </>
+                                        )}
+                                        {!rules && (
+                                            <>
+                                                <TableHead>
+                                                    {t(
+                                                        'admin.bot_questions.locale',
+                                                    )}
+                                                </TableHead>
+                                                <TableHead>
+                                                    {t(
+                                                        'admin.bot_questions.last_asked',
+                                                    )}
+                                                </TableHead>
+                                            </>
+                                        )}
+                                        {(grouped || rules) && (
                                             <TableHead>
                                                 {t(
-                                                    'admin.bot_questions.status',
+                                                    'admin.bot_questions.action',
                                                 )}
                                             </TableHead>
-                                        </>
-                                    )}
-                                    {!rules && (
-                                        <>
-                                            <TableHead>
-                                                {t(
-                                                    'admin.bot_questions.locale',
-                                                )}
-                                            </TableHead>
-                                            <TableHead>
-                                                {t(
-                                                    'admin.bot_questions.last_asked',
-                                                )}
-                                            </TableHead>
-                                        </>
-                                    )}
-                                    {(grouped || rules) && (
-                                        <TableHead>
-                                            {t('admin.bot_questions.action')}
-                                        </TableHead>
-                                    )}
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {rows.data.map((row) => (
-                                    <TableRow key={row.id}>
-                                        <TableCell className="whitespace-normal">
-                                            <div>
-                                                {rules
-                                                    ? row.phrase
-                                                    : row.question}
-                                            </div>
-                                            {grouped &&
-                                                (row.variants ?? []).length >
-                                                    0 && (
-                                                    <details className="text-xs text-muted-foreground">
-                                                        <summary className="cursor-pointer">
-                                                            {t(
-                                                                'admin.bot_questions.suggestion_variants',
-                                                            )}{' '}
-                                                            (
-                                                            {
-                                                                row.variants
-                                                                    ?.length
-                                                            }
-                                                            )
-                                                        </summary>
-                                                        <ul className="mt-1 list-disc pl-4">
-                                                            {row.variants?.map(
-                                                                (variant) => (
-                                                                    <li
-                                                                        key={
-                                                                            variant.question
-                                                                        }
-                                                                    >
-                                                                        {
-                                                                            variant.question
-                                                                        }{' '}
-                                                                        ×
-                                                                        {
-                                                                            variant.asked_count
-                                                                        }
-                                                                    </li>
-                                                                ),
+                                        )}
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {rows.data.map((row) => (
+                                        <TableRow key={row.id}>
+                                            <TableCell className="whitespace-normal">
+                                                <div>
+                                                    {rules
+                                                        ? row.phrase
+                                                        : row.question}
+                                                </div>
+                                                {grouped &&
+                                                    (row.variants ?? [])
+                                                        .length > 0 && (
+                                                        <details className="text-xs text-muted-foreground">
+                                                            <summary className="cursor-pointer">
+                                                                {t(
+                                                                    'admin.bot_questions.suggestion_variants',
+                                                                )}{' '}
+                                                                (
+                                                                {
+                                                                    row.variants
+                                                                        ?.length
+                                                                }
+                                                                )
+                                                            </summary>
+                                                            <ul className="mt-1 list-disc pl-4">
+                                                                {row.variants?.map(
+                                                                    (
+                                                                        variant,
+                                                                    ) => (
+                                                                        <li
+                                                                            key={
+                                                                                variant.question
+                                                                            }
+                                                                        >
+                                                                            {
+                                                                                variant.question
+                                                                            }{' '}
+                                                                            ×
+                                                                            {
+                                                                                variant.asked_count
+                                                                            }
+                                                                        </li>
+                                                                    ),
+                                                                )}
+                                                            </ul>
+                                                        </details>
+                                                    )}
+                                                {grouped && row.suggestion && (
+                                                    <Form
+                                                        {...BotQuestionController.storeAlias.form()}
+                                                        className="mt-1 flex flex-wrap items-center gap-2 text-xs"
+                                                    >
+                                                        <input
+                                                            type="hidden"
+                                                            name="phrase"
+                                                            value={normalizePhrase(
+                                                                row.question ??
+                                                                    '',
                                                             )}
-                                                        </ul>
-                                                    </details>
-                                                )}
-                                            {grouped && row.suggestion && (
-                                                <Form
-                                                    {...BotQuestionController.storeAlias.form()}
-                                                    className="mt-1 flex flex-wrap items-center gap-2 text-xs"
-                                                >
-                                                    <input
-                                                        type="hidden"
-                                                        name="phrase"
-                                                        value={normalizePhrase(
-                                                            row.question ?? '',
-                                                        )}
-                                                    />
-                                                    <input
-                                                        type="hidden"
-                                                        name="target"
-                                                        value={
-                                                            row.suggestion
-                                                                .target
-                                                        }
-                                                    />
-                                                    {(row.variants ?? []).map(
-                                                        (variant) => (
+                                                        />
+                                                        <input
+                                                            type="hidden"
+                                                            name="target"
+                                                            value={
+                                                                row.suggestion
+                                                                    .target
+                                                            }
+                                                        />
+                                                        {(
+                                                            row.variants ?? []
+                                                        ).map((variant) => (
                                                             <input
                                                                 key={
                                                                     variant.question
@@ -392,261 +408,269 @@ export default function AdminBotQuestionsIndex({
                                                                     variant.question
                                                                 }
                                                             />
-                                                        ),
-                                                    )}
-                                                    <span className="text-muted-foreground">
-                                                        {t(
-                                                            'admin.bot_questions.suggestion_suggest',
-                                                        )}
-                                                        :
-                                                    </span>
-                                                    <Badge variant="outline">
-                                                        {t(
-                                                            `admin.bot_questions.targets.${row.suggestion.target}`,
-                                                        )}
-                                                    </Badge>
-                                                    {row.suggestion.clicked && (
-                                                        <Badge>
+                                                        ))}
+                                                        <span className="text-muted-foreground">
                                                             {t(
-                                                                'admin.bot_questions.suggestion_clicked',
+                                                                'admin.bot_questions.suggestion_suggest',
                                                             )}
-                                                        </Badge>
-                                                    )}
-                                                    <Button
-                                                        type="submit"
-                                                        size="sm"
-                                                        variant="outline"
-                                                    >
-                                                        {t(
-                                                            'admin.bot_questions.suggestion_agree',
-                                                        )}
-                                                    </Button>
-                                                </Form>
-                                            )}
-                                            {!grouped &&
-                                                !rules &&
-                                                row.answer_summary && (
-                                                    <div className="text-muted-foreground">
-                                                        {row.answer_summary}
-                                                    </div>
-                                                )}
-                                        </TableCell>
-
-                                        {rules && (
-                                            <>
-                                                <TableCell>
-                                                    {t(
-                                                        `admin.bot_questions.targets.${row.target}`,
-                                                    )}
-                                                </TableCell>
-                                                <TableCell>
-                                                    {row.status
-                                                        ? trialStatusLabel(
-                                                              t,
-                                                              row.status,
-                                                          )
-                                                        : '-'}
-                                                </TableCell>
-                                            </>
-                                        )}
-
-                                        {grouped && (
-                                            <TableCell>
-                                                {row.asked_count}
-                                            </TableCell>
-                                        )}
-
-                                        {!grouped && !rules && (
-                                            <>
-                                                <TableCell>
-                                                    {row.intent ?? '-'}
-                                                </TableCell>
-                                                <TableCell className="space-x-1">
-                                                    {row.matched === false && (
+                                                            :
+                                                        </span>
                                                         <Badge variant="outline">
                                                             {t(
-                                                                'admin.bot_questions.unmatched',
+                                                                `admin.bot_questions.targets.${row.suggestion.target}`,
                                                             )}
                                                         </Badge>
-                                                    )}
-                                                    {row.feedback === 1 && (
-                                                        <Badge variant="outline">
-                                                            {t(
-                                                                'admin.bot_questions.rated_up',
-                                                            )}
-                                                        </Badge>
-                                                    )}
-                                                    {row.feedback === -1 && (
-                                                        <Badge variant="destructive">
-                                                            {t(
-                                                                'admin.bot_questions.rated_down',
-                                                            )}
-                                                        </Badge>
-                                                    )}
-                                                </TableCell>
-                                            </>
-                                        )}
-
-                                        {!rules && (
-                                            <>
-                                                <TableCell>
-                                                    {(
-                                                        row.locale ?? ''
-                                                    ).toUpperCase()}
-                                                </TableCell>
-                                                <TableCell>
-                                                    {formatDate(
-                                                        (grouped
-                                                            ? row.last_asked_at
-                                                            : row.created_at) ??
-                                                            '',
-                                                        true,
-                                                    )}
-                                                </TableCell>
-                                            </>
-                                        )}
-
-                                        {grouped && (
-                                            <TableCell className="space-x-2 whitespace-nowrap">
-                                                <ConfirmDialog
-                                                    trigger={
-                                                        <Button size="sm">
-                                                            {t(
-                                                                'admin.bot_questions.answer',
-                                                            )}
-                                                        </Button>
-                                                    }
-                                                    title={t(
-                                                        'admin.bot_questions.dialog.title',
-                                                    )}
-                                                    description={t(
-                                                        'admin.bot_questions.dialog.description',
-                                                    )}
-                                                    confirmLabel={t(
-                                                        'admin.bot_questions.dialog.save',
-                                                    )}
-                                                    confirmVariant="default"
-                                                    formProps={BotQuestionController.storeAlias.form()}
-                                                >
-                                                    {({ errors }) => (
-                                                        <TeachFields
-                                                            phrase={normalizePhrase(
-                                                                row.question ??
-                                                                    '',
-                                                            )}
-                                                            variants={(
-                                                                row.variants ??
-                                                                []
-                                                            ).map(
-                                                                (variant) =>
-                                                                    variant.question,
-                                                            )}
-                                                            defaultTarget={
-                                                                row.suggestion
-                                                                    ?.target ??
-                                                                'trials_by_status'
-                                                            }
-                                                            targets={targets}
-                                                            statuses={statuses}
-                                                            errors={errors}
-                                                        />
-                                                    )}
-                                                </ConfirmDialog>
-                                                <ConfirmDialog
-                                                    trigger={
+                                                        {row.suggestion
+                                                            .clicked && (
+                                                            <Badge>
+                                                                {t(
+                                                                    'admin.bot_questions.suggestion_clicked',
+                                                                )}
+                                                            </Badge>
+                                                        )}
                                                         <Button
+                                                            type="submit"
                                                             size="sm"
                                                             variant="outline"
                                                         >
                                                             {t(
-                                                                'admin.bot_questions.ignore',
+                                                                'admin.bot_questions.suggestion_agree',
                                                             )}
                                                         </Button>
-                                                    }
-                                                    title={t(
-                                                        'admin.bot_questions.ignore_dialog.title',
+                                                    </Form>
+                                                )}
+                                                {!grouped &&
+                                                    !rules &&
+                                                    row.answer_summary && (
+                                                        <div className="text-muted-foreground">
+                                                            {row.answer_summary}
+                                                        </div>
                                                     )}
-                                                    description={t(
-                                                        'admin.bot_questions.ignore_dialog.description',
-                                                    )}
-                                                    confirmLabel={t(
-                                                        'admin.bot_questions.ignore',
-                                                    )}
-                                                    confirmVariant="default"
-                                                    formProps={BotQuestionController.storeAlias.form()}
-                                                >
-                                                    {() => (
-                                                        <>
-                                                            <input
-                                                                type="hidden"
-                                                                name="phrase"
-                                                                value={
-                                                                    row.question ??
-                                                                    ''
-                                                                }
-                                                            />
-                                                            <input
-                                                                type="hidden"
-                                                                name="target"
-                                                                value="ignore"
-                                                            />
-                                                        </>
-                                                    )}
-                                                </ConfirmDialog>
                                             </TableCell>
-                                        )}
 
-                                        {rules && (
-                                            <TableCell>
-                                                <ConfirmDialog
-                                                    trigger={
-                                                        <Button
-                                                            size="sm"
-                                                            variant="destructive"
-                                                        >
-                                                            {t(
-                                                                'admin.actions.delete',
-                                                            )}
-                                                        </Button>
-                                                    }
-                                                    title={t(
-                                                        'admin.bot_questions.delete_title',
-                                                    )}
-                                                    description={t(
-                                                        'admin.bot_questions.delete_description',
-                                                        {
-                                                            phrase:
-                                                                row.phrase ??
-                                                                '',
-                                                        },
-                                                    )}
-                                                    confirmLabel={t(
-                                                        'admin.actions.delete',
-                                                    )}
-                                                    formProps={BotQuestionController.destroyAlias.form(
-                                                        row.id,
-                                                    )}
-                                                />
-                                            </TableCell>
-                                        )}
-                                    </TableRow>
-                                ))}
-                                {rows.data.length === 0 && (
-                                    <TableRow>
-                                        <TableCell
-                                            colSpan={columnCount}
-                                            className="p-4 text-center text-muted-foreground"
-                                        >
-                                            {t(
-                                                rules
-                                                    ? 'admin.bot_questions.rules_empty'
-                                                    : 'admin.bot_questions.empty',
+                                            {rules && (
+                                                <>
+                                                    <TableCell>
+                                                        {t(
+                                                            `admin.bot_questions.targets.${row.target}`,
+                                                        )}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {row.status
+                                                            ? trialStatusLabel(
+                                                                  t,
+                                                                  row.status,
+                                                              )
+                                                            : '-'}
+                                                    </TableCell>
+                                                </>
                                             )}
-                                        </TableCell>
-                                    </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
+
+                                            {grouped && (
+                                                <TableCell>
+                                                    {row.asked_count}
+                                                </TableCell>
+                                            )}
+
+                                            {!grouped && !rules && (
+                                                <>
+                                                    <TableCell>
+                                                        {row.intent ?? '-'}
+                                                    </TableCell>
+                                                    <TableCell className="space-x-1">
+                                                        {row.matched ===
+                                                            false && (
+                                                            <Badge variant="outline">
+                                                                {t(
+                                                                    'admin.bot_questions.unmatched',
+                                                                )}
+                                                            </Badge>
+                                                        )}
+                                                        {row.feedback === 1 && (
+                                                            <Badge variant="outline">
+                                                                {t(
+                                                                    'admin.bot_questions.rated_up',
+                                                                )}
+                                                            </Badge>
+                                                        )}
+                                                        {row.feedback ===
+                                                            -1 && (
+                                                            <Badge variant="destructive">
+                                                                {t(
+                                                                    'admin.bot_questions.rated_down',
+                                                                )}
+                                                            </Badge>
+                                                        )}
+                                                    </TableCell>
+                                                </>
+                                            )}
+
+                                            {!rules && (
+                                                <>
+                                                    <TableCell>
+                                                        {(
+                                                            row.locale ?? ''
+                                                        ).toUpperCase()}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {formatDate(
+                                                            (grouped
+                                                                ? row.last_asked_at
+                                                                : row.created_at) ??
+                                                                '',
+                                                            true,
+                                                        )}
+                                                    </TableCell>
+                                                </>
+                                            )}
+
+                                            {grouped && (
+                                                <TableCell className="space-x-2 whitespace-nowrap">
+                                                    <ConfirmDialog
+                                                        trigger={
+                                                            <Button size="sm">
+                                                                {t(
+                                                                    'admin.bot_questions.answer',
+                                                                )}
+                                                            </Button>
+                                                        }
+                                                        title={t(
+                                                            'admin.bot_questions.dialog.title',
+                                                        )}
+                                                        description={t(
+                                                            'admin.bot_questions.dialog.description',
+                                                        )}
+                                                        confirmLabel={t(
+                                                            'admin.bot_questions.dialog.save',
+                                                        )}
+                                                        confirmVariant="default"
+                                                        formProps={BotQuestionController.storeAlias.form()}
+                                                    >
+                                                        {({ errors }) => (
+                                                            <TeachFields
+                                                                phrase={normalizePhrase(
+                                                                    row.question ??
+                                                                        '',
+                                                                )}
+                                                                variants={(
+                                                                    row.variants ??
+                                                                    []
+                                                                ).map(
+                                                                    (variant) =>
+                                                                        variant.question,
+                                                                )}
+                                                                defaultTarget={
+                                                                    row
+                                                                        .suggestion
+                                                                        ?.target ??
+                                                                    'trials_by_status'
+                                                                }
+                                                                targets={
+                                                                    targets
+                                                                }
+                                                                statuses={
+                                                                    statuses
+                                                                }
+                                                                errors={errors}
+                                                            />
+                                                        )}
+                                                    </ConfirmDialog>
+                                                    <ConfirmDialog
+                                                        trigger={
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline"
+                                                            >
+                                                                {t(
+                                                                    'admin.bot_questions.ignore',
+                                                                )}
+                                                            </Button>
+                                                        }
+                                                        title={t(
+                                                            'admin.bot_questions.ignore_dialog.title',
+                                                        )}
+                                                        description={t(
+                                                            'admin.bot_questions.ignore_dialog.description',
+                                                        )}
+                                                        confirmLabel={t(
+                                                            'admin.bot_questions.ignore',
+                                                        )}
+                                                        confirmVariant="default"
+                                                        formProps={BotQuestionController.storeAlias.form()}
+                                                    >
+                                                        {() => (
+                                                            <>
+                                                                <input
+                                                                    type="hidden"
+                                                                    name="phrase"
+                                                                    value={
+                                                                        row.question ??
+                                                                        ''
+                                                                    }
+                                                                />
+                                                                <input
+                                                                    type="hidden"
+                                                                    name="target"
+                                                                    value="ignore"
+                                                                />
+                                                            </>
+                                                        )}
+                                                    </ConfirmDialog>
+                                                </TableCell>
+                                            )}
+
+                                            {rules && (
+                                                <TableCell>
+                                                    <ConfirmDialog
+                                                        trigger={
+                                                            <Button
+                                                                size="sm"
+                                                                variant="destructive"
+                                                            >
+                                                                {t(
+                                                                    'admin.actions.delete',
+                                                                )}
+                                                            </Button>
+                                                        }
+                                                        title={t(
+                                                            'admin.bot_questions.delete_title',
+                                                        )}
+                                                        description={t(
+                                                            'admin.bot_questions.delete_description',
+                                                            {
+                                                                phrase:
+                                                                    row.phrase ??
+                                                                    '',
+                                                            },
+                                                        )}
+                                                        confirmLabel={t(
+                                                            'admin.actions.delete',
+                                                        )}
+                                                        formProps={BotQuestionController.destroyAlias.form(
+                                                            row.id,
+                                                        )}
+                                                    />
+                                                </TableCell>
+                                            )}
+                                        </TableRow>
+                                    ))}
+                                    {rows.data.length === 0 && (
+                                        <TableRow>
+                                            <TableCell
+                                                colSpan={columnCount}
+                                                className="p-4 text-center text-muted-foreground"
+                                            >
+                                                {t(
+                                                    rules
+                                                        ? 'admin.bot_questions.rules_empty'
+                                                        : 'admin.bot_questions.empty',
+                                                )}
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
+                        )}
 
                         <PaginationFooter
                             url={botQuestionsIndex().url}

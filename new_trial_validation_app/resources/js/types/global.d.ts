@@ -17,6 +17,7 @@ declare module '@inertiajs/core' {
             canReviewTrials: boolean;
             canManageMasterData: boolean;
             canAddCustomers: boolean;
+            aiFormAssist?: boolean;
             canManageSetupMasters: boolean;
             locale: 'id' | 'en' | 'ko';
             translations: Record<string, string>;

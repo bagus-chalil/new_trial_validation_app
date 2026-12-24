@@ -132,15 +132,17 @@ return [
     'bot_questions' => [
         'title' => 'Bot Questions',
         'heading' => 'Questions Asked to the Bot Assistant',
-        'description' => 'Unanswered questions are the backlog of intents/aliases to add; thumbs-down answers are the ones to fix.',
+        'description' => 'The bot studies user questions by itself every night. Here you can see what it learned, teach it what is still unanswered, and remove what is wrong.',
         'stats' => [
             'total' => 'Total questions',
             'unmatched' => 'Not recognized',
             'upvoted' => 'Thumbs up',
             'downvoted' => 'Thumbs down',
+            'learned' => 'Self-learned',
         ],
         'views' => [
             'unanswered' => 'Unanswered',
+            'learned' => 'Self-learned',
             'downvoted' => 'Thumbs down',
             'all' => 'All',
             'rules' => 'Rules',
@@ -181,6 +183,22 @@ return [
             'title' => 'Ignore this question?',
             'description' => 'This question will no longer appear in the Unanswered list.',
         ],
+        'learned' => [
+            'meaning' => 'Understood as',
+            'source' => 'Learned from',
+            'used' => 'Used',
+            'since' => 'Since',
+            'empty' => 'Nothing learned yet. The bot studies automatically every night.',
+            'forget' => 'Forget',
+            'forget_title' => 'Forget this lesson?',
+            'forget_description' => 'The bot will no longer use this meaning for ":question", and will not learn it again.',
+            'sources' => [
+                'click' => 'Picked by a user',
+                'upvote' => 'Thumbs up',
+                'repeat' => 'Proven by repetition',
+                'nightly' => 'Night study',
+            ],
+        ],
         'rules_empty' => 'No rules yet.',
         'rule_target' => 'Meaning',
         'rule_status' => 'Status',
@@ -209,6 +227,7 @@ return [
     ],
 
     'toast' => [
+        'bot_memory_forgotten' => 'The bot has forgotten that lesson.',
         'bot_alias_saved' => 'Bot rule saved.',
         'bot_alias_deleted' => 'Bot rule deleted.',
         'user_created' => 'User created successfully.',

@@ -1,4 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +15,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
 import { mixingStatusClassName, mixingUrl } from '@/lib/validation-steps';
 
@@ -403,7 +403,7 @@ export default function MixingShow({
                             >
                                 {({ errors, processing }) => (
                                     <>
-                                        <Textarea
+                                        <AssistedTextarea
                                             name="comment"
                                             rows={3}
                                             required
@@ -443,7 +443,7 @@ export default function MixingShow({
                                                     'mixing.show.approval_comment',
                                                 )}
                                             </Label>
-                                            <Textarea
+                                            <AssistedTextarea
                                                 id="approval_comment"
                                                 name="approval_comment"
                                                 rows={3}
@@ -547,7 +547,7 @@ export default function MixingShow({
                                             <Label htmlFor="rni_comment">
                                                 {t('mixing.rni.comment')}
                                             </Label>
-                                            <Textarea
+                                            <AssistedTextarea
                                                 id="rni_comment"
                                                 name="comment"
                                                 rows={3}

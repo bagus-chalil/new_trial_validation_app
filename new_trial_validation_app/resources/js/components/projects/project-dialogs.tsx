@@ -7,6 +7,7 @@ import ProjectQuotationController from '@/actions/App/Http/Controllers/ProjectQu
 import ProjectStageController from '@/actions/App/Http/Controllers/ProjectStageController';
 import ProjectStageLinkController from '@/actions/App/Http/Controllers/ProjectStageLinkController';
 import ProjectStageTrialController from '@/actions/App/Http/Controllers/ProjectStageTrialController';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import { Combobox } from '@/components/combobox';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -28,7 +29,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
 import {
     milestoneStatusLabel,
@@ -308,7 +308,7 @@ export function StageDialog({
                                 error={errors.note}
                                 className="md:col-span-2"
                             >
-                                <Textarea
+                                <AssistedTextarea
                                     name="note"
                                     rows={3}
                                     defaultValue={item?.note ?? ''}
@@ -501,7 +501,7 @@ export function MilestoneDialog({
                                 label={t('projects.milestone.note')}
                                 error={errors.note}
                             >
-                                <Textarea
+                                <AssistedTextarea
                                     name="note"
                                     rows={3}
                                     defaultValue={item?.note ?? ''}
@@ -658,7 +658,7 @@ export function QuotationDialog({
                                 error={errors.note}
                                 className="md:col-span-2"
                             >
-                                <Textarea
+                                <AssistedTextarea
                                     name="note"
                                     rows={3}
                                     defaultValue={item?.note ?? ''}
@@ -769,7 +769,7 @@ export function StageLinkDialog({
                                 label={t('projects.links.description')}
                                 error={errors.description}
                             >
-                                <Textarea
+                                <AssistedTextarea
                                     name="description"
                                     rows={3}
                                     required
@@ -831,7 +831,7 @@ export function FileDescriptionDialog({
                                 label={t('projects.files.description_label')}
                                 error={errors.description}
                             >
-                                <Textarea
+                                <AssistedTextarea
                                     name="description"
                                     rows={3}
                                     maxLength={500}

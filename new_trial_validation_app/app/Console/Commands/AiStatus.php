@@ -30,6 +30,11 @@ class AiStatus extends Command
             $this->line("{$open} open trial(s) waiting longer than usual (shadow mode, see ai_lessons kind step_anomaly).");
         }
 
+        if (Schema::hasTable('ai_bot_memories')) {
+            $learned = DB::table('ai_bot_memories')->where('status', 'active');
+            $this->line(sprintf('%-22s %d question wordings the bot taught itself (last: %s)', 'bot_memory', $learned->count(), $learned->max('learned_at') ?? '-'));
+        }
+
         $last = DB::table('ai_learning_runs')->orderByDesc('id')->value('ran_at');
         if ($last === null) {
             $this->warn('ai:learn has never run.');

@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import TrialValidationController from '@/actions/App/Http/Controllers/TrialValidationController';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import Heading from '@/components/heading';
 import { StickyActionBar } from '@/components/sticky-action-bar';
 import { TrialWizardSteps } from '@/components/trial-wizard-steps';
@@ -25,7 +26,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
 import {
     trialListGroupFor,
@@ -141,7 +141,7 @@ function ValidationParameterRow({
                 />
             </TableCell>
             <TableCell>
-                <Textarea
+                <AssistedTextarea
                     name={`results[${index}][remark]`}
                     value={remark}
                     onChange={(e) => setRemark(e.target.value)}

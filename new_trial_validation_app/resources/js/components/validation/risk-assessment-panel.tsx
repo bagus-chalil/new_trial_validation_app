@@ -16,6 +16,7 @@ import type { ComponentType, ReactNode } from 'react';
 import ToolingController from '@/actions/App/Http/Controllers/ToolingController';
 import ValidationCaseToolingController from '@/actions/App/Http/Controllers/ValidationCaseToolingController';
 import ValidationRiskAssessmentController from '@/actions/App/Http/Controllers/ValidationRiskAssessmentController';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import { Combobox } from '@/components/combobox';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -28,7 +29,6 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { AiDraftBox } from '@/components/validation/ai-draft-box';
 import { ToolingPreviewDialog } from '@/components/validation/tooling-preview-dialog';
 import { useTranslation } from '@/hooks/use-translation';
@@ -385,7 +385,7 @@ function ChangeBlock({ caseId, risk }: { caseId: number; risk: ExistingRisk }) {
                                         <Label htmlFor="change_note">
                                             {t('risk.change.note')}
                                         </Label>
-                                        <Textarea
+                                        <AssistedTextarea
                                             id="change_note"
                                             name="note"
                                             rows={4}
@@ -688,7 +688,7 @@ function FinalBlock({ caseId, risk }: { caseId: number; risk: ExistingRisk }) {
                             <Label htmlFor="final_trial_scope">
                                 {t('risk.actions.final_scope')}
                             </Label>
-                            <Textarea
+                            <AssistedTextarea
                                 id="final_trial_scope"
                                 name="final_trial_scope"
                                 defaultValue={risk.scope_draft ?? ''}
@@ -1068,7 +1068,7 @@ function DeptDialog({
                                                 error={errors.description}
                                                 wide
                                             >
-                                                <Textarea
+                                                <AssistedTextarea
                                                     name="description"
                                                     rows={2}
                                                     defaultValue={
@@ -1135,7 +1135,7 @@ function DeptDialog({
                                             )}
                                             wide
                                         >
-                                            <Textarea
+                                            <AssistedTextarea
                                                 name="bulk_handling"
                                                 rows={2}
                                                 defaultValue={
@@ -1183,7 +1183,7 @@ function DeptDialog({
                                             label={t('risk.fields.ct_summary')}
                                             wide
                                         >
-                                            <Textarea
+                                            <AssistedTextarea
                                                 name="ct_summary"
                                                 rows={2}
                                                 defaultValue={
@@ -1211,7 +1211,7 @@ function DeptDialog({
                                     error={errors.trial_recommendation}
                                     wide
                                 >
-                                    <Textarea
+                                    <AssistedTextarea
                                         name="trial_recommendation"
                                         rows={2}
                                         defaultValue={

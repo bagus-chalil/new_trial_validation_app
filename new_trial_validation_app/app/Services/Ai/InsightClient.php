@@ -29,6 +29,8 @@ class InsightClient
 
     public const KIND_BOT_ANSWER = 'bot_answer';
 
+    public const KIND_FORM_TEXT_POLISH = 'form_text_polish';
+
     public const ERR_UNREACHABLE = 'unreachable';
 
     public const ERR_OUTDATED = 'outdated';
@@ -72,16 +74,21 @@ class InsightClient
      *
      * @param  list<array{name: string, description: string, params: list<string>}>  $intents
      * @param  list<string>  $productTypes
+     * @param  list<array<string, mixed>>  $examples  learned {question, intent} pairs (few-shot)
      * @return array{ok: true, intent: ?string, params: array<string, mixed>, confidence: float}|array{ok: false, code: string}
      */
-    public function route(string $question, array $intents, array $productTypes = [], ?int $timeout = null): array
+    public function route(string $question, array $intents, array $productTypes = [], ?int $timeout = null, array $examples = []): array
     {
         try {
             $response = Http::baseUrl(rtrim((string) config('ai.insights.base_url'), '/'))
                 ->timeout($timeout ?? (int) config('ai.insights.timeout'))
                 ->connectTimeout((int) config('ai.insights.connect_timeout'))
                 ->acceptJson()
-                ->post('/api/insights/route', ['question' => $question, 'intents' => $intents, 'product_types' => $productTypes]);
+                ->post('/api/insights/route', array_filter(
+                    ['question' => $question, 'intents' => $intents, 'product_types' => $productTypes, 'examples' => $examples],
+                    fn (mixed $v, string $k) => $k !== 'examples' || $v !== [],
+                    ARRAY_FILTER_USE_BOTH,
+                ));
         } catch (ConnectionException) {
             return ['ok' => false, 'code' => self::ERR_UNREACHABLE];
         }
@@ -103,5 +110,37 @@ class InsightClient
             'params' => is_array($params) ? $params : [],
             'confidence' => (float) $response->json('confidence', 0),
         ];
+    }
+
+    /**
+     * Data question -> query plan over the app's closed catalog (`POST /api/insights/query`). Only names and
+     * allowed values are sent, never data. The plan is untrusted until DataPlan::clean() accepted it.
+     *
+     * @param  list<array<string, mixed>>  $datasets
+     * @param  list<array<string, mixed>>  $examples  learned {question, plan} pairs (few-shot)
+     * @return array{ok: true, plan: array<string, mixed>}|array{ok: false, code: string}
+     */
+    public function query(string $question, array $datasets, string $today, array $examples = [], ?int $timeout = null): array
+    {
+        try {
+            $response = Http::baseUrl(rtrim((string) config('ai.insights.base_url'), '/'))
+                ->timeout($timeout ?? (int) config('ai.insights.timeout'))
+                ->connectTimeout((int) config('ai.insights.connect_timeout'))
+                ->acceptJson()
+                ->post('/api/insights/query', ['question' => $question, 'datasets' => $datasets, 'today' => $today, 'examples' => $examples]);
+        } catch (ConnectionException) {
+            return ['ok' => false, 'code' => self::ERR_UNREACHABLE];
+        }
+
+        if (in_array($response->status(), [404, 405], true)) {
+            return ['ok' => false, 'code' => self::ERR_OUTDATED];
+        }
+
+        $plan = $response->json('plan');
+        if (! $response->successful() || ! is_array($plan)) {
+            return ['ok' => false, 'code' => self::ERR_FAILED];
+        }
+
+        return ['ok' => true, 'plan' => $plan];
     }
 }

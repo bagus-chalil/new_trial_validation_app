@@ -6,6 +6,7 @@ use App\Models\AiBotInteraction;
 use App\Models\User;
 use App\Services\Ai\Anonymizer;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -16,7 +17,8 @@ use Illuminate\Support\Str;
  */
 class BotInteractionLogger
 {
-    public function record(User $user, string $question, ?string $intent, ?string $answerSummary, string $locale, ?int $fromId = null, ?string $routedIntent = null): AiBotInteraction
+    /** @param  array<string, mixed>|null  $plan  params behind the answer (for the nightly learner) */
+    public function record(User $user, string $question, ?string $intent, ?string $answerSummary, string $locale, ?int $fromId = null, ?string $routedIntent = null, ?array $plan = null): AiBotInteraction
     {
         $userRef = Anonymizer::make()->person($user->email);
         $question = Str::limit(trim($question), 500, '');
@@ -33,7 +35,7 @@ class BotInteractionLogger
             return $recent;
         }
 
-        return AiBotInteraction::create([
+        $row = [
             'from_id' => $this->validSource($userRef, $fromId),
             'user_ref' => $userRef,
             'locale' => in_array($locale, ['id', 'en', 'ko'], true) ? $locale : 'id',
@@ -42,7 +44,18 @@ class BotInteractionLogger
             'matched' => $intent !== null,
             'routed_intent' => $routedIntent,
             'answer_summary' => $answerSummary === null ? null : Str::limit($answerSummary, 500, ''),
-        ]);
+        ];
+        if ($plan !== null && $this->storesPlans()) {
+            $row['plan'] = $plan;
+        }
+
+        return AiBotInteraction::create($row);
+    }
+
+    /** False until the additive `plan` column exists, so the bot keeps answering in between. */
+    private function storesPlans(): bool
+    {
+        return Schema::hasColumn('ai_bot_interactions', 'plan');
     }
 
     /**

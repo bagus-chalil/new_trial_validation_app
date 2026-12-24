@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import TrialLineConfigurationReportController from '@/actions/App/Http/Controllers/TrialLineConfigurationReportController';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import InputError from '@/components/input-error';
 import { MasterOrManualInput } from '@/components/trials/master-or-manual-input';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -35,7 +36,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useTranslation } from '@/hooks/use-translation';
 import type { TranslateFn } from '@/hooks/use-translation';
@@ -1195,7 +1195,7 @@ function EditableLineConfigurationReport({
                         <Label htmlFor="lcr_opinion">
                             {t('line_config.fields.opinion')}
                         </Label>
-                        <Textarea
+                        <AssistedTextarea
                             id="lcr_opinion"
                             name="opinion"
                             rows={4}
@@ -1803,7 +1803,8 @@ function SignOffActionPanel({
                 <Label htmlFor="lcr_sign_off_comment" className="sr-only">
                     {t('line_config.action_panel.comment')}
                 </Label>
-                <Textarea
+                <AssistedTextarea
+                    assistField="note"
                     id="lcr_sign_off_comment"
                     rows={3}
                     value={note}

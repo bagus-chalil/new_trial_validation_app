@@ -86,7 +86,7 @@ test('the Customer & Brand admin page lists, saves with brands, and switches a c
         ->assertInertia(fn ($page) => $page->component('master-data/customers')->where('customers.total', 1));
 });
 
-test('PRNI can add a customer but cannot edit, extend or switch off an existing one', function () {
+test('PRNI can add a customer and a brand but cannot edit or switch anything on or off', function () {
     $prni = User::factory()->create(['role' => 'Staff', 'department' => 'PRNI']);
     $existing = MdCustomer::create(['code' => 'AAA', 'name' => 'Existing', 'is_active' => true]);
 
@@ -101,7 +101,12 @@ test('PRNI can add a customer but cannot edit, extend or switch off an existing 
 
     $this->actingAs($prni)->post(route('master-data.customers.store'), ['code' => 'AAA', 'name' => 'Existing'])->assertSessionHasErrors('name');
     $this->actingAs($prni)->post(route('master-data.customers.store'), ['id' => $existing->id, 'code' => 'BBB', 'name' => 'Renamed'])->assertForbidden();
-    $this->actingAs($prni)->post(route('master-data.customers.brands.store', $existing->id), ['name' => 'X'])->assertForbidden();
+    $this->actingAs($prni)->post(route('master-data.customers.brands.store', $existing->id), ['name' => 'Cessa'])->assertSessionHasNoErrors();
+    expect(MdBrand::where('customer_id', $existing->id)->where('is_active', true)->pluck('name')->all())->toBe(['Cessa']);
+    // A brand QA switched off stays off.
+    MdBrand::where('customer_id', $existing->id)->update(['is_active' => false]);
+    $this->actingAs($prni)->post(route('master-data.customers.brands.store', $existing->id), ['name' => 'Cessa'])->assertSessionHasErrors('name');
+    expect(MdBrand::where('customer_id', $existing->id)->sole()->is_active)->toBeFalse();
     $this->actingAs($prni)->post(route('master-data.customers.toggle-active', $existing->id))->assertForbidden();
     expect($existing->fresh()->only(['code', 'name', 'is_active']))->toBe(['code' => 'AAA', 'name' => 'Existing', 'is_active' => true]);
 });
@@ -111,6 +116,9 @@ test('a PRNI Viewer and other departments cannot add a customer', function (stri
 
     $this->actingAs($user)->post(route('master-data.customers.store'), ['code' => 'NEW', 'name' => 'New Client'])->assertForbidden();
     expect(MdCustomer::count())->toBe(0);
+
+    $existing = MdCustomer::create(['code' => 'AAA', 'name' => 'Existing', 'is_active' => true]);
+    $this->actingAs($user)->post(route('master-data.customers.brands.store', $existing->id), ['name' => 'X'])->assertForbidden();
 })->with([['Viewer', 'PRNI'], ['Staff', 'RNI']]);
 
 test('product category import reads the Product sheet and is idempotent', function () {
@@ -135,4 +143,20 @@ test('product category import reads the Product sheet and is idempotent', functi
 
     expect(MasterOption::where('type', 'product_category')->orderBy('sort_order')->pluck('name')->all())
         ->toBe(['Make up', 'Skin Care']);
+});
+
+test('a code typed with spaces is tidied, and a registered name is explained instead of just refused', function () {
+    $admin = User::factory()->create(['role' => 'Admin']);
+    $store = fn (array $data) => $this->actingAs($admin)->post(route('master-data.customers.store'), $data);
+
+    $store(['code' => ' kki  ces', 'name' => 'PT Contoh Satu'])->assertSessionHasNoErrors();
+    expect(MdCustomer::sole()->code)->toBe('KKI-CES');
+
+    $store(['code' => 'ABC', 'name' => 'PT Contoh Satu'])
+        ->assertSessionHasErrors(['name' => __('customer_brand.guide.name_taken', ['name' => 'PT Contoh Satu', 'code' => 'KKI-CES'])]);
+    $store(['code' => 'A/B', 'name' => 'PT Contoh Dua'])->assertSessionHasErrors(['code' => __('customer_brand.guide.code_format')]);
+
+    MdCustomer::query()->update(['is_active' => false]);
+    $store(['code' => 'ABC', 'name' => 'PT Contoh Satu'])
+        ->assertSessionHasErrors(['name' => __('customer_brand.guide.name_taken_inactive', ['name' => 'PT Contoh Satu', 'code' => 'KKI-CES'])]);
 });

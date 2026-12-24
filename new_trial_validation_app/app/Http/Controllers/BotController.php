@@ -6,6 +6,7 @@ use App\Http\Requests\Bot\AskBotRequest;
 use App\Http\Requests\Bot\RateBotRequest;
 use App\Models\AiBotAlias;
 use App\Models\AiBotInteraction;
+use App\Models\AiBotMemory;
 use App\Models\MasterOption;
 use App\Models\User;
 use App\Services\Ai\Bot\AliasSuggester;
@@ -13,8 +14,15 @@ use App\Services\Ai\Bot\BotAnswerComposer;
 use App\Services\Ai\Bot\BotConversation;
 use App\Services\Ai\Bot\BotFollowUps;
 use App\Services\Ai\Bot\BotInteractionLogger;
+use App\Services\Ai\Bot\BotLearner;
 use App\Services\Ai\Bot\BotLlmRouter;
+use App\Services\Ai\Bot\BotMemory;
 use App\Services\Ai\Bot\BotNaturalizer;
+use App\Services\Ai\Bot\Data\DataAnswer;
+use App\Services\Ai\Bot\Data\DataPlan;
+use App\Services\Ai\Bot\Data\DataQueryPlanner;
+use App\Services\Ai\Bot\Data\DataQueryRunner;
+use App\Services\Ai\Bot\Data\DataQuestionDetector;
 use App\Services\Ai\Bot\IntentRecognizer;
 use App\Services\Ai\Bot\TrialBotTools;
 use Illuminate\Http\JsonResponse;
@@ -22,9 +30,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Rule-based trial bot: recognize the intent, fetch policy-scoped data through
- * TrialBotTools, compose a localized answer, and log the question (unmatched
- * questions are the intent backlog). No model, no network.
+ * Trial bot. Rules recognize the intent first; what they cannot express goes to the bot's own memory
+ * (BotMemory) and then to the AI, which only ever picks an intent or a query plan from a closed list.
+ * Data always comes from read-only, policy-scoped tools, and every question is logged as study material
+ * for the nightly `ai:bot-learn`.
  */
 class BotController extends Controller
 {
@@ -39,6 +48,11 @@ class BotController extends Controller
         BotConversation $conversation,
         BotFollowUps $followUps,
         BotNaturalizer $naturalizer,
+        BotMemory $memory,
+        DataQueryPlanner $planner,
+        DataQueryRunner $runner,
+        DataPlan $plans,
+        DataAnswer $dataAnswer,
     ): JsonResponse {
         /** @var User $user */
         $user = $request->user();
@@ -67,13 +81,42 @@ class BotController extends Controller
         $intent = $recognized['intent'];
         $params = $recognized['params'];
 
-        // Second layer: a closed-list LLM pick (validated again) for what the rules could not place.
         $routedIntent = null;
-        if ($intent === IntentRecognizer::INTENT_UNKNOWN) {
-            $routed = $llmRouter->route($user, $question, $productTypes);
-            if ($routed !== null) {
-                $intent = $routedIntent = $routed['intent'];
-                $params = $routed['params'];
+        $understoodAs = null;
+        $previous = DataQuestionDetector::isFollowUp($question) ? ($context['data_question'] ?? null) : null;
+
+        $offered = DataAnswer::offered($question);
+        if ($offered !== null) {
+            // A chip or bar the bot offered itself: the plan is already known.
+            [$intent, $params] = [IntentRecognizer::INTENT_DATA_QUERY, $offered];
+        } elseif ($intent === IntentRecognizer::INTENT_UNKNOWN || $previous !== null || DataQuestionDetector::prefersData($question, $intent)) {
+            $remembered = $previous === null ? $memory->recall($question, $productTypes) : null;
+            if ($remembered !== null) {
+                [$intent, $params] = [$remembered['intent'], $remembered['params']];
+            } else {
+                // Second layer: a closed-list AI pick (validated again) for what the rules could not place.
+                $routed = $intent === IntentRecognizer::INTENT_UNKNOWN && $previous === null
+                    ? $llmRouter->route($user, $question, $productTypes, $memory->examples($question, false))
+                    : ['intent' => IntentRecognizer::INTENT_DATA_QUERY, 'params' => []];
+                if (($routed['intent'] ?? null) === IntentRecognizer::INTENT_DATA_QUERY) {
+                    $plan = $planner->plan($user, $question, $previous);
+                    $routed = $plan === null ? null : ['intent' => IntentRecognizer::INTENT_DATA_QUERY, 'params' => $plan];
+                }
+                if ($routed !== null) {
+                    $intent = $routedIntent = $routed['intent'];
+                    $params = $routed['params'];
+                }
+            }
+        }
+
+        if ($intent === IntentRecognizer::INTENT_DATA_QUERY) {
+            // Re-checked here whatever the origin (AI, memory, offered chip).
+            $plan = $plans->clean($params);
+            if ($plan === null) {
+                [$intent, $params, $routedIntent] = [IntentRecognizer::INTENT_UNKNOWN, [], null];
+            } else {
+                $params = $plan;
+                $understoodAs = DataPlan::describe($plan);
             }
         }
 
@@ -81,9 +124,20 @@ class BotController extends Controller
             $params['did_you_mean'] = array_column($suggester->suggest($question, $custom), 'intent');
         }
 
-        $data = $this->fetch($tools, $user, $intent, $params);
-        $answer = $composer->compose($intent, $data, $params);
-        $hasData = $this->hasData($intent, $data);
+        if ($intent === IntentRecognizer::INTENT_DATA_QUERY) {
+            /** @var array{dataset: string, measure: string, group_by: list<string>, filters: array<string, string>, period: string, sort: 'asc'|'desc', limit: int} $params */
+            $data = $runner->run($user, $params);
+            $answer = $dataAnswer->compose($data);
+            $hasData = $data['state'] === 'ok';
+            $nextSteps = $hasData ? $dataAnswer->followUps($params) : [];
+        } else {
+            $data = $this->fetch($tools, $user, $intent, $params);
+            $answer = $composer->compose($intent, $data, $params);
+            $hasData = $this->hasData($intent, $data);
+            $nextSteps = $followUps->for($intent, $params, $answer['trials'], $hasData);
+        }
+        // What the AI may reword: for data answers that includes the rows shown in the table.
+        $facts = $answer['facts'] ?? $answer['text'];
 
         $interaction = $logger->record(
             $user,
@@ -93,6 +147,7 @@ class BotController extends Controller
             app()->getLocale(),
             $request->validated('from') === null ? null : (int) $request->validated('from'),
             $routedIntent,
+            in_array($intent, [IntentRecognizer::INTENT_UNKNOWN, IntentRecognizer::INTENT_SMALLTALK], true) ? null : $params,
         );
 
         // Kept server side (never trusted back from the client) so "Jelaskan lebih natural" rewrites exactly this answer.
@@ -100,7 +155,7 @@ class BotController extends Controller
         if ($canExplain) {
             Cache::put('bot-answer:'.$interaction->id, [
                 'user_id' => $user->id,
-                'text' => $answer['text'],
+                'text' => $facts,
                 'people' => $this->peopleIn($data),
             ], (int) config('ai.bot_natural.answer_ttl'));
         }
@@ -112,12 +167,15 @@ class BotController extends Controller
             'text' => $answer['text'],
             'trials' => $answer['trials'],
             'suggestions' => $answer['suggestions'],
-            'follow_ups' => $followUps->for($intent, $params, $answer['trials'], $hasData),
-            'context' => $this->nextContext($intent, $params, $answer['trials'], $hasData, $context),
+            'table' => $answer['table'] ?? null,
+            'follow_ups' => $nextSteps,
+            'context' => $this->nextContext($intent, $params, $answer['trials'], $hasData, $context, $understoodAs),
             'can_explain' => $canExplain,
+            // A data answer already shows its numbers as bars; rewording them unasked would only repeat it.
             'auto_explain' => $canExplain
+                && $intent !== IntentRecognizer::INTENT_DATA_QUERY
                 && (bool) config('ai.bot_natural.auto')
-                && mb_strlen($answer['text']) <= (int) config('ai.bot_natural.auto_max_chars'),
+                && mb_strlen($facts) <= (int) config('ai.bot_natural.auto_max_chars'),
         ]);
     }
 
@@ -193,10 +251,10 @@ class BotController extends Controller
      *
      * @param  array<string, mixed>  $params
      * @param  array<int, array{id:int, trial_code:string}>  $trials
-     * @param  array{trial_code?: string, fg_code?: string}  $previous
-     * @return array{trial_code?: string, fg_code?: string}
+     * @param  array{trial_code?: string, fg_code?: string, data_question?: string}  $previous
+     * @return array{trial_code?: string, fg_code?: string, data_question?: string}
      */
-    private function nextContext(string $intent, array $params, array $trials, bool $hasData, array $previous): array
+    private function nextContext(string $intent, array $params, array $trials, bool $hasData, array $previous, ?string $understoodAs): array
     {
         if (! $hasData) {
             return $previous;
@@ -206,18 +264,28 @@ class BotController extends Controller
             IntentRecognizer::INTENT_TRIAL_STATUS, IntentRecognizer::INTENT_TRIAL_NOT_OK, IntentRecognizer::INTENT_TRIAL_REVIEWS => isset($trials[0])
                 ? [...$previous, 'trial_code' => $trials[0]['trial_code']]
                 : $previous,
+            IntentRecognizer::INTENT_DATA_QUERY => [...$previous, 'data_question' => mb_substr((string) $understoodAs, 0, 250)],
             IntentRecognizer::INTENT_FG_READINESS => [...$previous, 'fg_code' => (string) ($params['fg_code'] ?? '')],
             default => $previous,
         };
     }
 
     /** Thumbs up/down on one's own answer; someone else's row is a 404, same as a missing one. */
-    public function rate(RateBotRequest $request, AiBotInteraction $interaction, BotInteractionLogger $logger): JsonResponse
+    public function rate(RateBotRequest $request, AiBotInteraction $interaction, BotInteractionLogger $logger, BotMemory $memory): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        abort_unless($logger->rate($user, $interaction, (int) $request->validated('feedback')), 404);
+        $feedback = (int) $request->validated('feedback');
+        abort_unless($logger->rate($user, $interaction, $feedback), 404);
+
+        // A disliked answer that came from memory is forgotten at once, not only at the nightly run.
+        if ($feedback === -1 && $memory->ready()) {
+            $learned = AiBotMemory::query()->where('question_key', BotMemory::key($interaction->question))->where('status', AiBotMemory::STATUS_ACTIVE)->first();
+            if ($learned !== null) {
+                BotLearner::revoke($learned, 'downvoted');
+            }
+        }
 
         return response()->json(['ok' => true]);
     }

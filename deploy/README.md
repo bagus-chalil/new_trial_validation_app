@@ -948,7 +948,7 @@ dicek dari kode repo, **[server]** = hanya bisa dikonfirmasi di server.
 
 ## 12. Scheduler Laravel (wajib untuk self-learning AI)
 
-`new_trial_validation_app` punya job terjadwal (`routes/console.php`: `ai:quality-scan --apply` 01:30, `ai:learn` 02:00).
+`new_trial_validation_app` punya job terjadwal (`routes/console.php`: `ai:quality-scan --apply` 01:30, `ai:learn` 02:00, `ai:bot-learn` 02:30).
 Laravel hanya menjalankannya kalau `schedule:run` dipanggil tiap menit oleh cron. CI **tidak** bisa memasang cron ini;
 pasang sekali per server (development dan production) sebagai user `www-data`:
 
@@ -959,7 +959,7 @@ LINE='* * * * * cd /var/www/trial_validation_app/new_trial_validation_app && php
 
 Sesuaikan path dengan `DEPLOY_PATH` server tersebut. Verifikasi: `sudo -u www-data HOME=/tmp php artisan ai:status`
 (exit 0 = run terakhir kurang dari 36 jam). Setiap deploy, job `build_new_trial_validation_app_*` juga menjalankan
-`ai:quality-scan --apply`, `ai:learn`, `ai:status` setelah `migrate`; kalau `ai:status` gagal, log job menulis WARNING
+`ai:quality-scan --apply`, `ai:learn`, `ai:bot-learn`, `ai:status` setelah `migrate`; kalau `ai:status` gagal, log job menulis WARNING
 (deploy tetap sukses) yang berarti cron belum terpasang.
 
 Pipeline juga punya stage `test` (`test_new_trial_validation_app`): Pest di sqlite in-memory (tidak menyentuh DB asli),

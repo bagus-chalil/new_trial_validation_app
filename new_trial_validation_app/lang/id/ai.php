@@ -202,6 +202,13 @@ return [
     ],
 
     'widget' => [
+        'reading' => 'AI sedang membaca data untuk Anda…',
+        'row_hint' => 'Tekan baris untuk melihat rinciannya',
+        'understood_as' => 'Cara saya memahami pertanyaan Anda',
+        'more' => 'dan :n lainnya',
+        'thanks_up' => 'Terima kasih. Jawaban ini saya jadikan bahan belajar.',
+        'thanks_down' => 'Maaf, jawabannya belum pas. Sudah saya catat dan akan saya perbaiki. Coba tulis dengan kata lain, atau tekan salah satu contoh.',
+        'restart' => 'Mulai percakapan baru',
         'placeholder' => 'Tanya soal trial…',
         'send' => 'Kirim',
         'close' => 'Tutup',
@@ -211,7 +218,7 @@ return [
         'thanks' => 'Terima kasih atas masukannya.',
         'error' => 'Terjadi kesalahan. Coba lagi.',
         'try_asking' => 'Coba tanyakan:',
-        'greeting' => 'Halo! Tanyakan tugas Anda, status trial, atau trial yang tertahan.',
+        'greeting' => 'Halo! Saya bisa membaca data trial, mixing, assessment, tooling, project, dan IPC sesuai akses Anda. Tulis saja dengan bahasa sehari-hari, atau tekan salah satu contoh ini.',
         'open_trial' => 'Buka trial',
         'ai_interpreted' => 'Ditafsirkan AI',
         'ai_interpreted_hint' => 'Pertanyaan ini tidak cocok dengan aturan bot, jadi AI memilih jenis pertanyaan yang paling mendekati. Datanya tetap dari sistem, bukan karangan AI.',
@@ -261,6 +268,9 @@ return [
     ],
 
     'examples' => [
+        'data_types' => 'Berapa trial per jenis kemasan bulan ini?',
+        'data_customers' => 'Customer mana yang paling banyak assessment?',
+        'data_machines' => 'Mesin apa yang paling sering dipakai trial tahun ini?',
         'my_queue' => 'Apa tugas saya hari ini?',
         'trials_by_status' => 'Berapa trial yang sedang In Review?',
         'trial_status' => 'Status TRIAL-20260914-124439-QF1D',

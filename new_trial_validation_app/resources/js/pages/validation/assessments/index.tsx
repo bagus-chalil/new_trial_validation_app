@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import ValidationAssessmentController from '@/actions/App/Http/Controllers/ValidationAssessmentController';
 import ValidationFase3Controller from '@/actions/App/Http/Controllers/ValidationFase3Controller';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import { Combobox } from '@/components/combobox';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { FgPicker, FgVerifiedBadge } from '@/components/fg-picker';
@@ -41,7 +42,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
 import { journeyTypeLabel } from '@/lib/journey';
 import { show as journeyShow } from '@/routes/journey';
@@ -713,7 +713,7 @@ function AssessmentDialog({
                                     <Label htmlFor="notes">
                                         {t('assessment.form.notes')}
                                     </Label>
-                                    <Textarea
+                                    <AssistedTextarea
                                         id="notes"
                                         name="notes"
                                         defaultValue={

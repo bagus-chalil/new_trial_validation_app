@@ -73,6 +73,7 @@ Route::middleware(['auth'])->prefix('admin')->as('admin.')->group(function () {
     Route::get('bot-questions', [BotQuestionController::class, 'index'])->name('bot-questions.index');
     Route::post('bot-questions/aliases', [BotQuestionController::class, 'storeAlias'])->name('bot-questions.aliases.store');
     Route::delete('bot-questions/aliases/{alias}', [BotQuestionController::class, 'destroyAlias'])->name('bot-questions.aliases.destroy');
+    Route::delete('bot-questions/memories/{memory}', [BotQuestionController::class, 'forgetMemory'])->name('bot-questions.memories.destroy');
 
     Route::get('activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
     Route::post('activity-logs/delete-selected', [ActivityLogController::class, 'destroySelected'])->name('activity-logs.destroy-selected');

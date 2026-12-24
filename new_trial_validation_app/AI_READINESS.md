@@ -56,3 +56,7 @@ Bot belajar sendiri dari data tanpa review manusia; hasil belum ditampilkan atau
   `TrialBotTools` (6 tool read-only: myQueue, trialsByStatus, trialStatus, stuckTrials, notOkHotspots, weighingNorm). Sudah ada: pengenal pertanyaan (`IntentRecognizer`) dan template jawaban id/en/ko (`lang/*/ai.php` + `BotAnswerComposer`). Belum ada:endpoint `/bot/ask`, widget chat, prune retensi 90 hari. Catatan: teks pertanyaan
   tidak di-scrub, jadi tabel ini hanya untuk Admin dan dihapus berkala.
 - Belum ada: tampilan hasil (Fase 2). Tipe produk tanpa timbangan (mis. Mixing) memang tidak punya pelajaran timbangan.
+
+## Bot belajar mandiri (2026-12-24)
+
+`ai:bot-learn` (02:30) membaca log pertanyaan 30 hari terakhir dan menyimpan **arti** sebuah pertanyaan di `ai_bot_memories`, bukan jawabannya. Data dan hak akses selalu dihitung ulang untuk orang yang bertanya. Email disamarkan sebelum disimpan atau dikirim. Detail: `CLAUDE.md` -> "Chatbot reads data + learns nightly".

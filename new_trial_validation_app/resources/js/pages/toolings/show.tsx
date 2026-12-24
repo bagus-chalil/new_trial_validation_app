@@ -24,6 +24,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import ToolingController from '@/actions/App/Http/Controllers/ToolingController';
 import ToolingFileController from '@/actions/App/Http/Controllers/ToolingFileController';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { FilePreviewLink } from '@/components/file-preview-link';
 import Heading from '@/components/heading';
@@ -55,7 +56,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
 import { formatBytes } from '@/lib/project';
 import {
@@ -307,7 +307,7 @@ export default function ToolingShow({
                                     )}
                                     error={errors.note}
                                 >
-                                    <Textarea
+                                    <AssistedTextarea
                                         name="note"
                                         rows={2}
                                         defaultValue={
@@ -336,7 +336,7 @@ export default function ToolingShow({
                                     label={`${t('toolings.fields.formula_info')} *`}
                                     error={errors.formula_info}
                                 >
-                                    <Textarea
+                                    <AssistedTextarea
                                         name="formula_info"
                                         rows={3}
                                         required
@@ -390,7 +390,7 @@ export default function ToolingShow({
                                     )}
                                     error={errors.note}
                                 >
-                                    <Textarea name="note" rows={2} />
+                                    <AssistedTextarea name="note" rows={2} />
                                 </StepField>
                             </div>
                         )}
@@ -1655,7 +1655,11 @@ export default function ToolingShow({
                                 label={`${t('toolings.fields.reason')} *`}
                                 error={errors.reason}
                             >
-                                <Textarea name="reason" rows={3} required />
+                                <AssistedTextarea
+                                    name="reason"
+                                    rows={3}
+                                    required
+                                />
                             </StepField>
                         </div>
                     )}

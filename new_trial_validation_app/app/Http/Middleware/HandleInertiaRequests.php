@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Http\Controllers\Admin\ImpersonationController;
 use App\Models\User;
+use App\Services\Ai\TextPolisher;
 use App\Services\Localization\Locales;
 use App\Services\Projects\ToolingWorkflow;
 use App\Services\Validation\ValidationRoles;
@@ -73,6 +74,7 @@ class HandleInertiaRequests extends Middleware
             'canAccessFinance' => $request->user()?->can('access-finance') ?? false,
             'canViewProjects' => $request->user() !== null && ValidationRoles::canViewProjects($request->user()),
             'canViewToolings' => $request->user() !== null && ToolingWorkflow::canSeeAll($request->user()),
+            'aiFormAssist' => $request->user() !== null && TextPolisher::enabled(),
             'pendingCounts' => fn () => $request->user() ? PendingActions::counts($request->user()) : null,
             'locale' => app()->getLocale(),
             'translations' => fn () => Locales::frontendStrings(app()->getLocale()),

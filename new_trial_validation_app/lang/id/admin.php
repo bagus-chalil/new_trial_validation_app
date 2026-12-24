@@ -132,15 +132,17 @@ return [
     'bot_questions' => [
         'title' => 'Pertanyaan Bot',
         'heading' => 'Pertanyaan ke Asisten Bot',
-        'description' => 'Pertanyaan yang belum bisa dijawab adalah daftar intent/alias yang perlu ditambahkan; jawaban yang diberi jempol turun adalah yang perlu diperbaiki.',
+        'description' => 'Bot belajar sendiri setiap malam dari pertanyaan pengguna. Di sini Anda bisa melihat apa yang sudah dipelajari, mengajari yang belum terjawab, dan menghapus yang keliru.',
         'stats' => [
             'total' => 'Total pertanyaan',
             'unmatched' => 'Tidak dikenali',
             'upvoted' => 'Jempol naik',
             'downvoted' => 'Jempol turun',
+            'learned' => 'Dipelajari sendiri',
         ],
         'views' => [
             'unanswered' => 'Belum terjawab',
+            'learned' => 'Dipelajari sendiri',
             'downvoted' => 'Jempol turun',
             'all' => 'Semua',
             'rules' => 'Aturan',
@@ -181,6 +183,22 @@ return [
             'title' => 'Abaikan pertanyaan ini?',
             'description' => 'Pertanyaan ini tidak akan muncul lagi di daftar Belum terjawab.',
         ],
+        'learned' => [
+            'meaning' => 'Dipahami sebagai',
+            'source' => 'Dasar belajar',
+            'used' => 'Dipakai',
+            'since' => 'Sejak',
+            'empty' => 'Belum ada yang dipelajari. Bot belajar otomatis setiap malam.',
+            'forget' => 'Lupakan',
+            'forget_title' => 'Lupakan pelajaran ini?',
+            'forget_description' => 'Bot tidak akan memakai arti ini lagi untuk ":question", dan tidak akan mempelajarinya lagi.',
+            'sources' => [
+                'click' => 'Dipilih pengguna',
+                'upvote' => 'Jempol naik',
+                'repeat' => 'Terbukti berulang',
+                'nightly' => 'Belajar malam',
+            ],
+        ],
         'rules_empty' => 'Belum ada aturan.',
         'rule_target' => 'Maksud',
         'rule_status' => 'Status',
@@ -209,6 +227,7 @@ return [
     ],
 
     'toast' => [
+        'bot_memory_forgotten' => 'Bot sudah melupakan pelajaran itu.',
         'bot_alias_saved' => 'Aturan bot berhasil disimpan.',
         'bot_alias_deleted' => 'Aturan bot berhasil dihapus.',
         'user_created' => 'User berhasil dibuat.',

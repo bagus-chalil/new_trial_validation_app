@@ -103,6 +103,9 @@ function CustomerDialog({
                                         maxLength={20}
                                         defaultValue={row?.code ?? ''}
                                     />
+                                    <p className="text-xs text-muted-foreground">
+                                        {t('customer_brand.guide.code_hint')}
+                                    </p>
                                     <InputError message={errors.code} />
                                 </div>
                                 <div className="grid gap-2 sm:col-span-2">

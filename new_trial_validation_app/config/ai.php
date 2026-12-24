@@ -46,6 +46,37 @@ return [
     ],
 
     /*
+    | Bot: free data questions ("trial Tube bulan ini per risiko"). The Vision Service translates the
+    | question into a plan over a closed catalog (POST /api/insights/query); the app validates the plan and
+    | runs it read-only with the user's own access rights. Off whenever `insights.enabled` is off.
+    */
+    'bot_data' => [
+        'enabled' => (bool) env('BOT_DATA_ENABLED', true),
+        'min_confidence' => (float) env('BOT_DATA_MIN_CONFIDENCE', 0.6),
+        'per_minute' => (int) env('BOT_DATA_PER_MINUTE', 10),
+        'cache_seconds' => (int) env('BOT_DATA_CACHE_SECONDS', 3600),
+        'lock_wait_seconds' => (int) env('BOT_DATA_LOCK_WAIT', 8),
+        'timeout' => (int) env('BOT_DATA_TIMEOUT', 40),
+    ],
+
+    /*
+    | Bot: nightly self-study (`ai:bot-learn`). Questions nobody could answer are read again by the AI and
+    | only remembered above this stricter confidence.
+    */
+    'bot_learn' => [
+        'min_confidence' => (float) env('BOT_LEARN_MIN_CONFIDENCE', 0.85),
+    ],
+
+    /*
+    | Forms: "Rapikan dengan AI" under free-text fields. Off whenever `insights.enabled` is off.
+    */
+    'form_assist' => [
+        'enabled' => (bool) env('FORM_ASSIST_ENABLED', true),
+        'timeout' => (int) env('FORM_ASSIST_TIMEOUT', 60),
+        'lock_wait_seconds' => (int) env('FORM_ASSIST_LOCK_WAIT', 10),
+    ],
+
+    /*
     | Bot: "Jelaskan lebih natural". The facts of the rule-based answer are reworded as a conversational
     | paragraph by the Vision Service (kind `bot_answer`), cached and throttled; off whenever
     | `insights.enabled` is off. The template answer is always shown first.

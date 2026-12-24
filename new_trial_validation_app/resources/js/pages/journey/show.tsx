@@ -2,6 +2,7 @@ import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import ValidationFase3Controller from '@/actions/App/Http/Controllers/ValidationFase3Controller';
 import ValidationJourneyController from '@/actions/App/Http/Controllers/ValidationJourneyController';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -15,7 +16,6 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { CaseAlignment } from '@/components/validation/case-alignment';
 import type {
     CaseClassification,
@@ -234,7 +234,7 @@ function ClientApprovalDialog({
                                 <Label htmlFor="client-note">
                                     {t('journey.client.note')}
                                 </Label>
-                                <Textarea
+                                <AssistedTextarea
                                     id="client-note"
                                     name="note"
                                     rows={3}
@@ -321,7 +321,7 @@ function ReasonDialog({
                                 <Label htmlFor="reason-detail">
                                     {t('journey.reason.detail')}
                                 </Label>
-                                <Textarea
+                                <AssistedTextarea
                                     id="reason-detail"
                                     name="detail"
                                     rows={2}
@@ -341,7 +341,7 @@ function ReasonDialog({
                                         <Label htmlFor={`five-w-${key}`}>
                                             {t(`journey.reason.w.${key}`)}
                                         </Label>
-                                        <Textarea
+                                        <AssistedTextarea
                                             id={`five-w-${key}`}
                                             name={`five_w[${key}]`}
                                             rows={1}

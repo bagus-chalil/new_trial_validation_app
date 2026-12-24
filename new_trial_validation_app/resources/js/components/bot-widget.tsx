@@ -1,10 +1,21 @@
 import { Link } from '@inertiajs/react';
-import { Bot, Send, Sparkles, ThumbsDown, ThumbsUp, X } from 'lucide-react';
+import {
+    Bot,
+    ChevronRight,
+    LoaderCircle,
+    RotateCcw,
+    Send,
+    Sparkles,
+    ThumbsDown,
+    ThumbsUp,
+    X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import TrialReportController from '@/actions/App/Http/Controllers/TrialReportController';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTranslation } from '@/hooks/use-translation';
+import { postJson } from '@/lib/post-json';
 import { cn } from '@/lib/utils';
 
 type BotReply = {
@@ -12,6 +23,7 @@ type BotReply = {
     intent: string;
     interpreted_by_ai?: boolean;
     text: string;
+    table?: BotTable | null;
     trials: { id: number; trial_code: string }[];
     suggestions: string[];
     follow_ups?: FollowUp[];
@@ -20,12 +32,29 @@ type BotReply = {
     auto_explain?: boolean;
 };
 
+type BotTable = {
+    title: string;
+    kind: 'bars' | 'list';
+    rows: {
+        label: string;
+        text: string;
+        share: number | null;
+        ask: string | null;
+        trial_id: number | null;
+    }[];
+    more: number;
+};
+
 type FollowUp =
     | { type: 'ask'; label: string; question: string }
     | { type: 'link'; label: string; href: string };
 
 /** Light conversation memory: the last trial / FG shown, sent back so "itu" / "that one" can be resolved. */
-type BotContext = { trial_code?: string; fg_code?: string };
+type BotContext = {
+    trial_code?: string;
+    fg_code?: string;
+    data_question?: string;
+};
 
 type Explain =
     | { status: 'idle' }
@@ -42,34 +71,115 @@ type Message =
 
 const EXAMPLE_KEYS = [
     'my_queue',
-    'trials_by_status',
+    'data_types',
+    'data_customers',
+    'data_machines',
     'stuck_trials',
     'not_ok_hotspots',
 ];
 
-function xsrfToken(): string {
-    const match = /(?:^|; )XSRF-TOKEN=([^;]+)/.exec(document.cookie);
+const ROW_CLASS =
+    'relative block w-full overflow-hidden rounded-md px-2 py-1.5 text-left text-xs';
 
-    return match ? decodeURIComponent(match[1]) : '';
-}
+/** Rows of a data answer: bars for numbers, plain lines for lists. A row opens its details when it can. */
+function DataTable({
+    table,
+    busy,
+    onPick,
+}: {
+    readonly table: BotTable;
+    readonly busy: boolean;
+    readonly onPick: (text: string) => void;
+}) {
+    const { t } = useTranslation();
 
-async function post<T>(url: string, body: unknown): Promise<T> {
-    const response = await fetch(url, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-            'X-XSRF-TOKEN': xsrfToken(),
-        },
-        body: JSON.stringify(body),
-    });
+    return (
+        <div className="space-y-1.5 rounded-lg border p-2">
+            <div>
+                <p className="text-[11px] text-muted-foreground">
+                    {t('ai.widget.understood_as')}
+                </p>
+                <p className="text-xs font-medium">{table.title}</p>
+            </div>
+            <ul className="space-y-1">
+                {table.rows.map((row, i) => {
+                    const body = (
+                        <>
+                            {row.share !== null && (
+                                <span
+                                    aria-hidden
+                                    className="absolute inset-y-0 left-0 rounded-md bg-brand/15"
+                                    style={{ width: `${row.share}%` }}
+                                />
+                            )}
+                            <span className="relative flex items-center gap-2">
+                                <span className="min-w-0 flex-1 break-words">
+                                    {row.label}
+                                </span>
+                                <span className="shrink-0 font-semibold">
+                                    {row.text}
+                                </span>
+                                {(row.ask !== null ||
+                                    row.trial_id !== null) && (
+                                    <ChevronRight className="size-3 shrink-0 text-muted-foreground" />
+                                )}
+                            </span>
+                        </>
+                    );
 
-    if (!response.ok) {
-        throw new Error(String(response.status));
-    }
-
-    return (await response.json()) as T;
+                    return (
+                        <li key={i}>
+                            {row.trial_id !== null ? (
+                                <Link
+                                    href={
+                                        TrialReportController.show(row.trial_id)
+                                            .url
+                                    }
+                                    title={t('ai.widget.open_trial')}
+                                    className={cn(
+                                        ROW_CLASS,
+                                        'bg-muted/50 hover:bg-muted',
+                                    )}
+                                >
+                                    {body}
+                                </Link>
+                            ) : row.ask !== null ? (
+                                <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => onPick(row.ask ?? '')}
+                                    className={cn(
+                                        ROW_CLASS,
+                                        'bg-muted/50 hover:bg-muted disabled:opacity-60',
+                                    )}
+                                >
+                                    {body}
+                                </button>
+                            ) : (
+                                <div className={cn(ROW_CLASS, 'bg-muted/50')}>
+                                    {body}
+                                </div>
+                            )}
+                        </li>
+                    );
+                })}
+            </ul>
+            <p className="flex justify-between gap-2 text-[11px] text-muted-foreground">
+                <span>
+                    {table.rows.some(
+                        (r) => r.ask !== null || r.trial_id !== null,
+                    )
+                        ? t('ai.widget.row_hint')
+                        : ''}
+                </span>
+                <span className="shrink-0">
+                    {table.more > 0
+                        ? t('ai.widget.more', { n: table.more })
+                        : ''}
+                </span>
+            </p>
+        </div>
+    );
 }
 
 function SuggestionList({
@@ -106,10 +216,18 @@ export function BotWidget() {
     const [messages, setMessages] = useState<Message[]>([]);
     const [context, setContext] = useState<BotContext>({});
     const endRef = useRef<HTMLDivElement>(null);
+    const lastQuestionRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         endRef.current?.scrollIntoView({ block: 'end' });
-    }, [messages, open]);
+    }, [open]);
+
+    // Keep the question on top, so a long answer is read from its beginning.
+    useEffect(() => {
+        lastQuestionRef.current?.scrollIntoView({ block: 'start' });
+    }, [messages.length]);
+
+    const lastQuestion = messages.findLastIndex((m) => m.role === 'user');
 
     function setRating(index: number, rated: Rating) {
         setMessages((m) =>
@@ -131,7 +249,7 @@ export function BotWidget() {
         setMessages((m) => [...m, { role: 'user', text: trimmed }]);
 
         try {
-            const reply = await post<BotReply>('/bot/ask', {
+            const reply = await postJson<BotReply>('/bot/ask', {
                 question: trimmed,
                 ...(from ? { from } : {}),
                 ...(Object.keys(context).length > 0 ? { context } : {}),
@@ -181,7 +299,7 @@ export function BotWidget() {
             auto ? { status: 'idle' } : { status: 'error', message };
 
         try {
-            const result = await post<{
+            const result = await postJson<{
                 ok: boolean;
                 text?: string;
                 error?: string;
@@ -201,7 +319,7 @@ export function BotWidget() {
         setRating(index, feedback);
 
         try {
-            await post(`/bot/${id}/rate`, { feedback });
+            await postJson(`/bot/${id}/rate`, { feedback });
         } catch {
             setRating(index, null);
         }
@@ -225,13 +343,28 @@ export function BotWidget() {
     return (
         <section
             aria-label={t('ai.title')}
-            className="fixed right-4 bottom-4 z-40 flex h-[32rem] max-h-[80vh] w-[22rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border bg-background shadow-xl print:hidden"
+            className="fixed right-4 bottom-4 z-40 flex h-[40rem] max-h-[85vh] w-[26rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border bg-background shadow-xl print:hidden"
         >
             <header className="flex items-center gap-2 bg-brand px-3 py-2 text-white">
                 <Bot className="size-4" />
                 <h2 className="flex-1 text-sm font-semibold">
                     {t('ai.title')}
                 </h2>
+                {messages.length > 0 && (
+                    <button
+                        type="button"
+                        disabled={busy}
+                        aria-label={t('ai.widget.restart')}
+                        title={t('ai.widget.restart')}
+                        onClick={() => {
+                            setMessages([]);
+                            setContext({});
+                        }}
+                        className="rounded p-1 hover:bg-white/20 disabled:opacity-50"
+                    >
+                        <RotateCcw className="size-4" />
+                    </button>
+                )}
                 <button
                     type="button"
                     aria-label={t('ai.widget.close')}
@@ -261,7 +394,15 @@ export function BotWidget() {
                 {messages.map((msg, i) => {
                     if (msg.role === 'user') {
                         return (
-                            <div key={i} className="flex justify-end">
+                            <div
+                                key={i}
+                                ref={
+                                    i === lastQuestion
+                                        ? lastQuestionRef
+                                        : undefined
+                                }
+                                className="flex justify-end"
+                            >
                                 <p className="max-w-[85%] rounded-lg bg-brand px-3 py-2 text-white">
                                     {msg.text}
                                 </p>
@@ -289,6 +430,14 @@ export function BotWidget() {
                                 <p className="rounded-lg bg-muted px-3 py-2 whitespace-pre-line">
                                     {reply.text}
                                 </p>
+                            )}
+
+                            {reply.table && (
+                                <DataTable
+                                    table={reply.table}
+                                    busy={busy}
+                                    onPick={(q) => void ask(q)}
+                                />
                             )}
 
                             {reply.interpreted_by_ai && (
@@ -450,13 +599,26 @@ export function BotWidget() {
                                 })}
                                 {rated !== null && (
                                     <span className="text-xs text-muted-foreground">
-                                        {t('ai.widget.thanks')}
+                                        {t(
+                                            rated === 1
+                                                ? 'ai.widget.thanks_up'
+                                                : 'ai.widget.thanks_down',
+                                        )}
                                     </span>
                                 )}
                             </div>
                         </div>
                     );
                 })}
+                {busy && messages.at(-1)?.role === 'user' && (
+                    <p
+                        role="status"
+                        className="flex w-fit items-center gap-2 rounded-lg bg-muted px-3 py-2 text-muted-foreground"
+                    >
+                        <LoaderCircle className="size-4 animate-spin" />
+                        {t('ai.widget.reading')}
+                    </p>
+                )}
                 <div ref={endRef} />
             </div>
 

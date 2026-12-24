@@ -16,6 +16,7 @@ import ImprovementController from '@/actions/App/Http/Controllers/ImprovementCon
 import ImprovementFileController from '@/actions/App/Http/Controllers/ImprovementFileController';
 import ImprovementReportController from '@/actions/App/Http/Controllers/ImprovementReportController';
 import ValidationFase3Controller from '@/actions/App/Http/Controllers/ValidationFase3Controller';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
 import { ImprovementDialog } from '@/components/improvements/improvement-dialog';
@@ -353,7 +354,7 @@ function EvaluationCard({
                                                             `improvements.evaluation.${f}`,
                                                         )}
                                                     </Label>
-                                                    <Textarea
+                                                    <AssistedTextarea
                                                         name={`aspects[${aspect}][${f}]`}
                                                         rows={3}
                                                         defaultValue={
@@ -593,7 +594,7 @@ export default function ImprovementShow({
                                                 'improvements.show.reject_reason',
                                             )}
                                         </Label>
-                                        <Textarea
+                                        <AssistedTextarea
                                             id="reject-reason"
                                             name="reason"
                                             rows={3}
@@ -846,7 +847,7 @@ export default function ImprovementShow({
                                                     )}
                                                     error={errors[field]}
                                                 >
-                                                    <Textarea
+                                                    <AssistedTextarea
                                                         name={field}
                                                         rows={3}
                                                         defaultValue={
@@ -877,7 +878,7 @@ export default function ImprovementShow({
                                                     )}
                                                     error={errors[field]}
                                                 >
-                                                    <Textarea
+                                                    <AssistedTextarea
                                                         name={field}
                                                         rows={3}
                                                         defaultValue={

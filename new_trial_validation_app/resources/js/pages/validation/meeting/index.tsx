@@ -1,12 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { CheckCircle2, Clock, Gavel, Users } from 'lucide-react';
 import { useState } from 'react';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import Heading from '@/components/heading';
 import { JourneyTabs } from '@/components/journey-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Textarea } from '@/components/ui/textarea';
 import { AiDraftBox } from '@/components/validation/ai-draft-box';
 import { useTranslation } from '@/hooks/use-translation';
 import { cn } from '@/lib/utils';
@@ -195,7 +195,8 @@ function MeetingCard({
                                 </div>
                                 {canConfirm ? (
                                     <div className="flex items-end gap-2">
-                                        <Textarea
+                                        <AssistedTextarea
+                                            assistField="note"
                                             rows={2}
                                             value={value}
                                             onChange={(e) =>
@@ -257,7 +258,8 @@ function MeetingCard({
                                 </span>
                             )}
                         </div>
-                        <Textarea
+                        <AssistedTextarea
+                            assistField="note"
                             rows={3}
                             value={scopeValue}
                             onChange={(e) => setScope(e.target.value)}
@@ -266,7 +268,8 @@ function MeetingCard({
                         <p className="text-xs text-muted-foreground">
                             {t('risk.meeting.scope_hint')}
                         </p>
-                        <Textarea
+                        <AssistedTextarea
+                            assistField="note"
                             rows={2}
                             value={note}
                             onChange={(e) => setNote(e.target.value)}

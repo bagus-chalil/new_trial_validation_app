@@ -59,6 +59,9 @@ class IntentRecognizer
     /** Greetings, "test", thanks, goodbyes: answered instantly by rules, never sent to the LLM router. */
     public const INTENT_SMALLTALK = 'smalltalk';
 
+    /** Free data question answered through a validated query plan (Data\DataQueryRunner); never picked by the rules. */
+    public const INTENT_DATA_QUERY = 'data_query';
+
     public const INTENT_UNKNOWN = 'unknown';
 
     /**
@@ -81,7 +84,7 @@ class IntentRecognizer
     private const SMALLTALK_ADDRESS = ['bot', 'asisten', 'assistant', 'kak', 'min', 'admin', 'sayang', 'dong', 'ya', 'nih', 'banyak', 'ya bot'];
 
     private const HELP_WORDS = [
-        'kamu bisa apa', 'bisa apa', 'bantuan', 'bantu saya', 'apa saja yang bisa', 'help', 'what can you do', 'what do you do',
+        'kamu bisa apa', 'bisa apa', 'kamu bisa aa', 'bisa kamu lakukan', 'kamu bisa lakukan', 'bisa kamu bantu', 'bantuan', 'bantu saya', 'apa saja yang bisa', 'help', 'what can you do', 'what do you do',
         '도움말', '뭘 할 수', '무엇을 할 수',
     ];
 

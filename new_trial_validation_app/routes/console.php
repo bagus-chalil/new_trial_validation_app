@@ -11,6 +11,8 @@ Artisan::command('inspire', function () {
 // Self-learning (shadow mode). Needs `* * * * * php artisan schedule:run` in cron on the server.
 Schedule::command('ai:quality-scan --apply')->dailyAt('01:30')->withoutOverlapping();
 Schedule::command('ai:learn')->dailyAt('02:00')->withoutOverlapping();
+// Bot self-study: after ai:learn, before the prune.
+Schedule::command('ai:bot-learn')->dailyAt('02:30')->withoutOverlapping();
 Schedule::command('ai:bot-prune')->dailyAt('03:00')->withoutOverlapping();
 
 // Projects: catch up Validation stages whose linked trial was changed by the

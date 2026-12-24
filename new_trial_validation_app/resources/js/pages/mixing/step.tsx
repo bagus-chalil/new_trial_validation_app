@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -26,7 +27,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
 import { mixingUrl } from '@/lib/validation-steps';
 
@@ -144,7 +144,7 @@ function ParameterRow({
                 />
             </TableCell>
             <TableCell>
-                <Textarea
+                <AssistedTextarea
                     name={`results[${index}][remark]`}
                     defaultValue={initial?.remark ?? ''}
                     rows={2}

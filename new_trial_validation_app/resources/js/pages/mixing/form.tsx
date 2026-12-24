@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import { Combobox } from '@/components/combobox';
 import { FgProductPicker } from '@/components/fg-product-picker';
 import Heading from '@/components/heading';
@@ -17,7 +18,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
 import { mixingUrl } from '@/lib/validation-steps';
 
@@ -512,7 +512,7 @@ export default function MixingForm({
                                                         'mixing.fields.revision_summary',
                                                     )}
                                                 </Label>
-                                                <Textarea
+                                                <AssistedTextarea
                                                     id="revision_summary"
                                                     name="revision_summary"
                                                     rows={3}

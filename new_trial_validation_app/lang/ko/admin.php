@@ -132,15 +132,17 @@ return [
     'bot_questions' => [
         'title' => '봇 질문',
         'heading' => '봇 어시스턴트에 대한 질문',
-        'description' => '답변하지 못한 질문은 추가해야 할 인텐트/별칭의 목록이며, 싫어요를 받은 답변은 개선이 필요한 항목입니다.',
+        'description' => '봇은 매일 밤 사용자 질문으로 스스로 학습합니다. 여기에서 학습한 내용을 확인하고, 답하지 못한 질문을 가르치고, 잘못된 내용을 삭제할 수 있습니다.',
         'stats' => [
             'total' => '전체 질문',
             'unmatched' => '인식 불가',
             'upvoted' => '좋아요',
             'downvoted' => '싫어요',
+            'learned' => '스스로 학습',
         ],
         'views' => [
             'unanswered' => '미답변',
+            'learned' => '스스로 학습',
             'downvoted' => '싫어요',
             'all' => '전체',
             'rules' => '규칙',
@@ -181,6 +183,22 @@ return [
             'title' => '이 질문을 무시하시겠습니까?',
             'description' => '이 질문은 더 이상 미답변 목록에 표시되지 않습니다.',
         ],
+        'learned' => [
+            'meaning' => '이해한 의미',
+            'source' => '학습 근거',
+            'used' => '사용 횟수',
+            'since' => '학습일',
+            'empty' => '아직 학습한 내용이 없습니다. 봇은 매일 밤 자동으로 학습합니다.',
+            'forget' => '삭제',
+            'forget_title' => '이 학습 내용을 삭제할까요?',
+            'forget_description' => '봇은 ":question"에 이 의미를 더 이상 사용하지 않으며 다시 학습하지 않습니다.',
+            'sources' => [
+                'click' => '사용자가 선택',
+                'upvote' => '좋아요',
+                'repeat' => '반복으로 확인',
+                'nightly' => '야간 학습',
+            ],
+        ],
         'rules_empty' => '규칙이 없습니다.',
         'rule_target' => '의미',
         'rule_status' => '상태',
@@ -209,6 +227,7 @@ return [
     ],
 
     'toast' => [
+        'bot_memory_forgotten' => '봇이 해당 학습 내용을 삭제했습니다.',
         'bot_alias_saved' => '봇 규칙이 저장되었습니다.',
         'bot_alias_deleted' => '봇 규칙이 삭제되었습니다.',
         'user_created' => '사용자가 생성되었습니다.',

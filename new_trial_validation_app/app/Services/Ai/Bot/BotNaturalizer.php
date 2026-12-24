@@ -4,6 +4,7 @@ namespace App\Services\Ai\Bot;
 
 use App\Models\User;
 use App\Services\Ai\InsightClient;
+use App\Services\Ai\TextFidelity;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
@@ -25,6 +26,7 @@ class BotNaturalizer
         IntentRecognizer::INTENT_STEP_DURATION, IntentRecognizer::INTENT_STUCK_TRIALS, IntentRecognizer::INTENT_NOT_OK_HOTSPOTS,
         IntentRecognizer::INTENT_WEIGHING_NORM, IntentRecognizer::INTENT_QUALITY_OVERVIEW, IntentRecognizer::INTENT_IPC_WITHOUT_IM,
         IntentRecognizer::INTENT_FG_READINESS, IntentRecognizer::INTENT_PROCESS_WATCH, IntentRecognizer::INTENT_IM_NOT_EFFECTIVE, IntentRecognizer::INTENT_JOURNEY_STATUS,
+        IntentRecognizer::INTENT_DATA_QUERY,
     ];
 
     public function __construct(private readonly InsightClient $insights) {}
@@ -82,6 +84,11 @@ class BotNaturalizer
 
         if (! $result['ok']) {
             return ['ok' => false, 'code' => $result['code']];
+        }
+
+        // A number that is not in the facts means the model invented or recalculated something.
+        if (! TextFidelity::addsNoNumbers(implode("\n", $facts), $result['text'])) {
+            return ['ok' => false, 'code' => 'unfaithful'];
         }
 
         Cache::put($cacheKey, $result['text'], (int) config('ai.bot_natural.cache_seconds'));

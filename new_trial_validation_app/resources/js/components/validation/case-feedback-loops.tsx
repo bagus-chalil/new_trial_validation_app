@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,7 +25,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { AiDraftBox } from '@/components/validation/ai-draft-box';
 import { useTranslation } from '@/hooks/use-translation';
 
@@ -169,7 +169,8 @@ function OpenDialog({
                     </div>
                     <div className="grid gap-1.5">
                         <Label>{t('journey.loop.note')}</Label>
-                        <Textarea
+                        <AssistedTextarea
+                            assistField="note"
                             value={note}
                             onChange={(e) => setNote(e.target.value)}
                             rows={3}
@@ -284,7 +285,8 @@ function StepDialog({
                                 ? t('journey.loop.reason')
                                 : t('journey.loop.note')}
                         </Label>
-                        <Textarea
+                        <AssistedTextarea
+                            assistField="note"
                             value={note}
                             onChange={(e) => setNote(e.target.value)}
                             rows={3}

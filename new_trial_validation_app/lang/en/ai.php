@@ -202,6 +202,13 @@ return [
     ],
 
     'widget' => [
+        'reading' => 'AI is reading the data for you…',
+        'row_hint' => 'Press a row to see the details',
+        'understood_as' => 'How I understood your question',
+        'more' => 'and :n more',
+        'thanks_up' => 'Thank you. I will learn from this answer.',
+        'thanks_down' => 'Sorry, that answer missed the mark. I have noted it and will improve. Try other words, or press one of the examples.',
+        'restart' => 'Start a new conversation',
         'placeholder' => 'Ask about trials…',
         'send' => 'Send',
         'close' => 'Close',
@@ -211,7 +218,7 @@ return [
         'thanks' => 'Thanks for the feedback.',
         'error' => 'Something went wrong. Please try again.',
         'try_asking' => 'Try asking:',
-        'greeting' => 'Hi! Ask me about your tasks, trial status, or stuck trials.',
+        'greeting' => 'Hello! I can read trial, mixing, assessment, tooling, project and IPC data within your access rights. Just write in everyday words, or press one of these examples.',
         'open_trial' => 'Open trial',
         'ai_interpreted' => 'Interpreted by AI',
         'ai_interpreted_hint' => 'This question did not match the bot’s rules, so AI picked the closest question type. The data still comes from the system, not from the AI.',
@@ -261,6 +268,9 @@ return [
     ],
 
     'examples' => [
+        'data_types' => 'How many trials per packaging type this month?',
+        'data_customers' => 'Which customer has the most assessments?',
+        'data_machines' => 'Which machine is used most in trials this year?',
         'my_queue' => 'What are my tasks today?',
         'trials_by_status' => 'How many trials are In Review?',
         'trial_status' => 'Status of TRIAL-20260914-124439-QF1D',

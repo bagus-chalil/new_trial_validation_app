@@ -2,6 +2,7 @@ import { Form, Head, Link, router } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import TrialController from '@/actions/App/Http/Controllers/TrialController';
 import ValidationFase3Controller from '@/actions/App/Http/Controllers/ValidationFase3Controller';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import { Combobox } from '@/components/combobox';
 import type { FgDetail } from '@/components/fg-picker';
 import { FgProductPicker } from '@/components/fg-product-picker';
@@ -1076,7 +1077,7 @@ function TrialFormBody({
                                         <Label htmlFor="reason">
                                             {t('report.header.reason')}
                                         </Label>
-                                        <Textarea
+                                        <AssistedTextarea
                                             id="reason"
                                             name="reason"
                                             defaultValue={

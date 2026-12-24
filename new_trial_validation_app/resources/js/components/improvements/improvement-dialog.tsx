@@ -1,6 +1,7 @@
 import { Form } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import ImprovementController from '@/actions/App/Http/Controllers/ImprovementController';
+import { AssistedTextarea } from '@/components/assisted-textarea';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -210,7 +211,7 @@ export function ImprovementDialog({
                                 label={t('improvements.fields.issue')}
                                 error={errors.issue}
                             >
-                                <Textarea
+                                <AssistedTextarea
                                     name="issue"
                                     rows={3}
                                     required
@@ -223,7 +224,7 @@ export function ImprovementDialog({
                                 label={t('improvements.fields.background')}
                                 error={errors.background}
                             >
-                                <Textarea
+                                <AssistedTextarea
                                     name="background"
                                     rows={3}
                                     defaultValue={
@@ -238,7 +239,7 @@ export function ImprovementDialog({
                                     label={t('improvements.fields.purpose')}
                                     error={errors.purpose}
                                 >
-                                    <Textarea
+                                    <AssistedTextarea
                                         name="purpose"
                                         rows={3}
                                         defaultValue={item?.purpose ?? ''}
@@ -248,7 +249,7 @@ export function ImprovementDialog({
                                     label={t('improvements.fields.goals')}
                                     error={errors.goals}
                                 >
-                                    <Textarea
+                                    <AssistedTextarea
                                         name="goals"
                                         rows={3}
                                         defaultValue={item?.goals ?? ''}
