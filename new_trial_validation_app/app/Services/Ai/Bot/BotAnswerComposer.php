@@ -281,10 +281,31 @@ class BotAnswerComposer
     private function myQueue(array $d): array
     {
         $lines = [];
+        $trials = [];
         foreach (['draft', 'need_revision', 'in_progress', 'pending_reviews', 'pending_approvals'] as $key) {
             $count = (int) ($d[$key] ?? 0);
-            if ($count > 0) {
+            if ($count === 0) {
+                continue;
+            }
+            $group = $d['items'][$key] ?? null;
+            if ($group === null) {
                 $lines[] = '- '.__('ai.answers.my_queue.'.$key, ['count' => $count]);
+
+                continue;
+            }
+
+            $shown = count($group['trials']);
+            $lines[] = __('ai.answers.my_queue.'.$key, ['count' => $count])
+                .($shown < $group['total'] ? ' '.__('ai.answers.my_queue.oldest', ['shown' => $shown]) : '');
+            foreach ($group['trials'] as $t) {
+                $lines[] = '- '.__('ai.answers.my_queue.item', [
+                    'code' => $t['trial_code'],
+                    'product' => $t['product_name'],
+                    'date' => ExportFormat::date($t['updated_at']),
+                ]).($key === 'in_progress' && ! empty($t['pending_with'])
+                    ? ' '.__('ai.answers.trial_status.pending_with', ['who' => $t['pending_with']])
+                    : '');
+                $trials[$t['id']] = $t;
             }
         }
 
@@ -292,7 +313,7 @@ class BotAnswerComposer
             return $this->result(__('ai.answers.my_queue.empty'));
         }
 
-        return $this->result(implode("\n", [__('ai.answers.my_queue.intro'), ...$lines]));
+        return $this->result(implode("\n", [__('ai.answers.my_queue.intro'), ...$lines]), array_values($trials));
     }
 
     /**

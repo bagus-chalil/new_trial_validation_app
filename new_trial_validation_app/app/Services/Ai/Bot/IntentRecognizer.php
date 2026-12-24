@@ -76,31 +76,34 @@ class IntentRecognizer
      */
     private const SMALLTALK = [
         'greeting' => [
-            'halo', 'hai', 'hi', 'hello', 'hey', 'hei', 'pagi', 'siang', 'sore', 'malam', 'selamat pagi', 'selamat siang', 'selamat sore',
+            'halo', 'hallo', 'hai', 'hay', 'hi', 'hello', 'hey', 'hei', 'pagi', 'siang', 'sore', 'malam', 'selamat pagi', 'selamat siang', 'selamat sore',
             'selamat malam', 'assalamualaikum', 'assalamu alaikum', 'good morning', 'good afternoon', 'good evening',
             '안녕', '안녕하세요', '하이',
         ],
         'test' => ['test', 'tes', 'testing', 'tesing', 'coba', 'cek', 'ping', 'p', '테스트', '시험'],
-        'thanks' => ['terima kasih', 'makasih', 'thanks', 'thank you', 'thx', 'terimakasih', 'trims', '감사합니다', '감사', '고마워요', '고맙습니다'],
+        'thanks' => ['terima kasih', 'makasih', 'thanks', 'thank you', 'thx', 'terimakasih', 'trims', 'oke makasih', 'ok makasih', 'oke terima kasih', 'ok terima kasih', 'ok thanks', 'okay thanks', '감사합니다', '감사', '고마워요', '고맙습니다'],
         'bye' => ['dadah', 'bye', 'sampai jumpa', 'sampai nanti', 'see you', 'goodbye', '안녕히 계세요', '안녕히 가세요'],
-        'ack' => ['ok', 'oke', 'okay', 'baik', 'siap', 'sip', 'mantap', 'sip sip', '알겠습니다', '네', '좋아요'],
+        'ack' => ['ok', 'oke', 'okay', 'baik', 'siap', 'sip', 'sipp', 'mantap', 'sip sip', '알겠습니다', '네', '좋아요'],
     ];
 
     /** Words that may follow a smalltalk phrase without changing its meaning ("halo bot"). */
     private const SMALLTALK_ADDRESS = ['bot', 'asisten', 'assistant', 'kak', 'min', 'admin', 'sayang', 'dong', 'ya', 'nih', 'banyak', 'ya bot'];
 
     private const HELP_WORDS = [
-        'kamu bisa apa', 'bisa apa', 'kamu bisa aa', 'bisa kamu lakukan', 'kamu bisa lakukan', 'bisa kamu bantu', 'bantuan', 'bantu saya', 'apa saja yang bisa', 'help', 'what can you do', 'what do you do',
+        'kamu bisa apa', 'bisa apa', 'bisa bantu', 'bisa ngapain', 'fitur kamu', 'kamu bisa aa', 'bisa kamu lakukan', 'kamu bisa lakukan', 'bisa kamu bantu', 'bantuan', 'bantu saya', 'apa saja yang bisa', 'help', 'what can you do', 'what do you do',
         '도움말', '뭘 할 수', '무엇을 할 수',
     ];
 
     /** Longest / most specific aliases first: "need revision" before "revision", "ready for approval" before "approved". */
     private const STATUS_ALIASES = [
-        'Ready for Approval' => ['ready for approval', 'siap approval', 'siap diapprove', 'menunggu approval', 'waiting for approval', '승인 대기', '승인대기'],
+        'Ready for Approval' => ['ready for approval', 'siap approval', 'siap diapprove', 'menunggu approval', 'waiting for approval',
+            'butuh approval', 'perlu approval', 'menunggu persetujuan', 'butuh persetujuan', 'perlu persetujuan',
+            'belum diapprove', 'belum di approve', 'belum di-approve', 'belum approve', 'belum approved', 'belum disetujui', 'not approved yet', 'needs approval', '승인 대기', '승인대기'],
         'Need Revision' => ['need revision', 'perlu revisi', 'butuh revisi', 'revisi', 'revision', '수정 필요', '수정필요'],
-        'In Review' => ['in review', 'sedang direview', 'sedang review', 'dalam review', '검토 중', '검토중'],
-        'Approved' => ['approved', 'disetujui', '승인됨', '승인 완료'],
-        'Rejected' => ['rejected', 'ditolak', '반려', '거절'],
+        'In Review' => ['in review', 'sedang direview', 'sedang di review', 'sedang di-review', 'sedang review', 'dalam review',
+            'belum direview', 'belum di review', 'belum di-review', 'menunggu review', 'butuh review', 'perlu direview', '검토 중', '검토중'],
+        'Approved' => ['approved', 'disetujui', 'diapprove', 'di approve', 'di-approve', 'sudah approve', 'sudah selesai', '승인됨', '승인 완료'],
+        'Rejected' => ['rejected', 'ditolak', 'direject', 'di reject', 'di-reject', 'trial gagal', 'trial yang gagal', '반려', '거절'],
         'Draft' => ['draft', 'draf', '초안'],
     ];
 
@@ -146,12 +149,19 @@ class IntentRecognizer
 
     private const MY_QUEUE_WORDS = [
         'tugas saya', 'tugasku', 'pekerjaan saya', 'antrian saya', 'antrean saya', 'yang harus saya', 'apa yang harus', 'harus saya kerjakan', 'pending saya',
+        'harus ngapain', 'ada tugas', 'tugas apa', 'tugas hari ini', 'pekerjaan hari ini', 'to do', 'to-do',
         'my queue', 'my tasks', 'my work', 'todo', 'what should i do', 'waiting for me',
         '내 작업', '내 할 일', '할 일', '내 대기',
     ];
 
+    /** "Apa yang menunggu saya", "ada yang perlu saya review?": work addressed to the asker (after EverydayWords). */
+    private const MY_TURN_PATTERN = '/(?<![\p{L}\p{N}])(?:(?:menunggu|pending|tertahan|nyangkut)\s+(?:di\s+|sama\s+|ke\s+)?saya|(?:perlu|harus|belum|menunggu)\s+saya\s+(?:review|approve|setujui|kerjakan|revisi|perbaiki|lanjutkan|isi|selesaikan))(?![\p{L}\p{N}])/u';
+
+    /** "Kasih tahu saya ...", "saya mau lihat ...": the asker is only the listener here, not the owner. */
+    private const LISTENER_PATTERN = '/(?<![\p{L}\p{N}])(?:(?:kasih|beri|bantu|tunjukkan|tampilkan|carikan)(?:\s+(?:tahu|tau|lihat))?(?:\s+ke)?\s+saya|saya\s+(?:mau|ingin|pengen|pingin|butuh|perlu|cari))(?![\p{L}\p{N}])/u';
+
     private const STUCK_WORDS = [
-        'stuck', 'macet', 'tertahan', 'lama tidak', 'tidak bergerak', 'terlalu lama', 'mandek', 'overdue', 'lama menunggu', 'long time',
+        'stuck', 'macet', 'tertahan', 'nyangkut', 'mengendap', 'telat', 'terlambat', 'lama banget', 'lama sekali', 'tidak gerak', 'lama tidak', 'tidak bergerak', 'terlalu lama', 'mandek', 'overdue', 'lama menunggu', 'long time',
         '지연', '오래', '정체',
     ];
 
@@ -176,12 +186,13 @@ class IntentRecognizer
     ];
 
     private const SUMMARY_WORDS = [
+        'masih jalan', 'masih berjalan', 'sedang berjalan', 'kondisi trial sekarang', 'kondisi trial saat ini', 'kondisi semua trial',
         'ringkasan', 'rekap', 'gambaran', 'statistik', 'secara keseluruhan', 'total trial', 'jumlah total', 'summary', 'overview', 'statistics', 'overall', 'in total',
         '요약', '통계', '현황', '전체 트라이얼',
     ];
 
     private const LATEST_WORDS = [
-        'terbaru', 'terakhir dibuat', 'baru dibuat', 'baru-baru', 'latest', 'newest', 'recent', 'recently',
+        'terbaru', 'paling baru', 'trial terakhir', 'terakhir dibuat', 'baru dibuat', 'baru-baru', 'latest', 'newest', 'recent', 'recently',
         '최신', '최근',
     ];
 
@@ -198,7 +209,7 @@ class IntentRecognizer
     ];
 
     private const STEP_DURATION_WORDS = [
-        'berapa lama', 'durasi', 'lama proses', 'lamanya', 'rata-rata waktu', 'how long', 'duration', 'turnaround', 'average time', 'typical time',
+        'berapa lama', 'biasanya berapa hari', 'berapa hari biasanya', 'durasi', 'lama proses', 'lamanya', 'rata-rata waktu', 'how long', 'duration', 'turnaround', 'average time', 'typical time',
         '얼마나 걸', '소요 시간', '소요시간',
     ];
 
@@ -261,6 +272,7 @@ class IntentRecognizer
         if ($smalltalk !== null) {
             return $this->result(self::INTENT_SMALLTALK, ['kind' => $smalltalk]);
         }
+        $text = EverydayWords::normalize($text);
 
         // A concrete trial code beats everything else; the extra words only pick which question about that trial.
         if (preg_match('/TRIAL-\d{8}-\d{6}(?:-[A-Z0-9]+)?/i', $question, $m)) {
@@ -311,7 +323,7 @@ class IntentRecognizer
             return $howTo;
         }
 
-        if ($this->containsAny($text, [...self::MY_QUEUE_WORDS, ...$extra(self::INTENT_MY_QUEUE)])) {
+        if ($this->containsAny($text, [...self::MY_QUEUE_WORDS, ...$extra(self::INTENT_MY_QUEUE)]) || preg_match(self::MY_TURN_PATTERN, $text)) {
             return $this->result(self::INTENT_MY_QUEUE);
         }
 
@@ -346,8 +358,9 @@ class IntentRecognizer
 
         $status = $this->matchAliases($text, $statusAliases);
 
-        // "my trials ..." needs an own-word AND a trial-word, so "tugas saya" (my_queue) stays separate.
-        if (($this->containsAny($text, self::TRIAL_WORDS) && preg_match(self::OWN_PATTERN, $text)) || $this->containsAny($text, $extra(self::INTENT_MY_TRIALS))) {
+        // "my trials ..." needs an own-word AND a trial-word or a status ("draft saya"), so "tugas saya" (my_queue) stays separate.
+        $own = preg_match(self::OWN_PATTERN, preg_replace(self::LISTENER_PATTERN, ' ', $text) ?? $text) === 1;
+        if (($own && ($status !== null || $this->containsAny($text, self::TRIAL_WORDS))) || $this->containsAny($text, $extra(self::INTENT_MY_TRIALS))) {
             return $this->result(self::INTENT_MY_TRIALS, ['status' => $status, 'product_type' => $productType]);
         }
 

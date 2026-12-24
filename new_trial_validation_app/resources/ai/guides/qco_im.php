@@ -7,12 +7,12 @@ return [
         'link' => 'validation.qco.index',
         'title' => ['id' => 'Apa itu QCO', 'en' => 'What a QCO is', 'ko' => 'QCO란'],
         'ask' => [
-            'id' => ['Apa itu QCO?', 'QCO artinya apa', 'kepanjangan QCO', 'format nomor QCO seperti apa'],
+            'id' => ['Apa itu QCO?', 'QCO artinya apa', 'kepanjangan QCO', 'format nomor QCO seperti apa', 'beda QCO dan IM', 'alur QCO'],
             'en' => ['What is a QCO?', 'what does QCO mean', 'QCO number format'],
             'ko' => ['QCO가 무엇인가요?', 'QCO 뜻'],
         ],
         'text' => [
-            'id' => 'QCO (Questionnaire of Customer Order) adalah form permintaan order dari customer untuk produk baru (NPD). Nomornya berformat QCO-TAHUN-URUT, contoh QCO-2026-0001, dan urutannya dibuat otomatis. Nomor QCO terbit dengan dua cara: PRNI menerbitkannya di daftar Nomor QCO, atau QA mengisi Form QCO yang sekaligus memulai Journey. Nomor terbit langsung tanpa approval.',
+            'id' => 'QCO (Questionnaire of Customer Order) adalah form permintaan order dari customer untuk produk baru (NPD). Nomornya berformat QCO-TAHUN-URUT, contoh QCO-2026-0001, dan urutannya dibuat otomatis. Nomor QCO terbit dengan dua cara: PRNI menerbitkannya di daftar Nomor QCO, atau QA mengisi Form QCO yang sekaligus memulai Journey. Nomor terbit langsung tanpa approval. Bedanya dengan IM: QCO berisi permintaan customer di awal, sedangkan IM adalah lembar standar mutu yang disusun dan disahkan QA untuk produksi.',
             'en' => 'A QCO (Questionnaire of Customer Order) is the order request form of a customer for a new product (NPD). Its number looks like QCO-YEAR-SEQUENCE, for example QCO-2026-0001, and the sequence is given automatically. There are two ways to get one: PRNI issues it in the QCO Numbers list, or QA fills in the QCO form, which also starts the Journey. A number is issued at once, without approval.',
             'ko' => 'QCO(Questionnaire of Customer Order)는 신제품(NPD)에 대한 고객사의 주문 요청 양식입니다. 번호 형식은 QCO-연도-순번(예: QCO-2026-0001)이며 순번은 자동으로 부여됩니다. PRNI가 QCO 번호 목록에서 발급하거나, QA가 QCO 양식을 작성하면(Journey도 함께 시작) 번호가 발급됩니다. 승인 단계 없이 바로 발급됩니다.',
         ],
@@ -519,7 +519,7 @@ return [
         'link' => 'validation.im-masters.index',
         'title' => ['id' => 'Arti status IM dan tanggal rilis', 'en' => 'IM statuses and release date', 'ko' => 'IM 상태와 발효일'],
         'ask' => [
-            'id' => ['Apa arti status IM?', 'IM Terjadwal artinya apa', 'kapan IM menjadi Efektif', 'IM Digantikan', 'IM sudah approve tapi belum efektif', 'tanggal rilis IM'],
+            'id' => ['Apa arti status IM?', 'IM Terjadwal artinya apa', 'kapan IM menjadi Efektif', 'IM Digantikan', 'IM sudah approve tapi belum efektif', 'tanggal rilis IM', 'alur IM'],
             'en' => ['What do the IM statuses mean?', 'when does the IM become Effective', 'IM is approved but still Scheduled', 'IM Superseded'],
             'ko' => ['IM 상태는 무엇을 의미하나요?', 'IM 발효일'],
         ],

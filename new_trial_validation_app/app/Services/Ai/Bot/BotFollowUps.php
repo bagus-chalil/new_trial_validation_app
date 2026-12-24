@@ -72,6 +72,7 @@ class BotFollowUps
                 $out[] = $this->ask('step_duration');
                 break;
             case IntentRecognizer::INTENT_MY_QUEUE:
+                $out[] = empty($params['detail']) ? $this->ask('my_queue_detail') : null;
                 $out[] = $this->ask('stuck_trials');
                 break;
             default:

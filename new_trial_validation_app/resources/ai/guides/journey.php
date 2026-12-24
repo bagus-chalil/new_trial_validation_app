@@ -11,7 +11,7 @@ return [
         'can' => null,
         'title' => ['id' => 'Apa itu Product Journey', 'en' => 'What Product Journey is', 'ko' => '제품 여정(Product Journey)이란'],
         'ask' => [
-            'id' => ['Apa itu Product Journey?', 'journey itu apa sih', 'fungsi product journey', 'maksud halaman journey'],
+            'id' => ['Apa itu Product Journey?', 'journey itu apa sih', 'fungsi product journey', 'maksud halaman journey', 'alur journey'],
             'en' => ['What is Product Journey?', 'what does the journey page do'],
             'ko' => ['제품 여정이 무엇인가요?', 'Journey가 뭐예요'],
         ],

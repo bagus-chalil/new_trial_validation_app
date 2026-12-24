@@ -36,44 +36,73 @@ class TrialBotTools
     /**
      * What is waiting for this user: own drafts / revisions, plus review and
      * approval work addressed to them (same definitions as the Dashboard's
-     * My Work section).
+     * My Work section). With $detail also the trials behind each number,
+     * longest untouched first.
      *
-     * @return array{draft:int, need_revision:int, in_progress:int, pending_reviews:int, pending_approvals:int}
+     * @return array{draft:int, need_revision:int, in_progress:int, pending_reviews:int, pending_approvals:int, items?:array<string, array{total:int, trials:array<int, array<string,mixed>>}>}
      */
-    public function myQueue(User $user): array
+    public function myQueue(User $user, bool $detail = false): array
     {
         $own = fn () => Trial::query()
             ->whereNull('deleted_at')
             ->whereRaw('LOWER(TRIM(created_by)) = ?', [strtolower(trim($user->email))]);
 
-        $pendingReviews = 0;
+        $reviews = null;
         if ($user->isReviewer()) {
-            $pendingReviews = TrialReview::query()
+            $reviews = fn () => TrialReview::query()
                 ->join('trials_header as h', 'h.id', '=', 'trials_review.trial_id')
                 ->where('h.progress_status', 'In Review')
                 ->whereNull('h.deleted_at')
                 ->whereRaw('trials_review.review_round = h.revision_no + 1')
                 ->where('trials_review.status', 'Pending')
-                ->visibleToReviewer($user)
-                ->count();
+                ->visibleToReviewer($user);
         }
 
-        $pendingApprovals = 0;
+        $approvals = null;
         if ($user->canApproveTrials()) {
-            $pendingApprovals = Trial::query()
+            $approvals = fn () => Trial::query()
                 ->where('progress_status', 'Ready for Approval')
                 ->whereNull('deleted_at')
-                ->where('approver_user_id', $user->id)
-                ->count();
+                ->where('approver_user_id', $user->id);
         }
 
-        return [
-            'draft' => $own()->where('progress_status', 'Draft')->count(),
-            'need_revision' => $own()->where('progress_status', 'Need Revision')->count(),
-            'in_progress' => $own()->whereIn('progress_status', ['In Review', 'Ready for Approval'])->count(),
-            'pending_reviews' => $pendingReviews,
-            'pending_approvals' => $pendingApprovals,
+        $draft = fn () => $own()->where('progress_status', 'Draft');
+        $needRevision = fn () => $own()->where('progress_status', 'Need Revision');
+        $inProgress = fn () => $own()->whereIn('progress_status', ['In Review', 'Ready for Approval']);
+
+        $queue = [
+            'draft' => $draft()->count(),
+            'need_revision' => $needRevision()->count(),
+            'in_progress' => $inProgress()->count(),
+            'pending_reviews' => $reviews === null ? 0 : $reviews()->count(),
+            'pending_approvals' => $approvals === null ? 0 : $approvals()->count(),
         ];
+        if (! $detail) {
+            return $queue;
+        }
+
+        // One trial can wait for two of the user's teams, so its reviews are listed per trial.
+        $lists = [
+            'draft' => $draft,
+            'need_revision' => $needRevision,
+            'in_progress' => $inProgress,
+            'pending_reviews' => $reviews === null ? null : fn () => Trial::query()->whereIn('id', $reviews()->select('trials_review.trial_id')),
+            'pending_approvals' => $approvals,
+        ];
+        $items = [];
+        foreach ($lists as $key => $list) {
+            if ($list === null || $queue[$key] === 0) {
+                continue;
+            }
+            $items[$key] = [
+                'total' => $list()->count(),
+                'trials' => $list()->orderBy('updated_at')->orderBy('id')->limit(self::LIST_LIMIT)->get()
+                    ->map(fn (Trial $t) => $this->trialRow($t))
+                    ->all(),
+            ];
+        }
+
+        return [...$queue, 'items' => $items];
     }
 
     /**

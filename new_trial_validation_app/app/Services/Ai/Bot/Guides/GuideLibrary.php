@@ -29,8 +29,8 @@ class GuideLibrary
     /** Words of asking, not of the subject. */
     private const STOPWORDS = [
         'cara', 'caranya', 'gimana', 'gmn', 'gmna', 'gimna', 'bagaimana', 'bgmn', 'bgm', 'langkah', 'langkahnya', 'langkah-langkah', 'tutorial', 'untuk', 'utk',
-        'saya', 'aku', 'kita', 'kami', 'mau', 'ingin', 'pengen', 'bisa', 'dong', 'ya', 'sih', 'kah', 'nya', 'yang', 'yg', 'di', 'ke', 'dan', 'ini', 'itu', 'pada', 'dengan',
-        'dari', 'kalau', 'kalo', 'apa', 'adalah', 'tolong', 'bot', 'kak', 'min', 'agar', 'supaya', 'sebuah', 'satu', 'para', 'atau', 'nih', 'tuh', 'deh', 'halo', 'hai',
+        'saya', 'aku', 'kita', 'kami', 'mau', 'ingin', 'pengen', 'bisa', 'boleh', 'dong', 'ya', 'sih', 'kah', 'nya', 'yang', 'yg', 'di', 'ke', 'dan', 'ini', 'itu', 'pada', 'dengan',
+        'dari', 'dia', 'jelasin', 'jelaskan', 'terangkan', 'donk', 'kalau', 'kalo', 'apa', 'adalah', 'tolong', 'bot', 'kak', 'min', 'agar', 'supaya', 'sebuah', 'satu', 'para', 'atau', 'nih', 'tuh', 'deh', 'halo', 'hai',
         'how', 'to', 'do', 'does', 'can', 'should', 'the', 'an', 'of', 'in', 'on', 'for', 'is', 'are', 'my', 'me', 'we', 'you', 'please', 'what', 'it', 'and', 'or', 'with',
         '방법', '방법은', '어떻게', '하나요', '해요', '해야', '하는', '있나요', '무엇인가요', '무엇', '뭐야',
     ];
@@ -56,6 +56,9 @@ class GuideLibrary
         'arti' => ['maksud', 'artinya', 'mean', 'meaning', 'definisi', 'pengertian', '의미', '뜻'],
         'beda' => ['bedanya', 'perbedaan', 'difference', 'different', '차이'],
         'user' => ['pengguna', 'akun', 'account', '사용자', '계정'],
+        'alur' => ['flow', 'flownya', 'workflow', 'proses', 'prosedur', 'tahap', 'tahapan', 'urut', 'urutan', 'process', 'procedure', '절차', '흐름'],
+        'taut' => ['hubung', 'hubungin', 'konek', 'konekin', 'dikonekin', 'koneksi', 'connect', 'link', 'linked', 'sambung', 'nyambung', 'nyambungin', 'disambungin', 'kait', '연결'],
+        'tangan' => ['ttd', 'sign', 'signature', '서명'],
         'sandi' => ['password', 'pasword', 'passwd', '비밀번호'],
     ];
 

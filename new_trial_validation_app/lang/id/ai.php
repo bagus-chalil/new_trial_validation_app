@@ -13,6 +13,8 @@ return [
             'in_progress' => ':count trial Anda sedang berjalan (In Review / Ready for Approval), tidak ada aksi dari Anda.',
             'pending_reviews' => ':count review menunggu Anda.',
             'pending_approvals' => ':count trial menunggu approval Anda.',
+            'item' => ':code (:product), terakhir diperbarui :date.',
+            'oldest' => '(menampilkan :shown yang paling lama tidak diperbarui)',
             'empty' => 'Tidak ada pekerjaan yang menunggu Anda saat ini.',
         ],
 
@@ -270,6 +272,7 @@ return [
             'quality_overview' => 'Ringkasan siklus mutu',
             'step_duration' => 'Biasanya berapa lama tiap tahap?',
             'stuck_trials' => 'Trial yang tertahan',
+            'my_queue_detail' => 'Lihat detailnya',
         ],
         'questions' => [
             'trial_status' => 'Status :code',
@@ -281,6 +284,7 @@ return [
             'quality_overview' => 'Ringkas kondisi siklus mutu',
             'step_duration' => 'Berapa lama biasanya review?',
             'stuck_trials' => 'Trial mana yang tertahan lebih dari 14 hari?',
+            'my_queue_detail' => 'Apa saja detail pekerjaan saya?',
         ],
         'link' => [
             'report' => 'Buka Report Summary',

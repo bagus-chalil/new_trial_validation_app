@@ -13,6 +13,8 @@ return [
             'in_progress' => ':count of your trial(s) are in progress (In Review / Ready for Approval), nothing for you to do.',
             'pending_reviews' => ':count review(s) waiting for you.',
             'pending_approvals' => ':count trial(s) waiting for your approval.',
+            'item' => ':code (:product), last updated :date.',
+            'oldest' => '(showing the :shown untouched the longest)',
             'empty' => 'Nothing is waiting for you right now.',
         ],
 
@@ -270,6 +272,7 @@ return [
             'quality_overview' => 'Quality cycle summary',
             'step_duration' => 'How long does each stage usually take?',
             'stuck_trials' => 'Stuck trials',
+            'my_queue_detail' => 'Show the details',
         ],
         'questions' => [
             'trial_status' => 'Status of :code',
@@ -281,6 +284,7 @@ return [
             'quality_overview' => 'Summarize the quality cycle',
             'step_duration' => 'How long does review usually take?',
             'stuck_trials' => 'Which trials have been stuck for more than 14 days?',
+            'my_queue_detail' => 'Show the details of my tasks',
         ],
         'link' => [
             'report' => 'Open Report Summary',

@@ -139,7 +139,7 @@ return [
         'link' => 'approvals.index',
         'title' => ['id' => 'Memberi keputusan approval', 'en' => 'Give an approval decision', 'ko' => '승인 결정하기'],
         'ask' => [
-            'id' => ['Bagaimana cara approve trial?', 'cara menyetujui trial', 'cara reject trial', 'cara minta need revision ke pembuat trial', 'tanda tangan elektronik approval', 'trial yang perlu disetujui di mana', 'lihat trial yang menunggu approval saya'],
+            'id' => ['Bagaimana cara approve trial?', 'cara menyetujui trial', 'cara reject trial', 'cara minta need revision ke pembuat trial', 'tanda tangan elektronik approval', 'trial yang perlu disetujui di mana', 'lihat trial yang menunggu approval saya', 'siapa yang bisa approve'],
             'en' => ['How do I approve a trial?', 'reject a trial', 'request revision on a trial', 'e-signature for approval', 'where are the trials waiting for my approval'],
             'ko' => ['트라이얼 승인은 어떻게 하나요?', '트라이얼 반려 방법', '전자 서명으로 승인'],
         ],
@@ -391,7 +391,7 @@ return [
         'link' => 'reports.trial-summary',
         'title' => ['id' => 'Unduh PDF atau Excel satu trial', 'en' => 'Download one trial as PDF or Excel', 'ko' => '트라이얼 한 건 PDF/Excel 다운로드'],
         'ask' => [
-            'id' => ['Bagaimana cara unduh PDF trial?', 'cara cetak ringkasan laporan trial', 'export excel satu trial', 'print trial dengan foto lampiran', 'lihat detail satu trial'],
+            'id' => ['Bagaimana cara unduh PDF trial?', 'cara cetak ringkasan laporan trial', 'export excel satu trial', 'print trial dengan foto lampiran', 'lihat detail satu trial', 'download pdf'],
             'en' => ['How do I download a trial as PDF?', 'export one trial to Excel', 'print the report summary with photos'],
             'ko' => ['트라이얼 PDF는 어떻게 다운로드하나요?', '트라이얼 Excel 내보내기'],
         ],

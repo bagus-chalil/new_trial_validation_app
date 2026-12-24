@@ -92,12 +92,21 @@ class BotController extends Controller
             }
         }
 
+        // "Apa aja detailnya?" right after "4 trial Draft": open up that same answer.
+        $detailOf = BotConversation::detailOf($question, $context);
+        if ($detailOf !== null) {
+            $recognized = ['intent' => $detailOf, 'params' => []];
+        }
+
         $intent = $recognized['intent'];
         $params = $recognized['params'];
+        if ($intent === IntentRecognizer::INTENT_MY_QUEUE && BotConversation::asksDetail($question)) {
+            $params['detail'] = true;
+        }
 
         $routedIntent = null;
         $understoodAs = null;
-        $previous = DataQuestionDetector::isFollowUp($question) ? ($context['data_question'] ?? null) : null;
+        $previous = $detailOf === null && DataQuestionDetector::isFollowUp($question) ? ($context['data_question'] ?? null) : null;
 
         $offered = DataAnswer::offered($question);
 
@@ -110,7 +119,7 @@ class BotController extends Controller
         // Questions about using the app are answered from the manual, not from the data.
         $guide = match (true) {
             $form !== null => $desk->known($form->guides()[0] ?? null, 1.0),
-            $offered === null => $desk->match($user, $question, $intent, $context),
+            $offered === null && $detailOf === null => $desk->match($user, $question, $intent, $context),
             default => null,
         };
 
@@ -193,6 +202,9 @@ class BotController extends Controller
 
         if ($intent === IntentRecognizer::INTENT_UNKNOWN && $guide === null) {
             $params['did_you_mean'] = array_column($suggester->suggest($question, $custom), 'intent');
+            if ($params['did_you_mean'] === []) {
+                $guide = $desk->closest($question);
+            }
         }
 
         if ($guide !== null) {
@@ -264,7 +276,8 @@ class BotController extends Controller
             'auto_explain' => $canExplain && match (true) {
                 $scan !== null => true,
                 $guide !== null => (bool) config('ai.bot_natural.auto') && $guide['score'] < GuideLibrary::DIRECT,
-                default => $intent !== IntentRecognizer::INTENT_DATA_QUERY
+                // A list that was asked for stays a list: a paragraph would drop the codes again.
+                default => $intent !== IntentRecognizer::INTENT_DATA_QUERY && empty($params['detail'])
                     && (bool) config('ai.bot_natural.auto')
                     && mb_strlen($facts) <= (int) config('ai.bot_natural.auto_max_chars'),
             },
@@ -360,14 +373,15 @@ class BotController extends Controller
      *
      * @param  array<string, mixed>  $params
      * @param  array<int, array{id:int, trial_code:string}>  $trials
-     * @param  array{trial_code?: string, fg_code?: string, data_question?: string, guide?: string, guide_question?: string}  $previous
-     * @return array{trial_code?: string, fg_code?: string, data_question?: string, guide?: string, guide_question?: string}
+     * @param  array{trial_code?: string, fg_code?: string, data_question?: string, guide?: string, guide_question?: string, list?: string}  $previous
+     * @return array{trial_code?: string, fg_code?: string, data_question?: string, guide?: string, guide_question?: string, list?: string}
      */
     private function nextContext(string $intent, array $params, array $trials, bool $hasData, array $previous, ?string $understoodAs, string $question): array
     {
         if (! $hasData) {
             return $previous;
         }
+        unset($previous['list']);
         // "Kalau ...?" continues the newest subject only: the manual or the data, never both.
         if ($intent === IntentRecognizer::INTENT_HOW_TO) {
             unset($previous['data_question']);
@@ -378,6 +392,12 @@ class BotController extends Controller
             return [...$previous, 'guide' => (string) $params['topic'], 'guide_question' => $same ? $previous['guide_question'] : mb_substr($question, 0, 250)];
         }
         unset($previous['guide'], $previous['guide_question']);
+
+        if ($intent === IntentRecognizer::INTENT_MY_QUEUE) {
+            unset($previous['data_question']);
+
+            return [...$previous, 'list' => $intent];
+        }
 
         return match ($intent) {
             IntentRecognizer::INTENT_TRIAL_STATUS, IntentRecognizer::INTENT_TRIAL_NOT_OK, IntentRecognizer::INTENT_TRIAL_REVIEWS => isset($trials[0])
@@ -416,7 +436,7 @@ class BotController extends Controller
     private function fetch(TrialBotTools $tools, User $user, string $intent, array $params): ?array
     {
         return match ($intent) {
-            IntentRecognizer::INTENT_MY_QUEUE => $tools->myQueue($user),
+            IntentRecognizer::INTENT_MY_QUEUE => $tools->myQueue($user, ! empty($params['detail'])),
             IntentRecognizer::INTENT_TRIALS_BY_STATUS => $tools->trialsByStatus($user, $params['status'] ?? null, $params['product_type'] ?? null),
             IntentRecognizer::INTENT_LATEST_TRIALS => $tools->trialsByStatus($user, $params['status'] ?? null, $params['product_type'] ?? null, (int) ($params['limit'] ?? 5)),
             IntentRecognizer::INTENT_SUMMARY => $tools->summary($user),

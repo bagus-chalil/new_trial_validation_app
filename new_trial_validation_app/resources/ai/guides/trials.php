@@ -383,7 +383,7 @@ return [
         'link' => 'my-work',
         'title' => ['id' => 'Mengunggah foto trial', 'en' => 'Upload trial photos', 'ko' => '트라이얼 사진 업로드'],
         'ask' => [
-            'id' => ['Bagaimana cara upload foto trial?', 'cara menambah lampiran foto trial', 'foto trial gagal diunggah', 'ukuran maksimal foto trial', 'hapus foto trial'],
+            'id' => ['Bagaimana cara upload foto trial?', 'cara menambah lampiran foto trial', 'foto trial gagal diunggah', 'ukuran maksimal foto trial', 'hapus foto trial', 'upload foto'],
             'en' => ['How do I upload photos to a trial?', 'trial photo upload failed', 'delete a trial photo'],
             'ko' => ['트라이얼 사진은 어떻게 업로드하나요?'],
         ],
@@ -483,7 +483,7 @@ return [
         'link' => 'my-work',
         'title' => ['id' => 'Mengajukan trial untuk review', 'en' => 'Submit a trial for review', 'ko' => '트라이얼 검토 요청 제출'],
         'ask' => [
-            'id' => ['Bagaimana cara mengajukan trial untuk review?', 'cara submit trial', 'kirim trial ke reviewer', 'trial sudah selesai diisi lalu apa', 'ajukan review trial'],
+            'id' => ['Bagaimana cara mengajukan trial untuk review?', 'cara submit trial', 'kirim trial ke reviewer', 'trial sudah selesai diisi lalu apa', 'ajukan review trial', 'submit review'],
             'en' => ['How do I submit a trial for review?', 'send my trial to the reviewers'],
             'ko' => ['트라이얼 검토 요청은 어떻게 제출하나요?'],
         ],
@@ -604,7 +604,7 @@ return [
         'link' => 'my-work',
         'title' => ['id' => 'Melanjutkan atau mengubah draft trial', 'en' => 'Continue or edit a draft trial', 'ko' => '트라이얼 초안 계속 작성 및 수정'],
         'ask' => [
-            'id' => ['Bagaimana cara melanjutkan draft trial?', 'cara edit trial', 'draft trial saya di mana', 'lanjutkan trial yang belum selesai', 'salah input data trial mau diubah'],
+            'id' => ['Bagaimana cara melanjutkan draft trial?', 'cara edit trial', 'draft trial saya di mana', 'lanjutkan trial yang belum selesai', 'salah input data trial mau diubah', 'salah isi'],
             'en' => ['How do I continue my draft trial?', 'edit a trial', 'where is my draft trial'],
             'ko' => ['트라이얼 초안은 어떻게 계속 작성하나요?'],
         ],
@@ -727,7 +727,7 @@ return [
         'link' => null,
         'title' => ['id' => 'Arti status trial', 'en' => 'Meaning of the trial statuses', 'ko' => '트라이얼 상태의 의미'],
         'ask' => [
-            'id' => ['Apa arti status trial?', 'beda in review dan ready for approval', 'maksud status draft trial', 'apa itu ready for approval', 'urutan status trial'],
+            'id' => ['Apa arti status trial?', 'beda in review dan ready for approval', 'maksud status draft trial', 'apa itu ready for approval', 'urutan status trial', 'alur trial'],
             'en' => ['What do the trial statuses mean?', 'difference between In Review and Ready for Approval'],
             'ko' => ['트라이얼 상태는 각각 무슨 뜻인가요?'],
         ],

@@ -13,6 +13,8 @@ return [
             'in_progress' => '진행 중인 본인 트라이얼 :count건 (In Review / Ready for Approval), 조치가 필요하지 않습니다.',
             'pending_reviews' => '검토 대기 :count건.',
             'pending_approvals' => '승인 대기 트라이얼 :count건.',
+            'item' => ':code (:product), 최종 수정 :date.',
+            'oldest' => '(가장 오래 수정되지 않은 :shown건 표시)',
             'empty' => '현재 대기 중인 업무가 없습니다.',
         ],
 
@@ -270,6 +272,7 @@ return [
             'quality_overview' => '품질 사이클 요약',
             'step_duration' => '각 단계는 보통 얼마나 걸리나요?',
             'stuck_trials' => '지연된 트라이얼',
+            'my_queue_detail' => '상세 보기',
         ],
         'questions' => [
             'trial_status' => ':code 상태',
@@ -281,6 +284,7 @@ return [
             'quality_overview' => '품질 사이클 요약해 줘',
             'step_duration' => '리뷰는 보통 얼마나 걸려요?',
             'stuck_trials' => '14일 넘게 지연된 트라이얼은?',
+            'my_queue_detail' => '내 작업 상세 보여줘',
         ],
         'link' => [
             'report' => 'Report Summary 열기',

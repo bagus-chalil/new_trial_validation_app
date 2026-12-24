@@ -442,7 +442,7 @@ return [
         'link' => 'mixings.index',
         'title' => ['id' => 'Arti status Mixing dan posisinya', 'en' => 'Mixing statuses and who has it', 'ko' => 'Mixing 상태와 현재 담당'],
         'ask' => [
-            'id' => ['Apa arti status Mixing?', 'mixing saya sampai mana', 'status mixing menunggu siapa', 'mixing lama belum disetujui', 'alur mixing setelah dikirim'],
+            'id' => ['Apa arti status Mixing?', 'mixing saya sampai mana', 'status mixing menunggu siapa', 'mixing lama belum disetujui', 'alur mixing setelah dikirim', 'alur mixing'],
             'en' => ['What do the Mixing statuses mean?', 'where is my mixing now', 'who is the mixing waiting for'],
             'ko' => ['Mixing 상태는 무슨 뜻인가요?', '내 Mixing은 지금 어디에 있나요?'],
         ],
@@ -659,7 +659,7 @@ return [
         'link' => 'validation.line-configuration.index',
         'title' => ['id' => 'Menandatangani Line Configuration Report', 'en' => 'Sign a Line Configuration Report', 'ko' => '라인 구성 보고서 결재'],
         'ask' => [
-            'id' => ['Siapa yang tanda tangan Line Configuration Report?', 'cara approve line configuration', 'PROD acknowledge line configuration', 'tombol tandai checked line config tidak ada', 'tidak bisa approve line config'],
+            'id' => ['Siapa yang tanda tangan Line Configuration Report?', 'cara approve line configuration', 'PROD acknowledge line configuration', 'tombol tandai checked line config tidak ada', 'tidak bisa approve line config', 'alur line configuration'],
             'en' => ['Who signs the Line Configuration Report?', 'approve the line configuration', 'PROD acknowledge line configuration'],
             'ko' => ['라인 구성 보고서는 누가 결재하나요?', '라인 구성 승인'],
         ],

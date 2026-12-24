@@ -66,6 +66,7 @@ type BotContext = {
     data_question?: string;
     guide?: string;
     guide_question?: string;
+    list?: string;
 };
 
 type Explain =

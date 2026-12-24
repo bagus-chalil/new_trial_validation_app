@@ -266,7 +266,7 @@ return [
         'link' => 'projects.toolings.index',
         'title' => ['id' => 'Apa itu Check Tooling dan alurnya', 'en' => 'What Check Tooling is and how it flows', 'ko' => '금형 점검이란 무엇이며 어떻게 진행되나요'],
         'ask' => [
-            'id' => ['Apa itu Check Tooling?', 'alur check tooling', 'arti status check tooling', 'check tooling sekarang menunggu siapa', 'tahapan cek tooling'],
+            'id' => ['Apa itu Check Tooling?', 'alur check tooling', 'arti status check tooling', 'check tooling sekarang menunggu siapa', 'tahapan cek tooling', 'proses check tooling dari awal sampai akhir', 'check tooling setelah PRNI ke siapa'],
             'en' => ['What is Check Tooling?', 'check tooling flow and statuses', 'who is the check tooling waiting for'],
             'ko' => ['금형 점검이란 무엇인가요?', '금형 점검 절차와 상태'],
         ],
@@ -365,7 +365,7 @@ return [
         'link' => 'projects.toolings.index',
         'title' => ['id' => 'Tombol tanda tangan Check Tooling tidak ada', 'en' => 'The Check Tooling sign button is missing', 'ko' => '금형 점검 서명 버튼이 없을 때'],
         'ask' => [
-            'id' => ['Kenapa saya tidak bisa tanda tangan Check Tooling?', 'tombol tanda tangan cek tooling tidak muncul', 'check tooling macet tidak bisa sign', 'password tanda tangan tooling salah'],
+            'id' => ['Kenapa saya tidak bisa tanda tangan Check Tooling?', 'tombol tanda tangan cek tooling tidak muncul', 'check tooling macet tidak bisa sign', 'password tanda tangan tooling salah', 'tidak bisa ttd check tooling'],
             'en' => ['Why can I not sign the Check Tooling?', 'check tooling sign button missing'],
             'ko' => ['금형 점검에 왜 서명할 수 없나요?'],
         ],
@@ -464,7 +464,7 @@ return [
         'link' => 'projects.toolings.index',
         'title' => ['id' => 'Check Tooling belum atau sudah tertaut ke Case', 'en' => 'A Check Tooling with no Case or already linked', 'ko' => '금형 점검의 Case 연결 상태'],
         'ask' => [
-            'id' => ['Kenapa Check Tooling sudah tertaut ke Case lain?', 'tombol Buat Assessment di Check Tooling tidak muncul', 'check tooling belum punya case'],
+            'id' => ['Kenapa Check Tooling sudah tertaut ke Case lain?', 'tombol Buat Assessment di Check Tooling tidak muncul', 'check tooling belum punya case', 'cara menautkan check tooling ke case', 'check tooling tidak bisa ditautkan ke journey', 'check tooling tidak tersambung ke assessment', 'hubungkan check tooling ke trial', 'kenapa check tooling tidak bisa dihubungkan'],
             'en' => ['Why is the Check Tooling already linked to another Case?', 'check tooling has no case yet'],
             'ko' => ['금형 점검이 이미 다른 Case에 연결되어 있다고 나와요', '금형 점검 Case 연결'],
         ],

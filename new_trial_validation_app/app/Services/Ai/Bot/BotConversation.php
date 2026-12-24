@@ -17,11 +17,20 @@ class BotConversation
     /** Demonstratives that point back at "the thing we just talked about" (id / en / ko). */
     private const REFERENCE = '/(?<![\p{L}\p{N}])(itu|tadi|tersebut|trial\s+ini|that|those|it|this\s+trial|the\s+same|그|해당|이\s*트라이얼)(?![\p{L}\p{N}])/iu';
 
+    /** Asks for the items behind an answer instead of the numbers (id / en / ko). */
+    private const DETAIL = '/(?<![\p{L}\p{N}])(det[ae]?il(?:nya|s)?|rinci(?:an)?(?:nya)?|(?:apa|mana)\s*(?:aja|saja)|sebut(?:kan|in)|(?:daftar|list)nya|which\s+ones|list\s+them|show\s+them)(?![\p{L}\p{N}])|상세|자세히|목록/iu';
+
+    /** Words that add no subject of their own next to DETAIL ("coba lihat detailnya dong"). */
+    private const DETAIL_FILLER = '/(?<![\p{L}\p{N}])(apa|aja|saja|yang|yg|mana|itu|tadi|tersebut|dong|donk|ya|coba|tolong|minta|lihat|liat|tampilkan|kasih|tau|tahu|semua|semuanya|lebih|lengkap|lengkapnya|trial|trialnya|tugasnya|pekerjaannya|kerjaannya|please|show|give|me|the|more|what|are|is|of|them|those|it|can|i|see)(?![\p{L}\p{N}])|보여\s*줘|보여\s*주세요|알려\s*줘|알려\s*주세요|내용|좀/iu';
+
+    /** Answers that only count, and can be opened up by a bare "detailnya?". */
+    private const LISTS = [IntentRecognizer::INTENT_MY_QUEUE];
+
     private const FG_WORDS = '/(fg|kesiapan|readiness|ready|준비)/iu';
 
     /**
      * @param  array<mixed>  $context
-     * @return array{trial_code?: string, fg_code?: string, data_question?: string, guide?: string, guide_question?: string}
+     * @return array{trial_code?: string, fg_code?: string, data_question?: string, guide?: string, guide_question?: string, list?: string}
      */
     public static function cleanContext(array $context): array
     {
@@ -47,13 +56,42 @@ class BotConversation
             $clean['guide_question'] = mb_substr($asked, 0, 250);
         }
 
+        if (in_array($context['list'] ?? null, self::LISTS, true)) {
+            $clean['list'] = $context['list'];
+        }
+
         return $clean;
+    }
+
+    /** "Apa saja pekerjaan saya", "detail tugas saya": the items are wanted, not only how many there are. */
+    public static function asksDetail(string $question): bool
+    {
+        return preg_match(self::DETAIL, $question) === 1;
+    }
+
+    /**
+     * The counting answer a bare "apa aja detailnya?" is about, or null when the question names a subject of
+     * its own ("detail customer X") or the last answer had nothing to open up.
+     *
+     * @param  array{trial_code?: string, fg_code?: string, data_question?: string, guide?: string, guide_question?: string, list?: string}  $context  output of cleanContext()
+     */
+    public static function detailOf(string $question, array $context): ?string
+    {
+        return isset($context['list']) && self::isBareDetail($question) ? $context['list'] : null;
+    }
+
+    /** "Apa aja detailnya dong?": asks for details without saying of what. */
+    public static function isBareDetail(string $question): bool
+    {
+        $rest = preg_replace([self::DETAIL, self::DETAIL_FILLER], ' ', $question) ?? $question;
+
+        return self::asksDetail($question) && preg_match('/[\p{L}\p{N}]/u', $rest) !== 1;
     }
 
     /**
      * The question to recognize, or the original when no reference can be resolved.
      *
-     * @param  array{trial_code?: string, fg_code?: string, data_question?: string, guide?: string, guide_question?: string}  $context  output of cleanContext()
+     * @param  array{trial_code?: string, fg_code?: string, data_question?: string, guide?: string, guide_question?: string, list?: string}  $context  output of cleanContext()
      */
     public function resolve(string $question, array $context): string
     {

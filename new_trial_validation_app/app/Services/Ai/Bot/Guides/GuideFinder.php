@@ -19,7 +19,7 @@ class GuideFinder
     private const HOW = '/(?<![\p{L}\p{N}])(cara|caranya|langkah|langkah2|tutorial|panduan|petunjuk|manual book|buku manual|how to|how do|how can|how should)(?![\p{L}\p{N}])|방법/iu';
 
     /** Meaning, place, person or obstacle: may also be a data question, so it needs a clearly fitting guide. */
-    private const ABOUT = '/(?<![\p{L}\p{N}])(gimana|gmn|gmna|gimna|bagaimana|bgmn|itu apa|apaan|apa itu|apa sih|apa arti|artinya|apa maksud|maksudnya|bedanya|perbedaan|fungsi|kegunaan|di ?mana|dmn|menu apa|siapa (?:yang|yg|saja|aja)|siapa sih|kenapa|knp|mengapa|kok|(?:tidak|gak|ga|nggak|gk|tdk|ngga) (?:bisa|muncul|ada|ketemu)|boleh|harus|wajib|syarat|what is|what are|what does|difference|where|who can|who may|why|can i|can\'t|cannot|must i)(?![\p{L}\p{N}])|어떻게|무엇|뭐|어디|누가|왜|차이|안 ?돼|안 ?보/iu';
+    private const ABOUT = '/(?<![\p{L}\p{N}])(gimana|gmn|gmna|gimna|bagaimana|bgmn|itu apa|apaan|apa itu|apa sih|apa arti|artinya|apa maksud|maksudnya|bedanya|perbedaan|fungsi|kegunaan|alur(?:nya)?|flow(?:nya)?|workflow|tahapan(?:nya)?|jelasin|jelaskan|di ?mana|dmn|menu apa|siapa (?:yang|yg|saja|aja)|siapa sih|kenapa|knp|mengapa|kok|(?:tidak|gak|ga|nggak|gk|tdk|ngga) (?:bisa|muncul|ada|ketemu)|boleh|harus|wajib|syarat|what is|what are|what does|difference|where|who can|who may|why|can i|can\'t|cannot|must i)(?![\p{L}\p{N}])|어떻게|무엇|뭐|어디|누가|왜|차이|안 ?돼|안 ?보/iu';
 
     /** A question about one record is never a manual question. */
     private const RECORD = '/TRIAL-[A-Z0-9]{4,}|(?:PJ|VAL|MIX|QCO|IMP|TLG)-[A-Z0-9]*-?\d{4}|(?<!\d)\d{6,12}(?!\d)/i';
