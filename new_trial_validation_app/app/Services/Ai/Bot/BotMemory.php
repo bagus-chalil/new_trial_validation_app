@@ -6,6 +6,7 @@ use App\Models\AiBotAlias;
 use App\Models\AiBotMemory;
 use App\Services\Ai\Bot\Data\DataPlan;
 use App\Services\Ai\Bot\Data\TableScanner;
+use App\Services\Ai\Bot\Guides\GuideLibrary;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 
@@ -23,7 +24,7 @@ class BotMemory
 
     private ?bool $ready = null;
 
-    public function __construct(private readonly BotLlmRouter $router, private readonly DataPlan $plans, private readonly TableScanner $scanner) {}
+    public function __construct(private readonly BotLlmRouter $router, private readonly DataPlan $plans, private readonly TableScanner $scanner, private readonly GuideLibrary $guides) {}
 
     /** False until the migration has run, so a deploy in between never breaks the bot. */
     public function ready(): bool
@@ -75,6 +76,11 @@ class BotMemory
         }
         if ($intent === IntentRecognizer::INTENT_TABLE_SEARCH) {
             return $this->scanner->clean($params);
+        }
+        if ($intent === IntentRecognizer::INTENT_HOW_TO) {
+            $topic = is_string($params['topic'] ?? null) ? $params['topic'] : null;
+
+            return $this->guides->find($topic) === null ? null : ['topic' => $topic];
         }
 
         return $this->router->validate($intent, $params, 1.0, $productTypes)['params'] ?? null;

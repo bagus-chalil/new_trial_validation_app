@@ -41,7 +41,6 @@ class BotAnswerComposer
             IntentRecognizer::INTENT_TRIAL_NOT_OK => $this->trialNotOk($data, $params),
             IntentRecognizer::INTENT_TRIAL_REVIEWS => $this->trialReviews($data, $params),
             IntentRecognizer::INTENT_STEP_DURATION => $this->stepDuration($data ?? []),
-            IntentRecognizer::INTENT_HOW_TO => $this->howTo($params),
             IntentRecognizer::INTENT_QUALITY_OVERVIEW => $this->qualityOverview($data ?? []),
             IntentRecognizer::INTENT_IPC_WITHOUT_IM => $this->ipcWithoutIm($data ?? []),
             IntentRecognizer::INTENT_FG_READINESS => $this->fgReadiness($data ?? [], $params),
@@ -599,23 +598,6 @@ class BotAnswerComposer
         $lines[] = __('ai.answers.step_duration.scope');
 
         return $this->result(implode("\n", $lines));
-    }
-
-    /**
-     * Static FAQ: one topic, or the list of topics when none was recognized.
-     *
-     * @param  array<string, mixed>  $params
-     * @return BotAnswer
-     */
-    private function howTo(array $params): array
-    {
-        $topic = $params['topic'] ?? null;
-
-        if (is_string($topic) && $topic !== '') {
-            return $this->result(__('ai.answers.how_to.topics.'.$topic));
-        }
-
-        return $this->withExamples(__('ai.answers.how_to.choose'), array_values((array) __('ai.how_to_examples')));
     }
 
     private function duration(float $hours): string

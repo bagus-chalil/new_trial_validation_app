@@ -10,11 +10,15 @@ import {
     ThumbsUp,
     X,
 } from 'lucide-react';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useEffectEvent, useRef, useState } from 'react';
 import TrialReportController from '@/actions/App/Http/Controllers/TrialReportController';
+import { BotFormCard, isFormOpen } from '@/components/bot-form-card';
+import type { BotFormAction, BotFormView } from '@/components/bot-form-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
+import { OPEN_BOT_EVENT } from '@/lib/open-bot';
 import { postJson } from '@/lib/post-json';
 import { cn } from '@/lib/utils';
 
@@ -30,6 +34,8 @@ type BotReply = {
     context?: BotContext;
     can_explain?: boolean;
     auto_explain?: boolean;
+    /** The question asked for a form ("tambah customer ..."): its first step. */
+    form?: BotFormView;
 };
 
 type BotTable = {
@@ -50,13 +56,16 @@ type BotTable = {
 
 type FollowUp =
     | { type: 'ask'; label: string; question: string }
-    | { type: 'link'; label: string; href: string };
+    | { type: 'link'; label: string; href: string }
+    | { type: 'form'; label: string; form: string };
 
-/** Light conversation memory: the last trial / FG shown, sent back so "itu" / "that one" can be resolved. */
+/** Light conversation memory: the last trial / FG / guide shown, sent back so "itu" / "that one" can be resolved. */
 type BotContext = {
     trial_code?: string;
     fg_code?: string;
     data_question?: string;
+    guide?: string;
+    guide_question?: string;
 };
 
 type Explain =
@@ -70,17 +79,22 @@ type Rating = 1 | -1 | null;
 type Message =
     | { role: 'user'; text: string }
     | { role: 'bot'; reply: BotReply; rated: Rating; explain: Explain }
+    | { role: 'form'; view: BotFormView }
     | { role: 'error'; text: string };
 
-const EXAMPLE_KEYS = [
+/** First screen: how-to, filling in by chat and data, a little of each. */
+const STARTER_KEYS = [
+    'getting_started',
+    'how_customer',
+    'form_customer',
+    'form_weighing',
     'my_queue',
-    'table_search',
     'data_types',
-    'data_customers',
-    'data_machines',
     'stuck_trials',
-    'not_ok_hotspots',
 ];
+
+/** Longer lists open on request, so the answer itself stays in view. */
+const SUGGESTIONS_SHOWN = 5;
 
 const ROW_CLASS =
     'relative block w-full overflow-hidden rounded-md px-2 py-1.5 text-left text-xs';
@@ -243,10 +257,15 @@ function SuggestionList({
     readonly items: string[];
     readonly onPick: (text: string) => void;
 }) {
+    const { t } = useTranslation();
+    const [all, setAll] = useState(false);
+    // One or two left over are shown at once; a button for them would take the same room.
+    const cut = !all && items.length > SUGGESTIONS_SHOWN + 2;
+
     return (
         <div className="space-y-1">
             <p className="text-xs text-muted-foreground">{title}</p>
-            {items.map((s) => (
+            {(cut ? items.slice(0, SUGGESTIONS_SHOWN) : items).map((s) => (
                 <button
                     key={s}
                     type="button"
@@ -256,6 +275,15 @@ function SuggestionList({
                     {s}
                 </button>
             ))}
+            {cut && (
+                <button
+                    type="button"
+                    onClick={() => setAll(true)}
+                    className="px-2 py-1 text-xs font-medium text-brand hover:underline"
+                >
+                    {t('ai.widget.more_examples')}
+                </button>
+            )}
         </div>
     );
 }
@@ -269,6 +297,7 @@ export function BotWidget() {
     const [context, setContext] = useState<BotContext>({});
     const endRef = useRef<HTMLDivElement>(null);
     const lastQuestionRef = useRef<HTMLDivElement>(null);
+    const answerRef = useRef<HTMLTextAreaElement>(null);
 
     useEffect(() => {
         endRef.current?.scrollIntoView({ block: 'end' });
@@ -281,70 +310,155 @@ export function BotWidget() {
 
     const lastQuestion = messages.findLastIndex((m) => m.role === 'user');
 
-    function setRating(index: number, rated: Rating) {
+    // The form being filled in, if any: typed text answers it instead of asking a new question.
+    const lastForm = messages.findLastIndex((m) => m.role === 'form');
+    const lastView = messages[lastForm];
+    const form =
+        lastView?.role === 'form' && isFormOpen(lastView.view)
+            ? lastView.view
+            : null;
+
+    const step = form === null ? null : `${lastForm}`;
+    useEffect(() => {
+        if (step !== null) {
+            answerRef.current?.focus();
+        }
+    }, [step]);
+
+    function updateReply(
+        id: number,
+        change: Partial<Extract<Message, { role: 'bot' }>>,
+    ) {
         setMessages((m) =>
-            m.map((msg, i) =>
-                i === index && msg.role === 'bot' ? { ...msg, rated } : msg,
+            m.map((msg) =>
+                msg.role === 'bot' && msg.reply.id === id
+                    ? { ...msg, ...change }
+                    : msg,
             ),
         );
     }
 
-    async function ask(text: string, from?: number) {
-        const trimmed = text.trim();
-
-        if (!trimmed || busy) {
+    /** Shows what the user said, then runs the call; one at a time. */
+    async function turn(shown: string, run: () => Promise<void>) {
+        if (busy) {
             return;
         }
 
         setQuestion('');
         setBusy(true);
-        setMessages((m) => [...m, { role: 'user', text: trimmed }]);
+        setMessages((m) => [...m, { role: 'user', text: shown }]);
 
         try {
-            const reply = await postJson<BotReply>('/bot/ask', {
-                question: trimmed,
-                ...(from ? { from } : {}),
-                ...(Object.keys(context).length > 0 ? { context } : {}),
-            });
-            setContext(reply.context ?? {});
-            setMessages((m) => [
-                ...m,
-                {
-                    role: 'bot',
-                    reply,
-                    rated: null,
-                    // One answer only: while the AI words it, the template stays hidden (it returns if the AI fails).
-                    explain:
-                        reply.can_explain && reply.auto_explain
-                            ? { status: 'loading', auto: true }
-                            : { status: 'idle' },
-                },
-            ]);
-
-            if (reply.can_explain && reply.auto_explain) {
-                // user message sits at messages.length, this bot message right after it
-                await explain(messages.length + 1, reply.id, true);
-            }
+            await run();
         } catch {
             setMessages((m) => [
                 ...m,
                 { role: 'error', text: t('ai.widget.error') },
+                // A failed step is still open on the server: show it again so it can be retried.
+                ...(form ? [{ role: 'form' as const, view: form }] : []),
             ]);
         } finally {
             setBusy(false);
         }
     }
 
-    function setExplain(index: number, explain: Explain) {
-        setMessages((m) =>
-            m.map((msg, i) =>
-                i === index && msg.role === 'bot' ? { ...msg, explain } : msg,
-            ),
-        );
+    async function ask(text: string, from?: number) {
+        const trimmed = text.trim();
+
+        if (trimmed) {
+            await turn(trimmed, () => answerQuestion(trimmed, from));
+        }
     }
 
-    async function explain(index: number, id: number, auto = false) {
-        setExplain(index, { status: 'loading', auto });
+    async function answerQuestion(text: string, from?: number) {
+        const reply = await postJson<BotReply>('/bot/ask', {
+            question: text,
+            ...(from ? { from } : {}),
+            ...(Object.keys(context).length > 0 ? { context } : {}),
+        });
+        setContext(reply.context ?? {});
+
+        const first = reply.form;
+
+        if (first) {
+            setMessages((m) => [...m, { role: 'form', view: first }]);
+
+            return;
+        }
+
+        const auto = reply.can_explain === true && reply.auto_explain === true;
+        setMessages((m) => [
+            ...m,
+            {
+                role: 'bot',
+                reply,
+                rated: null,
+                // One answer only: while the AI words it, the template stays hidden (it returns if the AI fails).
+                explain: auto
+                    ? { status: 'loading', auto: true }
+                    : { status: 'idle' },
+            },
+        ]);
+
+        if (auto) {
+            await explain(reply.id, true);
+        }
+    }
+
+    async function startForm(key: string, label: string) {
+        await turn(label, async () => {
+            const view = await postJson<BotFormView>('/bot/form', {
+                action: 'start',
+                form: key,
+            });
+            setMessages((m) => [...m, { role: 'form', view }]);
+        });
+    }
+
+    async function sendForm(
+        action: BotFormAction,
+        shown: string,
+        value?: string,
+    ) {
+        if (!form) {
+            return;
+        }
+
+        await turn(shown, async () => {
+            const view = await postJson<BotFormView>('/bot/form', {
+                action,
+                token: form.token,
+                ...(action === 'answer' ? { value } : {}),
+                ...(action === 'edit' ? { field: value } : {}),
+            });
+
+            if (view.step === 'question') {
+                // A question in between is answered first; then the form goes on where it was.
+                await answerQuestion(shown);
+                setMessages((m) => [...m, { role: 'form', view: form }]);
+
+                return;
+            }
+
+            setMessages((m) => [...m, { role: 'form', view }]);
+
+            // A refused answer comes back into the box, to be corrected instead of typed again.
+            if (action === 'answer' && view.error && value === shown) {
+                setQuestion(shown);
+            }
+        });
+    }
+
+    function submit() {
+        const text = question.trim();
+
+        if (text) {
+            void (form ? sendForm('answer', text, text) : ask(text));
+        }
+    }
+
+    async function explain(id: number, auto = false) {
+        updateReply(id, { explain: { status: 'loading', auto } });
 
         // An automatic attempt that fails stays quiet: back to the manual button, not an error line.
         const failed = (message: string): Explain =>
@@ -356,26 +470,43 @@ export function BotWidget() {
                 text?: string;
                 error?: string;
             }>(`/bot/${id}/explain`, {});
-            setExplain(
-                index,
-                result.ok && result.text
-                    ? { status: 'done', text: result.text }
-                    : failed(result.error ?? t('ai.widget.explain_failed')),
-            );
+            updateReply(id, {
+                explain:
+                    result.ok && result.text
+                        ? { status: 'done', text: result.text }
+                        : failed(result.error ?? t('ai.widget.explain_failed')),
+            });
         } catch {
-            setExplain(index, failed(t('ai.widget.explain_failed')));
+            updateReply(id, { explain: failed(t('ai.widget.explain_failed')) });
         }
     }
 
-    async function rate(index: number, id: number, feedback: 1 | -1) {
-        setRating(index, feedback);
+    async function rate(id: number, feedback: 1 | -1) {
+        updateReply(id, { rated: feedback });
 
         try {
             await postJson(`/bot/${id}/rate`, { feedback });
         } catch {
-            setRating(index, null);
+            updateReply(id, { rated: null });
         }
     }
+
+    // Another part of the page (the dashboard banner) opens the assistant, possibly with a question.
+    const onOpenRequest = useEffectEvent((event: Event) => {
+        setOpen(true);
+        const first = (event as CustomEvent<string | undefined>).detail;
+
+        if (first) {
+            void ask(first);
+        }
+    });
+
+    useEffect(() => {
+        const listener = (event: Event) => onOpenRequest(event);
+        window.addEventListener(OPEN_BOT_EVENT, listener);
+
+        return () => window.removeEventListener(OPEN_BOT_EVENT, listener);
+    }, []);
 
     if (!open) {
         return (
@@ -409,6 +540,13 @@ export function BotWidget() {
                         aria-label={t('ai.widget.restart')}
                         title={t('ai.widget.restart')}
                         onClick={() => {
+                            if (form) {
+                                void postJson('/bot/form', {
+                                    action: 'cancel',
+                                    token: form.token,
+                                }).catch(() => undefined);
+                            }
+
                             setMessages([]);
                             setContext({});
                         }}
@@ -435,8 +573,8 @@ export function BotWidget() {
                         </p>
                         <SuggestionList
                             title={t('ai.widget.try_asking')}
-                            items={EXAMPLE_KEYS.map((k) =>
-                                t(`ai.examples.${k}`),
+                            items={STARTER_KEYS.map((k) =>
+                                t(`ai.starters.${k}`),
                             )}
                             onPick={(s) => void ask(s)}
                         />
@@ -470,8 +608,28 @@ export function BotWidget() {
                         );
                     }
 
+                    if (msg.role === 'form') {
+                        return (
+                            <BotFormCard
+                                key={i}
+                                view={msg.view}
+                                active={i === lastForm && form !== null}
+                                busy={busy}
+                                onAction={(action, shown, value) =>
+                                    void sendForm(action, shown, value)
+                                }
+                            />
+                        );
+                    }
+
                     const { reply, rated, explain: explained } = msg;
-                    const isScan = reply.intent === 'table_search';
+                    const isGuide = reply.intent === 'how_to';
+                    // Each kind of answer says where the AI read it.
+                    const source = isGuide
+                        ? 'guide'
+                        : reply.intent === 'table_search'
+                          ? 'scan'
+                          : null;
 
                     return (
                         <div key={i} className="space-y-2">
@@ -488,8 +646,8 @@ export function BotWidget() {
                             {explained.status === 'loading' && (
                                 <p className="animate-pulse px-1 text-xs text-muted-foreground">
                                     {t(
-                                        isScan
-                                            ? 'ai.widget.scan_reading'
+                                        source
+                                            ? `ai.widget.${source}_reading`
                                             : 'ai.widget.explaining',
                                     )}
                                 </p>
@@ -502,18 +660,29 @@ export function BotWidget() {
                                     <p
                                         className="mt-1 text-[11px] text-muted-foreground"
                                         title={t(
-                                            isScan
-                                                ? 'ai.widget.scan_by_ai_hint'
+                                            source
+                                                ? `ai.widget.${source}_by_ai_hint`
                                                 : 'ai.widget.explained_by_ai_hint',
                                         )}
                                     >
                                         {t(
-                                            isScan
-                                                ? 'ai.widget.scan_by_ai'
+                                            source
+                                                ? `ai.widget.${source}_by_ai`
                                                 : 'ai.widget.explained_by_ai',
                                         )}
                                     </p>
                                 </div>
+                            )}
+                            {explained.status === 'done' && isGuide && (
+                                <details className="group rounded-lg border px-3 py-2">
+                                    <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-medium [&::-webkit-details-marker]:hidden">
+                                        <ChevronRight className="size-3 shrink-0 transition-transform group-open:rotate-90" />
+                                        {t('ai.widget.full_guide')}
+                                    </summary>
+                                    <p className="mt-2 whitespace-pre-line">
+                                        {reply.text}
+                                    </p>
+                                </details>
                             )}
 
                             {reply.table && (
@@ -561,7 +730,7 @@ export function BotWidget() {
                                         <button
                                             type="button"
                                             onClick={() =>
-                                                void explain(i, reply.id)
+                                                void explain(reply.id)
                                             }
                                             className="inline-flex items-center gap-1 rounded-full border border-brand/40 px-2.5 py-1 text-xs font-medium text-brand hover:bg-brand/10"
                                         >
@@ -584,7 +753,22 @@ export function BotWidget() {
                                     </p>
                                     <div className="flex flex-wrap gap-1.5">
                                         {reply.follow_ups?.map((f) =>
-                                            f.type === 'ask' ? (
+                                            f.type === 'form' ? (
+                                                <button
+                                                    key={f.label}
+                                                    type="button"
+                                                    disabled={busy}
+                                                    onClick={() =>
+                                                        void startForm(
+                                                            f.form,
+                                                            f.label,
+                                                        )
+                                                    }
+                                                    className="rounded-full bg-brand px-2.5 py-1 text-xs font-medium text-white hover:bg-brand/90 disabled:opacity-50"
+                                                >
+                                                    {f.label}
+                                                </button>
+                                            ) : f.type === 'ask' ? (
                                                 <button
                                                     key={f.label}
                                                     type="button"
@@ -642,7 +826,7 @@ export function BotWidget() {
                                             aria-label={label}
                                             title={label}
                                             onClick={() =>
-                                                void rate(i, reply.id, value)
+                                                void rate(reply.id, value)
                                             }
                                             className={cn(
                                                 'rounded p-1 text-muted-foreground hover:bg-muted disabled:cursor-default disabled:hover:bg-transparent',
@@ -689,16 +873,44 @@ export function BotWidget() {
             <form
                 onSubmit={(e) => {
                     e.preventDefault();
-                    void ask(question);
+                    submit();
                 }}
-                className="flex items-center gap-2 border-t p-2"
+                className="flex items-end gap-2 border-t p-2"
             >
-                <Input
-                    value={question}
-                    maxLength={500}
-                    placeholder={t('ai.widget.placeholder')}
-                    onChange={(e) => setQuestion(e.target.value)}
-                />
+                {form ? (
+                    // Keeps line breaks: weights pasted from Excel come one per line.
+                    <Textarea
+                        ref={answerRef}
+                        value={question}
+                        maxLength={5000}
+                        rows={form.long || question.includes('\n') ? 4 : 1}
+                        aria-label={form.text}
+                        placeholder={t(
+                            form.step === 'confirm'
+                                ? 'ai.widget.form.placeholder_confirm'
+                                : 'ai.widget.form.placeholder',
+                        )}
+                        onChange={(e) => setQuestion(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (
+                                e.key === 'Enter' &&
+                                !e.shiftKey &&
+                                !e.nativeEvent.isComposing
+                            ) {
+                                e.preventDefault();
+                                submit();
+                            }
+                        }}
+                        className="max-h-40 min-h-9 flex-1 resize-none"
+                    />
+                ) : (
+                    <Input
+                        value={question}
+                        maxLength={500}
+                        placeholder={t('ai.widget.placeholder')}
+                        onChange={(e) => setQuestion(e.target.value)}
+                    />
+                )}
                 <Button
                     type="submit"
                     size="icon"

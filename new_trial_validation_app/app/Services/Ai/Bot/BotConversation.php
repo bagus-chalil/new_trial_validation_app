@@ -21,7 +21,7 @@ class BotConversation
 
     /**
      * @param  array<mixed>  $context
-     * @return array{trial_code?: string, fg_code?: string, data_question?: string}
+     * @return array{trial_code?: string, fg_code?: string, data_question?: string, guide?: string, guide_question?: string}
      */
     public static function cleanContext(array $context): array
     {
@@ -40,13 +40,20 @@ class BotConversation
             $clean['data_question'] = mb_substr($data, 0, 250);
         }
 
+        $guide = $context['guide'] ?? null;
+        $asked = is_string($context['guide_question'] ?? null) ? trim($context['guide_question']) : '';
+        if (is_string($guide) && preg_match('/^[a-z_]{2,60}$/', $guide) === 1 && $asked !== '') {
+            $clean['guide'] = $guide;
+            $clean['guide_question'] = mb_substr($asked, 0, 250);
+        }
+
         return $clean;
     }
 
     /**
      * The question to recognize, or the original when no reference can be resolved.
      *
-     * @param  array{trial_code?: string, fg_code?: string, data_question?: string}  $context  output of cleanContext()
+     * @param  array{trial_code?: string, fg_code?: string, data_question?: string, guide?: string, guide_question?: string}  $context  output of cleanContext()
      */
     public function resolve(string $question, array $context): string
     {

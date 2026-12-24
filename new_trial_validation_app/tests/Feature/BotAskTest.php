@@ -68,7 +68,7 @@ test('an unknown question returns suggestions and is logged as unmatched', funct
 test('the endpoint is rate limited', function () {
     $user = User::factory()->create(['role' => 'Staff']);
 
-    foreach (range(1, 20) as $i) {
+    foreach (range(1, 40) as $i) {
         $this->actingAs($user)->postJson(route('bot.ask'), ['question' => 'q'.$i])->assertOk();
     }
     $this->actingAs($user)->postJson(route('bot.ask'), ['question' => 'one more'])->assertStatus(429);

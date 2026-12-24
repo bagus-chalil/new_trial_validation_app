@@ -100,20 +100,6 @@ return [
             'scope' => '과거 트라이얼 데이터에서 자동 학습한 결과입니다.',
         ],
 
-        'how_to' => [
-            'choose' => '어떤 방법이 궁금하신가요? 아래 예시를 사용해 보세요:',
-            'topics' => [
-                'create_trial' => "새 트라이얼 만드는 방법:\n1. Trials > New Trial 메뉴를 엽니다.\n2. 헤더 정보(제품, 범위, 설비, 배치 등)를 입력하고 저장 & 계속을 누릅니다.\n3. Validation, Weighing Packaging, Weighing Filling, Attachments, Review & Submit 순서로 진행합니다.",
-                'validation' => "Validation 작성 방법:\n1. 각 항목의 판정(OK, NOT OK, N/A)을 선택합니다.\n2. NOT OK인 경우 결과와 비고는 필수입니다.\n3. 모든 항목을 입력한 후 저장합니다.",
-                'weighing' => "Weighing 작성 방법 (Packaging 후 Filling):\n1. 각 샘플의 무게를 입력합니다 (0 이상의 숫자). 더 필요하면 Add Sample을 사용합니다.\n2. 해당 구간을 측정하지 않으면 Skip을 체크합니다.\n3. 저장하면 다음 구간으로 넘어갑니다.",
-                'attachments' => "사진 첨부 방법:\n1. Attachments 단계에서 카테고리를 선택합니다.\n2. 사진(JPG/PNG/WEBP/GIF, 파일당 최대 10MB)을 선택하고 업로드합니다.\n3. 트라이얼을 수정할 수 있는 동안에는 사진을 삭제할 수 있습니다.",
-                'submit_review' => "검토 제출 방법:\n1. Validation이 완료되었는지 확인하고 Review & Submit 단계를 엽니다.\n2. 검토 부서를 체크하고 담당자를 선택한 뒤 승인자를 선택합니다.\n3. Submit for Review를 클릭합니다.",
-                'do_review' => "검토하는 방법:\n1. Need Review 메뉴에서 대기 중인 트라이얼을 클릭합니다.\n2. Report Summary 페이지의 데이터를 확인합니다.\n3. 검토 의견을 작성하고 제출합니다.",
-                'approve' => "승인하는 방법:\n1. Need Approval 메뉴에서 본인에게 지정된 트라이얼을 클릭합니다.\n2. Report Summary를 확인한 뒤 Approve, Need Revision, Reject 중 하나를 선택합니다.\n3. 의견과 본인 계정 비밀번호(전자서명)를 입력합니다.",
-                'revision' => "Need Revision 처리 방법:\n1. Need Revision 메뉴에서 본인의 트라이얼을 클릭합니다.\n2. 승인자의 의견에 따라 데이터를 수정합니다.\n3. Review & Submit으로 다시 제출합니다.",
-            ],
-        ],
-
         'quality_overview' => [
             'denied' => '품질 사이클 데이터에 접근할 권한이 없습니다.',
             'unavailable' => '지금은 품질 사이클 데이터를 읽을 수 없습니다. 나중에 다시 시도해 주세요.',
@@ -169,7 +155,7 @@ return [
         ],
 
         'unknown' => [
-            'text' => '음, 무슨 말씀인지 아직 잘 모르겠어요. 저는 트라이얼, 리뷰, 승인, 품질 사이클에 대해 가장 잘 알고 있어요. 관리자가 저를 가르칠 수 있도록 질문을 기록해 두었습니다. 그동안 아래 예시를 사용해 보세요.',
+            'text' => '음, 무슨 말씀인지 아직 잘 모르겠어요. 저는 앱 사용법 안내, 데이터 검색, 일부 양식 입력을 도와드릴 수 있습니다. 배울 수 있도록 질문을 기록해 두었습니다. 그동안 아래 예시를 사용해 보세요.',
         ],
 
         'unknown_did_you_mean' => [
@@ -201,15 +187,53 @@ return [
         ],
     ],
 
+    // Answers from the user manual (App\Services\Ai\Bot\Guides); the guides themselves are in resources/ai/guides.
+    'guide' => [
+        'who' => '가능한 사람: :who',
+        'notes' => '참고:',
+        'no_access' => '현재 계정에는 이 단계의 권한이 없으니 권한이 있는 동료에게 요청해 주세요.',
+        'open_page' => '화면 열기',
+        'fill_by_chat' => '지금 채팅으로 입력하기',
+        'choose' => '아직 알맞은 안내를 찾지 못했습니다. 배울 수 있도록 질문을 기록해 두었습니다. 혹시 이 중에 찾으시는 내용이 있나요?',
+        'near' => '어떤 안내를 말씀하시는지 확실하지 않습니다. 이 중 하나인가요?',
+        'fact_question' => '질문: :question',
+        'fact_previous' => '이전 질문: :question',
+        'fact_related' => '관련 안내(제목만): :titles',
+        'fact_allowed' => '질문자는 다음 작업의 권한이 있음: :title',
+        'fact_denied' => '질문자는 다음 작업의 권한이 없음: :title',
+    ],
+
+    'banner' => [
+        'title' => '트라이얼 어시스턴트가 도와드릴 준비가 되었습니다',
+        'body' => '트라이얼, FG, 벌크, 고객사, 설비, 툴링에 대해 평소 쓰는 말로 질문하세요. 어시스턴트가 데이터를 찾아 출처와 함께 보여드립니다.',
+        'hint' => '답변 아래의 엄지 버튼으로 평가해 주시면 어시스턴트가 계속 학습합니다. 오른쪽 아래 버튼에서 언제든지 열 수 있습니다.',
+        'open' => '지금 사용해 보기',
+        'close' => '이 안내 닫기',
+    ],
+
     'widget' => [
-        'reading' => 'AI가 데이터를 읽고 있습니다…',
+        'guide_reading' => 'AI가 안내서를 읽고 있습니다…',
+        'guide_by_ai' => 'AI가 앱 안내서를 바탕으로 답변함',
+        'guide_by_ai_hint' => 'AI는 이 앱의 안내서만 보고 답변합니다. 전체 단계는 아래에서 열 수 있습니다.',
+        'full_guide' => '전체 단계 보기',
+        'more_examples' => '다른 예시',
+        'form' => [
+            'progress' => ':total개 중 :n번째',
+            'save' => '저장',
+            'cancel' => '취소',
+            'skip' => '건너뛰기',
+            'edit' => '수정',
+            'placeholder' => '여기에 답변을 입력하세요…',
+            'placeholder_confirm' => '수정할 내용을 적거나 저장을 누르세요…',
+        ],
+        'reading' => '잠시만요, 답을 찾고 있습니다…',
         'row_hint' => '행을 누르면 자세한 내용을 볼 수 있습니다',
         'understood_as' => '질문을 이렇게 이해했습니다',
         'more' => '외 :n건',
         'thanks_up' => '감사합니다. 이 답변을 학습에 활용하겠습니다.',
         'thanks_down' => '죄송합니다. 답변이 정확하지 않았네요. 기록해 두고 개선하겠습니다. 다른 표현으로 질문하거나 예시를 눌러 보세요.',
         'restart' => '새 대화 시작',
-        'placeholder' => '데이터에 대해 무엇이든 질문하세요…',
+        'placeholder' => '앱 사용법이나 데이터에 대해 질문하세요…',
         'send' => '보내기',
         'close' => '닫기',
         'open' => '어시스턴트 열기',
@@ -218,7 +242,7 @@ return [
         'thanks' => '의견 감사합니다.',
         'error' => '오류가 발생했습니다. 다시 시도해 주세요.',
         'try_asking' => '이렇게 물어보세요:',
-        'greeting' => '안녕하세요! 권한 범위 안에서 이 앱의 데이터를 찾아 읽어 드립니다: 트라이얼, 믹싱, 어세스먼트, 툴링, 프로젝트, IM, QCO, 완제품 / 벌크 / 포장재 마스터, 고객사, 설비, IPC. 편하게 질문하시거나 아래 예시를 눌러 보세요.',
+        'greeting' => '안녕하세요! 저는 이 앱의 사용법을 알고 있으며 권한 범위 안에서 데이터를 읽어 드립니다. 작업 방법, 용어의 뜻, 데이터 내용을 편하게 물어보세요. 일부 양식은 여기에서 함께 작성할 수도 있습니다.',
         'open_trial' => '트라이얼 열기',
         'ai_interpreted' => 'AI가 해석함',
         'ai_interpreted_hint' => '이 질문은 봇의 규칙과 맞지 않아 AI가 가장 가까운 질문 유형을 골랐습니다. 데이터는 AI가 아니라 시스템에서 가져옵니다.',
@@ -271,6 +295,17 @@ return [
         'tinggi' => '높음',
     ],
 
+    // First screen of the chat (bot-widget.tsx).
+    'starters' => [
+        'getting_started' => '처음 사용하는데 어디서 시작하나요?',
+        'how_customer' => '고객사는 어떻게 추가하나요?',
+        'form_customer' => '고객사 추가해 주세요',
+        'form_weighing' => '계량 결과 입력해 주세요',
+        'my_queue' => '오늘 제 업무는 무엇인가요?',
+        'data_types' => '이번 달 포장 유형별 트라이얼은 몇 건인가요?',
+        'stuck_trials' => '14일 넘게 멈춘 트라이얼은 무엇인가요?',
+    ],
+
     'examples' => [
         'table_search' => '포장재 tube 50 ml 찾아줘',
         'data_types' => '이번 달 포장 유형별 트라이얼 수는?',
@@ -296,16 +331,5 @@ return [
         'im_not_effective' => '아직 유효하지 않은 IM은?',
         'journey_status' => 'PJ-NPD-2612-001은 어디까지 진행됐어?',
         'how_to' => '새 트라이얼은 어떻게 만들어?',
-    ],
-
-    'how_to_examples' => [
-        'create_trial' => '새 트라이얼은 어떻게 만들어?',
-        'validation' => '검증은 어떻게 작성해?',
-        'weighing' => '칭량은 어떻게 입력해?',
-        'attachments' => '첨부 사진은 어떻게 올려?',
-        'submit_review' => '검토 제출 방법은?',
-        'do_review' => '검토하는 방법은?',
-        'approve' => '승인하는 방법은?',
-        'revision' => '수정 요청은 어떻게 처리해?',
     ],
 ];

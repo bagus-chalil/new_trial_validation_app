@@ -8,6 +8,7 @@ use App\Models\AiBotMemory;
 use App\Models\MasterOption;
 use App\Services\Ai\Bot\Data\DataQueryPlanner;
 use App\Services\Ai\Bot\Data\DataQuestionDetector;
+use App\Services\Ai\Bot\Guides\GuideFinder;
 use App\Services\Ai\InsightClient;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -39,6 +40,7 @@ class BotLearner
         private readonly DataQueryPlanner $planner,
         private readonly IntentRecognizer $recognizer,
         private readonly InsightClient $insights,
+        private readonly GuideFinder $guides,
     ) {}
 
     /** @return array{learned: int, strengthened: int, revoked: int, studied: int, still_unknown: int} */
@@ -193,7 +195,7 @@ class BotLearner
         $open = $byKey->filter(fn (Collection $group, int|string $key) => ! isset($known[$key]) && ! isset($ignored[$key])
             && $group->every(fn (AiBotInteraction $r) => ! $r->matched && $r->routed_intent === null)
             && $this->worthLearning((string) $key)
-            && $this->recognizer->recognize((string) $key, $types, $custom)['intent'] === IntentRecognizer::INTENT_UNKNOWN)
+            && in_array($this->recognizer->recognize((string) $key, $types, $custom)['intent'], [IntentRecognizer::INTENT_UNKNOWN, IntentRecognizer::INTENT_HOW_TO], true))
             ->sortByDesc(fn (Collection $group) => $group->count())
             ->take($max);
 
@@ -210,9 +212,11 @@ class BotLearner
             if ($intent === null || $routed['confidence'] < $bar) {
                 continue;
             }
-            $params = $intent === IntentRecognizer::INTENT_DATA_QUERY
-                ? $this->planner->ask($question, $bar)
-                : $this->memory->valid($intent, $routed['params'], $types);
+            $params = match ($intent) {
+                IntentRecognizer::INTENT_DATA_QUERY => $this->planner->ask($question, $bar),
+                IntentRecognizer::INTENT_HOW_TO => $this->memory->valid($intent, ['topic' => $this->guides->ask($question, minConfidence: $bar)[0] ?? null], $types),
+                default => $this->memory->valid($intent, $routed['params'], $types),
+            };
             if ($params !== null) {
                 $this->remember((string) $key, $group, $intent, $params, 'nightly', $group->count(), $routed['confidence']);
                 $learned++;

@@ -140,13 +140,9 @@ test('phase 3 answers render in every locale without leaking raw keys', function
             ['metric' => 'review', 'scope' => 'QAC', 'typical_hours' => 30.0, 'slow_hours' => 120.0, 'n' => 12],
             ['metric' => 'approval', 'scope' => 'all', 'typical_hours' => 10.0, 'slow_hours' => 40.0, 'n' => 9],
         ]], []),
-        $composer->compose('how_to', null, ['topic' => 'approve']),
-        $composer->compose('how_to', null, ['topic' => null]),
     ];
 
     foreach ($answers as $answer) {
-        expect($answer['text'])->not->toContain('ai.answers')->not->toContain('ai.how_to')->not->toMatch('/:[a-z]{2,}/');
+        expect($answer['text'])->not->toContain('ai.answers')->not->toMatch('/:[a-z]{2,}/');
     }
-    expect($answers[5]['suggestions'])->toHaveCount(8)
-        ->and($answers[4]['suggestions'])->toBe([]);
 })->with(['id', 'en', 'ko']);

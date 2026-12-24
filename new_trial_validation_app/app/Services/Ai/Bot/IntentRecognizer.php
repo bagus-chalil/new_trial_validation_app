@@ -38,6 +38,9 @@ class IntentRecognizer
 
     public const INTENT_HOW_TO = 'how_to';
 
+    /** Never recognized here: set by BotController when a sentence asks to fill in a form (BotFormEngine). */
+    public const INTENT_START_FORM = 'start_form';
+
     public const INTENT_SEARCH_TRIALS = 'search_trials';
 
     public const INTENT_TRIAL_NOT_OK = 'trial_not_ok';

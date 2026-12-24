@@ -920,6 +920,18 @@ The PIE card's 'link an existing Check Tooling' native select became the searcha
 
 New Gate `add-customers` (QA editors, Admin and non-Viewer PRNI): only creating through `master-data.customers.store` without an `id`. Editing, adding brands to an existing customer and switching off stay with `manage-master-data` (QA / Admin). `CustomerBrandFields` shows "Customer belum ada? Tambah customer" (shared prop `canAddCustomers`): a dialog in the form that saves and picks the new customer without losing the other fields, so it also appears for these users in the QCO and IM forms. No migration.
 
+### Chatbot knows the manual and fills in forms by chat (2026-12-24, not committed)
+
+No migration. Deploy the Vision Service first; with an older one the bot still finds guides by wording and shows the written steps.
+
+- **Guides** (`resources/ai/guides/*.php`, format in its README): 221 how-to guides in 9 modules, id/en/ko, written from the code (not from `USER_GUIDE.md`, which is outdated in many places). A changed screen or rule = change the guide too. `BotGuideLibraryTest` checks the format.
+- **Answering** (`app/Services/Ai/Bot/Guides/`): `GuideLibrary` scores wording; a clear winner (`DIRECT`) answers without AI, otherwise `GuideFinder` lets the AI pick from the best titles (`POST /api/insights/guide`, closed list). `GuideDesk` handles follow-ups ("kalau ditolak gimana?"). The steps are shown at once, then `POST bot/{id}/explain` rewords them (kind `guide_answer`); the written steps stay under "Lihat langkah lengkap". A question with a trial code stays a data question.
+- **Chat forms** (`app/Services/Ai/Bot/Forms/`, `POST bot/form`): customer, brand, improvement, weighing. A new form = one `ChatForm` class + texts in `lang/*/bot_form.php`. Same gates, rules and actions as the pages. The AI only copies values that are literally in the message (`POST /api/insights/fill`); nothing is saved before the user confirms the summary. State lives in the cache (`bot-form:{user}:{token}`); saving twice does nothing.
+- **Order in `BotController`:** rules -> context -> offered chip -> form request -> guide -> memory -> router -> planner -> table scan -> template.
+- **Switches:** `BOT_GUIDE_AI_ENABLED`, `BOT_FORM_ENABLED` (+ `BOT_GUIDE_*` / `BOT_FORM_*` limits in `config/ai.php`), both under `VISION_INSIGHTS_ENABLED`. Throttles are per route (`routes/bot.php`).
+- **Tests:** `BotGuideLibraryTest`, `BotGuideAnswerTest`, `BotFormTest`. Run the suite faster with `vendor/bin/pest --shard=i/4` side by side.
+- **Known weak spot:** "siapa yang belum review" without a trial code gives a mediocre table-search answer. Korean texts were not read by a native speaker.
+
 ### Chatbot scans the app's tables, Ollama answers from the rows (2026-12-24)
 
 For questions the counting datasets cannot answer ("bulk untuk FG X apa?", "tooling mana yang butuh invest dan kenapa?"). Intent `table_search`; **no migration**.
@@ -929,6 +941,7 @@ For questions the counting datasets cannot answer ("bulk untuk FG X apa?", "tool
 - **Safety:** the AI never writes SQL (bound values, escaped wildcards); `PeopleMask` hides e-mails and account holders' names before rows go out; an answer with a number that is not in the rows is dropped and only the rows are shown.
 - **Loose rules:** `DataQuestionDetector::prefersTable()` / `ignoresWords()` keep "trial apa yang alasannya bocor?" from being answered with the total of all trials. Clear counting questions skip the extra AI call.
 - **Config:** `ai.bot_scan` (`BOT_SCAN_ENABLED`, on by default; needs `VISION_INSIGHTS_ENABLED`). Deploy the Vision Service first.
+- **Dashboard banner** (`components/dashboard/bot-ready-banner.tsx`): announces the assistant until closed (localStorage, per account per browser). Any page can open the assistant, optionally with a question, through `openBot()` in `lib/open-bot.ts`.
 - **Data gaps seen locally:** `md_packaging_materials.supplier` is empty on every row, and trials store no customer, so the bot cannot answer those two.
 
 ### Chatbot reads data + learns nightly, AI form help, guided customer dialog (2026-12-24)

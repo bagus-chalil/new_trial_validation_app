@@ -100,20 +100,6 @@ return [
             'scope' => 'Berdasarkan pembelajaran otomatis dari data trial lampau.',
         ],
 
-        'how_to' => [
-            'choose' => 'Cara apa yang ingin Anda ketahui? Coba salah satu contoh ini:',
-            'topics' => [
-                'create_trial' => "Cara membuat trial baru:\n1. Buka menu Trials > New Trial.\n2. Isi data header (produk, scope, mesin, batch, dll.) lalu klik Simpan & Lanjutkan.\n3. Lanjutkan berurutan: Validation, Weighing Packaging, Weighing Filling, Attachments, lalu Review & Submit.",
-                'validation' => "Cara mengisi Validation:\n1. Pilih keputusan tiap parameter: OK, NOT OK, atau N/A.\n2. Untuk NOT OK, hasil dan catatan wajib diisi.\n3. Semua parameter harus terisi, lalu Simpan.",
-                'weighing' => "Cara mengisi Weighing (Packaging lalu Filling):\n1. Isi berat tiap sampel (angka, tidak negatif). Gunakan Add Sample bila perlu lebih banyak.\n2. Bila bagian ini tidak ditimbang, centang Skip.\n3. Simpan untuk lanjut ke bagian berikutnya.",
-                'attachments' => "Cara melampirkan foto:\n1. Buka langkah Attachments, pilih kategori.\n2. Pilih foto (JPG/PNG/WEBP/GIF, maks. 10 MB per file) lalu Upload.\n3. Foto bisa dihapus selama trial masih bisa diedit.",
-                'submit_review' => "Cara mengajukan review:\n1. Pastikan Validation sudah lengkap, lalu buka langkah Review & Submit.\n2. Centang department reviewer dan pilih orang yang mereview, lalu pilih approver.\n3. Klik Submit for Review.",
-                'do_review' => "Cara melakukan review:\n1. Buka menu Need Review dan klik trial yang menunggu Anda.\n2. Pelajari data di halaman Report Summary.\n3. Tulis komentar review di bagian review lalu kirim.",
-                'approve' => "Cara memberi approval:\n1. Buka menu Need Approval dan klik trial yang ditugaskan kepada Anda.\n2. Setelah membaca Report Summary, pilih Approve, Need Revision, atau Reject.\n3. Isi komentar dan password akun Anda sebagai tanda tangan elektronik.",
-                'revision' => "Cara menangani Need Revision:\n1. Buka menu Need Revision dan klik trial Anda.\n2. Perbaiki data sesuai komentar approver.\n3. Ajukan lagi lewat Review & Submit.",
-            ],
-        ],
-
         'quality_overview' => [
             'denied' => 'Anda belum punya akses ke data siklus mutu.',
             'unavailable' => 'Data siklus mutu belum bisa dibaca saat ini. Coba lagi nanti.',
@@ -169,7 +155,7 @@ return [
         ],
 
         'unknown' => [
-            'text' => 'Hmm, saya belum menangkap maksudnya. Saya paling paham soal trial, review, approval, dan siklus mutu. Pertanyaan tadi saya catat supaya admin bisa mengajari saya. Sementara itu, coba salah satu ini:',
+            'text' => 'Hmm, saya belum menangkap maksudnya. Saya bisa menjelaskan cara memakai aplikasi, mencari data, dan membantu mengisi beberapa form. Pertanyaan tadi saya catat supaya bisa saya pelajari. Sementara itu, coba salah satu ini:',
         ],
 
         'unknown_did_you_mean' => [
@@ -201,15 +187,53 @@ return [
         ],
     ],
 
+    // Answers from the user manual (App\Services\Ai\Bot\Guides); the guides themselves are in resources/ai/guides.
+    'guide' => [
+        'who' => 'Yang bisa melakukannya: :who',
+        'notes' => 'Catatan:',
+        'no_access' => 'Akun Anda saat ini belum punya akses untuk langkah ini, jadi mintalah bantuan rekan yang berwenang.',
+        'open_page' => 'Buka halamannya',
+        'fill_by_chat' => 'Isi lewat chat sekarang',
+        'choose' => 'Saya belum menemukan panduan yang pas untuk itu. Pertanyaannya sudah saya catat supaya bisa saya pelajari. Mungkin salah satu ini yang Anda cari:',
+        'near' => 'Saya belum yakin panduan mana yang Anda maksud. Apakah salah satu ini?',
+        'fact_question' => 'Pertanyaan: :question',
+        'fact_previous' => 'Pertanyaan sebelumnya: :question',
+        'fact_related' => 'Panduan lain yang berkaitan (hanya judulnya): :titles',
+        'fact_allowed' => 'Akun penanya punya akses untuk: :title',
+        'fact_denied' => 'Akun penanya TIDAK punya akses untuk: :title',
+    ],
+
+    'banner' => [
+        'title' => 'Asisten Trial siap membantu kebutuhan Anda',
+        'body' => 'Tanyakan data trial, FG, bulk, customer, mesin, atau tooling dengan bahasa sehari-hari. Asisten mencarikan datanya dan menampilkan sumbernya.',
+        'hint' => 'Tekan jempol di bawah jawaban supaya Asisten terus belajar. Asisten selalu ada di tombol kanan bawah.',
+        'open' => 'Coba sekarang',
+        'close' => 'Tutup pengumuman ini',
+    ],
+
     'widget' => [
-        'reading' => 'AI sedang membaca data untuk Anda…',
+        'guide_reading' => 'AI sedang membaca buku panduan…',
+        'guide_by_ai' => 'Dijawab AI dari buku panduan aplikasi',
+        'guide_by_ai_hint' => 'AI menjawab hanya dari buku panduan aplikasi ini. Langkah lengkapnya bisa dibuka di bawah.',
+        'full_guide' => 'Lihat langkah lengkap',
+        'more_examples' => 'Contoh lainnya',
+        'form' => [
+            'progress' => ':n dari :total',
+            'save' => 'Simpan',
+            'cancel' => 'Batal',
+            'skip' => 'Lewati',
+            'edit' => 'Ubah',
+            'placeholder' => 'Tulis jawaban Anda di sini…',
+            'placeholder_confirm' => 'Tulis perbaikannya, atau tekan Simpan…',
+        ],
+        'reading' => 'Sebentar, sedang saya carikan jawabannya…',
         'row_hint' => 'Tekan baris untuk melihat rinciannya',
         'understood_as' => 'Cara saya memahami pertanyaan Anda',
         'more' => 'dan :n lainnya',
         'thanks_up' => 'Terima kasih. Jawaban ini saya jadikan bahan belajar.',
         'thanks_down' => 'Maaf, jawabannya belum pas. Sudah saya catat dan akan saya perbaiki. Coba tulis dengan kata lain, atau tekan salah satu contoh.',
         'restart' => 'Mulai percakapan baru',
-        'placeholder' => 'Tanya apa saja soal data…',
+        'placeholder' => 'Tanya cara memakai aplikasi atau soal data…',
         'send' => 'Kirim',
         'close' => 'Tutup',
         'open' => 'Buka asisten',
@@ -218,7 +242,7 @@ return [
         'thanks' => 'Terima kasih atas masukannya.',
         'error' => 'Terjadi kesalahan. Coba lagi.',
         'try_asking' => 'Coba tanyakan:',
-        'greeting' => 'Halo! Saya bisa mencari dan membaca data di aplikasi ini sesuai akses Anda: trial, mixing, assessment, tooling, project, IM, QCO, master FG / bulk / PM, customer, mesin, dan IPC. Tulis saja dengan bahasa sehari-hari, atau tekan salah satu contoh ini.',
+        'greeting' => 'Halo! Saya paham cara memakai aplikasi ini dan bisa membaca datanya sesuai akses Anda. Tanya saja dengan bahasa sehari-hari: cara mengerjakan sesuatu, arti istilah, atau isi data. Beberapa form juga bisa kita isi bersama di sini.',
         'open_trial' => 'Buka trial',
         'ai_interpreted' => 'Ditafsirkan AI',
         'ai_interpreted_hint' => 'Pertanyaan ini tidak cocok dengan aturan bot, jadi AI memilih jenis pertanyaan yang paling mendekati. Datanya tetap dari sistem, bukan karangan AI.',
@@ -271,6 +295,17 @@ return [
         'tinggi' => 'tinggi',
     ],
 
+    // First screen of the chat (bot-widget.tsx).
+    'starters' => [
+        'getting_started' => 'Saya baru pertama pakai aplikasi ini, mulai dari mana?',
+        'how_customer' => 'Bagaimana cara menambah customer?',
+        'form_customer' => 'Bantu saya tambah customer baru',
+        'form_weighing' => 'Bantu saya isi timbangan trial',
+        'my_queue' => 'Apa tugas saya hari ini?',
+        'data_types' => 'Berapa trial per jenis kemasan bulan ini?',
+        'stuck_trials' => 'Trial mana yang macet lebih dari 14 hari?',
+    ],
+
     'examples' => [
         'table_search' => 'Cari packaging material tube 50 ml',
         'data_types' => 'Berapa trial per jenis kemasan bulan ini?',
@@ -296,16 +331,5 @@ return [
         'im_not_effective' => 'IM mana yang belum efektif?',
         'journey_status' => 'PJ-NPD-2612-001 sudah sampai mana?',
         'how_to' => 'Bagaimana cara membuat trial baru?',
-    ],
-
-    'how_to_examples' => [
-        'create_trial' => 'Bagaimana cara membuat trial baru?',
-        'validation' => 'Cara mengisi validasi?',
-        'weighing' => 'Cara mengisi timbangan?',
-        'attachments' => 'Cara upload foto lampiran?',
-        'submit_review' => 'Cara submit review?',
-        'do_review' => 'Cara melakukan review?',
-        'approve' => 'Cara memberi approval?',
-        'revision' => 'Cara menangani revisi?',
     ],
 ];

@@ -39,7 +39,7 @@ return [
     'bot_route' => [
         'enabled' => (bool) env('BOT_LLM_ROUTE_ENABLED', true),
         'min_confidence' => (float) env('BOT_LLM_ROUTE_MIN_CONFIDENCE', 0.6),
-        'per_minute' => (int) env('BOT_LLM_ROUTE_PER_MINUTE', 6),
+        'per_minute' => (int) env('BOT_LLM_ROUTE_PER_MINUTE', 15),
         'cache_seconds' => (int) env('BOT_LLM_ROUTE_CACHE_SECONDS', 3600),
         'lock_wait_seconds' => (int) env('BOT_LLM_ROUTE_LOCK_WAIT', 8),
         'timeout' => (int) env('BOT_LLM_ROUTE_TIMEOUT', 40),
@@ -74,6 +74,31 @@ return [
     ],
 
     /*
+    | Bot: questions about using the app are answered from the manual in `resources/ai/guides`. The AI picks the
+    | guide when the wording leaves doubt (POST /api/insights/guide) and words the answer (kind `guide_answer`).
+    | Without the AI the written steps are shown.
+    */
+    'bot_guide' => [
+        'enabled' => (bool) env('BOT_GUIDE_AI_ENABLED', true),
+        'min_confidence' => (float) env('BOT_GUIDE_MIN_CONFIDENCE', 0.6),
+        'per_minute' => (int) env('BOT_GUIDE_PER_MINUTE', 15),
+        'cache_seconds' => (int) env('BOT_GUIDE_CACHE_SECONDS', 86400),
+        'lock_wait_seconds' => (int) env('BOT_GUIDE_LOCK_WAIT', 8),
+        'timeout' => (int) env('BOT_GUIDE_TIMEOUT', 40),
+    ],
+
+    /*
+    | Bot: filling in a form by chat (customer, brand, improvement, weighing). `ai` lets the AI copy values out of
+    | a sentence (POST /api/insights/fill); without it the bot asks field by field.
+    */
+    'bot_form' => [
+        'enabled' => (bool) env('BOT_FORM_ENABLED', true),
+        'ai' => (bool) env('BOT_FORM_AI_ENABLED', true),
+        'timeout' => (int) env('BOT_FORM_TIMEOUT', 30),
+        'ttl' => 3600,
+    ],
+
+    /*
     | Bot: nightly self-study (`ai:bot-learn`). Questions nobody could answer are read again by the AI and
     | only remembered above this stricter confidence.
     */
@@ -103,7 +128,7 @@ return [
         'enabled' => (bool) env('BOT_NATURAL_ENABLED', true),
         'auto' => (bool) env('BOT_NATURAL_AUTO', true),
         'auto_max_chars' => (int) env('BOT_NATURAL_AUTO_MAX_CHARS', 700),
-        'per_minute' => (int) env('BOT_NATURAL_PER_MINUTE', 6),
+        'per_minute' => (int) env('BOT_NATURAL_PER_MINUTE', 15),
         'cache_seconds' => (int) env('BOT_NATURAL_CACHE_SECONDS', 1800),
         'lock_wait_seconds' => (int) env('BOT_NATURAL_LOCK_WAIT', 8),
         'timeout' => (int) env('BOT_NATURAL_TIMEOUT', 60),

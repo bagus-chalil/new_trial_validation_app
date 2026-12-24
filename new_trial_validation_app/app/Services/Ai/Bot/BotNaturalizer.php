@@ -43,7 +43,7 @@ class BotNaturalizer
 
     /**
      * @param  list<string>  $people  person names that must not leave the app
-     * @param  string  $kind  bot_answer (reword a ready answer) or table_answer (answer the question from found rows)
+     * @param  string  $kind  bot_answer (reword a ready answer) or table_answer (answer the question from found rows) or guide_answer (from the manual)
      * @return array{ok: true, text: string, cached: bool}|array{ok: false, code: string}
      */
     public function rewrite(User $user, string $text, array $people, string $locale, string $kind = InsightClient::KIND_BOT_ANSWER): array
@@ -88,10 +88,12 @@ class BotNaturalizer
         }
 
         // Bold marks and "1." in front of list lines are layout, not facts.
-        $result['text'] = trim(preg_replace(['/\*\*|__/', '/^\h*(?:\d{1,2}[.)]|[*•])\h+/mu'], ['', '- '], $result['text']) ?? $result['text']);
+        // In a manual answer the numbers are the order of the steps, so there they stay on screen.
+        $plain = trim(preg_replace(['/\*\*|__/', '/^\h*(?:\d{1,2}[.)]|[*•])\h+/mu'], ['', '- '], $result['text']) ?? $result['text']);
+        $result['text'] = $kind === InsightClient::KIND_GUIDE_ANSWER ? trim(str_replace(['**', '__'], '', $result['text'])) : $plain;
 
         // A number that is not in the facts means the model invented or recalculated something.
-        if (! TextFidelity::addsNoNumbers(implode("\n", $facts), $result['text'])) {
+        if (! TextFidelity::addsNoNumbers(implode("\n", $facts), $plain)) {
             return ['ok' => false, 'code' => 'unfaithful'];
         }
 

@@ -33,6 +33,8 @@ class InsightClient
 
     public const KIND_TABLE_ANSWER = 'table_answer';
 
+    public const KIND_GUIDE_ANSWER = 'guide_answer';
+
     public const ERR_UNREACHABLE = 'unreachable';
 
     public const ERR_OUTDATED = 'outdated';
@@ -176,5 +178,67 @@ class InsightClient
         }
 
         return ['ok' => true, 'tables' => $picked, 'keywords' => is_array($keywords) ? $keywords : [], 'confidence' => (float) $response->json('confidence', 0)];
+    }
+
+    /**
+     * Which guides of the user manual answer a question (`POST /api/insights/guide`). Titles only.
+     *
+     * @param  list<array{name: string, title: string}>  $guides
+     * @return array{ok: true, guides: list<string>, confidence: float}|array{ok: false, code: string}
+     */
+    public function guides(string $question, array $guides, ?string $previous = null, ?int $timeout = null): array
+    {
+        $response = $this->post('/api/insights/guide', ['question' => $question, 'guides' => $guides, 'previous' => $previous], $timeout);
+        if (is_string($response)) {
+            return ['ok' => false, 'code' => $response];
+        }
+        if (! is_array($response['guides'] ?? null)) {
+            return ['ok' => false, 'code' => self::ERR_FAILED];
+        }
+
+        return ['ok' => true, 'guides' => array_values(array_filter($response['guides'], 'is_string')), 'confidence' => (float) ($response['confidence'] ?? 0)];
+    }
+
+    /**
+     * Values a chat message mentions for the fields of one form (`POST /api/insights/fill`). Untrusted: the
+     * form validates each of them and the person confirms before anything is saved.
+     *
+     * @param  list<array{name: string, description: string}>  $fields
+     * @return array{ok: true, values: array<string, string>}|array{ok: false, code: string}
+     */
+    public function fill(string $message, string $form, array $fields, ?int $timeout = null): array
+    {
+        $response = $this->post('/api/insights/fill', ['message' => $message, 'form' => $form, 'fields' => $fields], $timeout);
+        if (is_string($response)) {
+            return ['ok' => false, 'code' => $response];
+        }
+        if (! is_array($response['values'] ?? null)) {
+            return ['ok' => false, 'code' => self::ERR_FAILED];
+        }
+
+        return ['ok' => true, 'values' => array_filter($response['values'], fn (mixed $v, mixed $k) => is_string($v) && is_string($k), ARRAY_FILTER_USE_BOTH)];
+    }
+
+    /**
+     * @param  array<string, mixed>  $body
+     * @return array<string, mixed>|string the decoded answer, or an error code
+     */
+    private function post(string $path, array $body, ?int $timeout): array|string
+    {
+        try {
+            $response = Http::baseUrl(rtrim((string) config('ai.insights.base_url'), '/'))
+                ->timeout($timeout ?? (int) config('ai.insights.timeout'))
+                ->connectTimeout((int) config('ai.insights.connect_timeout'))
+                ->acceptJson()
+                ->post($path, $body);
+        } catch (ConnectionException) {
+            return self::ERR_UNREACHABLE;
+        }
+
+        return match (true) {
+            in_array($response->status(), [404, 405], true) => self::ERR_OUTDATED,
+            ! $response->successful() || ! is_array($response->json()) => self::ERR_FAILED,
+            default => $response->json(),
+        };
     }
 }

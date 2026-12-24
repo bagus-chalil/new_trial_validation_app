@@ -100,20 +100,6 @@ return [
             'scope' => 'Based on automatic learning from past trial data.',
         ],
 
-        'how_to' => [
-            'choose' => 'What would you like to know how to do? Try one of these:',
-            'topics' => [
-                'create_trial' => "How to create a new trial:\n1. Open Trials > New Trial.\n2. Fill in the header (product, scope, machines, batch, etc.) and click Save & Continue.\n3. Continue in order: Validation, Weighing Packaging, Weighing Filling, Attachments, then Review & Submit.",
-                'validation' => "How to fill in Validation:\n1. Pick a decision for each parameter: OK, NOT OK or N/A.\n2. For NOT OK, the result and remark are required.\n3. Every parameter must be filled in, then Save.",
-                'weighing' => "How to fill in Weighing (Packaging, then Filling):\n1. Enter each sample weight (a number, not negative). Use Add Sample for more.\n2. If this section is not weighed, tick Skip.\n3. Save to continue to the next section.",
-                'attachments' => "How to attach photos:\n1. Open the Attachments step and choose a category.\n2. Pick photos (JPG/PNG/WEBP/GIF, max 10 MB per file) and Upload.\n3. Photos can be deleted while the trial is still editable.",
-                'submit_review' => "How to submit for review:\n1. Make sure Validation is complete, then open the Review & Submit step.\n2. Tick the reviewer departments and pick the person for each, then pick an approver.\n3. Click Submit for Review.",
-                'do_review' => "How to do a review:\n1. Open Need Review and click a trial waiting for you.\n2. Study the data on the Report Summary page.\n3. Write your review comment in the review section and submit.",
-                'approve' => "How to approve:\n1. Open Need Approval and click the trial assigned to you.\n2. After reading the Report Summary, choose Approve, Need Revision or Reject.\n3. Enter a comment and your account password as the e-signature.",
-                'revision' => "How to handle Need Revision:\n1. Open Need Revision and click your trial.\n2. Fix the data according to the approver's comment.\n3. Submit again through Review & Submit.",
-            ],
-        ],
-
         'quality_overview' => [
             'denied' => 'You do not have access to the quality cycle data.',
             'unavailable' => 'The quality cycle data cannot be read right now. Please try again later.',
@@ -169,7 +155,7 @@ return [
         ],
 
         'unknown' => [
-            'text' => 'Hmm, I did not quite catch that. I know the most about trials, reviews, approvals and the quality cycle. I noted your question so an admin can teach me. Meanwhile, try one of these:',
+            'text' => 'Hmm, I did not quite catch that. I can explain how to use the app, look up data and help you fill in some forms. I noted your question so I can learn from it. Meanwhile, try one of these:',
         ],
 
         'unknown_did_you_mean' => [
@@ -201,15 +187,53 @@ return [
         ],
     ],
 
+    // Answers from the user manual (App\Services\Ai\Bot\Guides); the guides themselves are in resources/ai/guides.
+    'guide' => [
+        'who' => 'Who can do this: :who',
+        'notes' => 'Note:',
+        'no_access' => 'Your account does not have access to this step yet, so please ask a colleague who does.',
+        'open_page' => 'Open the page',
+        'fill_by_chat' => 'Fill it in by chat now',
+        'choose' => 'I have not found a fitting guide for that yet. I noted your question so I can learn from it. Maybe one of these is what you need:',
+        'near' => 'I am not sure which guide you mean. Is it one of these?',
+        'fact_question' => 'Question: :question',
+        'fact_previous' => 'Previous question: :question',
+        'fact_related' => 'Related guides (titles only): :titles',
+        'fact_allowed' => 'The asker has access to: :title',
+        'fact_denied' => 'The asker does NOT have access to: :title',
+    ],
+
+    'banner' => [
+        'title' => 'The Trial Assistant is ready to help you',
+        'body' => 'Ask about trials, FG, bulk, customers, machines or tooling in everyday language. The assistant finds the data and shows where it comes from.',
+        'hint' => 'Rate the answers with a thumb so the assistant keeps learning. You can always find it at the bottom right.',
+        'open' => 'Try it now',
+        'close' => 'Close this announcement',
+    ],
+
     'widget' => [
-        'reading' => 'AI is reading the data for you…',
+        'guide_reading' => 'AI is reading the manual…',
+        'guide_by_ai' => 'Answered by AI from the app manual',
+        'guide_by_ai_hint' => 'AI answers only from the manual of this app. The full steps can be opened below.',
+        'full_guide' => 'Show the full steps',
+        'more_examples' => 'More examples',
+        'form' => [
+            'progress' => ':n of :total',
+            'save' => 'Save',
+            'cancel' => 'Cancel',
+            'skip' => 'Skip',
+            'edit' => 'Change',
+            'placeholder' => 'Write your answer here…',
+            'placeholder_confirm' => 'Write what to correct, or press Save…',
+        ],
+        'reading' => 'One moment, I am looking up the answer…',
         'row_hint' => 'Press a row to see the details',
         'understood_as' => 'How I understood your question',
         'more' => 'and :n more',
         'thanks_up' => 'Thank you. I will learn from this answer.',
         'thanks_down' => 'Sorry, that answer missed the mark. I have noted it and will improve. Try other words, or press one of the examples.',
         'restart' => 'Start a new conversation',
-        'placeholder' => 'Ask anything about the data…',
+        'placeholder' => 'Ask how to use the app or about its data…',
         'send' => 'Send',
         'close' => 'Close',
         'open' => 'Open assistant',
@@ -218,7 +242,7 @@ return [
         'thanks' => 'Thanks for the feedback.',
         'error' => 'Something went wrong. Please try again.',
         'try_asking' => 'Try asking:',
-        'greeting' => 'Hello! I can search and read the data in this app within your access rights: trials, mixing, assessments, tooling, projects, IM, QCO, FG / bulk / PM masters, customers, machines and IPC. Just write in everyday words, or press one of these examples.',
+        'greeting' => 'Hello! I know how this app works and can read its data within your access rights. Just ask in everyday words: how to do something, what a term means, or what the data says. We can also fill in some forms together here.',
         'open_trial' => 'Open trial',
         'ai_interpreted' => 'Interpreted by AI',
         'ai_interpreted_hint' => 'This question did not match the bot’s rules, so AI picked the closest question type. The data still comes from the system, not from the AI.',
@@ -271,6 +295,17 @@ return [
         'tinggi' => 'high',
     ],
 
+    // First screen of the chat (bot-widget.tsx).
+    'starters' => [
+        'getting_started' => 'I am new here, where do I start?',
+        'how_customer' => 'How do I add a customer?',
+        'form_customer' => 'Help me add a new customer',
+        'form_weighing' => 'Help me enter weighing results',
+        'my_queue' => 'What are my tasks today?',
+        'data_types' => 'How many trials per packaging type this month?',
+        'stuck_trials' => 'Which trials have been stuck for more than 14 days?',
+    ],
+
     'examples' => [
         'table_search' => 'Find packaging material tube 50 ml',
         'data_types' => 'How many trials per packaging type this month?',
@@ -296,16 +331,5 @@ return [
         'im_not_effective' => 'Which IMs are not effective yet?',
         'journey_status' => 'How far along is PJ-NPD-2612-001?',
         'how_to' => 'How do I create a new trial?',
-    ],
-
-    'how_to_examples' => [
-        'create_trial' => 'How do I create a new trial?',
-        'validation' => 'How to fill in validation?',
-        'weighing' => 'How to fill in weighing?',
-        'attachments' => 'How to upload attachment photos?',
-        'submit_review' => 'How to submit for review?',
-        'do_review' => 'How to do a review?',
-        'approve' => 'How to approve a trial?',
-        'revision' => 'How to handle a revision?',
     ],
 ];

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { BotReadyBanner } from '@/components/dashboard/bot-ready-banner';
 import { CategoryBarChart } from '@/components/dashboard/category-bar-chart';
 import { DrilldownDialog } from '@/components/dashboard/drilldown-dialog';
 import type { DrilldownTarget } from '@/components/dashboard/drilldown-dialog';
@@ -320,6 +321,8 @@ export default function Dashboard({
                         onChange={changePeriod}
                     />
                 </div>
+
+                <BotReadyBanner />
 
                 <div
                     role="tablist"

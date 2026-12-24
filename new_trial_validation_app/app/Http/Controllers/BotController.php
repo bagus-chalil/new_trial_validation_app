@@ -25,6 +25,11 @@ use App\Services\Ai\Bot\Data\DataQueryRunner;
 use App\Services\Ai\Bot\Data\DataQuestionDetector;
 use App\Services\Ai\Bot\Data\TableAnswer;
 use App\Services\Ai\Bot\Data\TableScanner;
+use App\Services\Ai\Bot\Forms\BotFormEngine;
+use App\Services\Ai\Bot\Forms\ChatForm;
+use App\Services\Ai\Bot\Guides\GuideAnswer;
+use App\Services\Ai\Bot\Guides\GuideDesk;
+use App\Services\Ai\Bot\Guides\GuideLibrary;
 use App\Services\Ai\Bot\IntentRecognizer;
 use App\Services\Ai\Bot\TrialBotTools;
 use App\Services\Ai\InsightClient;
@@ -35,7 +40,8 @@ use Illuminate\Support\Facades\Cache;
 /**
  * Trial bot. Rules recognize the intent first; what they cannot express goes to the bot's own memory
  * (BotMemory) and then to the AI, which only ever picks an intent, a query plan or tables from a closed list.
- * Data always comes from read-only, policy-scoped tools, and every question is logged as study material
+ * Questions about using the app are answered from the manual (GuideDesk), and a request to add something starts a
+ * chat form (BotFormEngine). Data always comes from read-only, policy-scoped tools, and every question is logged as study material
  * for the nightly `ai:bot-learn`.
  */
 class BotController extends Controller
@@ -58,6 +64,9 @@ class BotController extends Controller
         DataAnswer $dataAnswer,
         TableScanner $scanner,
         TableAnswer $tableAnswer,
+        GuideDesk $desk,
+        GuideAnswer $guideAnswer,
+        BotFormEngine $forms,
     ): JsonResponse {
         /** @var User $user */
         $user = $request->user();
@@ -91,18 +100,39 @@ class BotController extends Controller
         $previous = DataQuestionDetector::isFollowUp($question) ? ($context['data_question'] ?? null) : null;
 
         $offered = DataAnswer::offered($question);
-        if ($offered !== null) {
+
+        // "Tolong tambahkan customer ...": filled in here in the chat; without access the guide explains who can.
+        $form = $offered === null ? $forms->requested($question) : null;
+        if ($form !== null && $form->deny($user) === null) {
+            return $this->startForm($user, $question, $form, $forms, $logger, $context);
+        }
+
+        // Questions about using the app are answered from the manual, not from the data.
+        $guide = match (true) {
+            $form !== null => $desk->known($form->guides()[0] ?? null, 1.0),
+            $offered === null => $desk->match($user, $question, $intent, $context),
+            default => null,
+        };
+
+        if ($guide !== null) {
+            $intent = $guide['slugs'] === [] ? IntentRecognizer::INTENT_UNKNOWN : IntentRecognizer::INTENT_HOW_TO;
+        } elseif ($offered !== null) {
             // A chip or bar the bot offered itself: the plan is already known.
             [$intent, $params] = [IntentRecognizer::INTENT_DATA_QUERY, $offered];
         } elseif ($intent === IntentRecognizer::INTENT_UNKNOWN || $previous !== null || DataQuestionDetector::prefersData($question, $intent) || DataQuestionDetector::prefersTable($question, $intent, $params)) {
             $remembered = $previous === null ? $memory->recall($question, $productTypes) : null;
             if ($remembered !== null) {
                 [$intent, $params] = [$remembered['intent'], $remembered['params']];
+                $guide = $intent === IntentRecognizer::INTENT_HOW_TO ? $desk->known((string) $params['topic']) : null;
             } else {
                 // Second layer: a closed-list AI pick (validated again) for what the rules could not place.
                 $routed = $previous === null && ($intent === IntentRecognizer::INTENT_UNKNOWN || DataQuestionDetector::prefersTable($question, $intent, $params))
                     ? $llmRouter->route($user, $question, $productTypes, $memory->examples($question, false))
                     : ['intent' => IntentRecognizer::INTENT_DATA_QUERY, 'params' => []];
+                if (($routed['intent'] ?? null) === IntentRecognizer::INTENT_HOW_TO) {
+                    $guide = $desk->pick($user, $question);
+                    $routed = $guide === null ? null : $routed;
+                }
                 if (($routed['intent'] ?? null) === IntentRecognizer::INTENT_DATA_QUERY) {
                     $plan = $planner->plan($user, $question, $previous);
                     // Nothing to count or rank: the answer may still be written in one of the tables.
@@ -144,7 +174,10 @@ class BotController extends Controller
                 [$params, $scan] = [$pick, $scanner->run($user, $pick)];
             }
         }
-        if ($intent === IntentRecognizer::INTENT_UNKNOWN) {
+        if ($guide !== null) {
+            $params = $guide['slugs'] === [] ? [] : ['topic' => $guide['slugs'][0]];
+            $routedIntent = $guide['by_ai'] ? $intent : null;
+        } elseif ($intent === IntentRecognizer::INTENT_UNKNOWN) {
             // Last resort, no AI needed: rows that hold every word of the question.
             $scan = $scanner->everywhere($user, TableScanner::keywords($question));
             if ($scan !== null) {
@@ -158,11 +191,16 @@ class BotController extends Controller
             }
         }
 
-        if ($intent === IntentRecognizer::INTENT_UNKNOWN) {
+        if ($intent === IntentRecognizer::INTENT_UNKNOWN && $guide === null) {
             $params['did_you_mean'] = array_column($suggester->suggest($question, $custom), 'intent');
         }
 
-        if ($intent === IntentRecognizer::INTENT_DATA_QUERY) {
+        if ($guide !== null) {
+            $data = null;
+            $hasData = $guide['slugs'] !== [];
+            $answer = $hasData ? $guideAnswer->compose($user, $question, $guide['slugs'], $guide['previous']) : $guideAnswer->choose($guide['near']);
+            $nextSteps = $hasData ? $guideAnswer->followUps($user, $guide['slugs']) : [];
+        } elseif ($intent === IntentRecognizer::INTENT_DATA_QUERY) {
             /** @var array{dataset: string, measure: string, group_by: list<string>, filters: array<string, string>, period: string, sort: 'asc'|'desc', limit: int} $params */
             $data = $runner->run($user, $params);
             $answer = $dataAnswer->compose($data);
@@ -194,33 +232,59 @@ class BotController extends Controller
         );
 
         // Kept server side (never trusted back from the client) so "Jelaskan lebih natural" rewrites exactly this answer.
-        $canExplain = $hasData && $naturalizer->enabled() && ($scan !== null || BotNaturalizer::explainable($intent));
+        $canExplain = $hasData && $naturalizer->enabled() && ($scan !== null || $guide !== null || BotNaturalizer::explainable($intent));
         if ($canExplain) {
             Cache::put('bot-answer:'.$interaction->id, [
                 'user_id' => $user->id,
                 'text' => $facts,
                 'people' => $this->peopleIn($data),
-                'kind' => $scan === null ? InsightClient::KIND_BOT_ANSWER : InsightClient::KIND_TABLE_ANSWER,
+                'kind' => match (true) {
+                    $guide !== null => InsightClient::KIND_GUIDE_ANSWER,
+                    $scan !== null => InsightClient::KIND_TABLE_ANSWER,
+                    default => InsightClient::KIND_BOT_ANSWER,
+                },
             ], (int) config('ai.bot_natural.answer_ttl'));
         }
 
         return response()->json([
             'id' => $interaction->id,
             'intent' => $intent,
-            'interpreted_by_ai' => $routedIntent !== null,
+            'interpreted_by_ai' => $routedIntent !== null && $guide === null,
             'text' => $answer['text'],
             'trials' => $answer['trials'],
             'suggestions' => $answer['suggestions'],
             'table' => $answer['table'] ?? null,
             'follow_ups' => $nextSteps,
-            'context' => $this->nextContext($intent, $params, $answer['trials'], $hasData, $context, $understoodAs),
+            'context' => $this->nextContext($intent, $params, $answer['trials'], $hasData, $context, $understoodAs, $question),
             'can_explain' => $canExplain,
             // A data answer already shows its numbers as bars; rewording them unasked would only repeat it.
             // Found rows are the opposite: only the AI reading them turns them into an answer.
-            'auto_explain' => $scan !== null ? $canExplain : $canExplain
-                && $intent !== IntentRecognizer::INTENT_DATA_QUERY
-                && (bool) config('ai.bot_natural.auto')
-                && mb_strlen($facts) <= (int) config('ai.bot_natural.auto_max_chars'),
+            // A manual question in the words of the manual needs only the written steps; any other wording asks
+            // something of its own, which the AI answers from the same guide.
+            'auto_explain' => $canExplain && match (true) {
+                $scan !== null => true,
+                $guide !== null => (bool) config('ai.bot_natural.auto') && $guide['score'] < GuideLibrary::DIRECT,
+                default => $intent !== IntentRecognizer::INTENT_DATA_QUERY
+                    && (bool) config('ai.bot_natural.auto')
+                    && mb_strlen($facts) <= (int) config('ai.bot_natural.auto_max_chars'),
+            },
+        ]);
+    }
+
+    /** @param  array<string, string>  $context */
+    private function startForm(User $user, string $question, ChatForm $form, BotFormEngine $forms, BotInteractionLogger $logger, array $context): JsonResponse
+    {
+        $first = $forms->start($user, $form->key(), $question);
+        $interaction = $logger->record($user, $question, IntentRecognizer::INTENT_START_FORM, $first['title'], app()->getLocale(), plan: ['form' => $form->key()]);
+
+        return response()->json([
+            'id' => $interaction->id,
+            'intent' => IntentRecognizer::INTENT_START_FORM,
+            'text' => __('bot_form.started', ['title' => $first['title']]),
+            'trials' => [],
+            'suggestions' => [],
+            'context' => (object) $context,
+            'form' => $first,
         ]);
     }
 
@@ -296,14 +360,24 @@ class BotController extends Controller
      *
      * @param  array<string, mixed>  $params
      * @param  array<int, array{id:int, trial_code:string}>  $trials
-     * @param  array{trial_code?: string, fg_code?: string, data_question?: string}  $previous
-     * @return array{trial_code?: string, fg_code?: string, data_question?: string}
+     * @param  array{trial_code?: string, fg_code?: string, data_question?: string, guide?: string, guide_question?: string}  $previous
+     * @return array{trial_code?: string, fg_code?: string, data_question?: string, guide?: string, guide_question?: string}
      */
-    private function nextContext(string $intent, array $params, array $trials, bool $hasData, array $previous, ?string $understoodAs): array
+    private function nextContext(string $intent, array $params, array $trials, bool $hasData, array $previous, ?string $understoodAs, string $question): array
     {
         if (! $hasData) {
             return $previous;
         }
+        // "Kalau ...?" continues the newest subject only: the manual or the data, never both.
+        if ($intent === IntentRecognizer::INTENT_HOW_TO) {
+            unset($previous['data_question']);
+
+            // "Siapa yang boleh?" says nothing by itself: the question that named the topic stays the subject.
+            $same = ($previous['guide'] ?? null) === $params['topic'] && isset($previous['guide_question']);
+
+            return [...$previous, 'guide' => (string) $params['topic'], 'guide_question' => $same ? $previous['guide_question'] : mb_substr($question, 0, 250)];
+        }
+        unset($previous['guide'], $previous['guide_question']);
 
         return match ($intent) {
             IntentRecognizer::INTENT_TRIAL_STATUS, IntentRecognizer::INTENT_TRIAL_NOT_OK, IntentRecognizer::INTENT_TRIAL_REVIEWS => isset($trials[0])

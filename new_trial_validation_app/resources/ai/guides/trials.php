@@ -1,0 +1,811 @@
+<?php
+
+// Source: TrialController, TrialValidation/Weighing/Attachment/ReviewController, TrialRequestRules, CheckTrialCompleteness,
+// TrialPolicy, DecideTrialDelete, pages/trials/*.tsx, components/trials-table.tsx, lang/*/wizard.php, report.php, trials.php.
+return [
+    'create_trial' => [
+        'link' => 'my-work',
+        'title' => ['id' => 'Membuat trial baru', 'en' => 'Create a new trial', 'ko' => '신규 트라이얼 만들기'],
+        'ask' => [
+            'id' => ['Bagaimana cara membuat trial baru?', 'cara buat trial', 'mulai trial gmn', 'input trial fillpack', 'mau bikin trial baru dari mana'],
+            'en' => ['How do I create a new trial?', 'start a trial'],
+            'ko' => ['신규 트라이얼은 어떻게 만드나요?'],
+        ],
+        'who' => ['id' => 'Staff dan Admin.', 'en' => 'Staff and Admin.', 'ko' => 'Staff, Admin.'],
+        'steps' => [
+            'id' => [
+                'Buka menu Ringkasan > Pekerjaan Saya, lalu klik Trial Baru.',
+                'Bila produk sudah punya Assessment, pilih Assignment (Case) supaya sebagian data terisi otomatis.',
+                'Langkah 1, Informasi Header: isi produk, tanggal trial, mesin, batch, alasan, dan BOM, lalu klik Simpan & Lanjutkan.',
+                'Langkah 2, Validasi: beri keputusan untuk setiap parameter, lalu Simpan & Lanjutkan.',
+                'Langkah 3 dan 4, Penimbangan (Packaging) dan Penimbangan (Filling): isi berat sampel atau centang Lewati.',
+                'Langkah 5, Lampiran: unggah foto, lalu klik Lanjut ke Peninjauan.',
+                'Langkah 6, Tinjau & Kirim: pilih reviewer, lalu klik Ajukan untuk Review.',
+            ],
+            'en' => [
+                'Open Overview > My Work and click New Trial.',
+                'If the product already has an Assessment, pick an Assignment (Case) so part of the data is filled in for you.',
+                'Step 1, Header Information: fill in the product, trial date, machine, batch, reason and BOM, then click Save & Continue.',
+                'Step 2, Validation: give every parameter a decision, then Save & Continue.',
+                'Steps 3 and 4, Weighing (Packaging) and Weighing (Filling): enter the sample weights or tick Skip.',
+                'Step 5, Attachments: upload photos, then click Continue to Review.',
+                'Step 6, Review & Submit: pick the reviewers, then click Submit for Review.',
+            ],
+            'ko' => [
+                '개요 > 내 업무 메뉴에서 신규 트라이얼을 클릭합니다.',
+                '제품에 이미 Assessment가 있으면 할당 (Case)을 선택해 일부 데이터를 자동으로 채웁니다.',
+                '1단계 기본 정보: 제품, 트라이얼 날짜, 설비, 배치, 사유, BOM을 입력하고 저장 후 계속을 클릭합니다.',
+                '2단계 검증: 모든 항목의 판정을 선택하고 저장 후 계속을 클릭합니다.',
+                '3·4단계 계량 (포장재), 계량 (충전): 샘플 중량을 입력하거나 건너뛰기를 선택합니다.',
+                '5단계 첨부 파일: 사진을 업로드하고 검토 단계로 이동을 클릭합니다.',
+                '6단계 검토 및 제출: 검토자를 선택하고 검토 요청 제출을 클릭합니다.',
+            ],
+        ],
+        'notes' => [
+            'id' => ['Setelah langkah 1 disimpan, trial menjadi Draft dan kode trial dibuat otomatis. Anda boleh berhenti dan melanjutkannya nanti.'],
+            'en' => ['Once step 1 is saved the trial is a Draft and gets its code automatically. You can stop and continue later.'],
+            'ko' => ['1단계를 저장하면 작성 중 상태가 되고 트라이얼 코드가 자동으로 생성됩니다. 중단했다가 나중에 계속할 수 있습니다.'],
+        ],
+        'related' => ['trial_header_fields', 'trial_from_case', 'submit_review'],
+    ],
+    'trial_from_case' => [
+        'link' => 'journey.index',
+        'title' => ['id' => 'Membuat trial dari Case', 'en' => 'Create a trial from a Case', 'ko' => 'Case에서 트라이얼 생성'],
+        'ask' => [
+            'id' => ['Bagaimana cara membuat trial dari Case?', 'apa itu assignment case di form trial', 'buat trial dari assessment', 'isi form trial otomatis dari case', 'trial kedua untuk case yang sama'],
+            'en' => ['How do I create a trial from a Case?', 'what is Assignment (Case) on the trial form'],
+            'ko' => ['Case에서 트라이얼은 어떻게 만드나요?'],
+        ],
+        'who' => ['id' => 'Staff dan Admin.', 'en' => 'Staff and Admin.', 'ko' => 'Staff, Admin.'],
+        'steps' => [
+            'id' => [
+                'Buka menu Ringkasan > Product Journey, lalu buka Journey (Case) produknya.',
+                'Klik Buat Trial dari Case. Form trial terbuka dengan data dari Assessment.',
+                'Periksa data yang terisi, lengkapi yang masih kosong, lalu klik Simpan & Lanjutkan.',
+            ],
+            'en' => [
+                'Open Overview > Product Journey and open the Journey (Case) of the product.',
+                'Click Create Trial from Case. The trial form opens with the data of the Assessment.',
+                'Check what was filled in, complete the empty fields, then click Save & Continue.',
+            ],
+            'ko' => [
+                '개요 > 제품 여정 메뉴에서 해당 제품의 여정(Case)을 엽니다.',
+                'Case에서 트라이얼 생성을 클릭하면 Assessment 데이터로 채워진 양식이 열립니다.',
+                '채워진 내용을 확인하고 빈 항목을 입력한 뒤 저장 후 계속을 클릭합니다.',
+            ],
+        ],
+        'notes' => [
+            'id' => [
+                'Cara lain: di form Trial Baru, pilih Case pada kolom Assignment (Case). Pilih Case sebelum mengisi, karena form dimuat ulang. Hanya Case yang sudah punya Assessment yang muncul.',
+                'Trial menjadi percobaan berikutnya di Case itu. Trial yang dibuat tanpa memilih Case dimasukkan ke Case secara otomatis.',
+            ],
+            'en' => [
+                'Or pick the Case under Assignment (Case) on the New Trial form. Do this before typing, because the form reloads. Only Cases that have an Assessment are listed.',
+                'The trial becomes the next attempt of that Case. A trial made without picking a Case is put in a Case automatically.',
+            ],
+            'ko' => [
+                '신규 트라이얼 양식의 할당 (Case)에서 선택할 수도 있습니다. 양식이 새로 열리므로 입력하기 전에 선택하세요. Assessment가 있는 Case만 표시됩니다.',
+                '트라이얼은 해당 Case의 다음 시도가 됩니다. Case를 선택하지 않으면 자동으로 Case에 연결됩니다.',
+            ],
+        ],
+        'related' => ['create_trial', 'trial_header_fields'],
+    ],
+    'trial_header_fields' => [
+        'link' => 'my-work',
+        'title' => ['id' => 'Isian Informasi Header trial', 'en' => 'Header fields of a trial', 'ko' => '트라이얼 기본 정보 항목'],
+        'ask' => [
+            'id' => ['Apa saja yang wajib diisi di header trial?', 'arti kolom di informasi header trial', 'cara isi form header trial', 'tidak bisa simpan header trial', 'apa itu tingkat risiko dan cakupan validasi di trial'],
+            'en' => ['Which header fields of a trial are required?', 'cannot save the trial header'],
+            'ko' => ['트라이얼 기본 정보에서 필수 항목은 무엇인가요?'],
+        ],
+        'text' => [
+            'id' => 'Semua isian di langkah Informasi Header wajib diisi, kecuali tanggal PM dan Bulk diterima, scope, serta catatan jadwal. Bila gagal disimpan, lihat tulisan merah di bawah kolomnya.',
+            'en' => 'Everything on the Header Information step is required, except the PM and Bulk received dates and the scope and note of the schedule. If saving fails, look for the red text under the field.',
+            'ko' => '기본 정보 단계의 항목은 모두 필수입니다. 단, PM·벌크 입고일과 일정의 범위 및 비고는 예외입니다. 저장되지 않으면 항목 아래의 빨간 글씨를 확인하세요.',
+        ],
+        'notes' => [
+            'id' => [
+                'Produk: pilih FG dari daftar. Finish Good Code terisi sendiri.',
+                'Packaging Type: menentukan parameter yang muncul di langkah Validasi.',
+                'Jadwal Trial: tanggal trial pertama menjadi Tanggal Validasi.',
+                'Kategori Validasi, Tingkat Risiko (Low / Medium / High), dan Cakupan Validasi: pilih dari daftar. Cakupan boleh lebih dari satu.',
+                'Mesin yang Digunakan: pilih dari Master Line & Mesin, boleh lebih dari satu.',
+                'Estimasi Qty (angka), Nomor Batch, Kode Bulk, Tim Pendukung, dan Inisiator (orang/tim): diketik.',
+                'Alasan dan BOM: tulis alasan trial dan tempel BOM dari iERP.',
+            ],
+            'en' => [
+                'Product: pick the FG from the list. The Finish Good Code is filled in for you.',
+                'Packaging Type: decides which parameters appear on the Validation step.',
+                'Trial schedule: the first trial date becomes the Validation Date.',
+                'Validation Category, Risk Level (Low / Medium / High) and Validation Scope: pick from the list. You can pick several scopes.',
+                'Machine Used: pick from the Line & Machine Master, one or more.',
+                'Estimated Qty (a number), Batch Number, Bulk Code, Support Team and Initiated By (Person/Team): type them in.',
+                'Reason and BOM: write why the trial is done and paste the BOM from iERP.',
+            ],
+            'ko' => [
+                '제품: 목록에서 FG를 선택하면 완제품 코드가 자동으로 표시됩니다.',
+                '포장 유형: 검증 단계에 나타나는 항목을 결정합니다.',
+                '트라이얼 일정: 첫 번째 트라이얼 날짜가 검증일이 됩니다.',
+                '검증 구분, 위험 수준(Low / Medium / High), 검증 범위: 목록에서 선택합니다. 범위는 여러 개 선택할 수 있습니다.',
+                '사용 설비: 라인·설비 마스터에서 하나 이상 선택합니다.',
+                '예상 수량(숫자), 배치 번호, 벌크 코드, 지원 팀, 요청자 (개인/팀): 직접 입력합니다.',
+                '사유와 BOM: 트라이얼 사유를 쓰고 iERP의 BOM을 붙여 넣습니다.',
+            ],
+        ],
+        'related' => ['trial_pick_fg', 'trial_bom', 'trial_dates'],
+    ],
+    'trial_pick_fg' => [
+        'link' => 'master-data.index',
+        'title' => ['id' => 'Memilih produk (FG) dan mesin di trial', 'en' => 'Pick the product (FG) and machine of a trial', 'ko' => '트라이얼 제품(FG)과 설비 선택'],
+        'ask' => [
+            'id' => ['Bagaimana cara memilih produk di form trial?', 'FG tidak ada di pilihan produk trial', 'produk trial tidak ketemu', 'mesin tidak ada di pilihan trial', 'peringatan FG belum lengkap di form trial'],
+            'en' => ['The FG is not in the product list of the trial', 'the machine is not in the trial form list'],
+            'ko' => ['트라이얼 양식에서 제품(FG)이 보이지 않아요'],
+        ],
+        'steps' => [
+            'id' => [
+                'Di form trial, klik kolom Produk lalu ketik kode FG atau nama produk. Daftar hanya menampilkan 20 hasil, jadi ketik lebih lengkap bila belum terlihat.',
+                'Pilih FG-nya. Bila masih kosong, Packaging Type, Kode Bulk, dan BOM terisi dari Master FG dan boleh diubah.',
+                'Bila FG tetap tidak ada, minta QA atau Admin menambahkannya di Master Data > Master Data iERP.',
+                'Untuk mesin, ketik nama atau kode line di kolom Mesin yang Digunakan. Bila tidak ada, minta tim PIE atau PROD menambahkannya di Master Data > Master Line & Mesin.',
+            ],
+            'en' => [
+                'On the trial form, click Product and type the FG code or product name. Only 20 results are shown, so type more if you do not see it.',
+                'Pick the FG. If still empty, the Packaging Type, Bulk Code and BOM are filled from the FG Master; you can change them.',
+                'If the FG is really missing, ask QA or Admin to add it in Master Data > iERP Master Data.',
+                'For the machine, type its name or line code under Machine Used. If it is missing, ask the PIE or PROD team to add it in Master Data > Line & Machine Master.',
+            ],
+            'ko' => [
+                '트라이얼 양식의 제품 항목에서 FG 코드나 제품명을 입력합니다. 결과는 20개까지만 표시되므로 보이지 않으면 더 자세히 입력하세요.',
+                'FG를 선택합니다. 비어 있던 포장 유형, 벌크 코드, BOM은 FG 마스터에서 채워지며 수정할 수 있습니다.',
+                'FG가 없으면 QA 또는 Admin에게 마스터 데이터 > iERP 마스터 데이터에 추가를 요청합니다.',
+                '설비는 사용 설비에서 이름이나 라인 코드로 찾습니다. 없으면 PIE 또는 PROD 팀에 마스터 데이터 > 라인·설비 마스터 추가를 요청합니다.',
+            ],
+        ],
+        'notes' => [
+            'id' => ['Peringatan "FG ini belum lengkap di master" tidak menghalangi penyimpanan. Anda tetap bisa melanjutkan trial.'],
+            'en' => ['The warning "This FG is incomplete in the master" does not block saving. You can still continue the trial.'],
+            'ko' => ['"이 FG는 마스터에 정보가 부족합니다"라는 안내가 있어도 저장하고 계속 진행할 수 있습니다.'],
+        ],
+        'related' => ['trial_header_fields', 'trial_bom'],
+    ],
+    'trial_bom' => [
+        'link' => null,
+        'title' => ['id' => 'Mengisi BOM trial dari iERP', 'en' => 'Paste the iERP BOM into a trial', 'ko' => '트라이얼에 iERP BOM 붙여넣기'],
+        'ask' => [
+            'id' => ['Bagaimana cara mengisi BOM di trial?', 'tempel BOM iERP ke form trial', 'copy paste BOM trial', 'kode bulk trial tidak terbaca dari BOM', 'hasil baca BOM kosong'],
+            'en' => ['How do I paste the BOM from iERP into the trial?', 'BOM as read is empty'],
+            'ko' => ['iERP BOM을 트라이얼에 어떻게 붙여 넣나요?'],
+        ],
+        'steps' => [
+            'id' => [
+                'Salin BOM dari iERP.',
+                'Buka langkah Informasi Header pada trial, lalu tempel di kolom BOM (bagian Alasan & BOM).',
+                'Periksa tabel Hasil baca BOM di bawahnya: kode Bulk dan PM ditampilkan terpisah.',
+                'Bila Kode Bulk masih kosong, isinya mengikuti BOM. Bila berbeda, klik Isi dari BOM di bawah kolom Kode Bulk untuk memakainya.',
+                'Simpan.',
+            ],
+            'en' => [
+                'Copy the BOM from iERP.',
+                'Open the Header Information step of the trial and paste it in the BOM field (section Reason & BOM).',
+                'Check the BOM as read table below it: Bulk and PM codes are listed separately.',
+                'An empty Bulk Code is filled from the BOM. If it differs, click Fill from BOM under the Bulk Code field to use it.',
+                'Save.',
+            ],
+            'ko' => [
+                'iERP에서 BOM을 복사합니다.',
+                '트라이얼의 기본 정보 단계에서 BOM 항목(사유 및 BOM)에 붙여 넣습니다.',
+                '아래 BOM 판독 결과 표에서 벌크와 PM 코드를 확인합니다.',
+                '벌크 코드가 비어 있으면 BOM에서 채워집니다. 값이 다르면 벌크 코드 아래의 BOM에서 채우기를 클릭합니다.',
+                '저장합니다.',
+            ],
+        ],
+        'notes' => [
+            'id' => ['Yang terbaca: kode Bulk 10 digit berakhiran 3, dan kode PM 12 karakter dengan digit ke-10 angka 7. Teks lain tetap tersimpan persis seperti yang Anda tempel.'],
+            'en' => ['It reads Bulk codes of 10 digits ending in 3, and PM codes of 12 characters whose 10th digit is 7. All other text is still saved exactly as pasted.'],
+            'ko' => ['3으로 끝나는 10자리 벌크 코드와 10번째 숫자가 7인 12자 PM 코드를 읽습니다. 나머지 텍스트도 붙여 넣은 그대로 저장됩니다.'],
+        ],
+        'related' => ['trial_header_fields', 'trial_pick_fg'],
+    ],
+    'trial_dates' => [
+        'link' => null,
+        'title' => ['id' => 'Jadwal trial dan tanggal PM / Bulk diterima', 'en' => 'Trial schedule and PM / Bulk received dates', 'ko' => '트라이얼 일정과 PM / 벌크 입고일'],
+        'ask' => [
+            'id' => ['Di mana mengisi tanggal PM diterima di trial?', 'tanggal bulk trial diterima', 'apa itu bulk N/A di trial', 'tambah jadwal trial 2', 'ganti tanggal trial', 'tanggal packaging trial diterima wajib diisi'],
+            'en' => ['Where do I fill in the PM received date of a trial?', 'what is Bulk N/A on the trial form', 'add a second trial date'],
+            'ko' => ['트라이얼 PM 입고일은 어디에 입력하나요?'],
+        ],
+        'steps' => [
+            'id' => [
+                'Buka langkah Informasi Header pada trial.',
+                'Di Jadwal Trial, isi Tanggal trial (wajib) dan Tanggal PM diterima. Scope dan Catatan boleh kosong.',
+                'Bila trial dilakukan beberapa kali, klik Tambah trial untuk baris berikutnya (maksimal 10).',
+                'Isi Tanggal Bulk Trial diterima, atau centang Bulk N/A (tidak ada bulk baru).',
+                'Simpan.',
+            ],
+            'en' => [
+                'Open the Header Information step of the trial.',
+                'Under Trial schedule, fill in the Trial date (required) and the PM receive date. Scope and Note are optional.',
+                'If the trial is done several times, click Add trial for the next row (10 at most).',
+                'Fill in the Bulk trial received date, or tick Bulk N/A (no new bulk).',
+                'Save.',
+            ],
+            'ko' => [
+                '트라이얼의 기본 정보 단계를 엽니다.',
+                '트라이얼 일정에서 트라이얼 날짜(필수)와 PM 입고일을 입력합니다. 범위와 비고는 선택 사항입니다.',
+                '여러 번 진행하는 경우 트라이얼 추가를 클릭해 행을 추가합니다(최대 10개).',
+                '벌크 트라이얼 입고일을 입력하거나 벌크 N/A (신규 벌크 없음)를 선택합니다.',
+                '저장합니다.',
+            ],
+        ],
+        'notes' => [
+            'id' => [
+                'Draft boleh disimpan tanpa tanggal PM dan Bulk, tetapi keduanya wajib sebelum Ajukan untuk Review (Bulk boleh N/A).',
+                'Bila ada beberapa tanggal PM, yang paling akhir dipakai. Tanggal ini juga disalin ke Assessment pada Case yang sama.',
+            ],
+            'en' => [
+                'A draft can be saved without the PM and Bulk dates, but both are needed before Submit for Review (Bulk may be N/A).',
+                'With several PM dates, the latest one counts. These dates are also copied to the Assessment of the same Case.',
+            ],
+            'ko' => [
+                'PM·벌크 입고일 없이도 초안은 저장되지만, 검토 요청 제출 전에는 필수입니다(벌크는 N/A 가능).',
+                'PM 입고일이 여러 개면 가장 늦은 날짜가 사용됩니다. 이 날짜는 같은 Case의 Assessment에도 반영됩니다.',
+            ],
+        ],
+        'related' => ['trial_header_fields', 'submit_blocked'],
+    ],
+    'trial_ai_text' => [
+        'link' => null,
+        'title' => ['id' => 'Merapikan tulisan trial dengan AI', 'en' => 'Tidy up trial text with AI', 'ko' => 'AI로 트라이얼 문장 다듬기'],
+        'ask' => [
+            'id' => ['Bagaimana cara merapikan alasan trial dengan AI?', 'rapikan dengan AI di form trial', 'tombol AI di catatan validasi trial', 'bantuan AI menulis alasan trial'],
+            'en' => ['How do I tidy up the trial reason with AI?', 'AI button on the trial form'],
+            'ko' => ['트라이얼 사유를 AI로 다듬으려면 어떻게 하나요?'],
+        ],
+        'steps' => [
+            'id' => [
+                'Tulis dulu Alasan (Informasi Header) atau Catatan parameter (Validasi), minimal 10 huruf.',
+                'Klik Rapikan dengan AI di bawah kolomnya dan tunggu saran muncul.',
+                'Baca sarannya, lalu klik Pakai tulisan ini atau Tetap pakai tulisan saya.',
+                'Simpan halaman trial seperti biasa.',
+            ],
+            'en' => [
+                'First write the Reason (Header Information) or the Remark of a parameter (Validation), at least 10 characters.',
+                'Click Tidy up with AI under the field and wait for the suggestion.',
+                'Read it, then click Use this text or Keep my text.',
+                'Save the trial page as usual.',
+            ],
+            'ko' => [
+                '먼저 사유(기본 정보) 또는 항목의 비고(검증)를 10자 이상 작성합니다.',
+                '입력란 아래의 AI로 다듬기를 클릭하고 제안을 기다립니다.',
+                '제안을 읽고 이 문장 사용 또는 내 문장 유지를 클릭합니다.',
+                '평소처럼 트라이얼 페이지를 저장합니다.',
+            ],
+        ],
+        'notes' => [
+            'id' => ['Sudah terlanjur dipakai? Klik Kembalikan tulisan saya. Bila AI sedang tidak bisa dihubungi, tulisan Anda tetap bisa disimpan.'],
+            'en' => ['Changed your mind? Click Restore my text. If the AI cannot be reached, your own text can still be saved.'],
+            'ko' => ['적용한 뒤에도 내 문장으로 되돌리기를 클릭하면 복원됩니다. AI에 연결되지 않아도 작성한 문장은 저장할 수 있습니다.'],
+        ],
+        'related' => ['trial_header_fields', 'validation'],
+    ],
+    'validation' => [
+        'link' => 'my-work',
+        'title' => ['id' => 'Mengisi langkah Validasi trial', 'en' => 'Fill in the Validation step of a trial', 'ko' => '트라이얼 검증 단계 작성'],
+        'ask' => [
+            'id' => ['Bagaimana cara mengisi validasi parameter trial?', 'cara isi OK NOT OK N/A', 'arti Conform di validasi trial', 'kapan pilih NOT OK di validasi trial', 'parameter validasi trial belum dikonfigurasi', 'parameter validasi trial tidak muncul'],
+            'en' => ['How do I fill in the validation parameters of a trial?', 'when to choose NOT OK or N/A', 'what does Conform mean', 'no validation parameters configured for this packaging type'],
+            'ko' => ['트라이얼 검증 항목은 어떻게 작성하나요?'],
+        ],
+        'who' => ['id' => 'Pemilik trial atau yang diberi izin edit.', 'en' => 'The owner of the trial or someone with edit permission.', 'ko' => '트라이얼 작성자 또는 수정 권한을 받은 사람.'],
+        'steps' => [
+            'id' => [
+                'Buka trial Anda, lalu klik langkah 2, Validasi.',
+                'Baca Spesifikasi setiap parameter. Keputusan awalnya sudah OK, jadi periksa satu per satu.',
+                'Pilih OK bila sesuai. Hasil terisi "Conform" dan boleh diganti.',
+                'Pilih NOT OK bila tidak sesuai, lalu isi Hasil dan Catatan. Keduanya wajib.',
+                'Pilih N/A bila parameter tidak berlaku. Hasil terisi "N/A".',
+                'Klik Simpan & Lanjutkan.',
+            ],
+            'en' => [
+                'Open your trial and click step 2, Validation.',
+                'Read the Specification of each parameter. The decision starts as OK, so check them one by one.',
+                'Choose OK if it conforms. The Result becomes "Conform" and can be changed.',
+                'Choose NOT OK if it does not conform, then fill in the Result and Remark. Both are required.',
+                'Choose N/A if the parameter does not apply. The Result becomes "N/A".',
+                'Click Save & Continue.',
+            ],
+            'ko' => [
+                '트라이얼을 열고 2단계 검증을 클릭합니다.',
+                '각 항목의 규격을 읽습니다. 판정의 초기값이 OK이므로 하나씩 확인하세요.',
+                '적합하면 OK를 선택합니다. 결과에 "Conform"이 입력되며 수정할 수 있습니다.',
+                '부적합하면 NOT OK를 선택하고 결과와 비고를 입력합니다. 둘 다 필수입니다.',
+                '해당 없으면 N/A를 선택합니다. 결과에 "N/A"가 입력됩니다.',
+                '저장 후 계속을 클릭합니다.',
+            ],
+        ],
+        'notes' => [
+            'id' => [
+                'Daftar parameter mengikuti Packaging Type trial. Bila Packaging Type diganti, isi dan simpan lagi langkah ini.',
+                'Bila muncul "belum dikonfigurasi", minta tim PIE atau PROD menambahkannya di Master Data > Parameter.',
+            ],
+            'en' => [
+                'The list follows the Packaging Type of the trial. If you change the Packaging Type, fill in and save this step again.',
+                'If it says no parameters are configured, ask the PIE or PROD team to add them in Master Data > Parameters.',
+            ],
+            'ko' => [
+                '항목은 트라이얼의 포장 유형에 따라 달라집니다. 포장 유형을 바꾸면 이 단계를 다시 작성하고 저장하세요.',
+                '파라미터가 설정되지 않았다고 표시되면 PIE 또는 PROD 팀에 마스터 데이터 > 파라미터 추가를 요청하세요.',
+            ],
+        ],
+        'related' => ['weighing', 'submit_blocked', 'trial_ai_text'],
+    ],
+    'weighing' => [
+        'link' => 'my-work',
+        'title' => ['id' => 'Mengisi penimbangan trial', 'en' => 'Fill in the weighing of a trial', 'ko' => '트라이얼 계량 입력'],
+        'ask' => [
+            'id' => ['Bagaimana cara mengisi penimbangan trial?', 'input berat filling trial', 'timbang kemasan kosong', 'tambah sampel penimbangan', 'lewati penimbangan trial', 'hapus sampel timbangan'],
+            'en' => ['How do I fill in the weighing of a trial?', 'add a weighing sample', 'skip the weighing step'],
+            'ko' => ['트라이얼 계량은 어떻게 입력하나요?'],
+        ],
+        'who' => ['id' => 'Pemilik trial atau yang diberi izin edit.', 'en' => 'The owner of the trial or someone with edit permission.', 'ko' => '트라이얼 작성자 또는 수정 권한을 받은 사람.'],
+        'steps' => [
+            'id' => [
+                'Buka trial Anda, lalu klik langkah 3, Penimbangan (Packaging), untuk berat kemasan kosong.',
+                'Ketik berat tiap sampel dalam gram. Tersedia 30 kolom dan tidak harus penuh, minimal 1 sampel.',
+                'Butuh lebih banyak? Klik Tambah Sampel. Untuk membatalkan kolom tambahan itu, klik tanda silang (X) di atasnya.',
+                'Bila tidak ditimbang, centang Lewati.',
+                'Klik Simpan & Lanjutkan, lalu ulangi di langkah 4, Penimbangan (Filling), untuk berat filling.',
+            ],
+            'en' => [
+                'Open your trial and click step 3, Weighing (Packaging), for the empty packaging weight.',
+                'Type the weight of each sample in grams. There are 30 boxes; you need at least 1, not all.',
+                'Need more? Click Add Sample. To undo an added box, click the X above it.',
+                'If nothing was weighed, tick Skip.',
+                'Click Save & Continue, then do the same on step 4, Weighing (Filling), for the filling weight.',
+            ],
+            'ko' => [
+                '트라이얼을 열고 3단계 계량 (포장재)에서 빈 포장재 중량을 입력합니다.',
+                '샘플별 중량을 그램 단위로 입력합니다. 칸은 30개이며 최소 1개만 입력하면 됩니다.',
+                '더 필요하면 샘플 추가를 클릭합니다. 추가한 칸은 위의 X를 눌러 취소합니다.',
+                '계량하지 않았으면 건너뛰기를 선택합니다.',
+                '저장 후 계속을 클릭하고 4단계 계량 (충전)에서 충전 중량도 같은 방법으로 입력합니다.',
+            ],
+        ],
+        'notes' => [
+            'id' => ['Angka tidak boleh negatif. Jumlah Sampel, Rata-rata, Minimum, dan Maksimum dihitung otomatis. Untuk menghapus angka di kolom bawaan, kosongkan kolomnya lalu simpan.'],
+            'en' => ['Weights cannot be negative. Total Samples, Average, Minimum and Maximum are calculated for you. To remove a value from a standard box, clear it and save.'],
+            'ko' => ['음수는 입력할 수 없습니다. 총 샘플 수, 평균, 최소, 최대는 자동으로 계산됩니다. 기본 칸의 값을 지우려면 칸을 비우고 저장하세요.'],
+        ],
+        'related' => ['validation', 'attachments'],
+    ],
+    'attachments' => [
+        'link' => 'my-work',
+        'title' => ['id' => 'Mengunggah foto trial', 'en' => 'Upload trial photos', 'ko' => '트라이얼 사진 업로드'],
+        'ask' => [
+            'id' => ['Bagaimana cara upload foto trial?', 'cara menambah lampiran foto trial', 'foto trial gagal diunggah', 'ukuran maksimal foto trial', 'hapus foto trial'],
+            'en' => ['How do I upload photos to a trial?', 'trial photo upload failed', 'delete a trial photo'],
+            'ko' => ['트라이얼 사진은 어떻게 업로드하나요?'],
+        ],
+        'who' => ['id' => 'Pemilik trial atau yang diberi izin edit.', 'en' => 'The owner of the trial or someone with edit permission.', 'ko' => '트라이얼 작성자 또는 수정 권한을 받은 사람.'],
+        'steps' => [
+            'id' => [
+                'Buka trial Anda, lalu klik langkah 5, Lampiran.',
+                'Pilih Kategori foto. Anda bisa mengetik untuk mencarinya.',
+                'Isi Keterangan bila perlu, lalu pilih satu atau beberapa Foto.',
+                'Salah pilih? Klik Batalkan di bawah foto itu.',
+                'Klik Unggah. Ulangi untuk kategori lain.',
+                'Klik Lanjut ke Peninjauan bila sudah selesai.',
+            ],
+            'en' => [
+                'Open your trial and click step 5, Attachments.',
+                'Pick the photo Category. You can type to search.',
+                'Add a Caption if needed, then choose one or more Photos.',
+                'Wrong photo? Click Remove below it.',
+                'Click Upload. Repeat for other categories.',
+                'Click Continue to Review when you are done.',
+            ],
+            'ko' => [
+                '트라이얼을 열고 5단계 첨부 파일을 클릭합니다.',
+                '사진 분류를 선택합니다. 입력해서 검색할 수 있습니다.',
+                '필요하면 설명을 입력하고 사진을 한 장 이상 선택합니다.',
+                '잘못 선택한 사진은 아래의 제외를 클릭합니다.',
+                '업로드를 클릭합니다. 다른 분류도 반복합니다.',
+                '끝나면 검토 단계로 이동을 클릭합니다.',
+            ],
+        ],
+        'notes' => [
+            'id' => [
+                'Hanya gambar JPG, PNG, WEBP, atau GIF. Maksimal 10 MB per foto dan 15 MB sekali unggah. Foto yang tidak sesuai dilewati, yang lain tetap tersimpan.',
+                'Untuk menghapus foto yang sudah diunggah, klik Hapus di bawahnya. Foto tidak bisa dikembalikan. Foto tidak wajib untuk mengajukan review.',
+            ],
+            'en' => [
+                'Only JPG, PNG, WEBP or GIF pictures, up to 10 MB per photo and 15 MB per upload. Photos that do not fit are skipped, the others are saved.',
+                'To delete an uploaded photo, click Delete below it. It cannot be restored. Photos are not required to submit for review.',
+            ],
+            'ko' => [
+                'JPG, PNG, WEBP, GIF 이미지만 가능하며 사진당 최대 10MB, 한 번에 최대 15MB입니다. 조건에 맞지 않는 사진만 제외되고 나머지는 저장됩니다.',
+                '업로드한 사진은 아래의 삭제를 클릭해 지우며 복구할 수 없습니다. 사진은 검토 요청의 필수 조건이 아닙니다.',
+            ],
+        ],
+        'related' => ['trial_extra_files', 'submit_review'],
+    ],
+    'trial_extra_files' => [
+        'link' => null,
+        'title' => ['id' => 'Lampiran Tambahan trial (PDF)', 'en' => 'Additional Attachments of a trial (PDF)', 'ko' => '트라이얼 추가 첨부 파일 (PDF)'],
+        'ask' => [
+            'id' => ['Bagaimana cara upload PDF ke trial?', 'lampiran tambahan trial', 'tambah dokumen COA ke trial', 'upload file setelah trial approved', 'beda lampiran dan lampiran tambahan trial'],
+            'en' => ['How do I add a PDF to a trial?', 'additional attachments of a trial'],
+            'ko' => ['트라이얼에 PDF는 어떻게 추가하나요?'],
+        ],
+        'who' => [
+            'id' => 'Pemilik trial, yang diberi izin edit, reviewer trial itu, dan Admin.',
+            'en' => 'The owner of the trial, people with edit permission, its reviewers and Admin.',
+            'ko' => '트라이얼 작성자, 수정 권한을 받은 사람, 해당 트라이얼의 검토자, Admin.',
+        ],
+        'steps' => [
+            'id' => [
+                'Buka Dashboard, pilih tab Fillpack, lalu klik kode trial di tabel bawah untuk membuka Laporan Trial.',
+                'Gulir ke bagian Lampiran Tambahan.',
+                'Klik atau seret file ke kotaknya, lalu isi keterangan bila perlu.',
+                'Klik tombol Unggah.',
+            ],
+            'en' => [
+                'Open the Dashboard, choose the Fillpack tab and click the trial code in the table below to open the Trial Report.',
+                'Scroll to Additional Attachments.',
+                'Click the box or drag files into it, and add a description if needed.',
+                'Click the Upload button.',
+            ],
+            'ko' => [
+                '대시보드의 Fillpack 탭에서 아래 표의 트라이얼 코드를 클릭해 트라이얼 보고서를 엽니다.',
+                '추가 첨부 파일 영역으로 이동합니다.',
+                '상자를 클릭하거나 파일을 끌어 놓고 필요하면 설명을 입력합니다.',
+                '업로드 버튼을 클릭합니다.',
+            ],
+        ],
+        'notes' => [
+            'id' => [
+                'PDF atau gambar, maksimal 10 MB per file dan 10 file per trial. Bisa ditambahkan kapan saja, juga setelah trial Approved.',
+                'Anda hanya bisa menghapus file yang Anda unggah sendiri. Admin bisa menghapus semuanya.',
+            ],
+            'en' => [
+                'PDF or pictures, up to 10 MB per file and 10 files per trial. You can add them at any time, even after the trial is Approved.',
+                'You can only delete files you uploaded yourself. Admin can delete any of them.',
+            ],
+            'ko' => [
+                'PDF 또는 이미지, 파일당 최대 10MB, 트라이얼당 최대 10개입니다. 승인 완료 후에도 언제든지 추가할 수 있습니다.',
+                '본인이 올린 파일만 삭제할 수 있습니다. Admin은 모두 삭제할 수 있습니다.',
+            ],
+        ],
+        'related' => ['attachments', 'track_trial'],
+    ],
+    'submit_review' => [
+        'link' => 'my-work',
+        'title' => ['id' => 'Mengajukan trial untuk review', 'en' => 'Submit a trial for review', 'ko' => '트라이얼 검토 요청 제출'],
+        'ask' => [
+            'id' => ['Bagaimana cara mengajukan trial untuk review?', 'cara submit trial', 'kirim trial ke reviewer', 'trial sudah selesai diisi lalu apa', 'ajukan review trial'],
+            'en' => ['How do I submit a trial for review?', 'send my trial to the reviewers'],
+            'ko' => ['트라이얼 검토 요청은 어떻게 제출하나요?'],
+        ],
+        'who' => ['id' => 'Pemilik trial atau yang diberi izin edit.', 'en' => 'The owner of the trial or someone with edit permission.', 'ko' => '트라이얼 작성자 또는 수정 권한을 받은 사람.'],
+        'steps' => [
+            'id' => [
+                'Buka trial Anda, klik langkah 5, Lampiran, lalu Lanjut ke Peninjauan.',
+                'Bila muncul "Belum siap diajukan untuk review", lengkapi dulu semua yang tertulis di sana.',
+                'Centang departemen yang harus mereview. Hilangkan centang yang tidak perlu.',
+                'Pilih satu reviewer untuk setiap departemen yang dicentang.',
+                'Pilih Approver. Bila nama approver sudah tertulis, tidak perlu memilih.',
+                'Klik Ajukan untuk Review.',
+            ],
+            'en' => [
+                'Open your trial, click step 5, Attachments, then Continue to Review.',
+                'If it says "Not ready to submit for review", first complete everything listed there.',
+                'Tick the departments that must review. Untick the ones you do not need.',
+                'Pick one reviewer for every ticked department.',
+                'Pick the Approver. If approver names are already shown, you do not need to pick.',
+                'Click Submit for Review.',
+            ],
+            'ko' => [
+                '트라이얼을 열고 5단계 첨부 파일에서 검토 단계로 이동을 클릭합니다.',
+                '"아직 검토 요청을 제출할 수 없습니다"가 표시되면 목록의 내용을 먼저 완료합니다.',
+                '검토할 부서를 선택하고 필요 없는 부서는 해제합니다.',
+                '선택한 부서마다 검토자를 한 명씩 지정합니다.',
+                '승인자를 선택합니다. 승인자 이름이 이미 표시되어 있으면 선택하지 않아도 됩니다.',
+                '검토 요청 제출을 클릭합니다.',
+            ],
+        ],
+        'notes' => [
+            'id' => ['Status trial menjadi In Review dan setiap reviewer mendapat notifikasi. Setelah semua departemen selesai, status menjadi Ready for Approval.'],
+            'en' => ['The trial becomes In Review and every reviewer is notified. When all departments are done it becomes Ready for Approval.'],
+            'ko' => ['상태가 검토 중으로 바뀌고 각 검토자에게 알림이 전송됩니다. 모든 부서의 검토가 끝나면 승인 대기 상태가 됩니다.'],
+        ],
+        'related' => ['submit_blocked', 'trial_pick_reviewer', 'do_review'],
+    ],
+    'submit_blocked' => [
+        'link' => 'my-work',
+        'title' => ['id' => 'Trial belum bisa diajukan untuk review', 'en' => 'The trial cannot be submitted yet', 'ko' => '트라이얼을 제출할 수 없는 이유'],
+        'ask' => [
+            'id' => ['Kenapa trial tidak bisa disubmit?', 'trial belum siap diajukan untuk review', 'tombol ajukan untuk review trial tidak ada', 'tidak bisa submit trial', 'tombol ajukan review trial tidak bisa diklik'],
+            'en' => ['Why can I not submit my trial?', 'the submit for review button of the trial is missing'],
+            'ko' => ['트라이얼을 왜 제출할 수 없나요?'],
+        ],
+        'text' => [
+            'id' => 'Buka langkah 5, Lampiran, lalu klik Lanjut ke Peninjauan. Kotak merah di sana menyebut semua yang masih kurang. Periksa hal-hal ini:',
+            'en' => 'Open step 5, Attachments, and click Continue to Review. The red box there lists everything that is missing. Check these points:',
+            'ko' => '5단계 첨부 파일에서 검토 단계로 이동을 클릭하면 빨간 상자에 부족한 내용이 모두 표시됩니다. 다음을 확인하세요.',
+        ],
+        'notes' => [
+            'id' => [
+                'Tanggal Packaging Trial diterima: isi Tanggal PM diterima di Jadwal Trial (Informasi Header).',
+                'Tanggal Bulk Trial diterima: isi tanggalnya, atau centang Bulk N/A.',
+                'Semua parameter di langkah Validasi harus punya keputusan dan sudah disimpan. NOT OK wajib punya Hasil dan Catatan.',
+                'Tombol abu-abu: masih ada departemen tercentang tanpa reviewer, atau approver belum dipilih.',
+                'Penyusun trial tidak boleh menjadi reviewer atau approver trialnya sendiri.',
+                'Tombol tidak ada sama sekali: trial sudah diajukan, atau Anda bukan pemilik dan tidak punya izin edit.',
+                'Penimbangan dan foto tidak menghalangi pengajuan.',
+            ],
+            'en' => [
+                'Packaging trial received date: fill in the PM receive date under Trial schedule (Header Information).',
+                'Bulk trial received date: fill in the date, or tick Bulk N/A.',
+                'Every parameter on the Validation step needs a saved decision. NOT OK also needs a Result and Remark.',
+                'Grey button: a ticked department has no reviewer yet, or no approver is picked.',
+                'The person who prepared the trial cannot be its reviewer or approver.',
+                'No button at all: the trial was already submitted, or you are not the owner and have no edit permission.',
+                'Weighing and photos do not block submitting.',
+            ],
+            'ko' => [
+                '포장재 트라이얼 입고일: 기본 정보의 트라이얼 일정에서 PM 입고일을 입력합니다.',
+                '벌크 트라이얼 입고일: 날짜를 입력하거나 벌크 N/A를 선택합니다.',
+                '검증 단계의 모든 항목에 판정이 저장되어 있어야 합니다. NOT OK는 결과와 비고도 필수입니다.',
+                '버튼이 회색이면 선택한 부서에 검토자가 없거나 승인자가 선택되지 않은 것입니다.',
+                '트라이얼 작성자는 자신의 트라이얼의 검토자나 승인자가 될 수 없습니다.',
+                '버튼이 없으면 이미 제출했거나, 작성자가 아니고 수정 권한도 없는 경우입니다.',
+                '계량과 사진은 제출을 막지 않습니다.',
+            ],
+        ],
+        'related' => ['submit_review', 'trial_dates', 'validation'],
+    ],
+    'trial_pick_reviewer' => [
+        'link' => null,
+        'title' => ['id' => 'Memilih reviewer dan approver trial', 'en' => 'Choose the reviewers and approver of a trial', 'ko' => '트라이얼 검토자와 승인자 선택'],
+        'ask' => [
+            'id' => ['Bagaimana memilih reviewer dan approver trial?', 'nama reviewer trial tidak ada di pilihan', 'ganti reviewer trial yang sudah diajukan', 'approver trial tidak bisa dipilih', 'siapa yang jadi approver trial'],
+            'en' => ['How do I choose the reviewer and approver of a trial?', 'the reviewer is not in the list of my trial'],
+            'ko' => ['트라이얼 검토자와 승인자는 어떻게 선택하나요?'],
+        ],
+        'text' => [
+            'id' => 'Reviewer dan approver dipilih di langkah 6, Tinjau & Kirim. Setiap departemen yang dicentang harus punya satu reviewer.',
+            'en' => 'Reviewers and the approver are chosen on step 6, Review & Submit. Every ticked department needs one reviewer.',
+            'ko' => '검토자와 승인자는 6단계 검토 및 제출에서 선택합니다. 선택한 부서마다 검토자가 한 명 필요합니다.',
+        ],
+        'notes' => [
+            'id' => [
+                'Daftar reviewer berisi akun aktif yang tim review-nya departemen itu. Bila namanya tidak ada, minta Super Admin mengatur tim review-nya di Manajemen Pengguna > Hak Akses.',
+                'Daftar approver berisi akun Manager dan Admin. Bila approver sudah diatur di Approval Management, namanya langsung tertulis dan cukup salah satu yang menyetujui.',
+                'Jangan memilih diri sendiri: penyusun trial tidak boleh menjadi reviewer atau approver-nya.',
+                'Setelah trial diajukan, pilihan ini tidak bisa diganti sampai trial dikembalikan sebagai Need Revision.',
+            ],
+            'en' => [
+                'The reviewer list shows active accounts whose review team is that department. If someone is missing, ask a Super Admin to set the review team in User Management > Access Rights.',
+                'The approver list shows Manager and Admin accounts. If approvers are set in Approval Management, their names are shown and any one of them can approve.',
+                'Do not pick yourself: the person who prepared the trial cannot review or approve it.',
+                'After submitting, this choice cannot be changed until the trial is sent back as Revision Required.',
+            ],
+            'ko' => [
+                '검토자 목록에는 해당 부서 검토 팀의 활성 계정만 표시됩니다. 이름이 없으면 Super Admin에게 사용자 관리 > 접근 권한에서 검토 팀 설정을 요청하세요.',
+                '승인자 목록에는 Manager와 Admin 계정이 표시됩니다. 승인 관리에 승인자가 설정되어 있으면 이름이 바로 표시되며 한 명만 승인하면 됩니다.',
+                '본인은 선택하지 마세요. 작성자는 자신의 트라이얼을 검토하거나 승인할 수 없습니다.',
+                '제출 후에는 수정 필요 상태로 되돌아올 때까지 변경할 수 없습니다.',
+            ],
+        ],
+        'related' => ['submit_review', 'approve', 'trial_edit_locked'],
+    ],
+    'edit_trial' => [
+        'link' => 'my-work',
+        'title' => ['id' => 'Melanjutkan atau mengubah draft trial', 'en' => 'Continue or edit a draft trial', 'ko' => '트라이얼 초안 계속 작성 및 수정'],
+        'ask' => [
+            'id' => ['Bagaimana cara melanjutkan draft trial?', 'cara edit trial', 'draft trial saya di mana', 'lanjutkan trial yang belum selesai', 'salah input data trial mau diubah'],
+            'en' => ['How do I continue my draft trial?', 'edit a trial', 'where is my draft trial'],
+            'ko' => ['트라이얼 초안은 어떻게 계속 작성하나요?'],
+        ],
+        'who' => ['id' => 'Pemilik trial atau yang diberi izin edit.', 'en' => 'The owner of the trial or someone with edit permission.', 'ko' => '트라이얼 작성자 또는 수정 권한을 받은 사람.'],
+        'steps' => [
+            'id' => [
+                'Buka menu Ringkasan > Pekerjaan Saya, pilih Fillpack.',
+                'Cari trial dengan keterangan Lanjutkan draft, lalu klik Tindak.',
+                'Klik langkah yang ingin diisi di deretan langkah 1 sampai 6 di atas halaman.',
+                'Ubah datanya, lalu klik Simpan Perubahan (langkah 1) atau Simpan & Lanjutkan (langkah lain).',
+            ],
+            'en' => [
+                'Open Overview > My Work and choose Fillpack.',
+                'Find the trial marked Continue draft and click Act.',
+                'Click the step you want in the row of steps 1 to 6 at the top.',
+                'Change the data, then click Save Changes (step 1) or Save & Continue (other steps).',
+            ],
+            'ko' => [
+                '개요 > 내 업무 메뉴에서 Fillpack을 선택합니다.',
+                '초안 계속으로 표시된 트라이얼에서 처리를 클릭합니다.',
+                '화면 위의 1~6단계 중 작성할 단계를 클릭합니다.',
+                '내용을 수정하고 변경 사항 저장(1단계) 또는 저장 후 계속(다른 단계)을 클릭합니다.',
+            ],
+        ],
+        'notes' => [
+            'id' => ['Yang belum disimpan akan hilang bila Anda pindah halaman. Trial yang sudah diajukan masih bisa diubah selama belum ada departemen yang mereview: buka Laporan Trial, lalu klik Ubah Trial.'],
+            'en' => ['Unsaved changes are lost when you leave the page. A submitted trial can still be changed as long as no department has reviewed it: open the Trial Report and click Edit Trial.'],
+            'ko' => ['저장하지 않은 내용은 페이지를 떠나면 사라집니다. 제출한 트라이얼도 검토한 부서가 없으면 트라이얼 보고서의 트라이얼 수정에서 고칠 수 있습니다.'],
+        ],
+        'related' => ['trial_edit_locked', 'revision', 'delete_trial'],
+    ],
+    'trial_edit_locked' => [
+        'link' => null,
+        'title' => ['id' => 'Trial tidak bisa diedit dan izin edit', 'en' => 'Trial is locked, and edit permission', 'ko' => '트라이얼 수정 잠금과 수정 권한'],
+        'ask' => [
+            'id' => ['Kenapa trial tidak bisa diedit?', 'siapa yang boleh edit trial', 'tombol ubah trial tidak ada', 'minta izin edit draft trial orang lain', 'trial terkunci setelah diajukan'],
+            'en' => ['Why can I not edit this trial?', 'who may edit a trial', 'permission to edit the draft trial of a colleague'],
+            'ko' => ['트라이얼을 왜 수정할 수 없나요?'],
+        ],
+        'text' => [
+            'id' => 'Hak mengubah trial tergantung statusnya. Hanya akun Staff dan Admin yang bisa mengubah trial.',
+            'en' => 'Whether a trial can be edited depends on its status. Only Staff and Admin accounts can edit trials.',
+            'ko' => '수정 가능 여부는 트라이얼 상태에 따라 다릅니다. Staff와 Admin 계정만 트라이얼을 수정할 수 있습니다.',
+        ],
+        'notes' => [
+            'id' => [
+                'Draft: hanya pemilik dan yang diberi izin edit. Admin yang bukan pemilik juga tidak bisa.',
+                'In Review: pemilik dan yang diberi izin edit, selama belum ada departemen yang mereview.',
+                'Need Revision: semua Staff dan Admin.',
+                'Ready for Approval, Approved, dan Rejected: terkunci. Bila ada yang salah saat Ready for Approval, minta approver memilih Need Revision.',
+                'Izin edit draft milik orang lain diberikan Super Admin ke akun Staff di Manajemen Pengguna > Hak Akses, bagian Izin Edit Laporan Draft.',
+            ],
+            'en' => [
+                'Draft: only the owner and people with edit permission. An Admin who is not the owner cannot either.',
+                'In Review: the owner and people with edit permission, as long as no department has reviewed it.',
+                'Revision Required: every Staff and Admin account.',
+                'Ready for Approval, Approved and Rejected: locked. If something is wrong at Ready for Approval, ask the approver to choose Need Revision.',
+                'A Super Admin gives a Staff account permission for someone else\'s draft in User Management > Access Rights, section Draft Report Edit Permission.',
+            ],
+            'ko' => [
+                '작성 중: 작성자와 수정 권한을 받은 사람만 가능합니다. 작성자가 아닌 Admin도 수정할 수 없습니다.',
+                '검토 중: 아직 검토한 부서가 없으면 작성자와 수정 권한을 받은 사람이 수정할 수 있습니다.',
+                '수정 필요: 모든 Staff와 Admin이 수정할 수 있습니다.',
+                '승인 대기, 승인 완료, 반려: 잠겨 있습니다. 승인 대기 중 오류가 있으면 승인자에게 수정 요청을 부탁하세요.',
+                '다른 사람의 초안 수정 권한은 Super Admin이 사용자 관리 > 접근 권한의 작성 중 보고서 수정 권한에서 Staff 계정에 부여합니다.',
+            ],
+        ],
+        'related' => ['edit_trial', 'trial_status', 'revision'],
+    ],
+    'delete_trial' => [
+        'link' => 'dashboard',
+        'title' => ['id' => 'Menghapus trial', 'en' => 'Delete a trial', 'ko' => '트라이얼 삭제'],
+        'ask' => [
+            'id' => ['Bagaimana cara menghapus trial?', 'hapus draft trial', 'ajukan hapus trial yang sudah disubmit', 'apa arti pending delete di trial', 'trial terhapus bisa dikembalikan'],
+            'en' => ['How do I delete a trial?', 'request deletion of a submitted trial', 'what does pending delete mean for a trial'],
+            'ko' => ['트라이얼은 어떻게 삭제하나요?'],
+        ],
+        'who' => [
+            'id' => 'Pemilik trial atau yang diberi izin edit. Admin bisa menghapus trial apa pun.',
+            'en' => 'The owner of the trial or someone with edit permission. Admin can delete any trial.',
+            'ko' => '트라이얼 작성자 또는 수정 권한을 받은 사람. Admin은 모든 트라이얼을 삭제할 수 있습니다.',
+        ],
+        'steps' => [
+            'id' => [
+                'Buka Dashboard, pilih tab Fillpack, lalu gulir ke tabel trial di bawah.',
+                'Cari trialnya, lalu klik tombol Aksi di barisnya.',
+                'Bila masih Draft, pilih Hapus lalu konfirmasi. Trial langsung dipindahkan ke Tempat Sampah.',
+                'Bila sudah diajukan, pilih Ajukan hapus, tulis alasannya (wajib), lalu konfirmasi. Admin yang memutuskan.',
+            ],
+            'en' => [
+                'Open the Dashboard, choose the Fillpack tab and scroll down to the trial table.',
+                'Find the trial and click the Actions button in its row.',
+                'If it is still a Draft, choose Delete and confirm. The trial goes to the Trash at once.',
+                'If it was already submitted, choose Request deletion, write the reason (required) and confirm. An Admin decides.',
+            ],
+            'ko' => [
+                '대시보드에서 Fillpack 탭을 선택하고 아래의 트라이얼 표로 이동합니다.',
+                '트라이얼을 찾아 해당 행의 작업 버튼을 클릭합니다.',
+                '작성 중이면 삭제를 선택하고 확인합니다. 바로 휴지통으로 이동합니다.',
+                '이미 제출했으면 삭제 요청을 선택하고 사유(필수)를 입력한 뒤 확인합니다. Admin이 결정합니다.',
+            ],
+        ],
+        'notes' => [
+            'id' => [
+                'Tanda Pending delete berarti permintaan hapus masih menunggu Admin. Bila ditolak, trial tetap seperti semula. Anda mendapat notifikasi hasilnya.',
+                'Salah hapus? Minta Admin memulihkannya dari Tempat Sampah.',
+            ],
+            'en' => [
+                'Pending delete means the request is waiting for an Admin. If it is rejected, the trial stays as it was. You are notified of the result.',
+                'Deleted by mistake? Ask an Admin to restore it from the Trash.',
+            ],
+            'ko' => [
+                '삭제 대기는 요청이 Admin의 결정을 기다린다는 뜻입니다. 거절되면 트라이얼은 그대로 유지되며 결과가 알림으로 전송됩니다.',
+                '실수로 삭제했다면 Admin에게 휴지통에서 복원을 요청하세요.',
+            ],
+        ],
+        'related' => ['edit_trial', 'trial_status'],
+    ],
+    'trial_status' => [
+        'link' => null,
+        'title' => ['id' => 'Arti status trial', 'en' => 'Meaning of the trial statuses', 'ko' => '트라이얼 상태의 의미'],
+        'ask' => [
+            'id' => ['Apa arti status trial?', 'beda in review dan ready for approval', 'maksud status draft trial', 'apa itu ready for approval', 'urutan status trial'],
+            'en' => ['What do the trial statuses mean?', 'difference between In Review and Ready for Approval'],
+            'ko' => ['트라이얼 상태는 각각 무슨 뜻인가요?'],
+        ],
+        'text' => [
+            'id' => 'Urutannya: Draft, In Review, Ready for Approval, lalu keputusan approver.',
+            'en' => 'The order is: Draft, In Review, Ready for Approval, then the decision of the approver.',
+            'ko' => '순서는 작성 중, 검토 중, 승인 대기, 그리고 승인자의 결정입니다.',
+        ],
+        'notes' => [
+            'id' => [
+                'Draft: masih diisi pemiliknya dan belum diajukan.',
+                'In Review: sudah diajukan dan menunggu review departemen.',
+                'Ready for Approval: semua departemen selesai, menunggu keputusan approver.',
+                'Approved: disetujui approver.',
+                'Need Revision: dikembalikan untuk diperbaiki, lalu harus diajukan lagi.',
+                'Rejected: ditolak secara final dan tidak bisa diubah lagi. Bila perlu mengulang, buat trial baru.',
+            ],
+            'en' => [
+                'Draft: the owner is still filling it in; it has not been submitted.',
+                'In Review: submitted and waiting for the department reviews.',
+                'Ready for Approval: all departments are done; the approver has to decide.',
+                'Approved: the approver agreed.',
+                'Revision Required (Need Revision): sent back to be corrected, then it must be submitted again.',
+                'Rejected: final, it can no longer be changed. To try again, create a new trial.',
+            ],
+            'ko' => [
+                '작성 중(Draft): 작성자가 입력 중이며 아직 제출하지 않았습니다.',
+                '검토 중(In Review): 제출되어 부서 검토를 기다립니다.',
+                '승인 대기(Ready for Approval): 모든 부서의 검토가 끝나 승인자의 결정을 기다립니다.',
+                '승인 완료(Approved): 승인자가 승인했습니다.',
+                '수정 필요(Need Revision): 수정하도록 되돌아왔으며 다시 제출해야 합니다.',
+                '반려(Rejected): 최종 거절되어 더 이상 수정할 수 없습니다. 다시 하려면 새 트라이얼을 만드세요.',
+            ],
+        ],
+        'related' => ['track_trial', 'revision', 'approve'],
+    ],
+    'track_trial' => [
+        'link' => 'monitoring.index',
+        'title' => ['id' => 'Melihat posisi trial', 'en' => 'See where a trial is', 'ko' => '트라이얼 진행 위치 확인'],
+        'ask' => [
+            'id' => ['Bagaimana cara melihat posisi trial saya?', 'trial saya sampai mana', 'trial tertahan di siapa', 'trial menunggu siapa', 'pantau proses trial', 'kenapa trial lama belum diproses'],
+            'en' => ['How do I see where my trial is?', 'who is my trial waiting for', 'my trial is stuck'],
+            'ko' => ['내 트라이얼이 어디까지 진행되었나요?'],
+        ],
+        'steps' => [
+            'id' => [
+                'Buka menu Validasi > Trial & Mixing, tab Fillpack, lalu Seluruh Trial.',
+                'Cari dengan kode trial atau nama produk.',
+                'Lihat kolom Menunggu untuk mengetahui trial sedang ditunggu dari siapa, dan Tanpa Aktivitas untuk lamanya.',
+                'Klik kode trial untuk membuka laporannya, lalu lihat Review Departemen untuk mengetahui siapa yang belum mereview.',
+            ],
+            'en' => [
+                'Open Validation > Trial & Mixing, tab Fillpack, then All Trials.',
+                'Search by trial code or product name.',
+                'Waiting on shows whose turn it is, Idle shows for how long nothing has happened.',
+                'Click the trial code to open its report and check the department reviews to see who has not reviewed yet.',
+            ],
+            'ko' => [
+                '검증 > Trial & Mixing 메뉴의 Fillpack 탭에서 전체 Trial을 엽니다.',
+                '트라이얼 코드나 제품명으로 검색합니다.',
+                '대기 대상에서 누구의 차례인지, 무활동 기간에서 얼마나 지났는지 확인합니다.',
+                '트라이얼 코드를 클릭해 보고서를 열고 부서별 검토에서 아직 검토하지 않은 사람을 확인합니다.',
+            ],
+        ],
+        'notes' => [
+            'id' => [
+                'Halaman ini hanya untuk melihat trial yang masih berjalan. Yang sudah Approved atau Rejected ada di menu Laporan.',
+                'Trial Anda yang sedang diproses orang lain juga ada di Pekerjaan Saya, bagian Sedang saya tunggu.',
+            ],
+            'en' => [
+                'This page only shows trials that are still running, for viewing. Approved and Rejected trials are under Reports.',
+                'Your own trials that others are working on are also in My Work, under Waiting on others.',
+            ],
+            'ko' => [
+                '이 페이지는 진행 중인 트라이얼 조회 전용입니다. 승인 완료·반려된 트라이얼은 보고서 메뉴에 있습니다.',
+                '다른 사람이 처리 중인 내 트라이얼은 내 업무의 내가 기다리는 일에서도 볼 수 있습니다.',
+            ],
+        ],
+        'related' => ['trial_status', 'edit_trial'],
+    ],
+];

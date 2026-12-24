@@ -41,6 +41,7 @@ class BotLlmRouter
         IntentRecognizer::INTENT_JOURNEY_STATUS => ['Posisi satu Product Journey menurut nomornya (PJ-NPD-2612-001): status case, Risk Assessment, trial, IM, IPC', ['journey_no'], ['journey_no']],
         IntentRecognizer::INTENT_DATA_QUERY => ['Pertanyaan data lain: jumlah, daftar, peringkat, perbandingan, atau tren (per periode, customer, mesin, risiko, departemen) tentang trial, mixing, assessment, tooling, improvement, project, atau batch IPC. Bukan jumlah data master', [], []],
         IntentRecognizer::INTENT_TABLE_SEARCH => ['Isi, detail, atau jumlah data terdaftar (berapa customer, brand, FG, mesin), juga trial menurut alasan atau catatannya: master FG, bulk, PM, supplier, bahan baku, customer, brand, mesin, line, spesifikasi, IM, QCO, plan, PO, vendor, tahap project, alat tooling, catatan, komentar', [], []],
+        IntentRecognizer::INTENT_HOW_TO => ['Pertanyaan tentang memakai aplikasi: cara, langkah, letak menu, arti istilah atau status, siapa yang berwenang, kenapa sesuatu tidak bisa dilakukan', [], []],
         IntentRecognizer::INTENT_WEIGHING_NORM => ['Norma/sebaran berat timbang untuk jenis produk dan bagian (Packaging/Filling)', ['product_type', 'section'], ['product_type', 'section']],
     ];
 

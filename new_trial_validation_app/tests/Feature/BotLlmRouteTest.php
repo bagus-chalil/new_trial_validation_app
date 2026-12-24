@@ -17,10 +17,19 @@ const ROUTE_QUESTION = 'gimana nasibnya produk yang barusan kita coba kemarin?';
 
 function fakeRoute(array|string $payload, int $status = 200): void
 {
-    Http::fake(['*/api/insights/route' => Http::response(
-        is_array($payload) ? array_merge(['status' => 'OK', 'confidence' => 0.9, 'params' => []], $payload) : $payload,
-        $status,
-    )]);
+    Http::fake([
+        '*/api/insights/route' => Http::response(
+            is_array($payload) ? array_merge(['status' => 'OK', 'confidence' => 0.9, 'params' => []], $payload) : $payload,
+            $status,
+        ),
+        // The manual is looked at first ("gimana ...") and has nothing on it.
+        '*/api/insights/guide' => Http::response(['status' => 'OK', 'guides' => [], 'confidence' => 0]),
+    ]);
+}
+
+function routeCalls(): int
+{
+    return Http::recorded(fn (Request $r) => str_ends_with($r->url(), '/route'))->count();
 }
 
 beforeEach(function () {
@@ -136,7 +145,7 @@ test('a repeated question is served from cache and the per-user rate limit appli
     $this->actingAs($user)->postJson(route('bot.ask'), ['question' => ROUTE_QUESTION])->assertJsonPath('interpreted_by_ai', true);
     $this->travel(11)->seconds(); // outside the 10 s duplicate-log window
     $this->actingAs($user)->postJson(route('bot.ask'), ['question' => ROUTE_QUESTION])->assertJsonPath('interpreted_by_ai', true);
-    Http::assertSentCount(1);
+    expect(routeCalls())->toBe(1);
 
     config(['ai.bot_route.per_minute' => 2]);
     RateLimiter::clear('bot-route:user:'.$user->id);
@@ -144,7 +153,7 @@ test('a repeated question is served from cache and the per-user rate limit appli
         $this->actingAs($user)->postJson(route('bot.ask'), ['question' => $q])->assertOk();
     }
     // 1 earlier + 2 allowed by the limiter; the third new question never reached the service.
-    Http::assertSentCount(3);
+    expect(routeCalls())->toBe(3);
 });
 
 test('the router cannot be used to read trials the user may not see', function (array $payload) {
@@ -184,7 +193,8 @@ test('validate() keeps only allow-listed, correctly typed params', function () {
         ->and($router->validate('fg_readiness', ['fg_code' => ' 605705010 '], 1.0, []))->toBe(['intent' => 'fg_readiness', 'params' => ['fg_code' => '605705010']])
         ->and($router->validate('fg_readiness', ['fg_code' => '12; DROP'], 1.0, []))->toBeNull()
         ->and($router->validate('quality_overview', [], 1.0, []))->toBe(['intent' => 'quality_overview', 'params' => []])
-        ->and($router->validate('how_to', [], 1.0, []))->toBeNull()
+        ->and($router->validate('how_to', ['topic' => 'x'], 1.0, []))->toBe(['intent' => 'how_to', 'params' => []])
+        ->and($router->validate('start_form', [], 1.0, []))->toBeNull()
         ->and($router->validate(null, [], 1.0, []))->toBeNull();
 });
 
