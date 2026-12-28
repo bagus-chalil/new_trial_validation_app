@@ -381,3 +381,55 @@ test('the Finance quotation list is one block per project with its lowest quotat
     $this->actingAs($pie)->get(route('projects.quotations.index', ['q' => 'PRJ-901']))
         ->assertInertia(fn ($page) => $page->has('items.data', 1)->has('items.data.0.quotations', 3));
 });
+
+test('a new project always gets the next automatic code, whatever the form sends', function () {
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
+    Project::create(['name' => 'Old', 'code' => 'PRJ-042']);
+    Project::create(['name' => 'Newest', 'code' => 'PRJ-075']);
+    Project::create(['name' => 'Other format', 'code' => 'MC-900']);
+
+    // "PRJ-042" is what a user once typed by hand, which made a duplicate.
+    $this->actingAs($staff)->post(route('projects.store'), projectPayload(['name' => 'Typed', 'code' => 'PRJ-042']))->assertRedirect();
+    $this->actingAs($staff)->post(route('projects.store'), projectPayload(['name' => 'Blank', 'code' => '']))->assertRedirect();
+
+    expect(Project::firstWhere('name', 'Typed')->code)->toBe('PRJ-076')
+        ->and(Project::firstWhere('name', 'Blank')->code)->toBe('PRJ-077');
+});
+
+test('editing a project never changes its code', function () {
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
+    $project = Project::create(['name' => 'Fixed', 'code' => 'PRJ-010', 'pic_user_id' => $staff->id]);
+
+    $this->actingAs($staff)->put(route('projects.update', $project), projectPayload(['name' => 'Renamed', 'code' => 'PRJ-999']))->assertRedirect();
+
+    expect($project->fresh()->name)->toBe('Renamed')->and($project->fresh()->code)->toBe('PRJ-010');
+});
+
+test('a deleted project cancels its code and gaps in the middle stay empty', function () {
+    $staff = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
+    Project::create(['name' => 'Kept', 'code' => 'PRJ-005']);
+    Project::create(['name' => 'Deleted', 'code' => 'PRJ-006', 'deleted_at' => now()]);
+
+    $this->actingAs($staff)->post(route('projects.store'), projectPayload(['name' => 'Next']));
+
+    expect(Project::firstWhere('name', 'Next')->code)->toBe('PRJ-006');
+});
+
+test('the data fix numbers blank and repeated codes, keeps the oldest and can run twice', function () {
+    $first = Project::create(['name' => 'First 42', 'code' => 'PRJ-042']);
+    $last = Project::create(['name' => 'Last', 'code' => 'PRJ-075']);
+    $copy = Project::create(['name' => 'Second 42', 'code' => 'PRJ-042']);
+    $blank = Project::create(['name' => 'Blank', 'code' => '']);
+    $gone = Project::create(['name' => 'Gone', 'code' => '', 'deleted_at' => now()]);
+
+    $migration = require database_path('migrations/2027_01_07_000001_fix_blank_and_duplicate_project_codes.php');
+    $migration->up();
+    $migration->up();
+
+    expect($first->fresh()->code)->toBe('PRJ-042')
+        ->and($last->fresh()->code)->toBe('PRJ-075')
+        ->and($copy->fresh()->code)->toBe('PRJ-076')
+        ->and($blank->fresh()->code)->toBe('PRJ-077')
+        ->and($gone->fresh()->code)->toBe('')
+        ->and(ActivityLog::where('module', 'PROJECT')->where('user_name', 'System')->count())->toBe(2);
+});

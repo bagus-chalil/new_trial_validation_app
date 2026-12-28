@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class SaveProject
 {
-    public function __construct(private readonly LogProjectActivity $log) {}
+    public function __construct(private readonly LogProjectActivity $log, private readonly NextProjectCode $nextCode) {}
 
     /**
      * @param  array<string, mixed>  $data  validated input from SaveProjectRequest
@@ -21,7 +21,6 @@ class SaveProject
 
             $attributes = [
                 'name' => trim($data['name']),
-                'code' => trim((string) ($data['code'] ?? '')),
                 'category' => trim($data['category']),
                 'status' => $data['status'],
                 'priority' => $data['priority'],
@@ -55,6 +54,8 @@ class SaveProject
 
             if (! $project) {
                 $project = new Project;
+                // Automatic and fixed from here on: an update never touches the code.
+                $attributes['code'] = ($this->nextCode)();
                 $attributes['created_by_user_id'] = $user->id;
                 $attributes['created_by_name'] = $user->name;
                 $attributes['progress'] = (int) ($data['progress'] ?? 0);

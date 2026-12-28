@@ -91,6 +91,7 @@ return [
         'create_title' => 'New Project',
         'edit_title' => 'Edit Project',
         'create_description' => 'Fill in the main project data. Stages, milestones, quotations, and files are added on the detail page.',
+        'code_auto' => 'Generated automatically on save',
         'save' => 'Save Project',
         'cancel' => 'Cancel',
         'progress_hint' => 'Progress is calculated automatically from the average of the stages once there are stages.',

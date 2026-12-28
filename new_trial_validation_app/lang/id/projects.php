@@ -91,6 +91,7 @@ return [
         'create_title' => 'Project Baru',
         'edit_title' => 'Ubah Project',
         'create_description' => 'Isi data utama project. Stage, milestone, quotation, dan file ditambahkan di halaman detail.',
+        'code_auto' => 'Dibuat otomatis saat disimpan',
         'save' => 'Simpan Project',
         'cancel' => 'Batal',
         'progress_hint' => 'Progres otomatis dihitung dari rata-rata stage setelah ada stage.',

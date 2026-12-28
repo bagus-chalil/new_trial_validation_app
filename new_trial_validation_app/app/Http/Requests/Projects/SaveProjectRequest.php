@@ -27,7 +27,6 @@ class SaveProjectRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'code' => ['nullable', 'string', 'max:80'],
             'category' => ['required', 'string', 'max:100'],
             'status' => ['required', Rule::in(ProjectOptions::PROJECT_STATUSES)],
             'priority' => ['required', Rule::in(ProjectOptions::PRIORITIES)],
@@ -76,7 +75,6 @@ class SaveProjectRequest extends FormRequest
     {
         return [
             'name' => __('projects.fields.name'),
-            'code' => __('projects.fields.code'),
             'category' => __('projects.fields.category'),
             'status' => __('projects.fields.status'),
             'priority' => __('projects.fields.priority'),

@@ -120,10 +120,13 @@ export default function ProjectForm({ project, options, defaults }: PageProps) {
                                         </Label>
                                         <Input
                                             id="code"
-                                            name="code"
-                                            defaultValue={project?.code ?? ''}
+                                            value={project?.code ?? ''}
+                                            placeholder={t(
+                                                'projects.form.code_auto',
+                                            )}
+                                            disabled
+                                            readOnly
                                         />
-                                        <InputError message={errors.code} />
                                     </div>
 
                                     <div className="grid min-w-0 gap-2">
