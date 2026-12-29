@@ -47,18 +47,15 @@ test('super admin cannot change their own role from this screen', function () {
     expect($superAdmin->app_role)->toBeNull();
 });
 
-test('super admin can reassign another user\'s app_role; the legacy role/department columns are left untouched', function () {
+test('super admin can reassign another user\'s app_role; the legacy role column and an unsent department are left untouched', function () {
     $superAdmin = User::factory()->create(['role' => 'Super Admin']);
     $target = User::factory()->create(['role' => 'Viewer', 'department' => null]);
 
     // This screen writes app_role, never the legacy-shared `role` column
     // (Phase 2 of the RBAC/Team-master redesign — legacy hardcodes literal
-    // checks against role strings it must keep reading unchanged) — and no
-    // longer edits `department` either, even if a stray 'department' key
-    // were submitted, since that field was removed from the form on purpose.
+    // checks against role strings it must keep reading unchanged).
     $response = $this->actingAs($superAdmin)->post(route('admin.access-rights.users.role', $target), [
         'app_role' => 'Staff',
-        'department' => 'ops',
     ]);
 
     $response->assertRedirect(route('admin.access-rights.index'));
@@ -66,6 +63,39 @@ test('super admin can reassign another user\'s app_role; the legacy role/departm
     expect($target->app_role)->toBe('Staff');
     expect($target->role)->toBe('Viewer');
     expect($target->department)->toBeNull();
+});
+
+test('super admin picks the department from its own master, apart from role and review team', function () {
+    $superAdmin = User::factory()->create(['role' => 'Super Admin']);
+    $target = User::factory()->create(['role' => 'Viewer', 'department' => null]);
+    $url = route('admin.access-rights.users.role', $target);
+
+    $this->actingAs($superAdmin)->get(route('admin.access-rights.index'))->assertInertia(fn ($page) => $page
+        ->has('departments', 26)
+        ->where('departments.0', 'BM')
+        ->where('departmentsWithDuties', fn ($codes) => $codes->contains('PROD') && ! $codes->contains('BM')));
+
+    $this->post($url, ['app_role' => 'Viewer', 'department' => 'MKT'])->assertSessionHasNoErrors();
+    expect($target->refresh()->department)->toBe('MKT')
+        ->and($target->review_unit)->toBeNull()
+        ->and($target->isReviewer())->toBeFalse()
+        ->and(User::reviewerDepartmentCodes())->not->toContain('MKT');
+
+    $this->post($url, ['app_role' => 'Viewer', 'department' => 'ops'])->assertSessionHasErrors('department');
+    expect($target->refresh()->department)->toBe('MKT');
+
+    $this->post($url, ['app_role' => 'Viewer', 'department' => '__none'])->assertSessionHasNoErrors();
+    expect($target->refresh()->department)->toBeNull();
+});
+
+test('an account keeps its older department code when only the role changes', function () {
+    $superAdmin = User::factory()->create(['role' => 'Super Admin']);
+    $target = User::factory()->create(['role' => 'Staff', 'department' => 'PI']);
+
+    $this->actingAs($superAdmin)->post(route('admin.access-rights.users.role', $target), ['app_role' => 'Viewer', 'department' => 'PI'])
+        ->assertSessionHasNoErrors();
+
+    expect($target->refresh()->department)->toBe('PI')->and($target->app_role)->toBe('Viewer');
 });
 
 test('super admin can assign a review team independently of role/department', function () {

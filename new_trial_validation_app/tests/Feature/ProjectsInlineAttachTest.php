@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ActivityLog;
 use App\Models\Improvement;
 use App\Models\Project;
 use App\Models\ProjectFile;
@@ -141,6 +142,9 @@ test('CSV exports: finance ones stay gated, formulas are neutralised, improvemen
     $this->actingAs($this->staff)->get(route('projects.export.quotations'))->assertOk();
 
     $prod = User::factory()->create(['role' => 'Staff', 'department' => 'PROD']);
+    $public = $this->actingAs($prod)->get(route('projects.export.projects'))->assertOk()->streamedContent();
+    expect($public)->toContain('PRJ-9')->not->toContain('Budget')
+        ->and($projects->streamedContent())->toContain('Budget');
     $this->actingAs($prod)->get(route('projects.export.quotations'))->assertForbidden();
     $this->actingAs($prod)->get(route('projects.export.purchase-orders'))->assertForbidden();
 
@@ -243,4 +247,47 @@ test('the reviewer can record result links; only http(s) links are kept', functi
         ['title' => 'Hasil trial', 'url' => 'https://example.test/a'],
         ['title' => '', 'url' => 'https://example.test/b'],
     ]);
+});
+
+test('vendor offers filed as ordinary files move to the quotation files, closed to other departments', function () {
+    $stage = ProjectStage::create(['project_id' => $this->project->id, 'name' => 'Receive Quotation']);
+    $make = fn (string $legacy, array $extra) => ProjectFile::create($extra + [
+        'legacy_id' => $legacy, 'project_id' => $this->project->id, 'file_name' => 'offer.pdf', 'mime_type' => 'application/pdf',
+        'stored_name' => $legacy.'.pdf', 'description' => '143.000.000',
+    ]);
+    $copy = $make('8e7c3863-6f0c-0c3b-eff9-72274bcc991c', ['context' => 'stage', 'stage_id' => $stage->id]);
+    $vigojet = $make('0f979249-c17b-fe4a-8113-d6ca40bfe071', ['context' => 'project']);
+    $photo = $make('not-an-offer', ['context' => 'stage', 'stage_id' => $stage->id]);
+    Storage::disk('project_files')->put($copy->stored_name, 'x');
+    $quotation = ProjectQuotation::create(['project_id' => $this->project->id, 'vendor_name' => 'Vigojet', 'currency' => 'USD', 'amount' => 21000, 'status' => 'Diterima']);
+
+    $migration = require database_path('migrations/2027_01_08_000002_move_quotation_files_out_of_public_project_files.php');
+    $migration->up();
+    $migration->up();
+
+    expect($copy->refresh()->context)->toBe('quotation')->and($copy->stage_id)->toBeNull()
+        ->and($quotation->refresh()->file_id)->toBe($vigojet->id)
+        ->and($photo->refresh()->context)->toBe('stage')
+        ->and(ActivityLog::where('action', 'UPDATE_FILE')->count())->toBe(2);
+
+    $this->actingAs($this->staff)->get(route('projects.show', $this->project))->assertInertia(fn ($p) => $p
+        ->has('looseQuotationFiles', 1)->where('looseQuotationFiles.0.id', $copy->id)->has('files', 1));
+    $this->get(route('projects.files.show', [$this->project, $copy]))->assertOk();
+
+    // The history names quotation files and vendors: only finance reads those lines.
+    foreach (['Mengunggah file '.$copy->file_name, 'Mengunggah file PRJ-1_QUOTATION_VENDOR.pdf', 'Mengunggah file foto.jpg'] as $text) {
+        ActivityLog::create(['user_name' => 'Rozy', 'action' => 'LEGACY_LOG', 'module' => 'PROJECT', 'record_id' => (string) $this->project->id, 'new_data' => json_encode(['text' => $text]), 'created_at' => now()]);
+    }
+    ActivityLog::create(['user_name' => 'Rozy', 'action' => 'CREATE_PO', 'module' => 'PROJECT', 'record_id' => (string) $this->project->id, 'created_at' => now()]);
+    $history = fn (User $user) => collect($this->actingAs($user)->get(route('projects.show', $this->project))->viewData('page')['props']['logs']);
+
+    $viewer = User::factory()->create(['role' => 'Viewer', 'department' => 'BM']);
+    expect($history($this->staff)->where('action', 'LEGACY_LOG'))->toHaveCount(3)
+        ->and($history($this->staff)->pluck('action'))->toContain('CREATE_PO')
+        ->and($history($viewer)->pluck('detail')->filter()->values()->all())->toBe(['Mengunggah file foto.jpg'])
+        ->and($history($viewer)->pluck('action'))->not->toContain('CREATE_PO');
+
+    $this->actingAs($viewer)->get(route('projects.show', $this->project))->assertOk()->assertInertia(fn ($p) => $p
+        ->has('looseQuotationFiles', 0)->has('quotations', 0)->has('files', 1)->where('files.0.id', $photo->id));
+    $this->get(route('projects.files.show', [$this->project, $copy]))->assertForbidden();
 });

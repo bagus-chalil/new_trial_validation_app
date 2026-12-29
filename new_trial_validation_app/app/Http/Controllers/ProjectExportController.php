@@ -26,16 +26,19 @@ class ProjectExportController extends Controller
     {
         Gate::authorize('viewAny', Project::class);
 
+        // Everybody may export the list; the amounts are finance data.
+        $canFinance = Gate::allows('access-finance');
+
         $rows = Project::query()->whereNull('deleted_at')->orderBy('end_date')->orderBy('id')->get()
             ->map(fn (Project $p) => [
-                $p->code, $p->name, $p->category, $p->status, $p->priority, $p->pic_name, $p->area,
+                $p->code, $p->name, $p->category, $p->effectiveStatus(), $p->priority, $p->pic_name, $p->area,
                 $p->start_date?->format('Y-m-d'), $p->end_date?->format('Y-m-d'), $p->progress,
-                $p->vendor, $p->po, $p->budget, $p->actual, $p->description,
+                $p->vendor, $p->po, ...($canFinance ? [$p->budget, $p->actual] : []), $p->description,
             ]);
 
         return $this->csv('projects', [
             'Code', 'Name', 'Category', 'Status', 'Priority', 'PIC', 'Area', 'Start', 'End', 'Progress %',
-            'Vendor', 'PO', 'Budget', 'Actual', 'Description',
+            'Vendor', 'PO', ...($canFinance ? ['Budget', 'Actual'] : []), 'Description',
         ], $rows);
     }
 

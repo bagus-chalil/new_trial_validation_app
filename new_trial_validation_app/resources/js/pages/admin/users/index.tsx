@@ -345,7 +345,7 @@ export default function AdminUsersIndex({
                                         {t('admin.fields.role')}
                                     </TableHead>
                                     <TableHead>
-                                        {t('admin.fields.dept_legacy')}
+                                        {t('admin.fields.department')}
                                     </TableHead>
                                     <TableHead>
                                         {t('admin.users.status')}

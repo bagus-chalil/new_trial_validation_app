@@ -16,6 +16,10 @@ return [
         'completed' => 'Completed',
         'delayed' => 'Delayed',
         'avg_progress' => 'Average Progress',
+        'codes_hint' => 'Last code :code. :count lower numbers are not used by any project.',
+        'delayed_hint' => 'Past the end date, not counting projects on hold.',
+        'avg_hint' => 'All projects, including completed ones.',
+        'avg_hint_filtered' => 'The projects shown here.',
     ],
 
     'status' => [
@@ -182,6 +186,8 @@ return [
         'file_replace' => 'Attached: :name. Choosing a new file replaces it.',
         'file' => 'File',
         'no_file' => 'No file',
+        'other_files' => 'Other quotation files',
+        'other_files_hint' => 'Offers not linked to a quotation yet, or extra copies.',
         'empty' => 'No quotations yet.',
         'status' => [
             'Review' => 'Review',
@@ -219,7 +225,7 @@ return [
 
     'files' => [
         'title' => 'Files',
-        'description' => 'Project documents and photos. Files can only be downloaded through this application.',
+        'description' => 'Project documents and photos. Files can only be downloaded through this application. Every account can see this file. Upload price offers in the Quotation & PO tab.',
         'add' => 'Upload File',
         'file' => 'File',
         'description_label' => 'Description',
@@ -238,6 +244,7 @@ return [
         'delete_title' => 'Delete this file?',
         'delete_description' => 'File ":name" will be permanently deleted.',
         'hint' => 'Maximum :mb MB. Types: :types.',
+        'public_hint' => 'Every account can see this file. Upload price offers in the Quotation & PO tab.',
         'edit_description' => 'Edit description',
         'needs_description' => 'Description needed',
         'description_hint' => 'Describe what this file shows (condition / documentation).',
@@ -576,6 +583,7 @@ return [
         ],
         'cards' => [
             'improvement' => 'Improvements received',
+            'improvement_own' => 'My Improvements',
             'improvement_sub' => ':new new · average progress :avg%',
             'tooling' => 'Check Tooling',
             'tooling_sub' => ':active active · average progress :avg%',

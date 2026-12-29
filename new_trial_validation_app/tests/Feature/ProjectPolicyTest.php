@@ -16,7 +16,7 @@ test('manage-projects gate is admin only', function () {
         ->and(Gate::forUser(pmUser('Viewer'))->allows('manage-projects'))->toBeFalse();
 });
 
-test('project policy: only the PIE unit sees projects, PIE staff change their own, admin all, viewer none', function () {
+test('project policy: everybody reads, PIE staff change their own, admin all, viewer and other departments none', function () {
     $staff = pmUser('Staff', ['department' => 'PIE']);
     $other = pmUser('Staff', ['department' => 'PIE']);
     $admin = pmUser('Admin');
@@ -38,15 +38,22 @@ test('project policy: only the PIE unit sees projects, PIE staff change their ow
         ->and($staff->can('delete', $asPic))->toBeFalse()
         ->and($admin->can('delete', $asPic))->toBeTrue()
         ->and($viewer->can('view', $foreign))->toBeTrue()
-        // Other departments never see or touch the portfolio, whatever their role.
-        ->and($outsider->can('viewAny', Project::class))->toBeFalse()
-        ->and($outsider->can('view', $asPic))->toBeFalse()
+        // Other departments follow the portfolio but never touch it, whatever their role.
+        ->and($outsider->can('viewAny', Project::class))->toBeTrue()
+        ->and($outsider->can('view', $asPic))->toBeTrue()
+        ->and($outsider->can('access-finance'))->toBeFalse()
         ->and($outsider->can('create', Project::class))->toBeFalse()
         ->and($outsider->can('update', Project::create(['name' => 'D', 'pic_user_id' => $outsider->id])))->toBeFalse()
-        ->and($outsiderLead->can('viewAny', Project::class))->toBeFalse();
+        ->and($outsiderLead->can('viewAny', Project::class))->toBeTrue()
+        ->and($outsiderLead->can('update', $asPic))->toBeFalse();
+
+    // A narrowed list closes the portfolio for the departments that are not on it.
+    config(['projects.observer_departments' => ['BM']]);
+    expect($outsider->can('viewAny', Project::class))->toBeFalse()
+        ->and($staff->can('viewAny', Project::class))->toBeTrue();
 });
 
-test('improvement policy: owners edit their own until review, PI reviews, viewers cannot submit', function () {
+test('improvement policy: owners edit their own until review, PI reviews, viewers may submit', function () {
     $owner = pmUser('Staff');
     $stranger = pmUser('Viewer');
     $pi = pmUser('Staff', ['department' => 'PIE']);
@@ -57,7 +64,8 @@ test('improvement policy: owners edit their own until review, PI reviews, viewer
     $inReview = Improvement::create(['title' => 'Y', 'submitted_by_user_id' => $owner->id, 'status' => 'Review PI']);
 
     expect($owner->can('create', Improvement::class))->toBeTrue()
-        ->and($stranger->can('create', Improvement::class))->toBeFalse()
+        ->and($stranger->can('create', Improvement::class))->toBeTrue()
+        ->and($stranger->can('review', $fresh))->toBeFalse()
         ->and($owner->can('update', $fresh))->toBeTrue()
         ->and($owner->can('update', $inReview))->toBeFalse()
         ->and($stranger->can('view', $fresh))->toBeFalse()

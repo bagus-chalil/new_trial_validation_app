@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -27,6 +28,17 @@ class ProjectMilestone extends Model
     protected function casts(): array
     {
         return ['due_date' => 'date'];
+    }
+
+    /**
+     * Rows imported from the old tracker say "Completed"; this app says "Done".
+     * Without this a finished milestone was shown as late.
+     *
+     * @return Attribute<string, string>
+     */
+    protected function status(): Attribute
+    {
+        return Attribute::get(fn (?string $value) => $value === 'Completed' ? 'Done' : (string) $value);
     }
 
     /** @return BelongsTo<Project, $this> */

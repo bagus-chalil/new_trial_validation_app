@@ -78,6 +78,7 @@ return [
             'improvement_type' => 'Jenis Improvement',
             'project_category' => 'Kategori Proyek',
             'project_vendor' => 'Vendor Proyek',
+            'department' => 'Department',
             'role_category' => 'Kategori Role',
             'reviewer_department' => 'Departemen Reviewer',
         ],

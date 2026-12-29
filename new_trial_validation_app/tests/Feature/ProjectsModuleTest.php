@@ -233,7 +233,8 @@ test('Finance (quotations, quotation files and the project page sections) is Adm
     $this->actingAs($other)->post(route('projects.quotations.store', $project), $payload)->assertForbidden();
     $this->actingAs($other)->put(route('projects.quotations.update', [$project, $quotation]), $payload)->assertForbidden();
     $this->actingAs($other)->delete(route('projects.quotations.destroy', [$project, $quotation]))->assertForbidden();
-    $this->actingAs($other)->get(route('projects.show', $project))->assertForbidden();
+    $this->actingAs($other)->get(route('projects.show', $project))->assertOk()
+        ->assertInertia(fn ($page) => $page->has('quotations', 0)->where('finance', null)->where('can.finance', false));
 
     $this->actingAs($pie)->get(route('projects.quotations.index'))->assertOk();
     $this->actingAs($pie)->get(route('projects.show', $project))
@@ -432,4 +433,34 @@ test('the data fix numbers blank and repeated codes, keeps the oldest and can ru
         ->and($blank->fresh()->code)->toBe('PRJ-077')
         ->and($gone->fresh()->code)->toBe('')
         ->and(ActivityLog::where('module', 'PROJECT')->where('user_name', 'System')->count())->toBe(2);
+});
+
+test('the list sorts by project code, newest first, and longer codes come after shorter ones', function () {
+    foreach (['PRJ-999', 'PRJ-1000', 'PRJ-077'] as $code) {
+        Project::create(['name' => $code, 'code' => $code]);
+    }
+
+    $codes = fn (string $dir) => collect($this->actingAs(User::factory()->create(['role' => 'Viewer']))
+        ->get(route('projects.index', ['sort' => 'code', 'dir' => $dir]))
+        ->viewData('page')['props']['projects']['data'])->pluck('code')->all();
+
+    expect($codes('desc'))->toBe(['PRJ-1000', 'PRJ-999', 'PRJ-077'])
+        ->and($codes('asc'))->toBe(['PRJ-077', 'PRJ-999', 'PRJ-1000']);
+});
+
+test('the total counts every project in use and says how many code numbers are unused', function () {
+    $pie = User::factory()->create(['role' => 'Staff', 'department' => 'PIE']);
+    Project::create(['name' => 'A', 'code' => 'PRJ-003']);
+    Project::create(['name' => 'B', 'code' => 'PRJ-005']);
+    Project::create(['name' => 'Gone', 'code' => 'PRJ-004', 'deleted_at' => now()]);
+
+    foreach (['projects.index', 'projects.dashboard'] as $page) {
+        $this->actingAs($pie)->get(route($page))->assertInertia(fn ($p) => $p
+            ->where('kpi.total', 2)->where('codes.last', 'PRJ-005')->where('codes.unused', 3));
+    }
+
+    // A new project raises the total at once.
+    $this->actingAs($pie)->post(route('projects.store'), projectPayload(['name' => 'C']))->assertRedirect();
+    $this->actingAs($pie)->get(route('projects.index'))->assertInertia(fn ($p) => $p
+        ->where('kpi.total', 3)->where('codes.last', 'PRJ-006')->where('codes.unused', 3));
 });

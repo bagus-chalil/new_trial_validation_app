@@ -240,6 +240,9 @@ test('running the import twice does not duplicate anything', function () {
 
     // Local edit must survive an unrelated field resync: trial link on a stage.
     ProjectStage::where('legacy_id', 'stg-2')->update(['trial_id' => 77]);
+    // So must a stage file that was moved to the quotation files here.
+    $moved = ProjectFile::where('context', 'stage')->firstOrFail();
+    $moved->update(['context' => 'quotation', 'stage_id' => null]);
 
     pmRunImport($dir);
     $second = [Project::count(), ProjectStage::count(), ProjectQuotation::count(), ProjectFile::count(), ImprovementFile::count(), Improvement::count(), MasterOption::count(), ActivityLog::count()];
@@ -248,6 +251,7 @@ test('running the import twice does not duplicate anything', function () {
     $first[7]++;
     expect($second)->toBe($first);
     expect(ProjectStage::where('legacy_id', 'stg-2')->value('trial_id'))->toBe(77);
+    expect($moved->refresh()->context)->toBe('quotation')->and($moved->stage_id)->toBeNull();
 });
 
 test('an unreadable source connection fails cleanly', function () {

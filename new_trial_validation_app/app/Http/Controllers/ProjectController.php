@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Improvements\RecordSelfImprovement;
 use App\Actions\Projects\DeleteProject;
+use App\Actions\Projects\NextProjectCode;
 use App\Actions\Projects\SaveProject;
 use App\Actions\Validation\AssignImprovementNumber;
 use App\Http\Requests\Projects\SaveProjectRequest;
@@ -21,12 +22,15 @@ use App\Models\Tooling;
 use App\Models\Trial;
 use App\Models\User;
 use App\Services\MasterData\ProductPicker;
+use App\Services\Projects\ProjectDashboard;
 use App\Support\ProjectCategoryColors;
 use App\Support\ProjectOptions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -40,7 +44,7 @@ class ProjectController extends Controller
     /** Columns the portfolio list can be sorted by (whitelist: the value goes into ORDER BY). */
     private const SORTABLE = ['name', 'code', 'category', 'status', 'priority', 'pic_name', 'start_date', 'end_date', 'progress'];
 
-    public function index(Request $request): Response
+    public function index(Request $request, ProjectDashboard $dashboard): Response
     {
         Gate::authorize('viewAny', Project::class);
 
@@ -54,6 +58,9 @@ class ProjectController extends Controller
         $sort = (string) $request->query('sort', '');
         $dir = $request->query('dir') === 'desc' ? 'desc' : 'asc';
 
+        // Counts, filter and badges all use the effective status, so they match the dashboard.
+        $all = Project::query()->whereNull('deleted_at')->get(['id', 'code', 'status', 'progress', 'end_date']);
+
         $projects = Project::query()
             ->whereNull('deleted_at')
             ->when($filters['q'] !== '', function ($query) use ($filters) {
@@ -63,15 +70,23 @@ class ProjectController extends Controller
                     ->orWhere('pic_name', 'like', $like)
                     ->orWhere('vendor', 'like', $like));
             })
-            ->when($filters['status'] !== '', fn ($query) => $query->where('status', $filters['status']))
+            ->when($filters['status'] !== '', fn ($query) => $query->whereIn('id', $all->filter(fn (Project $p) => $p->effectiveStatus() === $filters['status'])->modelKeys()))
             ->when($filters['category'] !== '', fn ($query) => $query->where('category', $filters['category']))
             ->when($filters['priority'] !== '', fn ($query) => $query->where('priority', $filters['priority']))
             ->when($filters['pic'] !== '', fn ($query) => $query->where('pic_name', $filters['pic']))
             ->when(
                 in_array($sort, self::SORTABLE, true),
-                fn ($query) => $query->orderBy($sort, $dir)->orderByDesc('id'),
                 fn ($query) => $query
-                    ->orderByRaw("CASE status WHEN 'Completed' THEN 1 ELSE 0 END")
+                    // PRJ-1000 comes after PRJ-999: shorter codes first.
+                    ->when($sort === 'code', fn ($q) => $q->orderByRaw($dir === 'desc' ? 'LENGTH(code) DESC' : 'LENGTH(code) ASC'))
+                    ->when(
+                        $sort === 'status',
+                        fn ($q) => $q->orderByRaw(Project::EFFECTIVE_STATUS_SQL.($dir === 'desc' ? ' DESC' : ' ASC'), [Carbon::today()->toDateString()]),
+                        fn ($q) => $q->orderBy($sort, $dir),
+                    )
+                    ->orderByDesc('id'),
+                fn ($query) => $query
+                    ->orderByRaw("CASE WHEN status = 'Completed' OR progress >= 100 THEN 1 ELSE 0 END")
                     ->orderBy('end_date')
                     ->orderByDesc('id'),
             )
@@ -80,24 +95,15 @@ class ProjectController extends Controller
             ->through(fn (Project $p) => $this->summary($p));
 
         $today = Carbon::today();
-        $all = Project::query()->whereNull('deleted_at')->get(['id', 'status', 'end_date', 'progress']);
-        $open = $all->where('status', '!=', 'Completed');
-
-        $kpi = [
-            'total' => $all->count(),
-            'active' => $all->where('status', 'On Progress')->count(),
-            'completed' => $all->where('status', 'Completed')->count(),
-            'delayed' => $open->filter(fn ($p) => $p->status === 'Delayed' || ($p->end_date && $p->end_date->lt($today)))->count(),
-            'avg_progress' => $open->isEmpty() ? 0 : (int) round($open->avg('progress')),
-        ];
 
         return Inertia::render('projects/index', [
             'projects' => $projects,
             'filters' => $filters,
             'sort' => ['by' => in_array($sort, self::SORTABLE, true) ? $sort : '', 'dir' => $dir],
-            'kpi' => $kpi,
+            'kpi' => $dashboard->kpi($all),
+            'codes' => NextProjectCode::usage($all->pluck('code')),
             'activeProjects' => $this->activeProjects(),
-            'attention' => $this->attention($today),
+            'attention' => $this->attention($today, $dashboard),
             'options' => [
                 'statuses' => ProjectOptions::PROJECT_STATUSES,
                 'priorities' => ProjectOptions::PRIORITIES,
@@ -178,8 +184,12 @@ class ProjectController extends Controller
             })
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->limit(30)
+            ->when($canFinance, fn ($q) => $q->limit(30))
             ->get(['id', 'user_name', 'action', 'old_data', 'new_data', 'created_at']);
+
+        if (! $canFinance) {
+            $logs = $this->withoutFinance($logs, $files->where('context', 'quotation'))->take(30)->values();
+        }
 
         return Inertia::render('projects/show', [
             'project' => $this->detail($project),
@@ -225,6 +235,10 @@ class ProjectController extends Controller
                 'link' => $q->link,
                 'file' => ($f = $q->file_id ? $filesById->get($q->file_id) : null) ? $mapFile($f) : null,
             ])->values(),
+            // Quotation files no quotation points to (extra copies, older versions).
+            'looseQuotationFiles' => ! $canFinance ? [] : $files->where('context', 'quotation')
+                ->whereNotIn('id', $project->quotations->pluck('file_id')->filter()->all())
+                ->map($mapFile)->values(),
             'purchaseOrders' => ! $canFinance ? [] : PurchaseOrder::query()->where('project_id', $project->id)->with('items')->orderByDesc('po_date')->orderByDesc('id')->get()->map(fn (PurchaseOrder $po) => [
                 'id' => $po->id,
                 'quotation_id' => $po->quotation_id,
@@ -323,12 +337,13 @@ class ProjectController extends Controller
             'name' => $p->name,
             'category' => $p->category,
             'status' => $p->status,
+            'effective_status' => $p->effectiveStatus(),
             'priority' => $p->priority,
             'pic_name' => $p->pic_name,
             'start_date' => $p->start_date?->format('Y-m-d'),
             'end_date' => $p->end_date?->format('Y-m-d'),
             'progress' => $p->progress,
-            'is_overdue' => $p->status !== 'Completed' && $p->end_date !== null && $p->end_date->lt(Carbon::today()),
+            'is_overdue' => $p->effectiveStatus() !== 'Completed' && $p->end_date !== null && $p->end_date->lt(Carbon::today()),
         ];
     }
 
@@ -452,6 +467,28 @@ class ProjectController extends Controller
     }
 
     /**
+     * History without the quotation / PO entries and the names of quotation
+     * files, for accounts that may not open that part of the project.
+     *
+     * @param  Collection<int, ActivityLog>  $logs
+     * @param  Collection<int, ProjectFile>  $quotationFiles
+     * @return Collection<int, ActivityLog>
+     */
+    private function withoutFinance(Collection $logs, Collection $quotationFiles): Collection
+    {
+        $names = $quotationFiles->flatMap(fn (ProjectFile $f) => [$f->file_name, $f->stored_name])->filter()->unique()->all();
+
+        return $logs->reject(function (ActivityLog $l) use ($names) {
+            $data = json_decode((string) $l->new_data, true);
+            $text = is_array($data) ? implode(' ', array_filter($data, 'is_string')) : '';
+
+            return preg_match('/QUOTATION|_PO$/', (string) $l->action) === 1
+                || preg_match('/quotation|penawaran|purchase order|\bPO\b/iu', str_replace('_', ' ', $text)) === 1
+                || Str::contains($text, $names);
+        });
+    }
+
+    /**
      * Human-readable detail for a history row. Only imported legacy rows
      * carry one (their original message sits in `new_data.text`); rows
      * written by this app are described by their action label alone.
@@ -530,8 +567,10 @@ class ProjectController extends Controller
             ->where('status', 'On Progress')
             ->orderByRaw('CASE WHEN end_date IS NULL THEN 1 ELSE 0 END')
             ->orderBy('end_date')
-            ->limit(6)
             ->get()
+            ->filter(fn (Project $p) => $p->effectiveStatus() === 'On Progress')
+            ->take(6)
+            ->values()
             ->map(fn (Project $p) => $this->summary($p))
             ->all();
     }
@@ -542,14 +581,15 @@ class ProjectController extends Controller
      *
      * @return array<int, array<string, mixed>>
      */
-    private function attention(Carbon $today): array
+    private function attention(Carbon $today, ProjectDashboard $dashboard): array
     {
         return Project::query()
             ->whereNull('deleted_at')
             ->where('status', '!=', 'Completed')
+            ->where('progress', '<', 100)
             ->with('stages')
             ->get()
-            ->map(function (Project $p) use ($today) {
+            ->map(function (Project $p) use ($today, $dashboard) {
                 $reasons = [];
 
                 if ($p->status === 'Delayed') {
@@ -564,8 +604,7 @@ class ProjectController extends Controller
                     $reasons[] = 'overdue';
                 }
 
-                $lateStages = $p->stages->filter(fn (ProjectStage $s) => $s->status !== 'Completed'
-                    && $s->plan_end !== null && $s->plan_end->lt($today))->count();
+                $lateStages = $p->stages->filter(fn (ProjectStage $s) => $dashboard->stageStatus($s) === 'Delayed')->count();
 
                 if ($lateStages > 0) {
                     $reasons[] = 'late_stages';

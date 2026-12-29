@@ -75,6 +75,8 @@ type PageProps = {
     filters: { q: string };
     roleCategories: string[];
     reviewerDepartments: ReviewerDepartment[];
+    departments: string[];
+    departmentsWithDuties: string[];
     draftTrials: DraftTrial[];
     staffUsers: StaffUser[];
     draftPermissions: DraftPermission[];
@@ -86,12 +88,16 @@ function EditRoleDialog({
     editingUser,
     roleCategories,
     reviewerDepartments,
+    departments,
+    departmentsWithDuties,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     editingUser: User | null;
     roleCategories: string[];
     reviewerDepartments: ReviewerDepartment[];
+    departments: string[];
+    departmentsWithDuties: string[];
 }) {
     // Phase 2 of the RBAC/Team-master redesign: this app's authoritative
     // role tier lives in `app_role`, not the legacy-shared `role` column
@@ -107,6 +113,24 @@ function EditRoleDialog({
         currentAppRole && !roleCategories.includes(currentAppRole)
             ? [currentAppRole, ...roleCategories]
             : roleCategories;
+
+    // Same for an older department code (PI, QAC, ...) not in the master.
+    const currentDepartment = editingUser?.department ?? '';
+    const departmentOptions =
+        currentDepartment && !departments.includes(currentDepartment)
+            ? [currentDepartment, ...departments]
+            : departments;
+
+    const [appRole, setAppRole] = useState(currentAppRole);
+    const [department, setDepartment] = useState(currentDepartment);
+    const departmentCode = department.trim().toUpperCase();
+    // Some departments also carry their team's working rights. A Viewer gets
+    // none of them, except in QA (IM numbers) and PPIC (plan confirmation).
+    const dutyWarning = ['QA', 'QAC', 'PPIC'].includes(departmentCode)
+        ? 'admin.access_rights.roles.department_duty_any_role'
+        : departmentsWithDuties.includes(departmentCode) && appRole !== 'Viewer'
+          ? 'admin.access_rights.roles.department_duty'
+          : null;
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -132,17 +156,6 @@ function EditRoleDialog({
                                     <p className="text-sm text-muted-foreground">
                                         {editingUser.name} ({editingUser.email})
                                     </p>
-                                    {editingUser.department && (
-                                        <p className="text-xs text-muted-foreground">
-                                            {t(
-                                                'admin.access_rights.roles.dept_legacy_note',
-                                                {
-                                                    department:
-                                                        editingUser.department,
-                                                },
-                                            )}
-                                        </p>
-                                    )}
                                     <p className="text-xs text-muted-foreground">
                                         {t(
                                             'admin.access_rights.roles.role_legacy_note',
@@ -157,7 +170,8 @@ function EditRoleDialog({
                                     </Label>
                                     <Select
                                         name="app_role"
-                                        defaultValue={currentAppRole}
+                                        value={appRole}
+                                        onValueChange={setAppRole}
                                     >
                                         <SelectTrigger id="app_role">
                                             <SelectValue
@@ -183,6 +197,52 @@ function EditRoleDialog({
                                         )}
                                     </p>
                                     <InputError message={errors.app_role} />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="department">
+                                        {t('admin.fields.department')}
+                                    </Label>
+                                    <Select
+                                        name="department"
+                                        value={department || '__none'}
+                                        onValueChange={(value) =>
+                                            setDepartment(
+                                                value === '__none' ? '' : value,
+                                            )
+                                        }
+                                    >
+                                        <SelectTrigger id="department">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="__none">
+                                                {t('admin.access_rights.none')}
+                                            </SelectItem>
+                                            {departmentOptions.map((name) => (
+                                                <SelectItem
+                                                    key={name}
+                                                    value={name}
+                                                >
+                                                    {name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <p className="text-xs text-muted-foreground">
+                                        {t(
+                                            'admin.access_rights.roles.department_hint',
+                                        )}
+                                    </p>
+                                    {dutyWarning && (
+                                        <p
+                                            role="status"
+                                            className="rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                                        >
+                                            {t(dutyWarning, { department })}
+                                        </p>
+                                    )}
+                                    <InputError message={errors.department} />
                                 </div>
 
                                 <div className="grid gap-2">
@@ -492,6 +552,8 @@ export default function AdminAccessRightsIndex({
     filters,
     roleCategories,
     reviewerDepartments,
+    departments,
+    departmentsWithDuties,
     draftTrials,
     staffUsers,
     draftPermissions,
@@ -524,6 +586,7 @@ export default function AdminAccessRightsIndex({
                 />
 
                 <EditRoleDialog
+                    key={editingUser?.id ?? 'none'}
                     open={editingUser !== null}
                     onOpenChange={(open) => {
                         if (!open) {
@@ -533,6 +596,8 @@ export default function AdminAccessRightsIndex({
                     editingUser={editingUser}
                     roleCategories={roleCategories}
                     reviewerDepartments={reviewerDepartments}
+                    departments={departments}
+                    departmentsWithDuties={departmentsWithDuties}
                 />
 
                 <Card>
@@ -576,7 +641,7 @@ export default function AdminAccessRightsIndex({
                                         {t('admin.fields.role')}
                                     </TableHead>
                                     <TableHead>
-                                        {t('admin.fields.dept_legacy')}
+                                        {t('admin.fields.department')}
                                     </TableHead>
                                     <TableHead>
                                         {t('admin.fields.review_team')}

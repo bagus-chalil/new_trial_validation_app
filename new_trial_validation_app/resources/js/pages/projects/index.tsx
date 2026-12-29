@@ -39,6 +39,7 @@ type ProjectSummary = {
     name: string;
     category: string;
     status: string;
+    effective_status: string;
     priority: string;
     pic_name: string;
     start_date: string | null;
@@ -66,11 +67,14 @@ type PageProps = {
     sort: { by: string; dir: 'asc' | 'desc' };
     kpi: {
         total: number;
-        active: number;
+        on_progress: number;
         completed: number;
         delayed: number;
+        on_hold: number;
+        not_started: number;
         avg_progress: number;
     };
+    codes: { last: string; unused: number } | null;
     activeProjects: ProjectSummary[];
     attention: AttentionItem[];
     options: {
@@ -86,10 +90,12 @@ type PageProps = {
 function KpiCard({
     label,
     value,
+    sub,
     tone,
 }: {
     readonly label: string;
     readonly value: string | number;
+    readonly sub?: string;
     readonly tone?: 'danger';
 }) {
     return (
@@ -101,6 +107,7 @@ function KpiCard({
                 >
                     {value}
                 </p>
+                {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
             </CardContent>
         </Card>
     );
@@ -147,6 +154,7 @@ export default function ProjectsIndex({
     filters,
     sort,
     kpi,
+    codes,
     activeProjects,
     attention,
     options,
@@ -156,14 +164,25 @@ export default function ProjectsIndex({
     const { t, formatDateOnly } = useTranslation();
     const [form, setForm] = useState<Filters>(filters);
     const url = projectsIndex().url;
+    // Kept when a filter, the search or the page changes.
+    const sortQuery: Record<string, string> = sort.by
+        ? { sort: sort.by, dir: sort.dir }
+        : {};
 
     function submit(e: FormEvent) {
         e.preventDefault();
-        router.get(url, form, { preserveState: true, replace: true });
+        router.get(
+            url,
+            { ...form, ...sortQuery },
+            { preserveState: true, replace: true },
+        );
     }
 
     function sortBy(column: string) {
-        const dir = sort.by === column && sort.dir === 'asc' ? 'desc' : 'asc';
+        // The first click on Code shows the newest project on top.
+        const first = column === 'code' ? 'desc' : 'asc';
+        const second = first === 'asc' ? 'desc' : 'asc';
+        const dir = sort.by === column && sort.dir === first ? second : first;
         router.get(
             url,
             { ...form, sort: column, dir },
@@ -182,7 +201,11 @@ export default function ProjectsIndex({
 
         // Dropdowns apply immediately; the search box waits for Enter/submit.
         if (!('q' in patch)) {
-            router.get(url, next, { preserveState: true, replace: true });
+            router.get(
+                url,
+                { ...next, ...sortQuery },
+                { preserveState: true, replace: true },
+            );
         }
     }
 
@@ -207,7 +230,7 @@ export default function ProjectsIndex({
             onClear: () =>
                 router.get(
                     url,
-                    { ...filters, [key]: '' },
+                    { ...filters, ...sortQuery, [key]: '' },
                     { preserveState: true, replace: true },
                 ),
         }));
@@ -251,27 +274,44 @@ export default function ProjectsIndex({
                     </div>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
                     <KpiCard
-                        label={t('projects.kpi.total')}
+                        label={t('projects.dashboard.kpi.total')}
                         value={kpi.total}
+                        sub={
+                            codes
+                                ? t('projects.kpi.codes_hint', {
+                                      code: codes.last,
+                                      count: codes.unused,
+                                  })
+                                : undefined
+                        }
                     />
+                    {(
+                        [
+                            'on_progress',
+                            'completed',
+                            'delayed',
+                            'on_hold',
+                            'not_started',
+                        ] as const
+                    ).map((key) => (
+                        <KpiCard
+                            key={key}
+                            label={t(`projects.dashboard.kpi.${key}`)}
+                            value={kpi[key]}
+                            sub={
+                                key === 'delayed'
+                                    ? t('projects.kpi.delayed_hint')
+                                    : undefined
+                            }
+                            tone={key === 'delayed' ? 'danger' : undefined}
+                        />
+                    ))}
                     <KpiCard
-                        label={t('projects.kpi.active')}
-                        value={kpi.active}
-                    />
-                    <KpiCard
-                        label={t('projects.kpi.completed')}
-                        value={kpi.completed}
-                    />
-                    <KpiCard
-                        label={t('projects.kpi.delayed')}
-                        value={kpi.delayed}
-                        tone="danger"
-                    />
-                    <KpiCard
-                        label={t('projects.kpi.avg_progress')}
+                        label={t('projects.dashboard.kpi.avg_progress')}
                         value={`${kpi.avg_progress}%`}
+                        sub={t('projects.kpi.avg_hint')}
                     />
                 </div>
 
@@ -417,6 +457,12 @@ export default function ProjectsIndex({
                                     <SortHead
                                         sort={sort}
                                         onSort={sortBy}
+                                        column="code"
+                                        label={t('projects.fields.code')}
+                                    />
+                                    <SortHead
+                                        sort={sort}
+                                        onSort={sortBy}
                                         column="name"
                                         label={t('projects.table.project')}
                                     />
@@ -462,18 +508,16 @@ export default function ProjectsIndex({
                             <TableBody>
                                 {projects.data.map((p) => (
                                     <TableRow key={p.id}>
-                                        <TableCell>
+                                        <TableCell className="whitespace-nowrap tabular-nums">
+                                            {p.code || '-'}
+                                        </TableCell>
+                                        <TableCell className="min-w-56 whitespace-normal">
                                             <Link
                                                 href={show(p.id).url}
                                                 className="font-medium underline-offset-2 hover:underline"
                                             >
                                                 {p.name}
                                             </Link>
-                                            {p.code && (
-                                                <div className="text-xs text-muted-foreground">
-                                                    {p.code}
-                                                </div>
-                                            )}
                                         </TableCell>
                                         <TableCell>
                                             <CategoryBadge
@@ -488,12 +532,12 @@ export default function ProjectsIndex({
                                             <Badge
                                                 variant="outline"
                                                 className={projectStatusClassName(
-                                                    p.status,
+                                                    p.effective_status,
                                                 )}
                                             >
                                                 {projectStatusLabel(
                                                     t,
-                                                    p.status,
+                                                    p.effective_status,
                                                 )}
                                             </Badge>
                                         </TableCell>
@@ -521,7 +565,7 @@ export default function ProjectsIndex({
                                 {projects.data.length === 0 && (
                                     <TableRow>
                                         <TableCell
-                                            colSpan={7}
+                                            colSpan={8}
                                             className="p-4 text-center text-muted-foreground"
                                         >
                                             {t('projects.table.empty')}
@@ -533,7 +577,7 @@ export default function ProjectsIndex({
 
                         <PaginationFooter
                             url={url}
-                            query={filters}
+                            query={{ ...filters, ...sortQuery }}
                             currentPage={projects.current_page}
                             lastPage={projects.last_page}
                             total={projects.total}

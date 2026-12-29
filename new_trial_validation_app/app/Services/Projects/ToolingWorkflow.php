@@ -70,7 +70,7 @@ class ToolingWorkflow
 
     /**
      * Admin, a department that takes part in the flow, or a read-only project
-     * observer (BM, never a signer): may see every request.
+     * observer (never a signer; everybody by default): may see every request.
      */
     public static function canSeeAll(User $user): bool
     {

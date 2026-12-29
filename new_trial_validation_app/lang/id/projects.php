@@ -16,6 +16,10 @@ return [
         'completed' => 'Selesai',
         'delayed' => 'Terlambat',
         'avg_progress' => 'Rata-rata Progres',
+        'codes_hint' => 'Kode terakhir :code. :count nomor di bawahnya tidak dipakai project mana pun.',
+        'delayed_hint' => 'Lewat tanggal selesai, tidak termasuk yang Ditahan.',
+        'avg_hint' => 'Semua project, termasuk yang selesai.',
+        'avg_hint_filtered' => 'Project yang sedang ditampilkan.',
     ],
 
     'status' => [
@@ -182,6 +186,8 @@ return [
         'file_replace' => 'Terlampir: :name. Memilih file baru akan menggantinya.',
         'file' => 'File',
         'no_file' => 'Tidak ada file',
+        'other_files' => 'File quotation lainnya',
+        'other_files_hint' => 'File penawaran yang belum terhubung ke satu quotation, atau salinannya.',
         'empty' => 'Belum ada quotation.',
         'status' => [
             'Review' => 'Review',
@@ -219,7 +225,7 @@ return [
 
     'files' => [
         'title' => 'File',
-        'description' => 'Dokumen dan foto project. File hanya dapat diunduh lewat aplikasi ini.',
+        'description' => 'Dokumen dan foto project. File hanya dapat diunduh lewat aplikasi ini. Semua akun bisa melihat file ini. Penawaran harga diunggah di tab Quotation & PO.',
         'add' => 'Unggah File',
         'file' => 'File',
         'description_label' => 'Keterangan',
@@ -238,6 +244,7 @@ return [
         'delete_title' => 'Hapus file ini?',
         'delete_description' => 'File ":name" akan dihapus permanen.',
         'hint' => 'Maksimal :mb MB. Tipe: :types.',
+        'public_hint' => 'Semua akun bisa melihat file ini. Penawaran harga diunggah di tab Quotation & PO.',
         'edit_description' => 'Ubah keterangan',
         'needs_description' => 'Perlu keterangan',
         'description_hint' => 'Jelaskan isi file ini (kondisi / dokumentasi).',
@@ -576,6 +583,7 @@ return [
         ],
         'cards' => [
             'improvement' => 'Improvement Masuk',
+            'improvement_own' => 'Improvement Saya',
             'improvement_sub' => ':new baru · rata-rata progres :avg%',
             'tooling' => 'Check Tooling',
             'tooling_sub' => ':active aktif · rata-rata progres :avg%',

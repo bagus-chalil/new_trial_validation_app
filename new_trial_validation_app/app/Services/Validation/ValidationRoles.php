@@ -15,9 +15,17 @@ use Illuminate\Support\Facades\DB;
 final class ValidationRoles
 {
     /**
+     * Department names that also give their team's working rights (sign, edit,
+     * confirm) through users.department. Used to warn whoever sets the
+     * department in Access Rights; Viewers get none of it, except in
+     * QA (IM numbers) and PPIC (plan confirmation).
+     */
+    public const DEPARTMENTS_WITH_DUTIES = ['PIE', 'PI', 'PROD', 'PRD', 'PRODUCTION', 'PRNI', 'RNI', 'QA', 'QAC', 'PPIC'];
+
+    /**
      * Read-only project observer (config projects.observer_departments, default
-     * BM): may SEE projects and every Check Tooling request, any role incl.
-     * Viewer, but never gets a signing role or an edit ability from this.
+     * `*` = everybody): may SEE projects and every Check Tooling request, any
+     * role incl. Viewer, but never gets a signing role or an edit ability from this.
      */
     public static function isProjectObserver(User $user): bool
     {
@@ -25,6 +33,10 @@ final class ValidationRoles
         $departments = (array) config('projects.observer_departments', []);
         if ($departments === []) {
             return false;
+        }
+
+        if (in_array('*', $departments, true)) {
+            return true;
         }
 
         foreach ([$user->department, $user->review_unit] as $value) {

@@ -37,6 +37,7 @@ class MasterOptionController extends Controller
         'improvement_type',
         'project_category',
         'project_vendor',
+        'department',
     ];
 
     public const PRIVILEGED_TYPES = [

@@ -79,8 +79,27 @@ test('the Improvement page opens the submit dialog from ?ajukan=1 for department
     $this->actingAs($prod)->get(route('projects.improvements.index'))
         ->assertInertia(fn ($p) => $p->where('openCreate', false));
 
-    foreach ([$viewer, $pie, $admin] as $user) {
+    $this->actingAs($viewer)->get(route('projects.improvements.index', ['ajukan' => 1]))
+        ->assertInertia(fn ($p) => $p->where('can.create', true));
+
+    foreach ([$pie, $admin] as $user) {
         $this->actingAs($user)->get(route('projects.improvements.index', ['ajukan' => 1]))
             ->assertInertia(fn ($p) => $p->where('can.create', false));
     }
+});
+
+test('a department that is not a review team submits under its own name, never under an unknown one', function () {
+    $bm = User::factory()->create(['role' => 'Viewer', 'department' => 'BM']);
+    $payload = ['title' => 'From BM', 'issue' => 'x'];
+
+    $this->actingAs($bm)->get(route('projects.improvements.index'))
+        ->assertInertia(fn ($p) => $p->where('defaults.department', 'BM')
+            ->where('options.departments', fn ($list) => collect($list)->contains('BM')));
+    $this->actingAs($bm)->post(route('projects.improvements.store'), $payload + ['department' => 'MARKETING'])
+        ->assertSessionHasErrors('department');
+    $this->actingAs($bm)->post(route('projects.improvements.store'), $payload + ['department' => 'BM'])->assertSessionHasNoErrors();
+
+    expect(Improvement::sole()->department)->toBe('BM')
+        // Still not a review team, so never offered as a trial reviewer.
+        ->and(User::reviewerDepartmentCodes())->not->toContain('BM');
 });

@@ -171,7 +171,7 @@ test('weights cannot go to a trial that is under review or belongs to somebody e
     }
 });
 
-test('an improvement idea is submitted, but a Viewer cannot', function () {
+test('an improvement idea is submitted, also by a Viewer', function () {
     $this->actingAs(User::factory()->create(['role' => 'Staff', 'department' => 'PROD']));
     $step = botFormTalk('submit_improvement', ['Tutup botol miring', 'Sering terjadi di line 3 shift malam', 'lewati']);
     $token = $step->json('token');
@@ -185,7 +185,7 @@ test('an improvement idea is submitted, but a Viewer cannot', function () {
     expect(Improvement::sole()->title)->toBe('Tutup botol miring');
 
     $this->actingAs(User::factory()->create(['role' => 'Viewer']));
-    botForm('start', ['form' => 'submit_improvement'])->assertJsonPath('step', 'denied');
+    botForm('start', ['form' => 'submit_improvement'])->assertJsonPath('step', 'ask');
 });
 
 test('guests and unknown forms are refused, and the switch turns it off', function () {

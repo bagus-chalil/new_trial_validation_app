@@ -14,6 +14,7 @@ use App\Models\ValidationAssessment;
 use App\Policies\ImprovementPolicy;
 use App\Services\Validation\IpcBatchLookup;
 use App\Services\Validation\ValidationRoles;
+use App\Support\ProjectOptions;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
@@ -425,7 +426,7 @@ class DataCatalog
         return [
             'description' => 'Project PIE: mesin, tooling NPD, improvement, beserta progresnya',
             'query' => fn (User $user) => ValidationRoles::canViewProjects($user)
-                ? Project::query()->from('pm_projects as j')->toBase()->whereNull('j.deleted_at')
+                ? Project::effectiveQuery()
                 : null,
             'date' => 'j.start_date',
             'measures' => [
@@ -439,7 +440,7 @@ class DataCatalog
                 'month' => ['description' => 'per bulan mulai (tren)', 'sql' => ''],
             ],
             'filters' => [
-                'status' => $this->enum('j.status', 'status project', $this->distinct('pm_projects', 'status')),
+                'status' => $this->enum('j.status', 'status project; Delayed = lewat tanggal selesai', ProjectOptions::PROJECT_STATUSES),
                 'open' => $this->open('j.status', ['Completed']),
                 'category' => $this->enum('j.category', 'kategori project', $this->distinct('pm_projects', 'category')),
                 'priority' => $this->enum('j.priority', 'prioritas', self::RISKS),

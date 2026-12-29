@@ -380,9 +380,9 @@ return [
             ],
         ],
         'notes' => [
-            'id' => ['Trial baru muncul di sini setelah keputusan client OK dicatat.', 'Akun Viewer tidak bisa membuat Improvement.'],
-            'en' => ['A trial appears here only after the client\'s OK is recorded.', 'Viewer accounts cannot create an Improvement.'],
-            'ko' => ['고객의 OK 결정이 기록된 후에만 목록에 표시됩니다.', 'Viewer 계정은 개선 제안을 만들 수 없습니다.'],
+            'id' => ['Trial baru muncul di sini setelah keputusan client OK dicatat.'],
+            'en' => ['A trial appears here only after the client\'s OK is recorded.'],
+            'ko' => ['고객의 OK 결정이 기록된 후에만 목록에 표시됩니다.'],
         ],
         'related' => ['client_decision', 'trial_result'],
     ],

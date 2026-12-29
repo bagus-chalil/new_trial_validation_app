@@ -7,13 +7,11 @@ use App\Models\User;
 use App\Services\Validation\ValidationRoles;
 
 /**
- * Projects module access: only the PIE unit (and Admin) works with projects.
- * Everybody else never sees the portfolio; other departments only see the
- * Improvement requests they submitted themselves (ImprovementPolicy). Creating
- * a Project, including a Self Improvement, needs a PIE/Admin account (a PIE
- * Viewer may read but not change). Read-only observer departments (BM,
- * config projects.observer_departments) may read too. Editing is limited to the project's PIC or
- * creator, Admin can edit all.
+ * Projects module access: everybody may follow the projects (read-only, config
+ * projects.observer_departments), only the PIE unit and Admin work with them.
+ * Creating a Project, including a Self Improvement, needs a PIE/Admin account
+ * (a PIE Viewer may read but not change). Editing is limited to the project's
+ * PIC or creator, Admin can edit all. Money stays behind `access-finance`.
  */
 class ProjectPolicy
 {

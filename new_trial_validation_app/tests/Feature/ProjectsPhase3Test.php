@@ -92,9 +92,13 @@ test('any non-viewer submits an improvement and a viewer cannot', function () {
         ->and($improvement->links)->toBe(['https://example.test/a', 'https://example.test/b']);
     expect(ActivityLog::where('module', 'IMPROVEMENT')->where('action', 'CREATE')->count())->toBe(1);
 
-    $viewer = User::factory()->create(['role' => 'Viewer', 'department' => 'PIE']);
-    $this->actingAs($viewer)->post(route('projects.improvements.store'), improvementPayload())->assertForbidden();
-    expect(Improvement::count())->toBe(1);
+    // An operator account (Viewer, no team) submits too, and only sees its own request.
+    $operator = User::factory()->create(['role' => 'Viewer', 'department' => null]);
+    $this->actingAs($operator)->post(route('projects.improvements.store'), improvementPayload())->assertRedirect();
+    expect(Improvement::where('submitted_by_user_id', $operator->id)->count())->toBe(1);
+    $this->actingAs($operator)->get(route('projects.improvements.index'))
+        ->assertInertia(fn ($page) => $page->has('items', 1)->where('can.create', true)->where('can.create_project', false));
+    $this->actingAs($operator)->get(route('projects.improvements.show', $improvement))->assertForbidden();
 
     $this->actingAs($contributor)->post(route('projects.improvements.store'), ['title' => ''])
         ->assertSessionHasErrors(['title', 'issue']);
@@ -136,15 +140,16 @@ test('PIE and Admin file a Self Improvement as a Project and never as a request'
     ])->assertRedirect();
     expect(Improvement::count())->toBe(1);
 
-    // Nobody outside PIE can open a project, so nobody outside PIE can create one either.
+    // Everybody may follow the projects, nobody outside PIE can create one or see the finance pages.
     $outsider = User::factory()->create(['role' => 'Staff', 'department' => 'PROD']);
     $this->actingAs($outsider)->post(route('projects.store'), [
         'name' => 'Sneaky', 'category' => 'Improvement', 'status' => 'Not Started', 'priority' => 'Low', 'pic_user_id' => $outsider->id,
     ])->assertForbidden();
-    $this->actingAs($outsider)->get(route('projects.index'))->assertForbidden();
-    $this->actingAs($outsider)->get(route('projects.show', $project))->assertForbidden();
-    $this->actingAs($outsider)->get(route('projects.gantt'))->assertForbidden();
-    $this->actingAs($outsider)->get(route('projects.dashboard'))->assertForbidden();
+    $this->actingAs($outsider)->get(route('projects.index'))->assertOk();
+    $this->actingAs($outsider)->get(route('projects.show', $project))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('can.update', false)->where('can.finance', false));
+    $this->actingAs($outsider)->get(route('projects.gantt'))->assertOk();
+    $this->actingAs($outsider)->get(route('projects.dashboard'))->assertOk();
     $this->actingAs($outsider)->get(route('projects.quotations.index'))->assertForbidden();
 });
 
@@ -183,13 +188,16 @@ test('an improvement request from another department is stamped with its kind on
         ->assertInertia(fn ($page) => $page->has('items', 1)->where('items.0.source', 'trial'));
 });
 
-test('a requester sees the project they caused as plain text, not as a link they cannot open', function () {
+test('a requester can open the project they caused, but not when the portfolio is closed to them', function () {
     $dept = User::factory()->create(['role' => 'Team Leader', 'department' => 'PROD']);
     $pie = piUser();
     $improvement = Improvement::create(['title' => 'Mine', 'source' => 'other_department', 'submitted_by_user_id' => $dept->id, 'status' => 'Review PI', 'decision' => 'Pending']);
 
     $this->actingAs($pie)->post(route('projects.improvements.convert', $improvement))->assertRedirect();
 
+    $this->actingAs($dept)->get(route('projects.improvements.show', $improvement))
+        ->assertInertia(fn ($page) => $page->where('project.can_open', true));
+    config(['projects.observer_departments' => ['BM']]);
     $this->actingAs($dept)->get(route('projects.improvements.show', $improvement))
         ->assertInertia(fn ($page) => $page->where('project.can_open', false));
     $this->actingAs($pie)->get(route('projects.improvements.show', $improvement))

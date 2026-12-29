@@ -5,7 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Projects module: a tracked project (machine purchase, improvement, tooling
@@ -103,5 +105,44 @@ class Project extends Model
     public function improvements(): HasMany
     {
         return $this->hasMany(Improvement::class, 'project_id');
+    }
+
+    /** effectiveStatus() in SQL; the one binding is today's date. Keep both in step. */
+    public const EFFECTIVE_STATUS_SQL = "CASE WHEN status = 'Completed' OR progress >= 100 THEN 'Completed' WHEN status = 'On Hold' THEN 'On Hold' WHEN end_date < ? THEN 'Delayed' ELSE status END";
+
+    /**
+     * The one status every count and list uses: 100% counts as Completed even
+     * when nobody changed the status, On Hold stays On Hold, and an open
+     * project past its end date is Delayed.
+     */
+    public function effectiveStatus(?Carbon $today = null): string
+    {
+        if ($this->status === 'Completed' || (int) $this->progress >= 100) {
+            return 'Completed';
+        }
+
+        if ($this->status === 'On Hold') {
+            return 'On Hold';
+        }
+
+        if ($this->end_date !== null && $this->end_date->copy()->startOfDay()->lt(($today ?? Carbon::today())->copy()->startOfDay())) {
+            return 'Delayed';
+        }
+
+        return (string) $this->status;
+    }
+
+    /**
+     * Projects that are not deleted, as table `j` with effectiveStatus() in
+     * `status`: for SQL counts (chatbot) that must match the screens.
+     */
+    public static function effectiveQuery(): Builder
+    {
+        $rows = DB::table('pm_projects')
+            ->whereNull('deleted_at')
+            ->select(['id', 'code', 'name', 'category', 'priority', 'area', 'progress', 'start_date', 'end_date', 'description'])
+            ->selectRaw(self::EFFECTIVE_STATUS_SQL.' as status', [Carbon::today()->toDateString()]);
+
+        return DB::query()->fromSub($rows, 'j');
     }
 }

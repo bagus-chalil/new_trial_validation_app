@@ -77,7 +77,12 @@ type Reminder = {
 };
 
 type Cards = {
-    improvement: { count: number; new: number; avg_progress: number };
+    improvement: {
+        count: number;
+        own: boolean;
+        new: number;
+        avg_progress: number;
+    };
     tooling: { count: number; active: number; avg_progress: number };
     quotation: { count: number; waiting: number } | null;
     po: { count: number; waiting: number } | null;
@@ -104,6 +109,7 @@ type PageProps = {
         not_started: number;
         avg_progress: number;
     };
+    codes: { last: string; unused: number } | null;
     statusDonut: { label: string; value: number }[];
     categoryDonut: { label: string; value: number }[];
     cards: Cards;
@@ -133,9 +139,7 @@ function StatCard({
 }) {
     const body = (
         <Card
-            className={
-                href || onClick ? 'transition-colors hover:bg-muted/40' : ''
-            }
+            className={`h-full ${href || onClick ? 'transition-colors hover:bg-muted/40' : ''}`}
         >
             <CardContent className="space-y-1">
                 <p className="text-sm text-muted-foreground">{label}</p>
@@ -162,7 +166,7 @@ function StatCard({
             <button
                 type="button"
                 onClick={onClick}
-                className="block w-full rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="block h-full w-full rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
                 {body}
             </button>
@@ -172,7 +176,7 @@ function StatCard({
     return href ? (
         <Link
             href={href}
-            className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="block h-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
             {body}
         </Link>
@@ -302,6 +306,7 @@ export default function ProjectDashboard({
     filters,
     filterOptions,
     kpi,
+    codes,
     statusDonut,
     categoryDonut,
     cards,
@@ -573,6 +578,14 @@ export default function ProjectDashboard({
                     <StatCard
                         label={t('projects.dashboard.kpi.total')}
                         value={kpi.total}
+                        sub={
+                            codes && kpi.total === range.total
+                                ? t('projects.kpi.codes_hint', {
+                                      code: codes.last,
+                                      count: codes.unused,
+                                  })
+                                : undefined
+                        }
                         onClick={() => openList('')}
                     />
                     <StatCard
@@ -588,6 +601,7 @@ export default function ProjectDashboard({
                     <StatCard
                         label={t('projects.dashboard.kpi.delayed')}
                         value={kpi.delayed}
+                        sub={t('projects.kpi.delayed_hint')}
                         onClick={() => openList('Delayed')}
                         tone="danger"
                     />
@@ -604,13 +618,22 @@ export default function ProjectDashboard({
                     <StatCard
                         label={t('projects.dashboard.kpi.avg_progress')}
                         value={`${kpi.avg_progress}%`}
+                        sub={t(
+                            kpi.total === range.total
+                                ? 'projects.kpi.avg_hint'
+                                : 'projects.kpi.avg_hint_filtered',
+                        )}
                         progress={kpi.avg_progress}
                     />
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <StatCard
-                        label={t('projects.dashboard.cards.improvement')}
+                        label={t(
+                            cards.improvement.own
+                                ? 'projects.dashboard.cards.improvement_own'
+                                : 'projects.dashboard.cards.improvement',
+                        )}
                         value={cards.improvement.count}
                         sub={t('projects.dashboard.cards.improvement_sub', {
                             new: cards.improvement.new,

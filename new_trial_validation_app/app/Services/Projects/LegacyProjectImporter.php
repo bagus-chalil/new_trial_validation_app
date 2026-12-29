@@ -687,7 +687,14 @@ class LegacyProjectImporter
                     // Never downgrade a file already usable in this app just because the
                     // old tracker's file folder is not reachable from this machine.
                     'is_missing' => $model->exists && ! $model->is_missing ? false : $state === 'missing',
-                ])->save();
+                ]);
+                // A file filed as a quotation in this app stays there: the old
+                // tracker's place for it (stage / project) is open to every account.
+                if ($model->exists && $model->getOriginal('context') === 'quotation') {
+                    $model->context = 'quotation';
+                    $model->stage_id = null;
+                }
+                $model->save();
                 $quotationFile[$f['stored_name']] = $model->id;
             }
             foreach ($plan['quotations'] as $q) {

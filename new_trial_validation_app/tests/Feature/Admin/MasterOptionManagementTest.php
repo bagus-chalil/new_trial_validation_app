@@ -202,12 +202,12 @@ test('super admin can delete a privileged type master option', function () {
 test('privileged type master options are hidden from non-super-admins in the list', function () {
     $admin = User::factory()->create(['role' => 'Admin']);
     makeMasterOption(['type' => 'reviewer_department', 'name' => 'QAC CUSTOM']);
-    makeMasterOption(['type' => 'machine_used', 'name' => 'Visible Machine']);
+    makeMasterOption(['type' => 'machine_used', 'name' => 'Machine CUSTOM']);
 
-    $response = $this->actingAs($admin)->get(route('admin.masters.index'));
+    $response = $this->actingAs($admin)->get(route('admin.masters.index', ['q' => 'CUSTOM']));
 
     $response->assertInertia(fn ($page) => $page
-        ->where('options.data', fn ($data) => collect($data)->pluck('name')->contains('Visible Machine')
+        ->where('options.data', fn ($data) => collect($data)->pluck('name')->contains('Machine CUSTOM')
             && ! collect($data)->pluck('name')->contains('QAC CUSTOM'))
     );
 });
@@ -216,7 +216,7 @@ test('privileged type master options are visible to super admins in the list', f
     $superAdmin = User::factory()->create(['role' => 'Super Admin']);
     makeMasterOption(['type' => 'reviewer_department', 'name' => 'QAC CUSTOM']);
 
-    $response = $this->actingAs($superAdmin)->get(route('admin.masters.index'));
+    $response = $this->actingAs($superAdmin)->get(route('admin.masters.index', ['q' => 'CUSTOM']));
 
     $response->assertInertia(fn ($page) => $page
         ->where('options.data', fn ($data) => collect($data)->pluck('name')->contains('QAC CUSTOM')));

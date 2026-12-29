@@ -9,7 +9,7 @@ use App\Services\Validation\ValidationRoles;
 /**
  * Improvement access. Three kinds (Improvement::SOURCES):
  *  - self: PIE opens a Project directly; the mirror record here is read-only.
- *  - other_department: any non-Viewer account outside PIE submits, PIE decides.
+ *  - other_department: any account outside PIE submits, incl. Viewers (operators); PIE decides.
  *  - trial: raised from a trial report by whoever may view that trial.
  *
  * Only the PIE unit (and Admin) sees every request; everybody else sees only
@@ -36,7 +36,7 @@ class ImprovementPolicy
 
     public function create(User $user): bool
     {
-        return ! $user->isViewer();
+        return true;
     }
 
     /** The submitter may edit their own request's content until PIE has picked it up. */

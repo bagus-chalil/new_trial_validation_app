@@ -252,6 +252,26 @@ class User extends Authenticatable
     private const REVIEW_DEPARTMENT_ALIASES = ['PRD' => 'PROD', 'PI' => 'PIE'];
 
     /**
+     * Active names of the Department master (`master_options` type
+     * `department`): where a person comes from. Not the review teams, see
+     * reviewerDepartmentCodes().
+     *
+     * @return list<string>
+     */
+    public static function departmentNames(): array
+    {
+        $names = MasterOption::query()
+            ->where('type', 'department')
+            ->where('is_active', 1)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->pluck('name')
+            ->all();
+
+        return array_values(array_map(fn ($name) => (string) $name, $names));
+    }
+
+    /**
      * Normalizes a stored trials_review.department value for comparison
      * against reviewerDepartmentCodes()/reviewDepartmentsForUser(), applying
      * REVIEW_DEPARTMENT_ALIASES so historical rows using a since-renamed code

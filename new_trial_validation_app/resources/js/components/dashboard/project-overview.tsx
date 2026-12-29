@@ -12,7 +12,12 @@ import { index as toolingsIndex } from '@/routes/projects/toolings';
 export type ProjectOverviewData = {
     kpi: ProjectKpi;
     cards: {
-        improvement: { count: number; new: number; avg_progress: number };
+        improvement: {
+            count: number;
+            own: boolean;
+            new: number;
+            avg_progress: number;
+        };
         tooling: { count: number; active: number; avg_progress: number };
     };
     attention: AttentionItem[];
@@ -104,7 +109,11 @@ export function ProjectOverview({
                     tone={kpi.delayed > 0 ? 'danger' : undefined}
                 />
                 <OverviewCard
-                    label={t('projects.dashboard.cards.improvement')}
+                    label={t(
+                        cards.improvement.own
+                            ? 'projects.dashboard.cards.improvement_own'
+                            : 'projects.dashboard.cards.improvement',
+                    )}
                     value={cards.improvement.count}
                     sub={t('projects.dashboard.cards.improvement_sub', {
                         new: cards.improvement.new,

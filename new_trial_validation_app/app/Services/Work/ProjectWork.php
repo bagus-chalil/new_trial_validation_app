@@ -41,7 +41,8 @@ class ProjectWork
 
         $projectRows = $projects->map(function (Project $p) {
             $stage = $p->stages->first(fn ($s) => $s->status !== 'Completed');
-            $overdue = $p->end_date !== null && $p->end_date->isPast() && ! $p->end_date->isToday();
+            // Same rule as the project dashboard: on hold or 100% is not late.
+            $overdue = $p->effectiveStatus() === 'Delayed';
 
             return [
                 'key' => 'project-'.$p->id,

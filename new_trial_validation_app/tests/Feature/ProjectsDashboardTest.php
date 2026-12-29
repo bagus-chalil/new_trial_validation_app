@@ -58,6 +58,45 @@ test('the dashboard derives the effective status like the old app and counts the
             ->where('board.0.status', 'On Progress'));
 });
 
+test('a milestone the old tracker marked Completed is not shown as late', function () {
+    $project = dashProject(['name' => 'Running', 'end_date' => '2027-06-30']);
+    $project->milestones()->create(['name' => 'Old', 'due_date' => '2026-10-15', 'status' => 'Completed']);
+    $project->milestones()->create(['name' => 'Open', 'due_date' => '2026-11-20', 'status' => 'Pending']);
+
+    $this->actingAs(dashViewer())->get(route('projects.dashboard'))->assertInertia(fn ($page) => $page
+        ->has('reminders', 1)->where('reminders.0.label', 'Open')->where('board.0.milestones_done', 1));
+});
+
+test('the portfolio list, the dashboard and the chatbot count projects with the same rule', function () {
+    dashProject(['name' => 'Running']);
+    dashProject(['name' => 'Today', 'end_date' => '2026-11-27']);
+    dashProject(['name' => 'Overdue', 'end_date' => '2026-11-10']);
+    dashProject(['name' => 'Held', 'status' => 'On Hold', 'end_date' => '2026-11-10']);
+    dashProject(['name' => 'Done', 'status' => 'Completed', 'progress' => 100, 'end_date' => '2026-11-10']);
+    dashProject(['name' => 'Full', 'status' => 'Not Started', 'progress' => 100, 'end_date' => '2026-11-10']);
+    dashProject(['name' => 'New', 'status' => 'Not Started', 'progress' => 0]);
+    dashProject(['name' => 'Gone', 'deleted_at' => now()]);
+    $user = dashViewer();
+    $props = fn (string $route, array $query = []) => $this->actingAs($user)->get(route($route, $query))->assertOk()->viewData('page')['props'];
+
+    $kpi = $props('projects.index')['kpi'];
+    expect($kpi)->toEqual($props('projects.dashboard')['kpi'])
+        ->and($kpi)->toMatchArray(['total' => 7, 'on_progress' => 2, 'completed' => 2, 'delayed' => 1, 'on_hold' => 1, 'not_started' => 1, 'avg_progress' => 46])
+        ->and($kpi['on_progress'] + $kpi['completed'] + $kpi['delayed'] + $kpi['on_hold'] + $kpi['not_started'])->toBe($kpi['total']);
+
+    // Every count opens exactly that many rows, and the badge says the same status.
+    $statuses = ['on_progress' => 'On Progress', 'completed' => 'Completed', 'delayed' => 'Delayed', 'on_hold' => 'On Hold', 'not_started' => 'Not Started'];
+    foreach ($statuses as $key => $status) {
+        $rows = collect($props('projects.index', ['status' => $status])['projects']['data']);
+        expect($rows)->toHaveCount($kpi[$key])->and($rows->pluck('effective_status')->unique()->all())->toBe([$status])
+            ->and(Project::effectiveQuery()->where('j.status', $status)->count())->toBe($kpi[$key]);
+    }
+
+    expect(collect($props('projects.index', ['sort' => 'status'])['projects']['data'])->pluck('effective_status')->all())
+        ->toBe(['Completed', 'Completed', 'Delayed', 'Not Started', 'On Hold', 'On Progress', 'On Progress'])
+        ->and(collect($props('projects.index')['attention'])->pluck('name')->all())->not->toContain('Full');
+});
+
 test('the period filter keeps only projects whose schedule overlaps the range', function () {
     $spring = dashProject(['name' => 'Spring', 'start_date' => '2026-03-01', 'end_date' => '2026-04-30', 'status' => 'Completed', 'progress' => 100]);
     ProjectStage::create(['project_id' => $spring->id, 'name' => 'Run', 'status' => 'Completed', 'plan_start' => '2026-03-01', 'plan_end' => '2026-04-20', 'actual_end' => '2026-04-20', 'progress' => 100]);
@@ -120,9 +159,10 @@ test('improvement card counts and averages progress from the visible improvement
             ->where('cards.improvement.new', 1)
             ->where('cards.improvement.avg_progress', 63));
 
-    // Another department never reaches the dashboard at all.
+    // Another department reads the dashboard, but only counts its own improvement requests.
     $other = User::factory()->create(['role' => 'Team Leader', 'department' => 'PROD']);
-    $this->actingAs($other)->get(route('projects.dashboard'))->assertForbidden();
+    $this->actingAs($other)->get(route('projects.dashboard'))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('cards.improvement.count', 0)->where('cards.quotation', null)->where('cards.po', null));
 });
 
 test('reminders cover project target, stage end and open milestones inside the window and include overdue', function () {

@@ -2,6 +2,7 @@
 
 namespace App\Services\Projects;
 
+use App\Actions\Projects\NextProjectCode;
 use App\Models\Improvement;
 use App\Models\Project;
 use App\Models\ProjectQuotation;
@@ -84,6 +85,7 @@ class ProjectDashboard
                 'pics' => $all->pluck('pic_name')->filter()->unique()->sort()->values()->all(),
             ],
             'kpi' => $this->kpi($inRange),
+            'codes' => NextProjectCode::usage($all->pluck('code')),
             'statusDonut' => collect(self::STATUS_ORDER)->map(fn (string $s) => [
                 'label' => $s,
                 'value' => $inRange->filter(fn (Project $p) => $this->effStatus($p) === $s)->count(),
@@ -118,19 +120,7 @@ class ProjectDashboard
 
     public function effStatus(Project $p): string
     {
-        if ($p->status === 'Completed' || (int) $p->progress >= 100) {
-            return 'Completed';
-        }
-
-        if ($p->status === 'On Hold') {
-            return 'On Hold';
-        }
-
-        if ($p->end_date !== null && $p->end_date->copy()->startOfDay()->lt($this->today)) {
-            return 'Delayed';
-        }
-
-        return $p->status;
+        return $p->effectiveStatus($this->today);
     }
 
     public function stageStatus(ProjectStage $s): string
@@ -263,10 +253,13 @@ class ProjectDashboard
     }
 
     /**
+     * The project counts of the dashboard and the portfolio list. The five
+     * status counts always add up to the total.
+     *
      * @param  Collection<int, Project>  $projects
      * @return array<string, int>
      */
-    private function kpi(Collection $projects): array
+    public function kpi(Collection $projects): array
     {
         $count = fn (string $s) => $projects->filter(fn (Project $p) => $this->effStatus($p) === $s)->count();
 
@@ -309,6 +302,7 @@ class ProjectDashboard
         $cards = [
             'improvement' => [
                 'count' => $improvements->count(),
+                'own' => ! $policy->seesAll($user),
                 'new' => $improvements->where('status', 'Baru')->count(),
                 'avg_progress' => $impPct->isEmpty() ? 0 : (int) round($impPct->avg()),
             ],
@@ -540,7 +534,7 @@ class ProjectDashboard
 
         usort($out, fn (array $a, array $b) => [$a['date'], $a['label']] <=> [$b['date'], $b['label']]);
 
-        return array_slice($out, 0, 60);
+        return $out;
     }
 
     private function addWorkingDays(CarbonInterface $date, int $days): CarbonInterface
@@ -602,7 +596,7 @@ class ProjectDashboard
 
         usort($out, fn (array $a, array $b) => $a['sev'] <=> $b['sev']);
 
-        return array_slice($out, 0, 40);
+        return $out;
     }
 
     private function planned(Project $p): int

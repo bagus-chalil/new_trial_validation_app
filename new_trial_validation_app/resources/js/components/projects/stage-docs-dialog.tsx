@@ -228,7 +228,8 @@ export function StageDocsDialog({
                                     {t('projects.files.hint', {
                                         mb: limitMb,
                                         types: extensions.join(', '),
-                                    })}
+                                    })}{' '}
+                                    {t('projects.files.public_hint')}
                                 </p>
                             </>
                         )}

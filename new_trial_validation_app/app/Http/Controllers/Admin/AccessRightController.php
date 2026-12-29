@@ -11,6 +11,7 @@ use App\Models\MasterOption;
 use App\Models\Trial;
 use App\Models\TrialEditPermission;
 use App\Models\User;
+use App\Services\Validation\ValidationRoles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -96,6 +97,8 @@ class AccessRightController extends Controller
             'editUser' => $editUser,
             'roleCategories' => User::roleCategories(),
             'reviewerDepartments' => $reviewerDepartments,
+            'departments' => User::departmentNames(),
+            'departmentsWithDuties' => ValidationRoles::DEPARTMENTS_WITH_DUTIES,
             'draftTrials' => $draftTrials,
             'staffUsers' => $staffUsers,
             'draftPermissions' => $draftPermissions,
@@ -115,11 +118,14 @@ class AccessRightController extends Controller
             return back()->withErrors(['app_role' => __('admin.validation.invalid_role')]);
         }
 
-        // `department` is a legacy-shared attribute (see the 2026-09-14
-        // review_unit migration doc comment) — this screen no longer edits
-        // it, so it's left completely untouched here rather than derived
-        // from Role like it used to be.
-        //
+        // `department` is a legacy-shared attribute, never derived from Role or
+        // Review Team. Since 2026-12-29 it is picked from the Department
+        // master; only an explicit choice changes it ("__none" clears it).
+        $department = $data['department'] ?? null;
+        if ($department !== null) {
+            $user->department = $department === '__none' ? null : $department;
+        }
+
         // Phase 2 of the RBAC/Team-master redesign (see memory
         // rbac_team_lane_redesign_2026_09_22): this writes the this-app-owned
         // `app_role` column, never the legacy-shared `role` column — legacy

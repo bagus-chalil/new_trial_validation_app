@@ -16,6 +16,10 @@ return [
         'completed' => '완료',
         'delayed' => '지연',
         'avg_progress' => '평균 진행률',
+        'codes_hint' => '마지막 코드 :code. 그 아래 :count개 번호는 사용 중인 프로젝트가 없습니다.',
+        'delayed_hint' => '종료일이 지난 프로젝트이며 보류는 제외됩니다.',
+        'avg_hint' => '완료된 프로젝트를 포함한 전체 기준입니다.',
+        'avg_hint_filtered' => '현재 표시된 프로젝트 기준입니다.',
     ],
 
     'status' => [
@@ -182,6 +186,8 @@ return [
         'file_replace' => '첨부됨: :name. 새 파일을 선택하면 교체됩니다.',
         'file' => '파일',
         'no_file' => '파일 없음',
+        'other_files' => '기타 견적 파일',
+        'other_files_hint' => '아직 견적에 연결되지 않은 견적서 또는 사본입니다.',
         'empty' => '등록된 견적이 없습니다.',
         'status' => [
             'Review' => '검토',
@@ -219,7 +225,7 @@ return [
 
     'files' => [
         'title' => '파일',
-        'description' => '프로젝트 문서와 사진입니다. 파일은 이 애플리케이션을 통해서만 다운로드할 수 있습니다.',
+        'description' => '프로젝트 문서와 사진입니다. 파일은 이 애플리케이션을 통해서만 다운로드할 수 있습니다. 모든 계정이 이 파일을 볼 수 있습니다. 가격 견적은 견적 및 PO 탭에 업로드하세요.',
         'add' => '파일 업로드',
         'file' => '파일',
         'description_label' => '설명',
@@ -238,6 +244,7 @@ return [
         'delete_title' => '이 파일을 삭제하시겠습니까?',
         'delete_description' => '파일 ":name"이(가) 영구 삭제됩니다.',
         'hint' => '최대 :mb MB. 형식: :types.',
+        'public_hint' => '모든 계정이 이 파일을 볼 수 있습니다. 가격 견적은 견적 및 PO 탭에 업로드하세요.',
         'edit_description' => '설명 수정',
         'needs_description' => '설명 필요',
         'description_hint' => '이 파일의 내용을 설명하세요 (상태 / 문서).',
@@ -576,6 +583,7 @@ return [
         ],
         'cards' => [
             'improvement' => '접수된 개선 제안',
+            'improvement_own' => '내 개선 제안',
             'improvement_sub' => '신규 :new건 · 평균 진행률 :avg%',
             'tooling' => 'Check Tooling',
             'tooling_sub' => '진행 중 :active건 · 평균 진행률 :avg%',

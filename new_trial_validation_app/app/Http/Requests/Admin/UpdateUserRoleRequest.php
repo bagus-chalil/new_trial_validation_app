@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\MasterOption;
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -43,7 +44,18 @@ class UpdateUserRoleRequest extends FormRequest
                         ->all()
                 ),
             ],
+            // From the Department master; a value the account already holds
+            // (older codes such as PI or QAC) stays valid. "__none" clears it,
+            // an absent or empty field leaves it untouched.
+            'department' => ['nullable', 'string', 'max:100', Rule::in(['__none', ...User::departmentNames(), ...array_filter([$this->currentDepartment()])])],
         ];
+    }
+
+    private function currentDepartment(): ?string
+    {
+        $user = $this->route('user');
+
+        return $user instanceof User ? trim((string) $user->department) : null;
     }
 
     /**
@@ -54,6 +66,7 @@ class UpdateUserRoleRequest extends FormRequest
         return [
             'app_role' => __('admin.attributes.app_role'),
             'review_team_id' => __('admin.attributes.review_team_id'),
+            'department' => __('admin.attributes.department'),
         ];
     }
 }

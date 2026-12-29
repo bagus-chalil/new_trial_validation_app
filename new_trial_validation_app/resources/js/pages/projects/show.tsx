@@ -126,6 +126,7 @@ type Project = {
     vendor: string;
     po: string;
     is_overdue: boolean;
+    effective_status: string;
     created_by_name: string;
     updated_by_name: string;
     updated_at: string | null;
@@ -158,6 +159,7 @@ type PageProps = {
         total: number;
     }[];
     files: ProjectFileItem[];
+    looseQuotationFiles: ProjectFileItem[];
     stageLinks: StageLink[];
     logs: LogItem[];
     options: {
@@ -366,6 +368,7 @@ export default function ProjectShow({
     quotations,
     purchaseOrders,
     files,
+    looseQuotationFiles,
     stageLinks,
     logs,
     options,
@@ -506,10 +509,13 @@ export default function ProjectShow({
                                     <Badge
                                         variant="outline"
                                         className={projectStatusClassName(
-                                            project.status,
+                                            project.effective_status,
                                         )}
                                     >
-                                        {projectStatusLabel(t, project.status)}
+                                        {projectStatusLabel(
+                                            t,
+                                            project.effective_status,
+                                        )}
                                     </Badge>
                                     <Badge variant="outline">
                                         {projectPriorityLabel(
@@ -1423,6 +1429,69 @@ export default function ProjectShow({
                                 </Table>
                             )}
                         </SectionCard>
+
+                        {looseQuotationFiles.length > 0 && (
+                            <SectionCard
+                                title={t('projects.quotation.other_files')}
+                                description={t(
+                                    'projects.quotation.other_files_hint',
+                                )}
+                            >
+                                <ul className="divide-y">
+                                    {looseQuotationFiles.map((f) => (
+                                        <li
+                                            key={f.id}
+                                            className="flex flex-wrap items-center justify-between gap-2 py-2"
+                                        >
+                                            <div className="min-w-0">
+                                                <FileLink file={f} />
+                                                <div className="text-xs text-muted-foreground">
+                                                    {[
+                                                        formatBytes(
+                                                            f.size_bytes,
+                                                        ),
+                                                        f.uploaded_at,
+                                                        f.description,
+                                                    ]
+                                                        .filter(Boolean)
+                                                        .join(' · ')}
+                                                </div>
+                                            </div>
+                                            {can.update && (
+                                                <ConfirmDialog
+                                                    trigger={
+                                                        <Button
+                                                            variant="destructive"
+                                                            size="sm"
+                                                        >
+                                                            {t(
+                                                                'projects.actions.delete',
+                                                            )}
+                                                        </Button>
+                                                    }
+                                                    title={t(
+                                                        'projects.files.delete_title',
+                                                    )}
+                                                    description={t(
+                                                        'projects.files.delete_description',
+                                                        { name: f.file_name },
+                                                    )}
+                                                    confirmLabel={t(
+                                                        'projects.actions.delete',
+                                                    )}
+                                                    formProps={ProjectFileController.destroy.form(
+                                                        {
+                                                            project: project.id,
+                                                            file: f.id,
+                                                        },
+                                                    )}
+                                                />
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </SectionCard>
+                        )}
 
                         <SectionCard
                             title={t('purchase_orders.project_card.title')}

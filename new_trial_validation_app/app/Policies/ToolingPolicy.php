@@ -8,9 +8,9 @@ use App\Services\Projects\ToolingWorkflow;
 use App\Support\ToolingOptions;
 
 /**
- * Check Tooling access. Admin and the departments in the flow (PRNI, RNI,
- * PIE/PI, Production) read every request; other departments and Viewers
- * read nothing except requests they submitted (tightened 2026-11-25). Each step
+ * Check Tooling access. Every account reads every request (config
+ * projects.observer_departments, opened 2026-12-29); when that list is narrowed,
+ * other departments only read the requests they submitted. Each step
  * belongs to one department role from ToolingWorkflow::rolesFor(); Viewer holds
  * none; a box may be assigned to one person (Admin can always sign, see
  * ToolingWorkflow::canSign()). Signatures additionally need the user's password

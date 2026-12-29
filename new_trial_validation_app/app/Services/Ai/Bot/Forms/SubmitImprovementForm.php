@@ -73,9 +73,9 @@ class SubmitImprovementForm extends ChatForm
 
     public function defaults(User $user): array
     {
-        foreach ([$user->department, $user->role] as $own) {
+        foreach ([$user->department, $user->review_unit, $user->role] as $own) {
             $code = User::normalizeReviewDepartment($own);
-            if (in_array($code, SaveImprovementRequest::departments(), true)) {
+            if (in_array($code, SaveImprovementRequest::departments($user), true)) {
                 return ['department' => $code];
             }
         }
@@ -86,7 +86,7 @@ class SubmitImprovementForm extends ChatForm
     public function options(User $user, string $field, array $values, string $search = ''): array
     {
         $names = match ($field) {
-            'department' => SaveImprovementRequest::departments(),
+            'department' => SaveImprovementRequest::departments($user),
             'type' => SaveImprovementRequest::types(),
             default => [],
         };
@@ -103,14 +103,23 @@ class SubmitImprovementForm extends ChatForm
             $answer = $this->choose($field, $answer, $this->options($user, $field, $values, $answer));
         }
 
-        $request = new SaveImprovementRequest;
+        $request = $this->request($user);
 
         return trim((string) Validator::make([$field => trim($answer)], [$field => $request->rules()[$field]], [], $request->attributes())->validate()[$field]);
     }
 
-    public function save(User $user, array $values): array
+    /** The page's own rules, for this user (the department list depends on the submitter). */
+    private function request(User $user): SaveImprovementRequest
     {
         $request = new SaveImprovementRequest;
+        $request->setUserResolver(fn () => $user);
+
+        return $request;
+    }
+
+    public function save(User $user, array $values): array
+    {
+        $request = $this->request($user);
         $data = Validator::make($values, $request->rules(), [], $request->attributes())->validate();
         $improvement = ($this->save)(null, $data, $user, ['source' => Improvement::SOURCE_OTHER_DEPARTMENT]);
 

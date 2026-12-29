@@ -18,14 +18,15 @@ return [
     ],
 
     /*
-    | Read-only observers (2026-12-21): departments / review units that follow
-    | projects from Check Tooling to the end without taking part in the flow
-    | (BM = brand managers). They read the Project portfolio, detail, Gantt,
-    | dashboard and every Check Tooling request; they never create, edit or
-    | sign, and finance (Quotation & PO) stays closed. Comma list in env.
+    | Read-only observers: departments / review units that follow projects from
+    | Check Tooling to the end without taking part in the flow. They read the
+    | Project portfolio, detail, Gantt, dashboard and every Check Tooling
+    | request; they never create, edit or sign, and finance (Quotation & PO)
+    | stays closed. `*` = every logged-in account (default since 2026-12-29,
+    | asked for by PIE); a comma list such as `BM,PPIC` narrows it again.
     */
     'observer_departments' => array_values(array_filter(array_map(
         fn (string $v): string => strtoupper(trim($v)),
-        explode(',', (string) env('PROJECT_OBSERVER_DEPARTMENTS', 'BM')),
+        explode(',', (string) env('PROJECT_OBSERVER_DEPARTMENTS', '*')),
     ))),
 ];

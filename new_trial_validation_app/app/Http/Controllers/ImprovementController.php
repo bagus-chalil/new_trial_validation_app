@@ -36,7 +36,7 @@ use InvalidArgumentException;
 
 /**
  * Improvement board of the Projects module (PROJECT_MODULE_PLAN.md Fase 3):
- * everybody (non-Viewer) submits, PI reviews, "To Project" creates a project.
+ * everybody submits, PI reviews, "To Project" creates a project.
  */
 class ImprovementController extends Controller
 {
@@ -88,7 +88,7 @@ class ImprovementController extends Controller
             'filters' => ['q' => $q, 'source' => $source, 'status' => $status, 'via' => $via],
             'defaults' => ['department' => $this->defaultDepartment($user)],
             'options' => [
-                'departments' => SaveImprovementRequest::departments(),
+                'departments' => SaveImprovementRequest::departments($user),
                 'types' => SaveImprovementRequest::types(),
             ],
             // PIE/Admin open a Project (Self Improvement) instead of filing a request,
@@ -184,7 +184,6 @@ class ImprovementController extends Controller
                 'id' => $project->id,
                 'name' => $project->name,
                 'code' => $project->code,
-                // Only the PIE unit can open a project page.
                 'can_open' => Gate::forUser($user)->allows('viewAny', Project::class),
             ] : null,
             'validationCase' => $this->linkedCase($improvement),
@@ -216,7 +215,7 @@ class ImprovementController extends Controller
             'options' => [
                 'statuses' => Improvement::STATUSES,
                 'decisions' => Improvement::DECISIONS,
-                'departments' => SaveImprovementRequest::departments(),
+                'departments' => SaveImprovementRequest::departments($user),
                 'types' => SaveImprovementRequest::types(),
             ],
             'can' => [
@@ -465,12 +464,12 @@ class ImprovementController extends Controller
         return $trial !== null && Gate::forUser($user)->allows('view', $trial) ? $trial : null;
     }
 
-    /** Department field default: the user's own, but only when it is in the department master. */
+    /** Department field default: the user's own, empty when the account has none. */
     private function defaultDepartment(User $user): string
     {
-        $own = User::normalizeReviewDepartment($user->department);
+        $own = SaveImprovementRequest::ownDepartment($user);
 
-        return in_array($own, SaveImprovementRequest::departments(), true) ? $own : '';
+        return in_array($own, SaveImprovementRequest::departments($user), true) ? $own : '';
     }
 
     /**

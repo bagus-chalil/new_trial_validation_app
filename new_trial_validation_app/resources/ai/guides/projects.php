@@ -12,7 +12,7 @@ return [
             'en' => ['How do I submit an improvement?', 'create a new improvement idea'],
             'ko' => ['개선 제안은 어떻게 제출하나요?', '개선 아이디어 등록'],
         ],
-        'who' => ['id' => 'Semua akun selain Viewer. PIE dan Admin memakai Project (lihat catatan).', 'en' => 'Every account except Viewer. PIE and Admin use a Project instead (see the note).', 'ko' => 'Viewer를 제외한 모든 계정. PIE와 Admin은 프로젝트를 사용합니다(참고 확인).'],
+        'who' => ['id' => 'Semua akun, termasuk Viewer. PIE dan Admin memakai Project (lihat catatan).', 'en' => 'Every account, including Viewer. PIE and Admin use a Project instead (see the note).', 'ko' => 'Viewer를 포함한 모든 계정. PIE와 Admin은 프로젝트를 사용합니다(참고 확인).'],
         'steps' => [
             'id' => [
                 'Buka menu Project > Improvement (Project).',
@@ -91,9 +91,9 @@ return [
             'ko' => ['개선 제안하기 버튼이 왜 보이지 않나요?'],
         ],
         'text' => [
-            'id' => "Tombol Ajukan Improvement tidak tampil untuk:\n- akun Viewer, karena hanya bisa melihat;\n- PIE dan Admin, karena memakai tombol Buat Self Improvement (Project).\n\nUnit PIE dan Admin melihat semua Improvement. Department lain hanya melihat Improvement yang mereka ajukan sendiri. Bila Improvement Anda tidak muncul, kosongkan dulu filter status dan pencarian.",
-            'en' => "The Submit Improvement button is not shown to:\n- Viewer accounts, because they can only read;\n- PIE and Admin, because they use Create Self Improvement (Project).\n\nThe PIE unit and Admin see every Improvement. Other departments only see the ones they submitted themselves. If yours is missing, clear the status filter and the search first.",
-            'ko' => "개선 제안하기 버튼은 다음 계정에 표시되지 않습니다.\n- Viewer 계정: 조회만 가능합니다.\n- PIE와 Admin: 자체 개선(프로젝트) 만들기 버튼을 사용합니다.\n\nPIE 부서와 Admin은 모든 개선 제안을 볼 수 있습니다. 다른 부서는 본인이 제출한 제안만 볼 수 있습니다. 본인의 제안이 보이지 않으면 상태 필터와 검색어를 먼저 지워 주세요.",
+            'id' => "Tombol Ajukan Improvement tidak tampil untuk PIE dan Admin, karena memakai tombol Buat Self Improvement (Project).\n\nUnit PIE dan Admin melihat semua Improvement. Department lain hanya melihat Improvement yang mereka ajukan sendiri. Bila Improvement Anda tidak muncul, kosongkan dulu filter status dan pencarian.",
+            'en' => "The Submit Improvement button is not shown to PIE and Admin, because they use Create Self Improvement (Project).\n\nThe PIE unit and Admin see every Improvement. Other departments only see the ones they submitted themselves. If yours is missing, clear the status filter and the search first.",
+            'ko' => "개선 제안하기 버튼은 PIE와 Admin에게 표시되지 않습니다. 자체 개선(프로젝트) 만들기 버튼을 사용합니다.\n\nPIE 부서와 Admin은 모든 개선 제안을 볼 수 있습니다. 다른 부서는 본인이 제출한 제안만 볼 수 있습니다. 본인의 제안이 보이지 않으면 상태 필터와 검색어를 먼저 지워 주세요.",
         ],
         'related' => ['submit_improvement', 'edit_improvement', 'improvement_status'],
     ],
@@ -447,7 +447,7 @@ return [
             'en' => ['How do I print a Check Tooling?', 'export check tooling to Excel', 'where are approved check tooling documents'],
             'ko' => ['금형 점검은 어떻게 인쇄하나요?', '금형 점검 엑셀 내보내기'],
         ],
-        'who' => ['id' => 'PRNI, RNI, PIE, Production, BM, dan Admin.', 'en' => 'PRNI, RNI, PIE, Production, BM and Admin.', 'ko' => 'PRNI, RNI, PIE, 생산팀, BM, Admin.'],
+        'who' => ['id' => 'Semua akun (hanya melihat).', 'en' => 'Every account (read only).', 'ko' => '모든 계정(조회만 가능).'],
         'steps' => [
             'id' => ['Buka menu Project > Check Tooling, tab Check Tooling Report. Dokumen Approved dan Ditolak ada di sini.', 'Cari dokumennya, lalu klik Cetak / PDF atau Word.', 'Untuk semua data, klik Ekspor Excel (CSV) di bagian atas.'],
             'en' => ['Open Projects > Check Tooling, Check Tooling Report tab. Approved and Rejected documents are here.', 'Find the document and click Print / PDF or Word.', 'For all data, click Export Excel (CSV) at the top.'],
@@ -549,9 +549,9 @@ return [
             'ko' => ['프로젝트는 누가 볼 수 있나요?', '프로젝트 포트폴리오 메뉴가 없어요'],
         ],
         'text' => [
-            'id' => "- Portofolio, Gantt, dan Dashboard Project: unit PIE dan Admin. BM boleh melihat, tetapi tidak mengubah.\n- Membuat project: PIE (bukan Viewer) dan Admin.\n- Mengubah project: PIC atau pembuatnya, dan Admin.\n- Keuangan (Quotation, Purchase Order, Vendor): PIE (bukan Viewer) dan Admin.\n- Check Tooling: PRNI, RNI, PIE, Production, BM, dan Admin.\n- Improvement: semua akun, tetapi selain PIE dan Admin hanya melihat miliknya sendiri.\n\nHak ini mengikuti departemen akun Anda. Bila departemennya keliru, silakan hubungi Admin.",
-            'en' => "- Portfolio, Gantt and Project Dashboard: the PIE unit and Admin. BM may read but not change.\n- Creating a project: PIE (not Viewer) and Admin.\n- Editing a project: its PIC or creator, and Admin.\n- Finance (Quotation, Purchase Order, Vendors): PIE (not Viewer) and Admin.\n- Check Tooling: PRNI, RNI, PIE, Production, BM and Admin.\n- Improvement: every account, but anyone outside PIE and Admin only sees their own.\n\nThese rights follow the department of your account. If the department is wrong, please contact Admin.",
-            'ko' => "- 포트폴리오, 간트, 프로젝트 대시보드: PIE 부서와 Admin. BM은 조회만 가능합니다.\n- 프로젝트 생성: PIE(Viewer 제외)와 Admin.\n- 프로젝트 수정: 담당자 또는 작성자, 그리고 Admin.\n- 재무(견적, 구매 주문서, 공급업체): PIE(Viewer 제외)와 Admin.\n- 금형 점검: PRNI, RNI, PIE, 생산팀, BM, Admin.\n- 개선 제안: 모든 계정. 단, PIE와 Admin 외에는 본인 것만 볼 수 있습니다.\n\n권한은 계정의 부서에 따라 정해집니다. 부서가 잘못되어 있으면 Admin에게 문의해 주세요.",
+            'id' => "- Portofolio, Gantt, dan Dashboard Project: semua akun boleh melihat.\n- Membuat project: PIE (bukan Viewer) dan Admin.\n- Mengubah project: PIC atau pembuatnya, dan Admin.\n- Keuangan (Quotation, Purchase Order, Vendor): PIE (bukan Viewer) dan Admin.\n- Check Tooling: semua akun boleh melihat. Mengisi dan tanda tangan: PRNI, RNI, PIE, Production.\n- Improvement: semua akun, tetapi selain PIE dan Admin hanya melihat miliknya sendiri.\n\nHak ini mengikuti departemen akun Anda. Bila departemennya keliru, silakan hubungi Admin.",
+            'en' => "- Portfolio, Gantt and Project Dashboard: every account may read.\n- Creating a project: PIE (not Viewer) and Admin.\n- Editing a project: its PIC or creator, and Admin.\n- Finance (Quotation, Purchase Order, Vendors): PIE (not Viewer) and Admin.\n- Check Tooling: every account may read. Filling in and signing: PRNI, RNI, PIE, Production.\n- Improvement: every account, but anyone outside PIE and Admin only sees their own.\n\nThese rights follow the department of your account. If the department is wrong, please contact Admin.",
+            'ko' => "- 포트폴리오, 간트, 프로젝트 대시보드: 모든 계정이 조회할 수 있습니다.\n- 프로젝트 생성: PIE(Viewer 제외)와 Admin.\n- 프로젝트 수정: 담당자 또는 작성자, 그리고 Admin.\n- 재무(견적, 구매 주문서, 공급업체): PIE(Viewer 제외)와 Admin.\n- 금형 점검: 모든 계정이 조회할 수 있습니다. 작성과 서명: PRNI, RNI, PIE, 생산팀.\n- 개선 제안: 모든 계정. 단, PIE와 Admin 외에는 본인 것만 볼 수 있습니다.\n\n권한은 계정의 부서에 따라 정해집니다. 부서가 잘못되어 있으면 Admin에게 문의해 주세요.",
         ],
         'related' => ['edit_project', 'improvement_access', 'finance_access'],
     ],
@@ -685,7 +685,7 @@ return [
             'en' => ['How do I read the project Gantt?', 'why is a stage missing in the gantt'],
             'ko' => ['프로젝트 간트는 어떻게 보나요?'],
         ],
-        'who' => ['id' => 'Unit PIE, BM, dan Admin.', 'en' => 'The PIE unit, BM and Admin.', 'ko' => 'PIE 부서, BM, Admin.'],
+        'who' => ['id' => 'Semua akun (hanya melihat).', 'en' => 'Every account (read only).', 'ko' => '모든 계정(조회만 가능).'],
         'steps' => [
             'id' => ['Buka menu Project > Portofolio, tab Gantt.', 'Saring menurut Project, PIC, atau Status bila perlu.', 'Pilih Skala: Minggu, Bulan, Kuartal, atau Sesuai.', 'Arahkan kursor ke bar untuk melihat detailnya.'],
             'en' => ['Open Projects > Portfolio, Gantt tab.', 'Filter by Project, PIC or Status if needed.', 'Choose the Scale: Week, Month, Quarter or Fit.', 'Hover a bar to see its details.'],
@@ -706,7 +706,7 @@ return [
             'en' => ['How do I read the Project Dashboard?', 'which projects are late'],
             'ko' => ['프로젝트 대시보드는 어떻게 보나요?'],
         ],
-        'who' => ['id' => 'Unit PIE, BM, dan Admin.', 'en' => 'The PIE unit, BM and Admin.', 'ko' => 'PIE 부서, BM, Admin.'],
+        'who' => ['id' => 'Semua akun (hanya melihat).', 'en' => 'Every account (read only).', 'ko' => '모든 계정(조회만 가능).'],
         'steps' => [
             'id' => ['Buka menu Project > Portofolio, tab Dashboard.', 'Pilih Periode project, misalnya Bulan ini atau Rentang kustom.', 'Lihat Perlu Perhatian untuk project yang terlambat, ditahan, atau mendekati deadline.', 'Di Progress Board, klik sebuah project untuk melihat tahap dan catatannya.'],
             'en' => ['Open Projects > Portfolio, Dashboard tab.', 'Choose the Project period, for example This month or Custom range.', 'Look at Needs Attention for projects that are late, on hold or near their deadline.', 'In the Progress board, click a project to see its stages and notes.'],
@@ -727,7 +727,7 @@ return [
             'en' => ['How do I export projects to Excel?', 'download the project list as CSV'],
             'ko' => ['프로젝트를 엑셀로 어떻게 내보내나요?'],
         ],
-        'who' => ['id' => 'Unit PIE, BM, dan Admin. Quotation dan PO hanya PIE (bukan Viewer) dan Admin.', 'en' => 'The PIE unit, BM and Admin. Quotations and POs: PIE (not Viewer) and Admin only.', 'ko' => 'PIE 부서, BM, Admin. 견적과 PO는 PIE(Viewer 제외)와 Admin만 가능합니다.'],
+        'who' => ['id' => 'Semua akun (hanya melihat). Quotation dan PO hanya PIE (bukan Viewer) dan Admin.', 'en' => 'Every account (read only). Quotations and POs: PIE (not Viewer) and Admin only.', 'ko' => '모든 계정(조회만 가능). 견적과 PO는 PIE(Viewer 제외)와 Admin만 가능합니다.'],
         'steps' => [
             'id' => ['Buka menu Project > Portofolio, tab Daftar.', 'Klik Ekspor Project (CSV) atau Ekspor Stage (CSV).', 'Untuk quotation dan PO, buka menu Project > Keuangan, tab Quotation, lalu klik Ekspor Quotation (CSV) atau Ekspor PO (CSV).'],
             'en' => ['Open Projects > Portfolio, List tab.', 'Click Export Projects (CSV) or Export Stages (CSV).', 'For quotations and POs, open Projects > Finance, Quotation tab, and click Export Quotations (CSV) or Export POs (CSV).'],

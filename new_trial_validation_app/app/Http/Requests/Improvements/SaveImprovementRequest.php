@@ -30,9 +30,10 @@ class SaveImprovementRequest extends FormRequest
 
         return [
             'title' => ['required', 'string', 'max:255'],
-            // Department and type come from the masters (review teams and
-            // `improvement_type`); a value an old row already holds stays valid.
-            'department' => ['required', 'string', 'max:100', $this->fromMaster(self::departments(), $current?->department)],
+            // Department and type come from the masters (`department`, plus the
+            // submitter's own department, and `improvement_type`); a value an old
+            // row already holds stays valid.
+            'department' => ['required', 'string', 'max:100', $this->fromMaster(self::departments($this->user()), $current?->department)],
             'type' => ['nullable', 'string', 'max:50', $this->fromMaster(self::types(), $current?->type)],
             'from_trial' => ['nullable', 'integer'],
             'issue' => ['required', 'string', 'max:5000'],
@@ -45,10 +46,25 @@ class SaveImprovementRequest extends FormRequest
         ];
     }
 
-    /** @return list<string> active review teams: the department master */
-    public static function departments(): array
+    /**
+     * The Department master, plus the submitter's own department when the
+     * master doesn't list it (accounts still hold older codes such as RNI or
+     * QAC). An empty master falls back to the review teams.
+     *
+     * @return list<string>
+     */
+    public static function departments(?User $user = null): array
     {
-        return User::reviewerDepartmentCodes();
+        $names = User::departmentNames() ?: User::reviewerDepartmentCodes();
+        $own = $user === null ? '' : self::ownDepartment($user);
+
+        return array_values(array_unique(array_filter([...$names, $own], fn (string $code) => $code !== '')));
+    }
+
+    /** The submitter's department, or their review team when the account has none. */
+    public static function ownDepartment(User $user): string
+    {
+        return User::normalizeReviewDepartment($user->department) ?: User::normalizeReviewDepartment($user->review_unit);
     }
 
     /** @return list<string> active `improvement_type` master names */
