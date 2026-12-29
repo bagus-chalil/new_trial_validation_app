@@ -15,7 +15,7 @@ return [
         'who' => ['id' => 'Semua akun, termasuk Viewer. PIE dan Admin memakai Project (lihat catatan).', 'en' => 'Every account, including Viewer. PIE and Admin use a Project instead (see the note).', 'ko' => 'Viewer를 포함한 모든 계정. PIE와 Admin은 프로젝트를 사용합니다(참고 확인).'],
         'steps' => [
             'id' => [
-                'Buka menu Project > Improvement (Project).',
+                'Buka menu Project > Improvement Request.',
                 'Klik Ajukan Improvement.',
                 'Isi Judul, Department, dan Masalah. Ketiganya wajib.',
                 'Bila ada, isi Jenis, Latar belakang, Tujuan, Target, Penghematan MP, Metrik kualitas, dan Tautan referensi (satu tautan per baris).',
@@ -23,7 +23,7 @@ return [
                 'Di halaman yang terbuka, tambahkan foto atau dokumen di bagian Lampiran bila perlu.',
             ],
             'en' => [
-                'Open Projects > Improvement (Project).',
+                'Open Projects > Improvement Request.',
                 'Click Submit Improvement.',
                 'Fill in Title, Department and Issue. All three are required.',
                 'If you have them, fill in Type, Background, Purpose, Goals, Manpower saving, Quality metric and Reference links (one link per line).',
@@ -31,7 +31,7 @@ return [
                 'On the page that opens, add photos or documents under Attachments if needed.',
             ],
             'ko' => [
-                '프로젝트 > 개선 제안 (프로젝트) 메뉴를 엽니다.',
+                '프로젝트 > 개선 요청 메뉴를 엽니다.',
                 '개선 제안하기를 클릭합니다.',
                 '제목, 부서, 문제를 입력합니다. 세 항목 모두 필수입니다.',
                 '있으면 유형, 배경, 목적, 목표, 인력 절감, 품질 지표, 참고 링크(한 줄에 하나)를 입력합니다.',
@@ -40,9 +40,9 @@ return [
             ],
         ],
         'notes' => [
-            'id' => ['Setelah diajukan, statusnya Baru dan menunggu tinjauan PIE.', 'PIE dan Admin: klik Buat Self Improvement (Project) di halaman yang sama, lalu pilih kategori Improvement.', 'Dari trial Pass with Client Approval: buka Validasi > Improve Next Batch lalu klik Buat Improvement; datanya terisi dari trial.'],
-            'en' => ['After submitting, the status is New and it waits for the PIE review.', 'PIE and Admin: click Create Self Improvement (Project) on the same page and choose the Improvement category.', 'From a Pass with Client Approval trial: open Validation > Improve Next Batch and click Create Improvement; it is pre-filled from the trial.'],
-            'ko' => ['제출 후 상태는 신규이며 PIE 검토를 기다립니다.', 'PIE와 Admin은 같은 페이지에서 자체 개선(프로젝트) 만들기를 클릭하고 Improvement 분류를 선택합니다.', '고객 승인 Pass 트라이얼은 검증 > 다음 배치 개선에서 개선 제안 만들기를 클릭하면 트라이얼 정보가 미리 채워집니다.'],
+            'id' => ['Setelah diajukan, statusnya Baru dan menunggu tinjauan PIE.', 'PIE dan Admin: Self Improvement dibuat di Project > Portofolio, klik Project Baru, lalu pilih kategori Improvement.', 'Dari trial Pass with Client Approval: buka Validasi > Improve Next Batch lalu klik Buat Improvement; datanya terisi dari trial.'],
+            'en' => ['After submitting, the status is New and it waits for the PIE review.', 'PIE and Admin: create a Self Improvement in Projects > Portfolio, click New Project and choose the Improvement category.', 'From a Pass with Client Approval trial: open Validation > Improve Next Batch and click Create Improvement; it is pre-filled from the trial.'],
+            'ko' => ['제출 후 상태는 신규이며 PIE 검토를 기다립니다.', 'PIE와 Admin의 자체 개선은 프로젝트 > 포트폴리오에서 새 프로젝트를 클릭하고 Improvement 분류를 선택해 만듭니다.', '고객 승인 Pass 트라이얼은 검증 > 다음 배치 개선에서 개선 제안 만들기를 클릭하면 트라이얼 정보가 미리 채워집니다.'],
         ],
         'related' => ['edit_improvement', 'improvement_status', 'create_project'],
     ],
@@ -56,9 +56,9 @@ return [
         ],
         'who' => ['id' => 'Pengaju, selama status masih Baru. Hapus hanya Admin.', 'en' => 'The submitter, while the status is New. Only Admin can delete.', 'ko' => '상태가 신규일 때 제안자. 삭제는 Admin만 가능합니다.'],
         'steps' => [
-            'id' => ['Buka menu Project > Improvement (Project) dan klik Improvement Anda.', 'Klik Ubah, perbaiki isinya, lalu klik Simpan.', 'Untuk menambah berkas, pilih File di bagian Lampiran, isi Keterangan bila perlu, lalu klik Unggah.'],
-            'en' => ['Open Projects > Improvement (Project) and click your Improvement.', 'Click Edit, correct it and click Save.', 'To add a file, choose it under Attachments, add a description if needed and click Upload.'],
-            'ko' => ['프로젝트 > 개선 제안 (프로젝트) 메뉴에서 본인의 제안을 클릭합니다.', '수정을 클릭해 내용을 고치고 저장을 클릭합니다.', '파일을 추가하려면 첨부 파일에서 파일을 선택하고 필요하면 설명을 입력한 뒤 업로드를 클릭합니다.'],
+            'id' => ['Buka menu Project > Improvement Request dan klik Improvement Anda.', 'Klik Ubah, perbaiki isinya, lalu klik Simpan.', 'Untuk menambah berkas, pilih File di bagian Lampiran, isi Keterangan bila perlu, lalu klik Unggah.'],
+            'en' => ['Open Projects > Improvement Request and click your Improvement.', 'Click Edit, correct it and click Save.', 'To add a file, choose it under Attachments, add a description if needed and click Upload.'],
+            'ko' => ['프로젝트 > 개선 요청 메뉴에서 본인의 제안을 클릭합니다.', '수정을 클릭해 내용을 고치고 저장을 클릭합니다.', '파일을 추가하려면 첨부 파일에서 파일을 선택하고 필요하면 설명을 입력한 뒤 업로드를 클릭합니다.'],
         ],
         'notes' => [
             'id' => ['Bila status sudah bukan Baru, tombol Ubah hilang karena PIE sudah memprosesnya. Silakan sampaikan perubahan ke PIE.', 'Ukuran file maksimal 100 MB.'],
@@ -91,9 +91,9 @@ return [
             'ko' => ['개선 제안하기 버튼이 왜 보이지 않나요?'],
         ],
         'text' => [
-            'id' => "Tombol Ajukan Improvement tidak tampil untuk PIE dan Admin, karena memakai tombol Buat Self Improvement (Project).\n\nUnit PIE dan Admin melihat semua Improvement. Department lain hanya melihat Improvement yang mereka ajukan sendiri. Bila Improvement Anda tidak muncul, kosongkan dulu filter status dan pencarian.",
-            'en' => "The Submit Improvement button is not shown to PIE and Admin, because they use Create Self Improvement (Project).\n\nThe PIE unit and Admin see every Improvement. Other departments only see the ones they submitted themselves. If yours is missing, clear the status filter and the search first.",
-            'ko' => "개선 제안하기 버튼은 PIE와 Admin에게 표시되지 않습니다. 자체 개선(프로젝트) 만들기 버튼을 사용합니다.\n\nPIE 부서와 Admin은 모든 개선 제안을 볼 수 있습니다. 다른 부서는 본인이 제출한 제안만 볼 수 있습니다. 본인의 제안이 보이지 않으면 상태 필터와 검색어를 먼저 지워 주세요.",
+            'id' => "Tombol Ajukan Improvement tidak tampil untuk PIE dan Admin, karena Self Improvement dibuat lewat Portofolio > Project Baru dengan kategori Improvement.\n\nHalaman ini hanya berisi permintaan dari department lain dan laporan trial. Self Improvement PIE dilihat di Portofolio, atau lewat filter Jenis pengajuan.\n\nUnit PIE dan Admin melihat semua permintaan. Department lain hanya melihat Improvement yang mereka ajukan sendiri. Bila Improvement Anda tidak muncul, kosongkan dulu filter status dan pencarian.",
+            'en' => "The Submit Improvement button is not shown to PIE and Admin, because a Self Improvement is created through Portfolio > New Project with the Improvement category.\n\nThis page only holds requests from other departments and trial reports. PIE Self Improvements are in the Portfolio, or under the Request kind filter.\n\nThe PIE unit and Admin see every request. Other departments only see the ones they submitted themselves. If yours is missing, clear the status filter and the search first.",
+            'ko' => "개선 제안하기 버튼은 PIE와 Admin에게 표시되지 않습니다. 자체 개선은 포트폴리오 > 새 프로젝트에서 Improvement 분류로 만듭니다.\n\n이 페이지에는 타 부서와 트라이얼 보고서의 요청만 표시됩니다. PIE 자체 개선은 포트폴리오 또는 요청 유형 필터에서 볼 수 있습니다.\n\nPIE 부서와 Admin은 모든 요청을 볼 수 있습니다. 다른 부서는 본인이 제출한 제안만 볼 수 있습니다. 본인의 제안이 보이지 않으면 상태 필터와 검색어를 먼저 지워 주세요.",
         ],
         'related' => ['submit_improvement', 'edit_improvement', 'improvement_status'],
     ],
@@ -108,21 +108,21 @@ return [
         'who' => ['id' => 'PIE (bukan Viewer) dan Admin. PIE tidak bisa meninjau usulannya sendiri.', 'en' => 'PIE (not Viewer) and Admin. PIE cannot review their own proposal.', 'ko' => 'PIE(Viewer 제외)와 Admin. PIE는 본인의 제안을 검토할 수 없습니다.'],
         'steps' => [
             'id' => [
-                'Buka menu Project > Improvement (Project) dan klik Improvement-nya.',
+                'Buka menu Project > Improvement Request dan klik Improvement-nya.',
                 'Di bagian Tinjauan PI, pilih Status dan Keputusan.',
                 'Isi PIC PI, Umpan balik PI, Tindakan, Saran, dan Alasan sesuai kebutuhan.',
                 'Klik Simpan Tinjauan.',
                 'Bila disetujui menjadi project, klik Buat Project di bagian atas lalu konfirmasi.',
             ],
             'en' => [
-                'Open Projects > Improvement (Project) and click the Improvement.',
+                'Open Projects > Improvement Request and click the Improvement.',
                 'Under PI Review, choose the Status and the Decision.',
                 'Fill in PI owner, PI feedback, Action, Suggestion and Reason as needed.',
                 'Click Save Review.',
                 'If it becomes a project, click Create Project at the top and confirm.',
             ],
             'ko' => [
-                '프로젝트 > 개선 제안 (프로젝트) 메뉴에서 제안을 클릭합니다.',
+                '프로젝트 > 개선 요청 메뉴에서 제안을 클릭합니다.',
                 'PI 검토에서 상태와 결정을 선택합니다.',
                 '필요에 따라 PI 담당자, PI 피드백, 조치, 제안, 사유를 입력합니다.',
                 '검토 저장을 클릭합니다.',
@@ -146,9 +146,9 @@ return [
         ],
         'who' => ['id' => 'PIE (bukan Viewer) dan Admin. PIE tidak bisa menutup usulannya sendiri.', 'en' => 'PIE (not Viewer) and Admin. PIE cannot close their own proposal.', 'ko' => 'PIE(Viewer 제외)와 Admin. PIE는 본인의 제안을 종료할 수 없습니다.'],
         'steps' => [
-            'id' => ['Buka menu Project > Improvement (Project) dan klik Improvement-nya.', 'Klik Tandai selesai bila sudah dikerjakan, atau Tolak usulan bila tidak diterima.', 'Untuk penolakan, isi Alasan penolakan (wajib), lalu konfirmasi.'],
-            'en' => ['Open Projects > Improvement (Project) and click the Improvement.', 'Click Mark as done when it is carried out, or Reject proposal when it is not accepted.', 'For a rejection, fill in the Reason for rejection (required), then confirm.'],
-            'ko' => ['프로젝트 > 개선 제안 (프로젝트) 메뉴에서 제안을 클릭합니다.', '실행이 끝났으면 완료 처리, 수락하지 않으면 제안 반려를 클릭합니다.', '반려할 때는 반려 사유(필수)를 입력하고 확인합니다.'],
+            'id' => ['Buka menu Project > Improvement Request dan klik Improvement-nya.', 'Klik Tandai selesai bila sudah dikerjakan, atau Tolak usulan bila tidak diterima.', 'Untuk penolakan, isi Alasan penolakan (wajib), lalu konfirmasi.'],
+            'en' => ['Open Projects > Improvement Request and click the Improvement.', 'Click Mark as done when it is carried out, or Reject proposal when it is not accepted.', 'For a rejection, fill in the Reason for rejection (required), then confirm.'],
+            'ko' => ['프로젝트 > 개선 요청 메뉴에서 제안을 클릭합니다.', '실행이 끝났으면 완료 처리, 수락하지 않으면 제안 반려를 클릭합니다.', '반려할 때는 반려 사유(필수)를 입력하고 확인합니다.'],
         ],
         'notes' => [
             'id' => ['Kedua tombol hilang bila statusnya sudah Selesai, Ditolak, atau Tidak Perlu Improvement. Bila keliru, ubah Status di Tinjauan PI lalu klik Simpan Tinjauan.', 'Project yang sudah terbentuk tidak ikut dihapus.'],
@@ -168,21 +168,21 @@ return [
         'who' => ['id' => 'PIE (bukan Viewer) dan Admin.', 'en' => 'PIE (not Viewer) and Admin.', 'ko' => 'PIE(Viewer 제외)와 Admin.'],
         'steps' => [
             'id' => [
-                'Buka menu Project > Improvement (Project) dan klik Improvement-nya.',
+                'Buka menu Project > Improvement Request dan klik Improvement-nya.',
                 'Di Evaluasi sebelum / sesudah, isi Kondisi sebelum, Improvement, Kondisi sesudah, dan Tanggal trial untuk Kualitas dan Produktivitas.',
                 'Klik Simpan evaluasi.',
                 'Untuk catatan hasil, isi Hasil (After) di Tinjauan PI lalu klik Simpan Tinjauan.',
                 'Untuk foto bukti, pilih file di Lampiran, centang Unggah sebagai bukti hasil (after), lalu klik Unggah.',
             ],
             'en' => [
-                'Open Projects > Improvement (Project) and click the Improvement.',
+                'Open Projects > Improvement Request and click the Improvement.',
                 'Under Before / after evaluation, fill in Before condition, Improvement, After condition and Trial date for Quality and Productivity.',
                 'Click Save evaluation.',
                 'For the result notes, fill in Result (After) in the PI Review and click Save Review.',
                 'For evidence photos, choose the file under Attachments, tick Upload as result evidence (after) and click Upload.',
             ],
             'ko' => [
-                '프로젝트 > 개선 제안 (프로젝트) 메뉴에서 제안을 클릭합니다.',
+                '프로젝트 > 개선 요청 메뉴에서 제안을 클릭합니다.',
                 '개선 전 / 후 평가에서 품질과 생산성의 개선 전 상태, 개선 내용, 개선 후 상태, 트라이얼 날짜를 입력합니다.',
                 '평가 저장을 클릭합니다.',
                 '결과 기록은 PI 검토의 결과 (After)에 입력하고 검토 저장을 클릭합니다.',
@@ -201,9 +201,9 @@ return [
         ],
         'who' => ['id' => 'Semua yang bisa membuka Improvement tersebut.', 'en' => 'Everyone who can open the Improvement.', 'ko' => '해당 개선 제안을 열 수 있는 모든 사용자.'],
         'steps' => [
-            'id' => ['Untuk satu form, buka Improvement-nya di menu Project > Improvement (Project).', 'Klik Cetak / PDF Form atau Unduh Word.', 'Untuk daftar, kembali ke halaman Improvement lalu klik Ekspor Improvement (CSV). File ini bisa dibuka di Excel.'],
-            'en' => ['For one form, open the Improvement in Projects > Improvement (Project).', 'Click Print / PDF form or Download Word.', 'For the list, go back to the Improvement page and click Export Improvements (CSV). The file opens in Excel.'],
-            'ko' => ['양식 하나는 프로젝트 > 개선 제안 (프로젝트)에서 해당 제안을 엽니다.', '양식 인쇄 / PDF 또는 Word 다운로드를 클릭합니다.', '목록은 개선 제안 페이지에서 개선 내보내기 (CSV)를 클릭합니다. Excel에서 열 수 있습니다.'],
+            'id' => ['Untuk satu form, buka Improvement-nya di menu Project > Improvement Request.', 'Klik Cetak / PDF Form atau Unduh Word.', 'Untuk daftar, kembali ke halaman Improvement lalu klik Ekspor Improvement Request (CSV). File ini bisa dibuka di Excel.'],
+            'en' => ['For one form, open the Improvement in Projects > Improvement Request.', 'Click Print / PDF form or Download Word.', 'For the list, go back to the Improvement page and click Export Improvement Requests (CSV). The file opens in Excel.'],
+            'ko' => ['양식 하나는 프로젝트 > 개선 요청에서 해당 제안을 엽니다.', '양식 인쇄 / PDF 또는 Word 다운로드를 클릭합니다.', '목록은 개선 제안 페이지에서 개선 요청 내보내기 (CSV)를 클릭합니다. Excel에서 열 수 있습니다.'],
         ],
         'notes' => [
             'id' => ['Department selain PIE hanya mendapat Improvement miliknya sendiri di file CSV.'],
@@ -513,9 +513,9 @@ return [
             'ko' => ['프로젝트 > 포트폴리오의 목록 탭에서 새 프로젝트를 클릭합니다.', '프로젝트 이름과 분류를 입력합니다(필수). 분류는 선택하거나 직접 입력할 수 있습니다.', '담당자를 확인합니다. 처음에는 본인 이름이 들어 있습니다.', '상태와 우선순위를 선택하고 시작일과 종료일을 입력합니다.', '있으면 코드, 구역, 설명, 설비, 제품, 협력사, PO 번호를 입력합니다.', '프로젝트 저장을 클릭합니다.', '상세 페이지에서 단계, 마일스톤, 견적, 파일을 추가합니다.'],
         ],
         'notes' => [
-            'id' => ['Mesin dan Produk dipakai untuk mengisi awal draft trial dari stage Validasi.', 'Project berkategori Improvement otomatis tercatat juga di halaman Improvement.'],
-            'en' => ['Machine and Product pre-fill the draft trial made from a Validation stage.', 'A project in the Improvement category is also recorded on the Improvement page automatically.'],
-            'ko' => ['설비와 제품은 검증 단계에서 만드는 Trial 초안을 미리 채우는 데 사용됩니다.', 'Improvement 분류의 프로젝트는 개선 제안 페이지에도 자동으로 기록됩니다.'],
+            'id' => ['Mesin dan Produk dipakai untuk mengisi awal draft trial dari stage Validasi.', 'Project berkategori Improvement yang dibuat langsung oleh PIE dihitung sebagai Self Improvement PIE, bukan permintaan masuk. Nomor IMP-nya tampil di halaman project.'],
+            'en' => ['Machine and Product pre-fill the draft trial made from a Validation stage.', 'A project in the Improvement category opened directly by PIE counts as a PIE Self Improvement, not as an incoming request. Its IMP number is shown on the project page.'],
+            'ko' => ['설비와 제품은 검증 단계에서 만드는 Trial 초안을 미리 채우는 데 사용됩니다.', 'PIE가 직접 만든 Improvement 분류의 프로젝트는 접수된 요청이 아니라 PIE 자체 개선으로 집계됩니다. IMP 번호는 프로젝트 페이지에 표시됩니다.'],
         ],
         'related' => ['project_stages', 'stage_template', 'edit_project'],
     ],

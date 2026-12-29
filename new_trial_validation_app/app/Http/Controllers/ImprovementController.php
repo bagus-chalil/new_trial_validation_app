@@ -60,7 +60,8 @@ class ImprovementController extends Controller
         }
 
         $items = $query
-            ->when($source !== '', fn ($w) => $w->where('source', $source))
+            // PIE's own Self Improvements live in the portfolio; here only on request.
+            ->when($source !== '', fn ($w) => $w->where('source', $source), fn ($w) => $w->requests())
             ->when($status !== '', fn ($w) => $w->where('status', $status))
             ->when($via === 'project', fn ($w) => $w->whereNotNull('project_id'))
             ->when($via === 'non_project', fn ($w) => $w->whereNull('project_id'))

@@ -6,6 +6,8 @@ use App\Models\ImprovementFile;
 use App\Models\Project;
 use App\Models\ProjectStage;
 use App\Models\User;
+use App\Services\Ai\Bot\Data\DataCatalog;
+use App\Services\Projects\ProjectDashboard;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
@@ -151,6 +153,41 @@ test('PIE and Admin file a Self Improvement as a Project and never as a request'
     $this->actingAs($outsider)->get(route('projects.gantt'))->assertOk();
     $this->actingAs($outsider)->get(route('projects.dashboard'))->assertOk();
     $this->actingAs($outsider)->get(route('projects.quotations.index'))->assertForbidden();
+});
+
+test('a Self Improvement never counts as an incoming request but stays reachable', function () {
+    $pie = piUser();
+    $this->actingAs($pie)->post(route('projects.store'), [
+        'name' => 'PIE own idea', 'category' => 'Improvement', 'status' => 'Not Started', 'priority' => 'Medium', 'pic_user_id' => $pie->id,
+    ])->assertRedirect();
+    $self = Improvement::where('source', 'self')->firstOrFail();
+    $request = Improvement::create(['title' => 'PROD request', 'source' => 'other_department', 'submitted_by_name' => 'Fauzi', 'department' => 'PROD', 'status' => 'Baru', 'decision' => 'Pending']);
+    $trial = Improvement::create(['title' => 'Trial request', 'source' => 'trial', 'status' => 'Baru', 'decision' => 'Pending']);
+
+    // Board: requests only, the Self Improvement is one filter away.
+    $this->actingAs($pie)->get(route('projects.improvements.index'))
+        ->assertInertia(fn ($page) => $page->has('items', 2)->where('items.0.id', $trial->id)->where('items.1.id', $request->id));
+    $this->actingAs($pie)->get(route('projects.improvements.index', ['source' => 'self']))
+        ->assertInertia(fn ($page) => $page->has('items', 1)->where('items.0.id', $self->id));
+    $this->actingAs($pie)->get(route('projects.improvements.show', $self))->assertOk();
+
+    // Dashboard card with its list, and the main Dashboard overview.
+    $this->actingAs($pie)->get(route('projects.dashboard'))
+        ->assertInertia(fn ($page) => $page->where('cards.improvement.count', 2)->where('cards.improvement.avg_progress', 25)->has('lists.improvement', 2));
+    expect(app(ProjectDashboard::class)->overview($pie)['cards']['improvement']['count'])->toBe(2);
+
+    $csv = $this->actingAs($pie)->get(route('projects.export.improvements'))->assertOk()->streamedContent();
+    expect($csv)->toContain('PROD request')->toContain('Trial request')->not->toContain('PIE own idea');
+
+    $dataset = app(DataCatalog::class)->datasets()['improvements'];
+    expect($dataset['query']($pie)->count())->toBe(2);
+
+    // The project page tells the two origins apart.
+    $this->actingAs($pie)->get(route('projects.show', $self->project_id))
+        ->assertInertia(fn ($page) => $page->where('improvement.source', 'self'));
+    $this->actingAs(piUser())->post(route('projects.improvements.convert', $request))->assertRedirect();
+    $this->actingAs($pie)->get(route('projects.show', $request->refresh()->project_id))
+        ->assertInertia(fn ($page) => $page->where('improvement.source', 'other_department')->where('improvement.submitted_by_name', 'Fauzi'));
 });
 
 test('an improvement request from another department is stamped with its kind on the server and cannot be tampered with', function () {

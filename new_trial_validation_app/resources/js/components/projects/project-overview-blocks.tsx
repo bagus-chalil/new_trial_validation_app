@@ -30,6 +30,7 @@ export type LinkedImprovement = {
     id: number;
     number: string | null;
     title: string;
+    source: string;
     status: string;
     department: string;
     submitted_by_name: string;
@@ -142,21 +143,32 @@ export function ImprovementBanner({
     readonly improvement: LinkedImprovement;
 }) {
     const { t } = useTranslation();
+    const isSelf = improvement.source === 'self';
+    const heading = isSelf
+        ? t('projects.workspace.improvement_self')
+        : improvement.submitted_by_name
+          ? t('projects.workspace.improvement_from', {
+                name: improvement.submitted_by_name,
+            })
+          : t('projects.workspace.improvement_banner');
 
     return (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950">
             <div className="min-w-0">
                 <div className="flex items-center gap-2 font-semibold text-amber-900 dark:text-amber-100">
                     <Lightbulb className="size-4" />
-                    {t('projects.workspace.improvement_banner')}
-                    {improvement.number ? `: ${improvement.number}` : ''}
-                    <Badge variant="outline">{improvement.status}</Badge>
+                    {heading}
+                    {improvement.number ? ` · ${improvement.number}` : ''}
+                    {!isSelf && (
+                        <Badge variant="outline">{improvement.status}</Badge>
+                    )}
                 </div>
                 <p className="mt-1 text-sm text-amber-900/80 dark:text-amber-100/80">
-                    {improvement.title}
-                    {improvement.submitted_by_name &&
-                        ` · ${improvement.submitted_by_name}`}
-                    {improvement.department && ` · ${improvement.department}`}
+                    {isSelf
+                        ? t('projects.workspace.improvement_self_hint')
+                        : [improvement.title, improvement.department]
+                              .filter(Boolean)
+                              .join(' · ')}
                 </p>
             </div>
             {improvement.can_view && (

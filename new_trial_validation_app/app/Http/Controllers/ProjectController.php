@@ -395,8 +395,8 @@ class ProjectController extends Controller
     }
 
     /**
-     * The Improvement form this project was created from (the old tracker's
-     * "Berasal dari Form Improvement" banner), or null.
+     * The Improvement request this project was created from, or the mirror
+     * record of PIE's own Self Improvement (told apart by `source`), or null.
      *
      * @return array<string, mixed>|null
      */
@@ -412,6 +412,7 @@ class ProjectController extends Controller
             'id' => $improvement->id,
             'number' => AssignImprovementNumber::numbersFor(collect([$improvement->id]))[$improvement->id] ?? null,
             'title' => $improvement->title,
+            'source' => $improvement->source,
             'status' => $improvement->status,
             'department' => $improvement->department,
             'submitted_by_name' => $improvement->submitted_by_name,

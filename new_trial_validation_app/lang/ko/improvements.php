@@ -3,9 +3,9 @@
 // Improvement board of the Projects module. Stored values (status, decision) are
 // shared with imported legacy data and only translated for display.
 return [
-    'title' => '개선 제안',
-    'description' => '개선 아이디어를 제출하세요. PI 팀이 검토하여 프로젝트로 전환할 수 있습니다.',
-    'head_title' => '개선 제안',
+    'title' => '개선 요청',
+    'description' => '타 부서와 트라이얼 보고서에서 접수된 개선 요청입니다. PIE 팀이 검토하여 프로젝트로 전환할 수 있습니다.',
+    'head_title' => '개선 요청',
     'new' => '개선 제안하기',
     'search_placeholder' => '제목, 제안자 또는 부서 검색',
     'empty' => '개선 제안이 없습니다.',
@@ -148,19 +148,20 @@ return [
         'other_department' => '타 부서 요청',
         'trial' => '트라이얼 보고서에서',
         'label' => '요청 유형',
-        'all' => '모든 유형',
+        'all' => '모든 요청',
         'hint_self' => 'PIE가 프로젝트로 직접 생성했습니다.',
         'hint_other' => '타 부서가 제출했으며 PIE가 승인 또는 반려합니다.',
         'hint_trial' => '트라이얼 보고서에서 제기되었습니다.',
         'from_trial' => '트라이얼 :code 에서',
     ],
-    'new_project' => '자체 개선(프로젝트) 만들기',
+    'self_hint' => 'PIE 자체 개선은 포트폴리오에서 생성하고 관리하므로 여기에는 표시되지 않습니다.',
+    'self_link' => '포트폴리오에서 보기',
     'placeholder_department' => '부서 선택',
     'placeholder_type' => '유형 선택',
     'project_managed_by_pie' => '프로젝트는 PIE 팀이 관리합니다.',
     'errors' => [
         'not_in_master' => ':field 은(는) 마스터 목록에서 선택해야 합니다.',
-        'pie_use_project' => 'PIE/관리자는 요청 대신 새 프로젝트로 자체 개선을 등록합니다.',
+        'pie_use_project' => 'PIE/관리자는 요청 대신 포트폴리오 > 새 프로젝트에서 자체 개선을 등록합니다.',
         'already_final' => '이미 종료된 개선 제안입니다 (완료/반려).',
     ],
     'evaluation' => [

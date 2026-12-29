@@ -60,7 +60,7 @@ return [
         'project_tab_vendors' => 'Vendors',
         'project_tab_dashboard' => 'Dashboard',
         'project_gantt' => 'Gantt',
-        'project_improvements' => 'Improvement (Project)',
+        'project_improvements' => 'Improvement Request',
         'project_toolings' => 'Check Tooling',
         'project_tooling_report' => 'Check Tooling Report',
         'project_tooling_queue' => 'Check Tooling Queue',

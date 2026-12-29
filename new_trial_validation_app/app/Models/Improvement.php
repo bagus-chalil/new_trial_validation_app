@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -64,6 +65,18 @@ class Improvement extends Model
             'submitted_at' => 'datetime',
             'deleted_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Real requests only (another department or a trial report). A Self
+     * Improvement is PIE's own project: its mirror record keeps the IMP number,
+     * the result form and the Case link, but never counts as incoming.
+     *
+     * @param  Builder<Improvement>  $query
+     */
+    public function scopeRequests(Builder $query): void
+    {
+        $query->where($query->qualifyColumn('source'), '!=', self::SOURCE_SELF);
     }
 
     /** @return BelongsTo<Project, $this> */

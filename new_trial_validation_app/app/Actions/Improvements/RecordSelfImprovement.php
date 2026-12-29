@@ -10,9 +10,10 @@ use Illuminate\Support\Carbon;
 
 /**
  * Self Improvement: PIE opens a Project with category Improvement directly (no
- * request, no approval). So that all three kinds show in one list and report,
- * a mirror Improvement record (source=self, already To Project / Disetujui) is
- * written and linked to the project. Idempotent per project.
+ * request, no approval). A mirror Improvement record (source=self, already To
+ * Project / Disetujui) is written and linked to the project, because the IMP
+ * number, the before/after result and the Case link hang on it. It is not a
+ * request: see Improvement::scopeRequests(). Idempotent per project.
  */
 class RecordSelfImprovement
 {

@@ -284,7 +284,7 @@ class ProjectDashboard
     private function cards(User $user, Collection $projects, bool $canFinance): array
     {
         $policy = app(ImprovementPolicy::class);
-        $improvements = Improvement::query()->whereNull('deleted_at')
+        $improvements = Improvement::query()->requests()->whereNull('deleted_at')
             ->when(! $policy->seesAll($user), fn ($q) => $q->where('submitted_by_user_id', $user->id))
             ->get(['id', 'status', 'project_id']);
         $projectProgress = Project::query()->whereIn('id', $improvements->pluck('project_id')->filter())
@@ -345,7 +345,7 @@ class ProjectDashboard
     private function lists(User $user, Collection $projects, bool $canFinance): array
     {
         $policy = app(ImprovementPolicy::class);
-        $improvements = Improvement::query()->whereNull('deleted_at')
+        $improvements = Improvement::query()->requests()->whereNull('deleted_at')
             ->when(! $policy->seesAll($user), fn ($q) => $q->where('submitted_by_user_id', $user->id))
             ->orderByDesc('id')->limit(300)->get();
         $projectsById = Project::query()->whereIn('id', $improvements->pluck('project_id')->filter())

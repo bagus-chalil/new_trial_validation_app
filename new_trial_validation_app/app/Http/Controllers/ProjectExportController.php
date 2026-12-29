@@ -115,7 +115,7 @@ class ProjectExportController extends Controller
     {
         Gate::authorize('viewAny', Improvement::class);
 
-        $query = Improvement::query()->whereNull('deleted_at');
+        $query = Improvement::query()->requests()->whereNull('deleted_at');
 
         if (! app(ImprovementPolicy::class)->seesAll($request->user())) {
             $query->where('submitted_by_user_id', $request->user()->id);

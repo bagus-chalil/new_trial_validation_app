@@ -220,7 +220,7 @@ return [
         'stages' => 'Export Stages (CSV)',
         'quotations' => 'Export Quotations (CSV)',
         'purchase_orders' => 'Export POs (CSV)',
-        'improvements' => 'Export Improvements (CSV)',
+        'improvements' => 'Export Improvement Requests (CSV)',
     ],
 
     'files' => [
@@ -502,7 +502,10 @@ return [
 
     'workspace' => [
         'tooling_banner' => 'Related Check Tooling Form',
-        'improvement_banner' => 'Related Improvement Form',
+        'improvement_banner' => 'From an Improvement Request',
+        'improvement_from' => 'Requested by :name',
+        'improvement_self' => 'PIE Self Improvement',
+        'improvement_self_hint' => 'A project started by PIE itself, without a request.',
         'improvement_open' => 'Open Improvement',
         'improvement_print' => 'Print form',
         'tooling_product' => 'Product',

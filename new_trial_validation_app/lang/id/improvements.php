@@ -3,9 +3,9 @@
 // Improvement board of the Projects module. Stored values (status, decision) are
 // shared with imported legacy data and only translated for display.
 return [
-    'title' => 'Improvement',
-    'description' => 'Ajukan ide perbaikan. Tim PI meninjau dan dapat menjadikannya project.',
-    'head_title' => 'Improvement',
+    'title' => 'Improvement Request',
+    'description' => 'Permintaan perbaikan dari department lain dan laporan trial. Tim PIE meninjau dan dapat menjadikannya project.',
+    'head_title' => 'Improvement Request',
     'new' => 'Ajukan Improvement',
     'search_placeholder' => 'Cari judul, pengaju, atau department',
     'empty' => 'Belum ada improvement.',
@@ -148,19 +148,20 @@ return [
         'other_department' => 'Dari Department Lain',
         'trial' => 'Dari Laporan Trial',
         'label' => 'Jenis pengajuan',
-        'all' => 'Semua jenis',
+        'all' => 'Semua permintaan',
         'hint_self' => 'Dibuat PIE langsung sebagai Project.',
         'hint_other' => 'Diajukan department lain, PIE menyetujui atau menolak.',
         'hint_trial' => 'Diajukan dari laporan trial.',
         'from_trial' => 'Dari trial :code',
     ],
-    'new_project' => 'Buat Self Improvement (Project)',
+    'self_hint' => 'Self Improvement PIE dibuat dan dipantau di Portofolio, jadi tidak tampil di sini.',
+    'self_link' => 'Lihat di Portofolio',
     'placeholder_department' => 'Pilih department',
     'placeholder_type' => 'Pilih jenis',
     'project_managed_by_pie' => 'Project dikelola Tim PIE.',
     'errors' => [
         'not_in_master' => ':field harus dipilih dari daftar master.',
-        'pie_use_project' => 'PIE/Admin membuat Self Improvement lewat menu Project Baru, bukan lewat pengajuan.',
+        'pie_use_project' => 'PIE/Admin membuat Self Improvement lewat Portofolio > Project Baru, bukan lewat pengajuan.',
         'already_final' => 'Improvement ini sudah final (selesai/ditolak).',
     ],
     'evaluation' => [

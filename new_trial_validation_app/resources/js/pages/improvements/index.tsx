@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Download, FolderPlus, Plus } from 'lucide-react';
+import { Download, Plus } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import ProjectExportController from '@/actions/App/Http/Controllers/ProjectExportController';
@@ -17,7 +17,7 @@ import {
     improvementStatusClassName,
     improvementStatusLabel,
 } from '@/lib/project';
-import { create as projectCreate } from '@/routes/projects';
+import { index as projectsIndex } from '@/routes/projects';
 import {
     index as improvementsIndex,
     show,
@@ -119,14 +119,6 @@ export default function ImprovementBoard({
                                 {t('projects.export.improvements')}
                             </a>
                         </Button>
-                        {can.create_project && (
-                            <Button variant="outline" asChild>
-                                <Link href={projectCreate().url}>
-                                    <FolderPlus />
-                                    {t('improvements.new_project')}
-                                </Link>
-                            </Button>
-                        )}
                         {can.create && (
                             <Button onClick={() => setOpen(true)}>
                                 <Plus />
@@ -135,6 +127,22 @@ export default function ImprovementBoard({
                         )}
                     </div>
                 </div>
+
+                {can.create_project && (
+                    <p className="text-sm text-muted-foreground">
+                        {t('improvements.self_hint')}{' '}
+                        <Link
+                            href={
+                                projectsIndex({
+                                    query: { category: 'Improvement' },
+                                }).url
+                            }
+                            className="font-medium text-foreground underline underline-offset-4"
+                        >
+                            {t('improvements.self_link')}
+                        </Link>
+                    </p>
+                )}
 
                 <FilterBar
                     searchValue={q}

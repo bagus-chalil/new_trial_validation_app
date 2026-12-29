@@ -220,7 +220,7 @@ return [
         'stages' => 'Ekspor Stage (CSV)',
         'quotations' => 'Ekspor Quotation (CSV)',
         'purchase_orders' => 'Ekspor PO (CSV)',
-        'improvements' => 'Ekspor Improvement (CSV)',
+        'improvements' => 'Ekspor Improvement Request (CSV)',
     ],
 
     'files' => [
@@ -502,7 +502,10 @@ return [
 
     'workspace' => [
         'tooling_banner' => 'Form Check Tooling Terkait',
-        'improvement_banner' => 'Berasal dari Form Improvement',
+        'improvement_banner' => 'Berasal dari Improvement Request',
+        'improvement_from' => 'Berasal dari permintaan :name',
+        'improvement_self' => 'Self Improvement PIE',
+        'improvement_self_hint' => 'Project dari inisiatif PIE sendiri, tanpa pengajuan.',
         'improvement_open' => 'Buka Improvement',
         'improvement_print' => 'Cetak form',
         'tooling_product' => 'Produk',

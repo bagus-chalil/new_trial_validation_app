@@ -400,8 +400,9 @@ class DataCatalog
     private function improvements(): array
     {
         return [
-            'description' => 'Usulan improvement dari karyawan',
+            'description' => 'Permintaan improvement dari department lain atau laporan trial (Self Improvement PIE ada di data project)',
             'query' => fn (User $user) => Improvement::query()->from('pm_improvements as i')->toBase()->whereNull('i.deleted_at')
+                ->where('i.source', '!=', Improvement::SOURCE_SELF)
                 ->when(! app(ImprovementPolicy::class)->seesAll($user), fn (Builder $q) => $q->where('i.submitted_by_user_id', $user->id)),
             'date' => 'i.submitted_at',
             'measures' => ['count' => ['description' => 'jumlah improvement', 'sql' => 'COUNT(*)', 'unit' => 'count']],

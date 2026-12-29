@@ -3,9 +3,9 @@
 // Improvement board of the Projects module. Stored values (status, decision) are
 // shared with imported legacy data and only translated for display.
 return [
-    'title' => 'Improvement',
-    'description' => 'Submit improvement ideas. The PI team reviews them and can turn them into projects.',
-    'head_title' => 'Improvement',
+    'title' => 'Improvement Request',
+    'description' => 'Improvement requests from other departments and trial reports. The PIE team reviews them and can turn them into projects.',
+    'head_title' => 'Improvement Request',
     'new' => 'Submit Improvement',
     'search_placeholder' => 'Search title, submitter or department',
     'empty' => 'No improvements yet.',
@@ -148,19 +148,20 @@ return [
         'other_department' => 'From Another Department',
         'trial' => 'From Trial Report',
         'label' => 'Request kind',
-        'all' => 'All kinds',
+        'all' => 'All requests',
         'hint_self' => 'Opened by PIE directly as a Project.',
         'hint_other' => 'Submitted by another department; PIE approves or rejects.',
         'hint_trial' => 'Raised from a trial report.',
         'from_trial' => 'From trial :code',
     ],
-    'new_project' => 'Create Self Improvement (Project)',
+    'self_hint' => 'PIE Self Improvements are created and tracked in the Portfolio, so they are not shown here.',
+    'self_link' => 'View in Portfolio',
     'placeholder_department' => 'Select department',
     'placeholder_type' => 'Select type',
     'project_managed_by_pie' => 'The project is managed by the PIE team.',
     'errors' => [
         'not_in_master' => ':field must be picked from the master list.',
-        'pie_use_project' => 'PIE/Admin create a Self Improvement through New Project, not by filing a request.',
+        'pie_use_project' => 'PIE/Admin create a Self Improvement through Portfolio > New Project, not by filing a request.',
         'already_final' => 'This improvement is already final (done/rejected).',
     ],
     'evaluation' => [

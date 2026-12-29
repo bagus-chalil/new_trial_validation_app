@@ -220,7 +220,7 @@ return [
         'stages' => '단계 내보내기 (CSV)',
         'quotations' => '견적 내보내기 (CSV)',
         'purchase_orders' => 'PO 내보내기 (CSV)',
-        'improvements' => '개선 내보내기 (CSV)',
+        'improvements' => '개선 요청 내보내기 (CSV)',
     ],
 
     'files' => [
@@ -502,7 +502,10 @@ return [
 
     'workspace' => [
         'tooling_banner' => '관련 Check Tooling 양식',
-        'improvement_banner' => '관련 개선 양식',
+        'improvement_banner' => '개선 요청에서 생성됨',
+        'improvement_from' => ':name 님의 요청에서 생성됨',
+        'improvement_self' => 'PIE 자체 개선',
+        'improvement_self_hint' => '요청 없이 PIE가 직접 시작한 프로젝트입니다.',
         'improvement_open' => '개선 열기',
         'improvement_print' => '양식 인쇄',
         'tooling_product' => '제품',

@@ -60,7 +60,7 @@ return [
         'project_tab_vendors' => '공급업체',
         'project_tab_dashboard' => '대시보드',
         'project_gantt' => '간트',
-        'project_improvements' => '개선 제안 (프로젝트)',
+        'project_improvements' => '개선 요청',
         'project_toolings' => '금형 점검',
         'project_tooling_report' => '금형 점검 리포트',
         'project_tooling_queue' => '금형 점검 대기열',
