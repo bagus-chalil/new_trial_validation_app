@@ -48,7 +48,9 @@ server {
     access_log /var/log/nginx/trial-validation-new-app-development.access.log;
     error_log  /var/log/nginx/trial-validation-new-app-development.error.log;
 
-    client_max_body_size 20m;
+    # File project boleh sampai 100 MB; jangan lebih kecil dari post_max_size
+    # di new_trial_validation_app/public/.user.ini.
+    client_max_body_size 105m;
 
     add_header X-Content-Type-Options nosniff;
     add_header X-Frame-Options SAMEORIGIN;

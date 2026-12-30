@@ -828,6 +828,11 @@ Hal-hal yang perlu diketahui:
   `post_max_size=8M`**, jadi naikkan di `php.ini` FPM (mis.
   `/etc/php/8.5/fpm/php.ini`) ke `upload_max_filesize = 12M` dan
   `post_max_size = 12M`, lalu `sudo systemctl reload php8.5-fpm`.
+- **new_trial_validation_app beda:** file project boleh sampai 100 MB, jadi
+  batas PHP-nya ikut repo di `new_trial_validation_app/public/.user.ini`
+  (100M / 105M, terbaca PHP-FPM paling lama 5 menit setelah deploy, tanpa
+  reload). `client_max_body_size` di vhost-nya (9011/9013) harus dinaikkan
+  manual ke `105m`, lalu `sudo nginx -t && sudo systemctl reload nginx`.
 - File upload sementara disimpan di `ipc_app/storage/app/private/imports/`
   (sudah di-exclude dari rsync lewat `ipc_app/storage/`), lalu dihapus otomatis
   setelah import selesai/dibatalkan, atau 24 jam kemudian untuk yang ditinggal.
