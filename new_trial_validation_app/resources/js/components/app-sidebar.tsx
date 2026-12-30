@@ -1,7 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     Archive,
-    ArrowLeftRight,
     Bell,
     Bot,
     BriefcaseBusiness,
@@ -361,21 +360,6 @@ export function AppSidebar() {
             </SidebarContent>
 
             <SidebarFooter>
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton
-                            asChild
-                            tooltip={{ children: t('common.nav.open_old_app') }}
-                        >
-                            {/* plain anchor, not Inertia Link: this hits a redirect to another
-                                origin (the legacy app), which an Inertia XHR visit can't follow */}
-                            <a href="/sso/to-old">
-                                <ArrowLeftRight />
-                                <span>{t('common.nav.old_app')}</span>
-                            </a>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

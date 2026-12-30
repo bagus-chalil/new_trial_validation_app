@@ -57,3 +57,9 @@ test('an unknown ticket is rejected', function () {
 
     $this->assertGuest();
 });
+
+test('there is no way back to the legacy app, its login is closed', function () {
+    $this->actingAs(User::factory()->create())
+        ->get('/sso/to-old')
+        ->assertNotFound();
+});

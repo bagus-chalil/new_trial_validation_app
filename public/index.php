@@ -6,48 +6,18 @@ require __DIR__.'/../app/bootstrap.php';
 $path=normalize_request_path(parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH));
 $method=$_SERVER['REQUEST_METHOD'];
 
-if($method==='POST') verify_csrf();
+// This app no longer accepts logins (closed 2026-12-30): people start from the
+// QAC portal and use the new Trial Validation app. Both ways in, the login form
+// and the new-app SSO ticket, lead to the portal. Runs before the CSRF check so
+// a login form that was still open in a browser is redirected as well.
+if($path==='/login'||$path==='/sso/consume') redirect(portal_url());
 
-if($path==='/login'){
- if($method==='POST'){
-  $s=db()->prepare('SELECT * FROM users WHERE email=? AND is_active=1');
-  $s->execute([$_POST['email']??'']);
-  $user=$s->fetch();
-  if($user&&password_verify($_POST['password']??'',$user['password_hash'])){
-   session_regenerate_id(true);
-   unset($user['password_hash']);
-   $_SESSION['user']=$user;
-   logActivity('LOGIN','AUTH',$user['id'],$user['email']);
-   redirect('/');
-  }
-  flash('Email atau password salah.');
- }
- // Portal URL: config/sso.php 'portal_url' when set (server copy is excluded
- // from rsync, so it may lack the key), else same host on the default port,
- // which is where the portal lives in production.
- $ssoConfig=require __DIR__.'/../config/sso.php';
- $https=(!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off');
- $host=preg_replace('/:\d+$/','',$_SERVER['HTTP_HOST']??'localhost');
- view('login',['portalUrl'=>$ssoConfig['portal_url']??(($https?'https':'http').'://'.$host)]);
- exit;
-}
+if($method==='POST') verify_csrf();
 
 if($path==='/logout'){
  logActivity('LOGOUT','AUTH',u()['id']??null,u()['email']??'');
  session_destroy();
- redirect('/login');
-}
-
-if($path==='/sso/consume'){
- $user=sso_consume_ticket($_GET['ticket']??'','new_to_old');
- if($user){
-  session_regenerate_id(true);
-  $_SESSION['user']=$user;
-  logActivity('SSO_LOGIN','AUTH',$user['id'],$user['email']);
-  redirect('/');
- }
- flash('Sesi SSO tidak valid atau kedaluwarsa.');
- redirect('/login');
+ redirect(portal_url());
 }
 
 require_login();

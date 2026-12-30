@@ -1,6 +1,5 @@
 <?php
 $currentPath=normalize_request_path(parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH));
-$isLogin=$name==='login';
 $pageMap=[
  '/dashboard'=>'Trial Dashboard',
  '/trials/create'=>'New Trial',
@@ -29,7 +28,7 @@ $isActive=function($paths)use($currentPath){
  return '';
 };
 $nav=[];
-if(!$isLogin){
+if(u()){
  $topNotifications=notifications_for_user(5);
  $topNotificationCount=unread_notifications_count();
  $nav[]=['label'=>'Dashboard','href'=>'/dashboard','icon'=>'D','paths'=>['/dashboard']];
@@ -75,10 +74,7 @@ if(!$isLogin){
   <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 </head>
-<body class="<?=$isLogin?'login-page':'app-shell'?>">
-<?php if($isLogin): ?>
-  <main class="login-main"><?php flash(); partial($name,get_defined_vars()); ?></main>
-<?php else: ?>
+<body class="app-shell">
   <aside class="sidebar">
     <div class="sidebar-brand">
       <div class="brand-mark">TV</div>
@@ -155,7 +151,6 @@ if(!$isLogin){
     </header>
     <main class="content-area"><?php flash(); partial($name,get_defined_vars()); ?></main>
   </div>
-<?php endif; ?>
 <script>
 $(function(){ $('.select2').select2({width:'100%'}); });
 (function(){

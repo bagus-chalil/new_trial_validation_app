@@ -168,7 +168,20 @@ function apply_base_path_to_html($html){
  ];
  return strtr($html,$replacements);
 }
-function require_login(){if(!u()) redirect('/login');}
+// Where people log in now that this app's own login is closed: the QAC portal.
+// Uses config/sso.php 'portal_url' when set. The server copies of that file are
+// kept out of rsync and may lack the key, so the fallback is the same host:
+// default port for production, 8443 when served from the development ports.
+function portal_url(){
+ $config=require __DIR__.'/../config/sso.php';
+ if(!empty($config['portal_url'])) return $config['portal_url'];
+ $httpHost=$_SERVER['HTTP_HOST']??'localhost';
+ $host=preg_replace('/:\d+$/','',$httpHost);
+ if(preg_match('/:(9002|9003)$/',$httpHost)) return 'https://'.$host.':8443';
+ $https=!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off';
+ return ($https?'https':'http').'://'.$host;
+}
+function require_login(){if(!u()) redirect(portal_url());}
 function redirect($p){header('Location: '.url($p));exit;}
 function section_display_name($section){
  $names=['Packaging'=>'Empty packaging (gr)','Filling'=>'Filling Weight (gr)'];
@@ -201,21 +214,6 @@ function sso_issue_ticket($direction){
  $s=db()->prepare('INSERT INTO sso_tickets(token,user_id,direction,expires_at) VALUES(?,?,?,DATE_ADD(NOW(),INTERVAL 30 SECOND))');
  $s->execute([$token,u()['id']??null,$direction]);
  return $token;
-}
-function sso_consume_ticket($token,$expectedDirection){
- if($token===''||$token===null) return null;
- $s=db()->prepare('UPDATE sso_tickets SET used_at=NOW() WHERE token=? AND direction=? AND used_at IS NULL AND expires_at>NOW()');
- $s->execute([$token,$expectedDirection]);
- if($s->rowCount()!==1) return null;
- $t=db()->prepare('SELECT user_id FROM sso_tickets WHERE token=?');
- $t->execute([$token]);
- $row=$t->fetch();
- if(!$row) return null;
- $u=db()->prepare('SELECT * FROM users WHERE id=? AND is_active=1');
- $u->execute([$row['user_id']]);
- $user=$u->fetch();
- if($user) unset($user['password_hash']);
- return $user?:null;
 }
 function pagination_state($total,$perPage=10){
  $perPage=max(1,(int)$perPage);
