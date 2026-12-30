@@ -16,6 +16,7 @@ Repo ini berisi aplikasi QAC yang dibuka dari satu Portal: **Trial Validation** 
 | Kebutuhan | Dokumen |
 |---|---|
 | Memahami keseluruhan sistem | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Arsitektur dalam satu PDF (dengan ringkasan non-teknis) | [Arsitektur_QAC_Super_Apps.pdf](docs/Arsitektur_QAC_Super_Apps.pdf) (keadaan 30 Desember 2026) |
 | Arsitektur Trial Validation | [new_trial_validation_app/docs/ARCHITECTURE.md](new_trial_validation_app/docs/ARCHITECTURE.md) |
 | Arsitektur IPC | [ipc_app/docs/ARCHITECTURE.md](ipc_app/docs/ARCHITECTURE.md) |
 | Memakai Trial Validation | [USER_GUIDE.md](USER_GUIDE.md) |

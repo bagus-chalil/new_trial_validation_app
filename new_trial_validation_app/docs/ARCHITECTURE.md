@@ -223,9 +223,9 @@ flowchart LR
     llm --> tools
     tools --> ans["Jawaban"]
     ans --> log[("ai_bot_interactions")]
-    log -- "tiap malam" --> mem
 ```
 
+- Tiap malam chatbot belajar dari catatan di `ai_bot_interactions`, sehingga pertanyaan serupa berikutnya langsung dikenali.
 - Chatbot hanya membaca data yang memang boleh dilihat penanya. Pengisian form lewat chat tetap melewati validasi yang sama.
 - Fakta untuk ringkasan disusun tanpa nama orang, dan nama disamarkan saat isi tabel dikirim ke Vision Service. Pertanyaan pengguna
   dikirim seperti yang diketik.
