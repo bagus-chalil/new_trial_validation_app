@@ -42,12 +42,13 @@ return [
             'fields' => [
                 'title' => ['label' => 'Title', 'ask' => 'What is the title of your idea?', 'hint' => 'Short and clear, such as "Bottle caps often tilt on line 3".'],
                 'issue' => ['label' => 'Problem', 'ask' => 'What is the problem today?', 'hint' => 'Describe where, when and how often it happens.'],
+                'background' => ['label' => 'Background', 'ask' => 'How does it work today?', 'hint' => 'For example the current way of working and since when the problem occurs.'],
                 'purpose' => ['label' => 'Purpose', 'ask' => 'What result do you expect?', 'hint' => 'You can skip this.'],
                 'department' => ['label' => 'Department', 'ask' => 'Which department is this idea from?', 'hint' => ''],
                 'type' => ['label' => 'Type', 'ask' => 'What type of improvement is it?', 'hint' => 'You can skip this; PIE will decide.'],
             ],
-            'done' => 'Improvement ":title" has been sent to PIE. Open its page if you want to add photos or documents.',
-            'link' => 'Open improvement',
+            'done' => '":title" is filled in but not submitted yet. Open the form, add a photo or video of the actual condition, then click Submit.',
+            'link' => 'Open the form and add photos',
         ],
         'fill_weighing' => [
             'title' => 'Enter weighing results',

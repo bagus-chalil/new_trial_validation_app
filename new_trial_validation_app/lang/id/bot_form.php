@@ -42,12 +42,13 @@ return [
             'fields' => [
                 'title' => ['label' => 'Judul', 'ask' => 'Apa judul usulannya?', 'hint' => 'Singkat dan jelas, misalnya "Tutup botol sering miring di line 3".'],
                 'issue' => ['label' => 'Masalah', 'ask' => 'Apa masalah yang terjadi sekarang?', 'hint' => 'Ceritakan di mana, kapan, dan seberapa sering terjadi.'],
+                'background' => ['label' => 'Latar belakang', 'ask' => 'Bagaimana kondisi atau prosesnya sekarang?', 'hint' => 'Misalnya cara kerja saat ini dan sejak kapan masalahnya muncul.'],
                 'purpose' => ['label' => 'Tujuan', 'ask' => 'Apa hasil yang diharapkan?', 'hint' => 'Boleh dilewati.'],
                 'department' => ['label' => 'Department', 'ask' => 'Dari department mana usulan ini?', 'hint' => ''],
                 'type' => ['label' => 'Jenis', 'ask' => 'Termasuk jenis improvement apa?', 'hint' => 'Boleh dilewati, nanti PIE yang menentukan.'],
             ],
-            'done' => 'Improvement ":title" sudah terkirim ke PIE. Buka halamannya kalau ingin menambahkan foto atau dokumen.',
-            'link' => 'Buka improvement',
+            'done' => 'Isian ":title" sudah siap, tetapi belum terkirim. Buka form, tambahkan foto atau video kondisi aktualnya, lalu klik Ajukan.',
+            'link' => 'Buka form dan tambah foto',
         ],
         'fill_weighing' => [
             'title' => 'Isi hasil timbangan',

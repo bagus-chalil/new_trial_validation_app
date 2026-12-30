@@ -2,6 +2,7 @@
 
 use App\Models\Improvement;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -90,7 +91,7 @@ test('the Improvement page opens the submit dialog from ?ajukan=1 for department
 
 test('a department that is not a review team submits under its own name, never under an unknown one', function () {
     $bm = User::factory()->create(['role' => 'Viewer', 'department' => 'BM']);
-    $payload = ['title' => 'From BM', 'issue' => 'x'];
+    $payload = ['title' => 'From BM', 'issue' => 'x', 'background' => 'y', 'files' => [UploadedFile::fake()->image('condition.jpg')]];
 
     $this->actingAs($bm)->get(route('projects.improvements.index'))
         ->assertInertia(fn ($p) => $p->where('defaults.department', 'BM')

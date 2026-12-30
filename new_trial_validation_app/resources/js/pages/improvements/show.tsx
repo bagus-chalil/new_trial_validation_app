@@ -19,6 +19,8 @@ import ValidationFase3Controller from '@/actions/App/Http/Controllers/Validation
 import { AssistedTextarea } from '@/components/assisted-textarea';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
+import { EvidenceCard } from '@/components/improvements/evidence-card';
+import type { ImprovementFileItem } from '@/components/improvements/evidence-card';
 import { ImprovementDialog } from '@/components/improvements/improvement-dialog';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -38,7 +40,6 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/use-translation';
 import {
-    formatBytes,
     improvementDecisionLabel,
     improvementSourceClassName,
     improvementSourceLabel,
@@ -91,17 +92,6 @@ type Improvement = {
     after_links: { title: string; url: string }[];
 };
 
-type FileItem = {
-    id: number;
-    file_name: string;
-    size_bytes: number;
-    description: string | null;
-    uploaded_at: string | null;
-    is_missing: boolean;
-    phase: string;
-    url: string;
-};
-
 type LogItem = {
     id: number;
     user_name: string;
@@ -120,7 +110,7 @@ type PageProps = {
     validationCase?: { id: number; case_no: string } | null;
     canCreateAssessment?: boolean;
     evaluations?: Record<string, EvaluationAspect>;
-    files: FileItem[];
+    files: ImprovementFileItem[];
     logs: LogItem[];
     options: {
         statuses: string[];
@@ -426,6 +416,11 @@ export default function ImprovementShow({
 }: PageProps) {
     const { t } = useTranslation();
     const [editing, setEditing] = useState(false);
+    // A Self Improvement is documented on its project, not here.
+    const lacksEvidence =
+        improvement.source !== 'self' &&
+        improvement.links.length === 0 &&
+        !files.some((f) => f.phase !== 'after' && !f.is_missing);
 
     return (
         <>
@@ -732,6 +727,91 @@ export default function ImprovementShow({
                                 />
                             )}
                         </dl>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base">
+                            {t('improvements.show.section_files')}
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        {lacksEvidence && (
+                            <Alert className="border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                                <AlertDescription className="text-inherit">
+                                    {t('improvements.show.no_evidence')}
+                                </AlertDescription>
+                            </Alert>
+                        )}
+                        {files.length === 0 && !lacksEvidence && (
+                            <p className="text-sm text-muted-foreground">
+                                {t('improvements.show.files_empty')}
+                            </p>
+                        )}
+                        {files.length > 0 && (
+                            <div className="grid gap-4 md:grid-cols-2">
+                                {files.map((f) => (
+                                    <EvidenceCard
+                                        key={f.id}
+                                        file={f}
+                                        improvementId={improvement.id}
+                                        canDelete={can.attach}
+                                    />
+                                ))}
+                            </div>
+                        )}
+
+                        {can.attach && (
+                            <Form
+                                {...ImprovementFileController.store.form(
+                                    improvement.id,
+                                )}
+                                options={{ preserveScroll: true }}
+                                resetOnSuccess
+                                className="grid gap-3 border-t pt-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+                            >
+                                {({ processing, errors }) => (
+                                    <>
+                                        <FieldBlock
+                                            label={`${t('improvements.show.file')} (max ${uploadLimitMb} MB)`}
+                                            error={errors.file}
+                                        >
+                                            <Input
+                                                type="file"
+                                                name="file"
+                                                required
+                                            />
+                                        </FieldBlock>
+                                        <FieldBlock
+                                            label={t(
+                                                'improvements.show.description',
+                                            )}
+                                            error={errors.description}
+                                        >
+                                            <Input name="description" />
+                                        </FieldBlock>
+                                        {can.review && (
+                                            <Label className="flex items-center gap-2 sm:order-last sm:col-span-3">
+                                                <Checkbox
+                                                    name="phase"
+                                                    value="after"
+                                                />
+                                                {t(
+                                                    'improvements.show.upload_as_after',
+                                                )}
+                                            </Label>
+                                        )}
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                        >
+                                            {t('improvements.show.upload')}
+                                        </Button>
+                                    </>
+                                )}
+                            </Form>
+                        )}
                     </CardContent>
                 </Card>
 
@@ -1107,144 +1187,6 @@ export default function ImprovementShow({
                         </CardContent>
                     </Card>
                 )}
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base">
-                            {t('improvements.show.section_files')}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        {files.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                {t('improvements.show.files_empty')}
-                            </p>
-                        ) : (
-                            <ul className="space-y-2 text-sm">
-                                {files.map((f) => (
-                                    <li
-                                        key={f.id}
-                                        className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 last:border-0"
-                                    >
-                                        <div>
-                                            {f.is_missing ? (
-                                                <span className="text-muted-foreground line-through">
-                                                    {f.file_name}
-                                                </span>
-                                            ) : (
-                                                <a
-                                                    href={f.url}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex items-center gap-1 font-medium underline underline-offset-2"
-                                                >
-                                                    <Download className="size-3.5" />
-                                                    {f.file_name}
-                                                </a>
-                                            )}
-                                            <div className="text-xs text-muted-foreground">
-                                                {f.phase === 'after' && (
-                                                    <Badge
-                                                        variant="outline"
-                                                        className="mr-1.5 border-emerald-300 text-emerald-800 dark:text-emerald-200"
-                                                    >
-                                                        {t(
-                                                            'improvements.show.file_phase_after',
-                                                        )}
-                                                    </Badge>
-                                                )}
-                                                {formatBytes(f.size_bytes)}
-                                                {f.description
-                                                    ? ` · ${f.description}`
-                                                    : ''}
-                                                {f.uploaded_at
-                                                    ? ` · ${f.uploaded_at}`
-                                                    : ''}
-                                            </div>
-                                        </div>
-                                        {can.attach && (
-                                            <ConfirmDialog
-                                                trigger={
-                                                    <Button
-                                                        variant="destructive"
-                                                        size="sm"
-                                                    >
-                                                        {t(
-                                                            'improvements.delete',
-                                                        )}
-                                                    </Button>
-                                                }
-                                                title={t('improvements.delete')}
-                                                description={f.file_name}
-                                                confirmLabel={t(
-                                                    'improvements.delete',
-                                                )}
-                                                formProps={ImprovementFileController.destroy.form(
-                                                    {
-                                                        improvement:
-                                                            improvement.id,
-                                                        file: f.id,
-                                                    },
-                                                )}
-                                            />
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-
-                        {can.attach && (
-                            <Form
-                                {...ImprovementFileController.store.form(
-                                    improvement.id,
-                                )}
-                                options={{ preserveScroll: true }}
-                                resetOnSuccess
-                                className="grid gap-3 border-t pt-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
-                            >
-                                {({ processing, errors }) => (
-                                    <>
-                                        <FieldBlock
-                                            label={`${t('improvements.show.file')} (max ${uploadLimitMb} MB)`}
-                                            error={errors.file}
-                                        >
-                                            <Input
-                                                type="file"
-                                                name="file"
-                                                required
-                                            />
-                                        </FieldBlock>
-                                        <FieldBlock
-                                            label={t(
-                                                'improvements.show.description',
-                                            )}
-                                            error={errors.description}
-                                        >
-                                            <Input name="description" />
-                                        </FieldBlock>
-                                        {can.review && (
-                                            <Label className="flex items-center gap-2 sm:order-last sm:col-span-3">
-                                                <Checkbox
-                                                    name="phase"
-                                                    value="after"
-                                                />
-                                                {t(
-                                                    'improvements.show.upload_as_after',
-                                                )}
-                                            </Label>
-                                        )}
-                                        <Button
-                                            type="submit"
-                                            disabled={processing}
-                                        >
-                                            {t('improvements.show.upload')}
-                                        </Button>
-                                    </>
-                                )}
-                            </Form>
-                        )}
-                    </CardContent>
-                </Card>
 
                 <Card>
                     <CardHeader>

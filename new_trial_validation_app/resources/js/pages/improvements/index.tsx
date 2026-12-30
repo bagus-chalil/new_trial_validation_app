@@ -53,6 +53,16 @@ type PageProps = {
         trial_id: number;
         trial_code: string;
     } | null;
+    /** Answers collected by the chatbot, waiting for their photos. */
+    draft?: {
+        title: string;
+        issue: string;
+        background: string;
+        purpose?: string;
+        department?: string;
+        type?: string;
+    } | null;
+    uploadLimitMb: number;
 };
 
 export default function ImprovementBoard({
@@ -65,6 +75,8 @@ export default function ImprovementBoard({
     can,
     prefill = null,
     openCreate = false,
+    draft = null,
+    uploadLimitMb,
 }: PageProps) {
     const { t } = useTranslation();
     const [q, setQ] = useState(filters.q);
@@ -302,7 +314,8 @@ export default function ImprovementBoard({
                     item={null}
                     defaultDepartment={defaults.department}
                     options={options}
-                    prefill={prefill}
+                    prefill={prefill ?? draft}
+                    uploadLimitMb={uploadLimitMb}
                 />
             )}
         </>

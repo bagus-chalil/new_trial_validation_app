@@ -6,9 +6,12 @@ use App\Models\MdCustomer;
 use App\Models\Trial;
 use App\Models\TrialWeighing;
 use App\Models\User;
+use App\Services\Ai\Bot\Forms\SubmitImprovementForm;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 
 function botForm(string $action, array $data = []): TestResponse
@@ -171,9 +174,10 @@ test('weights cannot go to a trial that is under review or belongs to somebody e
     }
 });
 
-test('an improvement idea is submitted, also by a Viewer', function () {
-    $this->actingAs(User::factory()->create(['role' => 'Staff', 'department' => 'PROD']));
-    $step = botFormTalk('submit_improvement', ['Tutup botol miring', 'Sering terjadi di line 3 shift malam', 'lewati']);
+test('an improvement idea is prepared for the form, where the photo is added, also by a Viewer', function () {
+    Storage::fake('project_files');
+    $this->actingAs($staff = User::factory()->create(['role' => 'Staff', 'department' => 'PROD']));
+    $step = botFormTalk('submit_improvement', ['Tutup botol miring', 'Sering terjadi di line 3 shift malam', 'Tutup dipasang manual', 'lewati']);
     $token = $step->json('token');
     while ($step->json('step') === 'ask') {
         $step = $step->json('optional')
@@ -181,8 +185,18 @@ test('an improvement idea is submitted, also by a Viewer', function () {
             : botForm('answer', ['token' => $token, 'value' => (string) $step->json('options.0.value')]);
     }
     $step->assertJsonPath('step', 'confirm');
-    botForm('save', ['token' => $token])->assertJsonPath('step', 'done');
-    expect(Improvement::sole()->title)->toBe('Tutup botol miring');
+    // Chat takes no files, so nothing is submitted yet: the link opens the form with the answers in it.
+    $href = botForm('save', ['token' => $token])->assertJsonPath('step', 'done')->json('href');
+    expect(Improvement::count())->toBe(0);
+    $draft = null;
+    $this->get($href)->assertInertia(function ($page) use (&$draft) {
+        $page->where('openCreate', true)->where('draft.title', 'Tutup botol miring')->where('draft.background', 'Tutup dipasang manual');
+        $draft = $page->toArray()['props']['draft'];
+    });
+
+    $this->post(route('projects.improvements.store'), $draft + ['files' => [UploadedFile::fake()->image('miring.jpg')]])->assertSessionHasNoErrors();
+    expect(Improvement::sole()->title)->toBe('Tutup botol miring')
+        ->and(SubmitImprovementForm::draft($staff))->toBeNull();
 
     $this->actingAs(User::factory()->create(['role' => 'Viewer']));
     botForm('start', ['form' => 'submit_improvement'])->assertJsonPath('step', 'ask');

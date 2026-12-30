@@ -10,6 +10,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class SaveImprovementRequest extends FormRequest
 {
+    public const MAX_FILES = 10;
+
     public function authorize(): bool
     {
         $improvement = $this->route('improvement');
@@ -37,12 +39,19 @@ class SaveImprovementRequest extends FormRequest
             'type' => ['nullable', 'string', 'max:50', $this->fromMaster(self::types(), $current?->type)],
             'from_trial' => ['nullable', 'integer'],
             'issue' => ['required', 'string', 'max:5000'],
-            'background' => ['nullable', 'string', 'max:5000'],
+            'background' => ['required', 'string', 'max:5000'],
             'purpose' => ['nullable', 'string', 'max:5000'],
             'goals' => ['nullable', 'string', 'max:5000'],
             'saving_mp' => ['nullable', 'string', 'max:255'],
             'quality_metric' => ['nullable', 'string', 'max:255'],
             'links' => ['nullable', 'string', 'max:5000'],
+            // A new request must show the actual condition, else PIE can't judge it.
+            // Type and size per file are checked by ProjectUploadGuard.
+            ...($current === null ? [
+                'files' => ['required', 'array', 'min:1', 'max:'.self::MAX_FILES],
+                'files.*' => ['file'],
+                'file_description' => ['nullable', 'string', 'max:1000'],
+            ] : []),
         ];
     }
 
@@ -100,11 +109,25 @@ class SaveImprovementRequest extends FormRequest
     /**
      * @return array<string, string>
      */
+    public function messages(): array
+    {
+        return [
+            'files.required' => __('improvements.errors.files_required'),
+            'files.*.file' => __('improvements.errors.file_failed'),
+            'files.*.uploaded' => __('improvements.errors.file_failed'),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
     public function attributes(): array
     {
         return [
             'title' => __('improvements.fields.title'),
             'issue' => __('improvements.fields.issue'),
+            'background' => __('improvements.fields.background'),
+            'files' => __('improvements.fields.files'),
             'department' => __('improvements.fields.department'),
         ];
     }

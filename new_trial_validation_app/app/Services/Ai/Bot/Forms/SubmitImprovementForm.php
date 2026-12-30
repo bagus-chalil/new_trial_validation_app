@@ -2,18 +2,40 @@
 
 namespace App\Services\Ai\Bot\Forms;
 
-use App\Actions\Improvements\SaveImprovement;
 use App\Http\Requests\Improvements\SaveImprovementRequest;
 use App\Models\Improvement;
 use App\Models\User;
 use App\Services\Validation\ValidationRoles;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
-/** An improvement idea from another department, as on Projects > Improvement. Files are added on its page. */
+/**
+ * An improvement idea from another department, as on Projects > Improvement. A request needs a photo, video or
+ * document and chat takes no files, so the answers are handed to the normal form, where the user adds the
+ * file and submits.
+ */
 class SubmitImprovementForm extends ChatForm
 {
-    public function __construct(private readonly SaveImprovement $save) {}
+    private const DRAFT_SECONDS = 7200;
+
+    /** @return array<string, string>|null answers waiting for their photos */
+    public static function draft(User $user): ?array
+    {
+        $draft = Cache::get(self::draftKey($user));
+
+        return is_array($draft) ? $draft : null;
+    }
+
+    public static function forgetDraft(User $user): void
+    {
+        Cache::forget(self::draftKey($user));
+    }
+
+    private static function draftKey(User $user): string
+    {
+        return 'improvement-draft:'.$user->id;
+    }
 
     public function key(): string
     {
@@ -45,7 +67,7 @@ class SubmitImprovementForm extends ChatForm
 
     public function fields(User $user): array
     {
-        $fields = ['title' => true, 'issue' => true, 'purpose' => false, 'department' => true];
+        $fields = ['title' => true, 'issue' => true, 'background' => true, 'purpose' => false, 'department' => true];
 
         return SaveImprovementRequest::types() === [] ? $fields : [...$fields, 'type' => false];
     }
@@ -55,6 +77,7 @@ class SubmitImprovementForm extends ChatForm
         return [
             'title' => 'Judul singkat usulan improvement',
             'issue' => 'Masalah yang terjadi sekarang',
+            'background' => 'Latar belakang: kondisi atau proses saat ini',
             'purpose' => 'Tujuan atau hasil yang diharapkan',
             'department' => 'Kode department pengusul: '.implode(', ', SaveImprovementRequest::departments()),
             'type' => 'Jenis improvement: '.implode(', ', SaveImprovementRequest::types()),
@@ -63,12 +86,12 @@ class SubmitImprovementForm extends ChatForm
 
     public function freeText(): array
     {
-        return ['title', 'issue', 'purpose'];
+        return ['title', 'issue', 'background', 'purpose'];
     }
 
     public function labels(): array
     {
-        return ['title' => 'judul(?:nya)?|title|제목', 'issue' => 'masalah(?:nya)?|issue|problem|문제', 'purpose' => 'tujuan(?:nya)?|purpose|목적', 'department' => 'department|departemen|dept|부서', 'type' => 'jenis(?:nya)?|type|유형'];
+        return ['title' => 'judul(?:nya)?|title|제목', 'issue' => 'masalah(?:nya)?|issue|problem|문제', 'background' => 'latar belakang(?:nya)?|background|배경', 'purpose' => 'tujuan(?:nya)?|purpose|목적', 'department' => 'department|departemen|dept|부서', 'type' => 'jenis(?:nya)?|type|유형'];
     }
 
     public function defaults(User $user): array
@@ -120,12 +143,13 @@ class SubmitImprovementForm extends ChatForm
     public function save(User $user, array $values): array
     {
         $request = $this->request($user);
-        $data = Validator::make($values, $request->rules(), [], $request->attributes())->validate();
-        $improvement = ($this->save)(null, $data, $user, ['source' => Improvement::SOURCE_OTHER_DEPARTMENT]);
+        $rules = array_intersect_key($request->rules(), $this->fields($user));
+        $data = Validator::make($values, $rules, [], $request->attributes())->validate();
+        Cache::put(self::draftKey($user), $data, self::DRAFT_SECONDS);
 
         return [
-            'text' => __('bot_form.forms.submit_improvement.done', ['title' => $improvement->title]),
-            'href' => route('projects.improvements.show', $improvement->id, false),
+            'text' => __('bot_form.forms.submit_improvement.done', ['title' => $data['title']]),
+            'href' => route('projects.improvements.index', ['ajukan' => 1, 'draft' => 1], false),
             'link' => __('bot_form.forms.submit_improvement.link'),
         ];
     }

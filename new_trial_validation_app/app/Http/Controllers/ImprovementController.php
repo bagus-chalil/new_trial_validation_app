@@ -7,6 +7,7 @@ use App\Actions\Improvements\ConvertImprovementToProject;
 use App\Actions\Improvements\DeleteImprovement;
 use App\Actions\Improvements\ReviewImprovement;
 use App\Actions\Improvements\SaveImprovement;
+use App\Actions\Improvements\StoreImprovementFile;
 use App\Actions\Validation\AssignImprovementNumber;
 use App\Actions\Validation\LinkCaseImprovement;
 use App\Http\Requests\Improvements\ReviewImprovementRequest;
@@ -23,11 +24,15 @@ use App\Models\ValidationCaseLink;
 use App\Models\ValidationClientDecision;
 use App\Models\ValidationImprovementEvaluation;
 use App\Policies\ImprovementPolicy;
+use App\Services\Ai\Bot\Forms\SubmitImprovementForm;
 use App\Services\Validation\ValidationRoles;
 use App\Support\ProjectOptions;
+use App\Support\ProjectUploadGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -101,10 +106,13 @@ class ImprovementController extends Controller
             'prefill' => $prefill,
             // Sidebar shortcut "Ajukan Improvement" opens the dialog straight away.
             'openCreate' => $request->boolean('ajukan'),
+            // Answers collected by the chatbot; the photos are added here.
+            'draft' => $request->boolean('draft') ? SubmitImprovementForm::draft($user) : null,
+            'uploadLimitMb' => ProjectOptions::MAX_UPLOAD_BYTES / 1024 / 1024,
         ]);
     }
 
-    public function store(SaveImprovementRequest $request, SaveImprovement $action): RedirectResponse
+    public function store(SaveImprovementRequest $request, SaveImprovement $action, StoreImprovementFile $storeFile): RedirectResponse
     {
         $user = $request->user();
 
@@ -118,10 +126,32 @@ class ImprovementController extends Controller
             abort(403, __('improvements.errors.pie_use_project'));
         }
 
-        $improvement = $action(null, $request->validated(), $user, [
-            'source' => $source,
-            'source_trial_id' => $trial?->id,
-        ]);
+        /** @var list<UploadedFile> $uploads */
+        $uploads = array_values((array) $request->file('files', []));
+        $description = $request->filled('file_description') ? (string) $request->input('file_description') : null;
+
+        // Every file is checked first, so one refused file saves nothing.
+        try {
+            foreach ($uploads as $upload) {
+                ProjectUploadGuard::check($upload);
+            }
+
+            $improvement = DB::transaction(function () use ($action, $storeFile, $request, $user, $source, $trial, $uploads, $description): Improvement {
+                $saved = $action(null, $request->validated(), $user, [
+                    'source' => $source,
+                    'source_trial_id' => $trial?->id,
+                ]);
+                foreach ($uploads as $upload) {
+                    $storeFile($saved, $upload, $description, $user);
+                }
+
+                return $saved;
+            });
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors(['files' => $e->getMessage()]);
+        }
+
+        SubmitImprovementForm::forgetDraft($user);
 
         if ($trial !== null) {
             $this->linkTrialCase($improvement, $trial, $user);

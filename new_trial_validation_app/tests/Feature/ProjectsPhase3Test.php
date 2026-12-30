@@ -25,6 +25,7 @@ function improvementPayload(array $overrides = []): array
         'issue' => 'Changeover takes 90 minutes.',
         'background' => 'Manual cleaning.',
         'links' => "https://example.test/a\nhttps://example.test/b\n",
+        'files' => [UploadedFile::fake()->image('condition.jpg')],
     ], $overrides);
 }
 
@@ -103,7 +104,35 @@ test('any non-viewer submits an improvement and a viewer cannot', function () {
     $this->actingAs($operator)->get(route('projects.improvements.show', $improvement))->assertForbidden();
 
     $this->actingAs($contributor)->post(route('projects.improvements.store'), ['title' => ''])
-        ->assertSessionHasErrors(['title', 'issue']);
+        ->assertSessionHasErrors(['title', 'issue', 'background', 'files']);
+});
+
+test('a new improvement request needs evidence, which is stored with it', function () {
+    $dept = User::factory()->create(['role' => 'Team Leader', 'department' => 'PROD']);
+    $store = fn (array $overrides) => $this->actingAs($dept)->post(route('projects.improvements.store'), improvementPayload($overrides));
+
+    $store(['files' => []])->assertSessionHasErrors(['files' => __('improvements.errors.files_required')]);
+    $store(['background' => ''])->assertSessionHasErrors('background');
+    // One refused file saves nothing, not even the good one next to it.
+    $store(['files' => [UploadedFile::fake()->image('ok.jpg'), UploadedFile::fake()->create('shell.php', 1)]])->assertSessionHasErrors('files');
+    $store(['files' => array_fill(0, 11, UploadedFile::fake()->image('many.jpg'))])->assertSessionHasErrors('files');
+    expect(Improvement::count())->toBe(0)->and(ImprovementFile::count())->toBe(0);
+    expect(Storage::disk('project_files')->allFiles())->toBe([]);
+
+    $store([
+        'files' => [UploadedFile::fake()->image('condition.jpg'), UploadedFile::fake()->create('line3.mp4', 200, 'video/mp4')],
+        'file_description' => 'Tutup miring di line 3',
+    ])->assertSessionHasNoErrors();
+
+    $files = ImprovementFile::where('improvement_id', Improvement::sole()->id)->orderBy('id')->get();
+    expect($files->pluck('file_name')->all())->toBe(['condition.jpg', 'line3.mp4'])
+        ->and($files->pluck('phase')->unique()->all())->toBe(['before'])
+        ->and($files[0]->description)->toBe('Tutup miring di line 3');
+    Storage::disk('project_files')->assertExists($files->pluck('stored_name')->all());
+
+    // Editing the text later does not ask for the files again.
+    $this->actingAs($dept)->put(route('projects.improvements.update', Improvement::sole()), array_diff_key(improvementPayload(['title' => 'Edited']), ['files' => 1]))
+        ->assertSessionHasNoErrors();
 });
 
 test('PIE and Admin file a Self Improvement as a Project and never as a request', function () {

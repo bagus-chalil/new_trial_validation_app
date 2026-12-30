@@ -11,7 +11,9 @@ use App\Models\User;
 use App\Models\ValidationCase;
 use App\Models\ValidationCaseLink;
 use App\Services\Validation\CaseToolingCodes;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /*
  * Trial Validation v2.0 Tahap 8b, round 2: Line Configuration auto draft +
@@ -173,8 +175,10 @@ test('an improvement raised from a trial report is stamped as trial kind and tie
     $this->actingAs($requester)->get(route('projects.improvements.index', ['from_trial' => $trial->id]))
         ->assertInertia(fn ($p) => $p->where('prefill.trial_id', $trial->id)->where('can.create', true));
 
+    Storage::fake('project_files');
     $this->actingAs($requester)->post(route('projects.improvements.store'), [
-        'title' => 'From trial', 'department' => 'PROD', 'type' => 'Quality', 'issue' => 'Leaks at the seal', 'from_trial' => $trial->id,
+        'title' => 'From trial', 'department' => 'PROD', 'type' => 'Quality', 'issue' => 'Leaks at the seal', 'background' => 'Seen in the trial', 'from_trial' => $trial->id,
+        'files' => [UploadedFile::fake()->image('leak.jpg')],
     ])->assertRedirect();
 
     $improvement = Improvement::firstOrFail();
