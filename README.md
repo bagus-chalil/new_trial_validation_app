@@ -1,121 +1,59 @@
-# Trial Validation System PHP + MySQL v4
+# QAC Super Apps
 
-## Instalasi
-Requirement: PHP 8.5 bih baru, MySQL/MariaDB, dan ekstensi PDO MySQL aktif.
+Repo ini berisi aplikasi QAC yang dibuka dari satu Portal: **Trial Validation** (validasi produk) dan **IPC** (pemeriksaan mutu selama produksi).
 
-1. Extract folder `trial_validation_app` ke `C:\xampp\htdocs\trial_validation_app`.
-2. Buka phpMyAdmin, import file: `database/trial_validation_system_mysql.sql`.
-3. Untuk testing cepat, jalankan PHP built-in server:
-   ```powershell
-   cd C:\xampp\htdocs\trial_validation_app
-   C:\xampp\php\php.exe -S localhost:8000 -t public
-   ```
-4. Buka `http://localhost:8000`.
+| Folder | Isi |
+|---|---|
+| [`portal/`](portal/) | Halaman pintu masuk |
+| [`new_trial_validation_app/`](new_trial_validation_app/) | Trial Validation (Laravel + React) |
+| [`ipc_app/`](ipc_app/) | IPC (Laravel + React) |
+| `app/`, `public/`, `config/`, `database/` | Aplikasi Trial Validation lama. Login ditutup sejak 30 Desember 2026 dan dialihkan ke Portal. |
+| [`deploy/`](deploy/) | Panduan dan contoh konfigurasi server |
+| [`warehouse/`](warehouse/) | Skrip SQL data warehouse |
 
-## Deploy on-prem dengan XAMPP Apache
-Folder project sudah dilengkapi `.htaccess` agar bisa dijalankan dari subfolder XAMPP tanpa ubah VirtualHost. Jika Apache XAMPP sudah mengizinkan `.htaccess`, cukup buka:
+## Dokumentasi
 
-```text
-http://IP-SERVER/trial_validation_app/
+| Kebutuhan | Dokumen |
+|---|---|
+| Memahami keseluruhan sistem | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Arsitektur Trial Validation | [new_trial_validation_app/docs/ARCHITECTURE.md](new_trial_validation_app/docs/ARCHITECTURE.md) |
+| Arsitektur IPC | [ipc_app/docs/ARCHITECTURE.md](ipc_app/docs/ARCHITECTURE.md) |
+| Memakai Trial Validation | [USER_GUIDE.md](USER_GUIDE.md) |
+| Memakai IPC | [Manual Book IPC](ipc_app/docs/qa/Manual_Book_ipc_app.pdf) (keadaan Oktober 2026, belum memuat approval dua level) |
+| Deploy dan mengurus server | [deploy/README.md](deploy/README.md) |
+| UAT dan laporan uji | `new_trial_validation_app/docs/qa/`, `ipc_app/docs/qa/` |
+
+## Menjalankan di komputer lokal
+
+Kebutuhan: PHP 8.3 ke atas, Composer, Node.js, dan MySQL (Laragon sudah cukup).
+
+```powershell
+# Sekali di awal, untuk masing-masing aplikasi (new_trial_validation_app dan ipc_app)
+composer install
+copy .env.example .env      # lalu isi koneksi database
+php artisan key:generate
+npm install
+npm run build
+php artisan migrate         # hanya ke database lokal
 ```
 
-Contoh:
+```powershell
+# Terminal 1, dari folder repo
+php -S localhost:9003 -t portal
 
-```text
-http://192.168.1.10/trial_validation_app/
+# Terminal 2
+cd new_trial_validation_app; php artisan serve --port=9001
+
+# Terminal 3
+cd ipc_app; php artisan serve --port=9002
 ```
 
-Jika masih tampil folder, berarti `.htaccess` belum aktif di Apache. Untuk akses cepat tanpa ubah Apache, buka:
+Buka `http://localhost:9003`. Alamat tujuan kedua kartu Portal diatur di `portal/config.js`.
 
-```text
-http://IP-SERVER/trial_validation_app/public/
-```
+Akun dibuat oleh Admin di masing-masing aplikasi. Jangan menulis password di repo ini.
 
-Namun URL yang paling rapi tetap memakai document root ke folder `public`.
+## Sebelum mengubah sesuatu
 
-Rekomendasi:
-
-1. Buka file Apache VirtualHost:
-   ```text
-   C:\xampp\apache\conf\extra\httpd-vhosts.conf
-   ```
-2. Tambahkan konfigurasi:
-   ```apache
-   <VirtualHost *:80>
-       ServerName trial-validation.local
-       DocumentRoot "C:/xampp/htdocs/trial_validation_app/public"
-
-       <Directory "C:/xampp/htdocs/trial_validation_app/public">
-           AllowOverride All
-           Require all granted
-           DirectoryIndex index.php
-       </Directory>
-   </VirtualHost>
-   ```
-3. Pastikan file ini aktif di `C:\xampp\apache\conf\httpd.conf`:
-   ```apache
-   Include conf/extra/httpd-vhosts.conf
-   ```
-4. Tambahkan host di server dan PC user yang akan akses:
-   ```text
-   192.168.1.10 trial-validation.local
-   ```
-   Ganti `192.168.1.10` dengan IP server on-prem.
-5. Restart Apache dari XAMPP Control Panel.
-6. Buka:
-   ```text
-   http://trial-validation.local
-   ```
-
-Jika tidak ingin memakai domain lokal, akses via IP juga bisa, asalkan VirtualHost/default site Apache diarahkan ke `C:/xampp/htdocs/trial_validation_app/public`.
-
-## Login default
-- Admin: admin@local.test / admin123
-- Staff: staff@local.test / staff123
-- PRD: prd@local.test / prd123
-- RNI: rni@local.test / rni123
-- QAC: qac@local.test / qac123
-- PRNI: prni@local.test / prni123
-- PI: pi@local.test / pi123
-- Manager QAC: manager.qac@local.test / manager123
-
-## Catatan perubahan v4
-- Password login tersembunyi dan disimpan hash.
-- Password user hanya bisa diubah Admin dari menu Users.
-- Staff dan Admin bisa tambah parameter; reviewer tidak bisa.
-- Reviewer/Manager tidak melihat menu New Trial.
-- Product Name dari database Product dengan Select2 search, FG Code otomatis.
-- Product Type menentukan parameter validation.
-- Risk Level: Low, Medium, High.
-- Estimate Qty angka saja.
-- Validasi field wajib tidak mereset data input.
-- Decision OK/NOT OK/N/A sesuai rule.
-- Weighing Packaging dan Filling dinamis: minimal 1 sample jika tidak Skip.
-- Summary menampilkan semua timbang dan semua foto per kategori.
-
-## Upgrade hardening
-Jika database sudah pernah di-import sebelum update hardening, jalankan file:
-
-```sql
-database/20260506_hardening_migration.sql
-database/20260506_add_trial_header_fields.sql
-database/20260506_normalize_reviewer_departments.sql
-database/20260702_trial_edit_permissions.sql
-database/20260702_selected_approver.sql
-```
-
-Perubahan utama:
-- Semua form POST memakai CSRF token.
-- Submit review berubah menjadi POST dan dicek kelengkapan datanya.
-- Review memiliki `review_round`, sehingga revisi tidak menimpa riwayat review lama.
-- Approval Manager QAC memakai password e-signature dan comment wajib.
-- Upload foto divalidasi MIME, ukuran maksimum 10 MB, dan nama file dibuat acak.
-- Audit trail disimpan di tabel `audit_logs`.
-- Header trial memiliki field tambahan: Batch Number, Bulk Code, Support Team, Initiated person/team, Reason, dan B.O.M.
-- Department user reviewer dinormalisasi agar role PRD/RNI/QAC/PRNI/PI selalu bisa melihat review department sebelumnya.
-- Draft report hanya dapat dilihat/diedit oleh owner atau Staff yang diberi permission oleh Super Admin.
-- Staff dapat memilih approver user aktif mana pun saat submit review; approval hanya muncul untuk approver terpilih, Manager QAC unassigned, atau Admin/Super Admin.
-
-## Catatan akses
-- `Super Admin` dapat mengelola kategori hak akses, kategori reviewer, dan mengubah role user dari menu **Super Admin > Hak Akses**.
-- `Viewer` hanya diberi akses lihat report dan tidak dapat mencetak report melalui tombol aplikasi
+- Database production dipakai setiap hari. Jangan menjalankan `migrate:fresh`, `migrate:refresh`, atau `db:wipe` tanpa memeriksa `.env`.
+- Tes IPC hanya boleh memakai database `ipc_system_testing`.
+- Push ke `development` atau `production` langsung merilis ke server, termasuk migrasi database.

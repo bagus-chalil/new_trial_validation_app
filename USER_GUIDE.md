@@ -1,6 +1,6 @@
 # Buku Panduan Pengguna - Trial Validation v2.0
 
-Versi: pembaruan 14 Desember 2026 (menggantikan draft 2 Desember; untuk UAT BA-UAT-TV-001). Nama menu mengikuti tampilan
+Versi: pembaruan 30 Desember 2026 (menggantikan draft 2 Desember; untuk UAT BA-UAT-TV-001). Nama menu mengikuti tampilan
 bahasa Indonesia; bahasa dapat diganti dari header (Indonesia / English / Korean) dan berlaku juga untuk PDF dan e-mail.
 
 > Panduan ini ditulis dari aturan yang ada di aplikasi. Bila tampilan di layar Anda berbeda dengan panduan ini
@@ -46,8 +46,17 @@ Trial Validation v2.0 mengelola seluruh rangkaian validasi satu produk, bukan ha
 - Prinsip kerja: **"Digital First, Meeting by Exception"**. Departemen mengisi secara paralel di aplikasi; rapat hanya
   untuk kasus yang memang perlu dibahas (lihat Mode Meeting).
 
-Status Trial yang dipakai bersama aplikasi lama tidak berubah: Draft, In Review, Ready for Approval, Approved,
+Status Trial: Draft, In Review, Ready for Approval, Approved,
 Need Revision, Rejected.
+
+### Cara masuk
+
+1. Buka **Portal QAC Super Apps**, lalu pilih kartu **Trial Validation**.
+2. Masuk dengan e-mail dan password Anda. Akun lama tetap berlaku.
+3. Bila lupa password, pakai tautan lupa password di halaman login atau hubungi Admin. Akun yang nonaktif karena lama tidak dipakai
+   hanya bisa diaktifkan lagi oleh Admin.
+
+Alamat aplikasi lama tidak menerima login lagi dan otomatis membuka Portal. Perbarui bookmark Anda ke alamat Portal.
 
 ## 2. Peran dan menu yang terlihat
 
@@ -79,7 +88,6 @@ Grup menu utama (sidebar):
   untuk PIE / PROD).
 - **Manajemen Pengguna**: Pengguna (Admin), Hak Akses dan Lane Approval (Super Admin).
 - **Sistem** (Admin): Notifikasi, Tempat Sampah, Arsip, Log Aktivitas, Pertanyaan Bot.
-- Di bawah sidebar: **Aplikasi Lama** untuk membuka aplikasi versi sebelumnya selama masa transisi.
 
 ## 3. Alur kerja harian dan Pekerjaan Saya
 
@@ -385,5 +393,6 @@ Modul ini menggantikan aplikasi Project Tracking PIE yang terpisah.
 - **PDF berbahasa Korea tampil kotak-kotak.** Font Korea belum terpasang di server; laporkan ke IT.
 - **Lupa password.** Hubungi Admin.
 - **Kendala / error.** Catat pesan dan waktu kejadian, lalu hubungi IT Support.
-- Gunakan menu **Notifikasi** untuk riwayat pemberitahuan, dan tombol *Aplikasi Lama* di bagian bawah sidebar bila perlu
-  membuka aplikasi versi sebelumnya selama masa transisi.
+- Gunakan menu **Notifikasi** untuk riwayat pemberitahuan.
+- **Aplikasi lama tidak bisa dibuka lagi.** Login-nya ditutup sejak 30 Desember 2026. Alamat lama otomatis membuka Portal; pilih
+  **Trial Validation** di sana dan masuk dengan akun yang sama. Data lama tetap tersedia di aplikasi ini.

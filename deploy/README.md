@@ -330,7 +330,7 @@ branch lain.
 2. Cek tab **Actions** di GitHub → workflow "Mirror all branches to GitLab" harus hijau.
 3. Cek **CI/CD → Pipelines** di project GitLab → pipeline harus jalan dan job `deploy_legacy_development` sukses (job `deploy_legacy_production` tidak muncul sama sekali untuk push ini, karena `rules`-nya membatasi per branch).
 4. Cek server: `ls -la /var/www/trial_validation_app-development` harus ter-update.
-5. Buka URL/port development di browser, pastikan halaman login legacy app muncul.
+5. Buka URL/port development legacy di browser, pastikan langsung dialihkan ke Portal development (login legacy sudah ditutup, lihat §9).
 
 **Baru kalau sudah yakin, production:**
 1. Push/merge ke branch `production` di GitHub.
@@ -466,25 +466,41 @@ localhost. Legacy (yang tadinya di port default) pindah ke `9000`-`9003`:
 
 | Aplikasi | Prod HTTP→HTTPS | Prod HTTPS | Dev HTTP→HTTPS | Dev HTTPS |
 |---|---|---|---|---|
-| Portal (pintu masuk, pilih legacy / new app / ipc) | 80 | **443** | 8080 | **8443** |
+| Portal (pintu masuk, pilih Trial Validation / IPC) | 80 | **443** | 8080 | **8443** |
 | Legacy | 9000 | **9001** | 9002 | **9003** |
 | new_trial_validation_app | 9010 | **9011** | 9012 | **9013** |
 | ipc_app | 9020 | **9021** | 9022 | **9023** |
 
 Alur pemakaian: user buka IP polos / portal (`:443` prod / `:8443` dev,
 efektifnya cuma `https://100.100.160.23`) → pilih salah satu tombol → masuk
-ke legacy (`:9001`/`:9003`), new_trial_validation_app (`:9011`/`:9013`),
-atau ipc_app (`:9021`/`:9023`). Dari new_trial_validation_app, tombol
-"Aplikasi Lama" di sidebar balik ke legacy **environment yang sama** (prod
-balik ke prod `:9001`, dev balik ke dev `:9003`) lewat SSO bridge — `ipc_app`
-tidak ada SSO/tombol balik sama sekali, app-nya independen (lihat
-CLAUDE.md).
+ke new_trial_validation_app (`:9011`/`:9013`) atau ipc_app
+(`:9021`/`:9023`). Keduanya punya login sendiri-sendiri.
+
+### Login legacy ditutup (sejak 30 Desember 2026)
+
+Legacy (`:9001`/`:9003`) tidak menerima login lagi. `/login`, `/sso/consume`,
+`/logout`, dan semua halaman yang dibuka tanpa sesi dialihkan ke Portal.
+Tombol "Aplikasi Lama" di new_trial_validation_app sudah dihapus. Vhost dan
+folder legacy **jangan dihapus dulu**: `public/uploads/` masih dipakai
+new_trial_validation_app.
+
+- **Alamat Portal** diambil dari `portal_url` di `config/sso.php` server. Bila
+  tidak ada: production ke host yang sama di port default, development (port
+  9002/9003) ke `:8443`. Jadi biasanya tidak ada yang perlu diatur.
+- **Sesi yang masih terbuka** tetap jalan sampai logout atau browser ditutup,
+  supaya orang tidak kehilangan isian. Untuk mengakhiri semuanya sekaligus,
+  hapus file sesi legacy (isian yang belum disimpan akan hilang):
+  `sudo find /var/www/trial_validation_app/storage/sessions -name 'sess_*' -delete`
+- **Cek setelah deploy** (harus `302` dengan `Location` ke Portal):
+  `curl -skI https://100.100.160.23:9001/login`
+- **Rollback**: `git revert` commit penutupan login, lalu push. Tidak ada
+  perubahan database.
 
 **Portal sendiri tidak punya halaman `/login`** — dia cuma static chooser
 (`index.html` + dua tombol). Kalau ada yang buka
 `https://100.100.160.23/login` (di port Portal) bakal 404 by design; login
-yang beneran ada di masing-masing app setelah klik tombolnya (`:9001`/`:9003`
-legacy, `:9011`/`:9013` new app, `:9021`/`:9023` ipc).
+yang beneran ada di masing-masing app setelah klik tombolnya
+(`:9011`/`:9013` new app, `:9021`/`:9023` ipc).
 
 File vhost contoh (pola sama seperti legacy: HTTP redirect + HTTPS
 self-signed, lihat komentar di `nginx-legacy.conf.example` untuk penjelasan
@@ -521,7 +537,8 @@ window.PORTAL_CONFIG = {
 EOF
 ```
 
-**`config/sso.php`** (legacy) — isi `new_app_url` sesuai environment:
+**`config/sso.php`** (legacy) — isi `new_app_url` sesuai environment (dipakai
+tombol "Buka Aplikasi Baru" bagi sesi legacy yang masih terbuka):
 
 ```php
 <?php
@@ -535,25 +552,25 @@ return [
 <?php
 // Development: /var/www/trial_validation_app-development/config/sso.php
 return [
-  'new_app_url' => 'https://100.100.160.23:9013'
+  'new_app_url' => 'https://100.100.160.23:9013',
+  'portal_url' => 'https://100.100.160.23:8443'
 ];
 ```
 
 **`new_trial_validation_app/.env`** (dibuat manual saat setup Laravel-nya,
-lihat komentar di `nginx-new-app.conf.example`) — `OLD_APP_URL` mengarah ke
-legacy **environment yang sama**, jangan silang (dev new-app jangan
-mengarah ke legacy production). Legacy TIDAK lagi di port default, jadi
-kedua URL di bawah harus eksplisit sebut port-nya:
+lihat komentar di `nginx-new-app.conf.example`). `OLD_APP_URL` tidak dipakai
+lagi dan boleh dihapus dari `.env` server.
 
-| Environment | `APP_URL` | `OLD_APP_URL` |
-|---|---|---|
-| Production | `https://100.100.160.23:9011` | `https://100.100.160.23:9001` |
-| Development | `https://100.100.160.23:9013` | `https://100.100.160.23:9003` |
+| Environment | `APP_URL` |
+|---|---|
+| Production | `https://100.100.160.23:9011` |
+| Development | `https://100.100.160.23:9013` |
 
-**Link "Kembali ke Portal" di halaman login (ketiga app).** Kalau tidak di-set,
+**Link "Kembali ke Portal" di halaman login (new app dan ipc) dan pengalihan
+login legacy.** Kalau tidak di-set,
 link-nya otomatis ke host yang sama di port default (`https://100.100.160.23`),
 yang **sudah benar untuk production**. Untuk **development** (portal di `:8443`)
-harus di-set eksplisit:
+harus di-set eksplisit (untuk legacy opsional, sudah ada fallback `:8443`):
 
 | Environment | `new_trial_validation_app/.env` & `ipc_app/.env` | legacy `config/sso.php` |
 |---|---|---|

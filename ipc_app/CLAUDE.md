@@ -4,6 +4,8 @@
 
 This is **IPC** (In Process Control), a Laravel + Inertia.js (React) app scaffolded from `laravel/react-starter-kit` — the same pattern as `../new_trial_validation_app/`, but a **fully separate project**. It shares no code, no database, and no auth/session with `../new_trial_validation_app/` or the legacy app at the repo root; the only thing tying it to those apps is that all three run on the same machine, on the same MySQL instance (as separate databases), and are reachable from the shared `../portal/` chooser.
 
+**Architecture overview:** `docs/ARCHITECTURE.md` (flow, roles, data model, integrations, queues, schedule). Update it when one of those changes.
+
 Its predecessor is a Microsoft Power Apps/Dataverse app (a production quality-inspection tool: Startup Check → Filling → Packing → Finished Good → Approval → Print), not a MySQL app. That means **there is no legacy schema to stay compatible with** — unlike `new_trial_validation_app/`, which must match `trial_validation_system`'s existing `users` table (`password_hash`, no `email_verified_at`, etc.), this app's migrations are stock Laravel, unmodified. Do not port `Schema::hasTable()` shared-DB-skip guards or custom `users` columns from `new_trial_validation_app/` here — they exist there for reasons that don't apply to this app's own, exclusively-owned database.
 
 ## Status
@@ -794,13 +796,13 @@ cd ipc_app
 php artisan migrate
 ```
 
-**`migrate:fresh` / `migrate:refresh` / `db:wipe` are safe to run here** — `ipc_system` is exclusively owned by this app, nothing else reads or writes it. This is the opposite situation from `new_trial_validation_app/`, where those same commands once wiped the *shared* `trial_validation_system` DB by accident (see that project's `CLAUDE.md` and the `shared_db_wiped_2026_08_24` memory) — that incident doesn't apply here, but the general habit of double-checking `.env`/`DB_DATABASE` before a destructive migration command is still good practice. Note for Claude Code sessions specifically: this environment's own auto-mode safety classifier blocks `migrate:fresh` regardless of the above (hit 2026-09-02) — use plain `php artisan migrate` + `php artisan db:seed` (non-destructive, seeders use `firstOrCreate`) for routine verification instead.
+**Never run `migrate:fresh` / `migrate:refresh` / `db:wipe` against `ipc_system`.** The app is live and the local `ipc_system` is the regression copy of real data, also read by `new_trial_validation_app/`. Use `ipc_system_testing` for anything destructive, and check `DB_DATABASE` first.
 
 **`ipc_system_testing`** (created 2026-09-28, with the user's approval) is a second, empty, local-only schema used purely as the phpunit target (see Commands). It is not needed on any server: GitHub Actions (`.github/workflows/tests.yml`) runs tests on sqlite, and the GitLab deploy (`build_ipc_app_*` in the root `.gitlab-ci.yml`) never runs tests. It only runs `php artisan migrate --force` against the server's own `.env` DB, so new migrations (e.g. `ipc_logs`, `shelf_life_months`) apply there automatically on push. The server `.env` is excluded from rsync, so new env keys like `VISION_SERVICE_*` must be added to it by hand.
 
 ## Auth
 
-Stock Fortify, stock `users` table (`id`, `name`, `email`, `email_verified_at`, `password`, `remember_token`, timestamps). Registration is enabled by default — there's no legacy user base to seed against. No SSO, no shared session with the other two apps in this repo; a user needing access to more than one app logs into each separately.
+Starter-kit session auth (`routes/auth.php`, no Fortify), own `users` table with `role` and `is_active`; inactive accounts cannot log in. Roles: staff, approver (L1), approver_l2, admin, enforced through the Gates in `AppServiceProvider` and the batch policy. No SSO and no shared session with the other apps.
 
 ## Non-goals right now
 
@@ -808,7 +810,6 @@ Not yet built — do not assume any of this exists:
 - The entire IPC workflow (batch create/list, Startup Check, Start Inspection, Filling Check, Packing Check, Finished Check, Approval, Print) is done — see their sections under Status above. **Check the actual code (`grep`/`find` for the controller) before trusting this list** — it went stale once already (Filling Check sat done-but-undocumented for a while).
 - Photo/camera-capture attachment upload now exists for Startup Check (`im_number`/`color`/`temperature_setting`), Packing Check (5 fields), and Finished Check (`wi_number`/`exp_date`/`color`), plus Filling Check's single Color field (`FillingCheckController::uploadColorPhoto`, 2026-09-03 — the app's first real use of `ipc_attachments`) — every built stage now has its camera fields wired. `php artisan storage:link` must exist for any of this to actually serve files (already run once this session, but note it for a fresh environment).
 - Master Line / Master Product / Master Test Type admin CRUD screens — **done 2026-09-08**, see "Master admin CRUD" section below. Recycle Bin UI is done too (`RecycleBinController`).
-- Workflow-specific RBAC (who can do Startup Check vs. approve) — for now, all authenticated users are equivalent.
 - Any data migration from Power Apps/Dataverse/SharePoint Lists — when the real port happens, it's very likely a manual export/import, not an automated script.
 
 ===
