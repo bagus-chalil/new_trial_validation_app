@@ -209,7 +209,7 @@ class ToolingController extends Controller
             ? $tooling->project()->whereNull('deleted_at')->first(['id', 'name', 'code'])
             : null;
 
-        $abilities = ['update', 'signPrni', 'sendSample', 'signRni', 'receiveSample', 'pieCheck', 'signProduction', 'hold', 'reject', 'resume', 'assign', 'attach', 'deleteFile', 'promote', 'delete'];
+        $abilities = ['update', 'signPrni', 'sendSample', 'signRni', 'receiveSample', 'pieCheck', 'pieCorrect', 'signProduction', 'hold', 'reject', 'resume', 'assign', 'attach', 'deleteFile', 'promote', 'delete'];
 
         return Inertia::render('toolings/show', [
             'tooling' => [
@@ -344,15 +344,8 @@ class ToolingController extends Controller
             'send-sample' => $steps->sendSample($model, $user, (string) $data['date'], $note),
             'sign-rni' => $steps->signRni($model, $user, trim((string) $data['formula_info']), trim((string) $data['volume_suggest']), $note),
             'receive-sample' => $steps->receiveSample($model, $user, (string) $data['date'], $note),
-            'pie-check' => $steps->pieCheck($model, $user, [
-                'tools' => array_values((array) $data['tools']),
-                'recommended_machine' => (string) $data['recommended_machine'],
-                'need_invest' => (string) $data['need_invest'],
-                'need_invest_note' => $data['need_invest_note'] ?? null,
-                'production_note' => $data['production_note'] ?? null,
-                'risk_level' => (string) $data['risk_level'],
-                'note' => $note,
-            ]),
+            'pie-check' => $steps->pieCheck($model, $user, [...$this->pieCheckData($data), 'note' => $note]),
+            'pie-correct' => $steps->pieCorrect($model, $user, $this->pieCheckData($data), trim((string) $data['reason'])),
             'sign-production' => $steps->signProduction($model, $user, $note),
             'hold' => $steps->hold($model, $user, trim((string) $data['reason'])),
             'reject' => $steps->reject($model, $user, trim((string) $data['reason'])),
@@ -364,6 +357,22 @@ class ToolingController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('toolings.toast.step.'.$step)]);
 
         return to_route('projects.toolings.show', $model);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data  validated input of ToolingStepRequest
+     * @return array{tools: array<int, array{tool?: string|null, actual?: string|null, status?: string|null}>, recommended_machine: string, need_invest: string, need_invest_note: string|null, production_note: string|null, risk_level: string}
+     */
+    private function pieCheckData(array $data): array
+    {
+        return [
+            'tools' => array_values((array) $data['tools']),
+            'recommended_machine' => (string) $data['recommended_machine'],
+            'need_invest' => (string) $data['need_invest'],
+            'need_invest_note' => $data['need_invest_note'] ?? null,
+            'production_note' => $data['production_note'] ?? null,
+            'risk_level' => (string) $data['risk_level'],
+        ];
     }
 
     public function promote(Request $request, int $tooling, PromoteToolingToProject $action): RedirectResponse
@@ -448,6 +457,7 @@ class ToolingController extends Controller
             'signer_name' => $a->signer_name ?? '',
             'sign_date' => $a?->sign_date?->toDateString(),
             'signed_at' => $a?->signed_at?->format('Y-m-d H:i'),
+            'signed_ts' => $a?->signed_at?->getTimestamp(),
             'note' => $a?->note,
             'method' => $a->signature_method ?? '',
             'signed_by_account' => $a->signed_by_account ?? '',
@@ -513,6 +523,7 @@ class ToolingController extends Controller
                 'status' => (string) ($entry['status'] ?? ''),
                 'action' => $action,
                 'note' => (string) ($entry['note'] ?? ''),
+                'changes' => $entry['changes'] ?? [],
                 'code' => ! $legacy && preg_match('/^[A-Z_]+$/', $action) === 1,
             ];
         }

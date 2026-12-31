@@ -3,15 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use App\Models\ProjectFile;
 use App\Models\Tooling;
-use App\Services\Pdf\PdfService;
+use App\Services\Pdf\AttachmentPrinter;
 use App\Services\Projects\ToolingWorkflow;
-use App\Support\ProjectOptions;
 use App\Support\ToolingOptions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
@@ -26,6 +25,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class ToolingReportController extends Controller
 {
     private const FILTERS = ['all', 'need_invest', 'no_invest', 'project', 'rejected'];
+
+    /** The paper form is in English for every user. */
+    private const FORM_LOCALE = 'en';
 
     public function index(Request $request): Response
     {
@@ -164,23 +166,24 @@ class ToolingReportController extends Controller
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function pdf(int $tooling, PdfService $pdf): HttpResponse
+    public function pdf(int $tooling, AttachmentPrinter $printer): HttpResponse
     {
         $model = $this->find($tooling);
         Gate::authorize('view', $model);
 
-        $data = [...$this->formData($model), 'photos' => $this->photos($model)];
-
-        return $pdf->fromView('pdf.tooling', $data, $this->filename($model, 'pdf'));
+        return $printer->print('pdf.tooling', $this->formData($model), $this->attachments($model),
+            $this->filename($model, 'pdf'), 'Check Tooling '.$model->npd_no, self::FORM_LOCALE);
     }
 
     /** Word opens an HTML document saved as .doc, same trick as the old app. */
-    public function word(int $tooling): HttpResponse
+    public function word(int $tooling, AttachmentPrinter $printer): HttpResponse
     {
         $model = $this->find($tooling);
         Gate::authorize('view', $model);
 
-        return response(view('pdf.tooling', $this->formData($model))->render(), 200, [
+        $data = [...$this->formData($model), 'prints' => $printer->listed($this->attachments($model), self::FORM_LOCALE)];
+
+        return response(view('pdf.tooling', $data)->render(), 200, [
             'Content-Type' => 'application/msword; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="'.$this->filename($model, 'doc').'"',
         ]);
@@ -213,28 +216,12 @@ class ToolingReportController extends Controller
         ];
     }
 
-    /**
-     * Attached pictures as data URIs: the headless browser has no session, so
-     * it can't load them from the policy-gated file route. PDF only, Word
-     * doesn't render data URIs.
-     *
-     * @return list<string>
-     */
-    private function photos(Tooling $t): array
+    /** @return array<int, array{name: string, disk: string, path: string}> */
+    private function attachments(Tooling $t): array
     {
-        $disk = Storage::disk('project_files');
-        $photos = [];
-
-        foreach ($t->files()->where('is_missing', false)->orderBy('id')->get() as $file) {
-            $stored = basename($file->stored_name);
-            $mime = ProjectOptions::INLINE_TYPES[strtolower(pathinfo($stored, PATHINFO_EXTENSION))] ?? '';
-
-            if (str_starts_with($mime, 'image/') && $disk->exists($stored)) {
-                $photos[] = 'data:'.$mime.';base64,'.base64_encode((string) $disk->get($stored));
-            }
-        }
-
-        return $photos;
+        return $t->files()->orderBy('id')->get()
+            ->mapWithKeys(fn (ProjectFile $f) => [$f->id => ['name' => $f->file_name, 'disk' => 'project_files', 'path' => basename($f->stored_name)]])
+            ->all();
     }
 
     private function isNeedInvestPending(Tooling $t): bool

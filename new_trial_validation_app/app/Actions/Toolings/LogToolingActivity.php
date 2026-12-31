@@ -18,8 +18,9 @@ class LogToolingActivity
     /**
      * @param  array<string, mixed>|null  $old
      * @param  array<string, mixed>|null  $new
+     * @param  list<array{field: string, old: string, new: string}>  $changes  shown under the timeline entry
      */
-    public function __invoke(User $user, string $action, Tooling $tooling, ?string $note = null, ?array $old = null, ?array $new = null): void
+    public function __invoke(User $user, string $action, Tooling $tooling, ?string $note = null, ?array $old = null, ?array $new = null, array $changes = []): void
     {
         $history = $tooling->history_log ?? [];
         $history[] = [
@@ -28,6 +29,7 @@ class LogToolingActivity
             'status' => $tooling->status,
             'action' => $action,
             'note' => (string) ($note ?? ''),
+            ...($changes === [] ? [] : ['changes' => $changes]),
         ];
         $tooling->history_log = $history;
         $tooling->updated_by_name = $user->name;

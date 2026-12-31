@@ -13,7 +13,7 @@ divalidasi memiliki satu **Product Journey** (Case), dan dokumen lain menempel k
 | Backend | PHP 8.3 ke atas, Laravel 13, Fortify (login) |
 | Frontend | React 19 lewat Inertia 3, Tailwind 4, Vite 8, Wayfinder (rute bertipe untuk TypeScript) |
 | Database | MySQL |
-| PDF | Browsershot (Chromium headless) dari template Blade |
+| PDF | Browsershot (Chromium headless) dari template Blade; lampiran PDF ditempel di belakang formulir oleh `AttachmentPrinter` (Node, `@cantoo/pdf-lib`) |
 | Excel | PhpSpreadsheet |
 | Bahasa | Indonesia (bawaan), Inggris, Korea |
 

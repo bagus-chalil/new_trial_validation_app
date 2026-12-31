@@ -185,3 +185,27 @@ test('an admin can upload on any trial and delete anyone\'s attachment', functio
 
     expect(TrialAdditionalAttachment::pluck('original_name')->all())->toBe(['admin.jpg']);
 });
+
+test('the report PDF prints additional pictures and puts additional PDFs behind it', function () {
+    $owner = User::factory()->create(['email' => 'owner@local.test']);
+    $trial = makeAdditionalAttachmentTrial();
+    foreach (['coa.pdf' => 'application/pdf', 'extra.png' => 'image/png', 'lost.pdf' => 'application/pdf'] as $name => $mime) {
+        $row = TrialAdditionalAttachment::create([
+            'trial_id' => $trial->id, 'original_name' => $name, 'file_name' => 's-'.$name, 'mime_type' => $mime, 'size_bytes' => 10,
+        ]);
+        if ($name !== 'lost.pdf') {
+            Storage::disk('local')->put($row->storagePath(), 'content of '.$name);
+        }
+    }
+
+    $print = $this->actingAs($owner)->get(route('trials.report.pdf', ['trial' => $trial->id, 'attachments' => 1]))->assertOk()->getContent();
+    expect($print)
+        ->toContain('data:image/png;base64,'.base64_encode('content of extra.png'))
+        ->toContain('Lampiran 1, dicetak di halaman belakang')
+        ->toContain('File tidak ditemukan')
+        ->toContain('APPENDED Lampiran 1: coa.pdf')
+        ->not->toContain('APPENDED Lampiran 2');
+
+    $plain = $this->actingAs($owner)->get(route('trials.report.pdf', ['trial' => $trial->id]))->assertOk()->getContent();
+    expect($plain)->not->toContain('APPENDED');
+});

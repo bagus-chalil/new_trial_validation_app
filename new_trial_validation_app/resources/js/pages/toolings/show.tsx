@@ -89,6 +89,7 @@ type Approval = {
     signer_name: string;
     sign_date: string | null;
     signed_at: string | null;
+    signed_ts: number | null;
     note: string | null;
     method: string;
     signed_by_account: string;
@@ -102,6 +103,7 @@ type HistoryEntry = {
     status: string;
     action: string;
     note: string;
+    changes: { field: string; old: string; new: string }[];
     code: boolean;
 };
 
@@ -172,6 +174,7 @@ type Can = Record<
     | 'signRni'
     | 'receiveSample'
     | 'pieCheck'
+    | 'pieCorrect'
     | 'signProduction'
     | 'hold'
     | 'reject'
@@ -397,15 +400,24 @@ export default function ToolingShow({
                     </ConfirmDialog>
                 ) : null;
             case 'pie_check':
-                return can.pieCheck ? (
+            case 'pie_correct': {
+                const correction = action === 'pie_correct';
+
+                return (correction ? can.pieCorrect : can.pieCheck) ? (
                     <ConfirmDialog
                         trigger={trigger}
-                        title={t('toolings.actions.pie_check')}
-                        description={t('toolings.roles.pi')}
-                        confirmLabel={t('toolings.actions.pie_check')}
+                        title={t(`toolings.actions.${action}`)}
+                        description={t(
+                            correction
+                                ? 'toolings.show.pie_correct_dialog'
+                                : 'toolings.roles.pi',
+                        )}
+                        confirmLabel={t(`toolings.actions.${action}`)}
                         confirmVariant="default"
                         contentClassName="max-h-[90vh] overflow-y-auto sm:max-w-3xl"
-                        formProps={stepForm('pie-check')}
+                        formProps={stepForm(
+                            correction ? 'pie-correct' : 'pie-check',
+                        )}
                     >
                         {({ errors }) => (
                             <PieCheckFields
@@ -423,10 +435,12 @@ export default function ToolingShow({
                                     production_note: tooling.production_note,
                                     risk_level: tooling.risk_level,
                                 }}
+                                correction={correction}
                             />
                         )}
                     </ConfirmDialog>
                 ) : null;
+            }
             case 'sign_production':
                 return can.signProduction ? (
                     <ConfirmDialog
@@ -439,6 +453,11 @@ export default function ToolingShow({
                     >
                         {({ errors }) => (
                             <div className="mt-4 grid gap-4">
+                                <input
+                                    type="hidden"
+                                    name="pie_signed_at"
+                                    value={approvalFor('pi')?.signed_ts ?? ''}
+                                />
                                 <NoteField errors={errors} />
                                 <SignaturePasswordField errors={errors} />
                             </div>
@@ -483,6 +502,10 @@ export default function ToolingShow({
     };
     const firstOpen = TOOLING_ROLES.find((r) => !approvalFor(r)?.approved);
     const frozen = ['Revisi / Hold', 'Ditolak'].includes(tooling.status);
+    const pieOnHold =
+        can.resume &&
+        Boolean(approvalFor('pi')?.approved) &&
+        !approvalFor('production')?.approved;
 
     const hasMore =
         can.resume ||
@@ -1087,8 +1110,20 @@ export default function ToolingShow({
                         band="PRODUCTION"
                         tone="bg-amber-600"
                         title={t('toolings.show.section_check')}
-                        action={stepButton('pie_check', false)}
+                        action={
+                            stepButton('pie_check', false) ??
+                            stepButton('pie_correct', false)
+                        }
                     >
+                        {(can.pieCorrect || pieOnHold) && (
+                            <p className="border-b bg-amber-50 px-4 py-2 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+                                {t(
+                                    pieOnHold
+                                        ? 'toolings.show.pie_correct_on_hold'
+                                        : 'toolings.show.pie_correct_hint',
+                                )}
+                            </p>
+                        )}
                         {!can.pieCheck &&
                             tooling.status !== 'Approved' &&
                             !approvalFor('pi')?.approved && (
@@ -1626,6 +1661,24 @@ export default function ToolingShow({
                                                 <p className="mt-1 whitespace-pre-line text-muted-foreground">
                                                     {h.note}
                                                 </p>
+                                            )}
+                                            {h.changes.length > 0 && (
+                                                <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+                                                    {h.changes.map((c) => (
+                                                        <li key={c.field}>
+                                                            <span className="font-medium text-foreground">
+                                                                {t(
+                                                                    `toolings.fields.${c.field}`,
+                                                                )}
+                                                            </span>
+                                                            :{' '}
+                                                            <span className="line-through">
+                                                                {c.old || '-'}
+                                                            </span>{' '}
+                                                            → {c.new || '-'}
+                                                        </li>
+                                                    ))}
+                                                </ul>
                                             )}
                                         </li>
                                     );

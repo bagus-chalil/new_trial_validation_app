@@ -8,9 +8,6 @@
         default => 'Menunggu',
     };
     $approved = in_array($i->status, ['Disetujui', 'Selesai'], true);
-    $fileList = fn ($list) => $list->isEmpty()
-        ? '<span style="color:#64748b">Tidak ada lampiran</span>'
-        : $list->map(fn ($f) => '<div><b>'.e($f->file_name).'</b>'.($f->description ? ' &mdash; '.e($f->description) : '').'</div>')->implode('');
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -24,6 +21,10 @@
     .lbl { width: 190px; font-weight: 600; background: #f1f5f9; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .sec { background: #15803d; color: #fff; font-weight: 800; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .stamp { display: inline-block; border: 2px solid #15803d; color: #15803d; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 800; line-height: 1.25; }
+    .files { display: flex; flex-wrap: wrap; gap: 8px; }
+    .files figure { margin: 0; width: 160px; break-inside: avoid; font-size: 10px; overflow-wrap: anywhere; }
+    .files img { max-width: 160px; max-height: 150px; object-fit: contain; border: 1px solid #999; display: block; }
+    tr { break-inside: avoid; }
     @page { size: A4 portrait; margin: 10mm; }
 </style>
 </head>
@@ -45,7 +46,7 @@
   <tr><td class="lbl">2. Kondisi Saat Ini (Background)</td><td colspan="3" style="height:42px">{!! $nl($i->background) !!}</td></tr>
   <tr><td class="lbl">3. Alasan (Purpose)</td><td colspan="3" style="height:36px">{!! $nl($i->purpose) !!}</td></tr>
   <tr><td class="lbl">4. Target Hasil (Goals)</td><td colspan="3" style="height:36px">{!! $nl($i->goals) !!}</td></tr>
-  <tr><td class="lbl">5. Foto / Video / Dokumen &amp; Keterangan</td><td colspan="3">{!! $fileList($files) !!}</td></tr>
+  <tr><td class="lbl">5. Foto / Video / Dokumen &amp; Keterangan</td><td colspan="3">@include('pdf.partials.improvement-files', ['list' => $files])</td></tr>
   <tr><td colspan="4" class="sec">C. HASIL TINJAUAN &amp; KEPUTUSAN TIM PIE</td></tr>
   <tr><td class="lbl">Status &amp; Keputusan PIE</td><td><b>{{ $i->status }}</b> ({{ $decisionText }})</td><td class="lbl">PIC Review Tim PIE</td><td>{{ $i->pi_owner ?: '-' }}</td></tr>
   <tr><td class="lbl">Feedback Analisa Tim PIE</td><td colspan="3" style="height:44px">{!! $nl($i->pi_feedback) !!}</td></tr>
@@ -61,7 +62,7 @@
     <tr><td class="lbl">Kondisi Setelah Perbaikan</td><td colspan="3">{!! $nl($i->after_condition) !!}</td></tr>
     <tr><td class="lbl">Hasil</td><td colspan="3">{!! $nl($i->after_result) !!}</td></tr>
     <tr><td class="lbl">Tanggal Hasil</td><td>{{ $date($i->after_date) }}</td><td class="lbl">PIC Hasil</td><td>{{ $i->after_pic ?: '-' }}</td></tr>
-    <tr><td class="lbl">Bukti Hasil</td><td colspan="3">{!! $fileList($afterFiles) !!}</td></tr>
+    <tr><td class="lbl">Bukti Hasil</td><td colspan="3">@include('pdf.partials.improvement-files', ['list' => $afterFiles])</td></tr>
   @endif
   <tr>
     <td colspan="2" style="width:50%;text-align:center;padding:8px">

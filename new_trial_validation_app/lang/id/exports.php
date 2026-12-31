@@ -44,7 +44,11 @@ return [
 
     'attachments' => [
         'file_not_found' => 'File tidak ditemukan',
-        'pdf_listed_only' => 'File PDF — unduh dari halaman Report',
+        'number' => 'Lampiran :number',
+        'printed_after' => 'Lampiran :number, dicetak di halaman belakang',
+        'open_in_app' => 'Buka di aplikasi',
+        'unreadable' => 'File ini tidak bisa ikut dicetak (rusak atau dikunci password).',
+        'open_reference' => 'Buka di aplikasi: :reference',
     ],
 
     'line_config' => [

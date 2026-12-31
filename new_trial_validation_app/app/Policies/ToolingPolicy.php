@@ -76,6 +76,11 @@ class ToolingPolicy
         return ToolingWorkflow::canSign($user, $tooling, 'pi') && ToolingWorkflow::canPieCheck($tooling);
     }
 
+    public function pieCorrect(User $user, Tooling $tooling): bool
+    {
+        return ToolingWorkflow::canSign($user, $tooling, 'pi') && ToolingWorkflow::canPieCorrect($tooling);
+    }
+
     public function signProduction(User $user, Tooling $tooling): bool
     {
         return ToolingWorkflow::canSign($user, $tooling, 'production') && ToolingWorkflow::canProductionSign($tooling);

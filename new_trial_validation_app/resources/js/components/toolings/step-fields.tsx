@@ -79,7 +79,10 @@ type ToolRow = { tool: string; actual: string; status: string };
 
 const NO_STATUS = '__none__';
 
-/** PIE check: tool rows + machine / investment / risk, then the PIE signature. */
+/**
+ * PIE check: tool rows + machine / investment / risk, then the PIE signature.
+ * A correction of a signed check also asks for the reason.
+ */
 export function PieCheckFields({
     errors,
     initialTools,
@@ -88,6 +91,7 @@ export function PieCheckFields({
     investValues,
     riskLevels,
     initial,
+    correction = false,
 }: {
     readonly errors: Errors;
     readonly initialTools: ToolRow[];
@@ -102,6 +106,7 @@ export function PieCheckFields({
         production_note: string | null;
         risk_level: string;
     };
+    readonly correction?: boolean;
 }) {
     const { t } = useTranslation();
     const [rows, setRows] = useState<ToolRow[]>(
@@ -273,6 +278,15 @@ export function PieCheckFields({
                     />
                 </StepField>
             </div>
+
+            {correction && (
+                <StepField
+                    label={`${t('toolings.fields.correction_reason')} *`}
+                    error={errors.reason}
+                >
+                    <AssistedTextarea name="reason" rows={2} required />
+                </StepField>
+            )}
 
             <SignaturePasswordField errors={errors} />
         </div>

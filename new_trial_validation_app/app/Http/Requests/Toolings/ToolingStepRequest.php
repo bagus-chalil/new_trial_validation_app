@@ -26,6 +26,7 @@ class ToolingStepRequest extends FormRequest
         'sign-rni' => ['signRni', true],
         'receive-sample' => ['receiveSample', false],
         'pie-check' => ['pieCheck', true],
+        'pie-correct' => ['pieCorrect', true],
         'sign-production' => ['signProduction', true],
         'hold' => ['hold', false],
         'reject' => ['reject', false],
@@ -59,7 +60,8 @@ class ToolingStepRequest extends FormRequest
     {
         $note = ['nullable', 'string', 'max:1000'];
         $rules = match ($this->step()) {
-            'sign-prni', 'sign-production', 'resume' => ['note' => $note],
+            'sign-prni', 'resume' => ['note' => $note],
+            'sign-production' => ['note' => $note, 'pie_signed_at' => ['nullable', 'integer']],
             'send-sample' => ['date' => ['required', 'date'], 'note' => $note],
             'receive-sample' => ['date' => ['required', 'date'], 'note' => $note],
             'sign-rni' => [
@@ -67,7 +69,7 @@ class ToolingStepRequest extends FormRequest
                 'volume_suggest' => ['required', 'string', 'max:255'],
                 'note' => $note,
             ],
-            'pie-check' => [
+            'pie-check', 'pie-correct' => [
                 'tools' => ['required', 'array', 'min:1', 'max:30'],
                 'tools.*.tool' => ['nullable', 'string', 'max:160'],
                 'tools.*.actual' => ['nullable', 'string', 'max:255'],
@@ -86,6 +88,10 @@ class ToolingStepRequest extends FormRequest
             ],
             default => [],
         };
+
+        if ($this->step() === 'pie-correct') {
+            $rules['reason'] = ['required', 'string', 'max:1000'];
+        }
 
         if (self::STEPS[$this->step()][1] ?? false) {
             $rules['signature_password'] = ['required', 'string'];
@@ -115,6 +121,17 @@ class ToolingStepRequest extends FormRequest
             $user = $this->user();
             if (! $user->is_active || ! Hash::check($password, $user->password_hash)) {
                 $validator->errors()->add('signature_password', __('messages.validation.signature_wrong'));
+            }
+
+            $tooling = $this->tooling();
+            // Production signs what it has read: a page opened before PIE's correction must be reloaded.
+            if ($this->step() === 'sign-production' && $this->filled('pie_signed_at')
+                && (int) $this->input('pie_signed_at') !== $tooling->approvalFor('pi')?->signed_at?->getTimestamp()) {
+                $validator->errors()->add('signature_password', __('toolings.messages.pie_changed'));
+            }
+            if ($this->step() === 'pie-correct' && $this->input('need_invest') !== 'YES' && $tooling->need_invest === 'YES'
+                && $tooling->project()->whereNull('deleted_at')->exists()) {
+                $validator->errors()->add('need_invest', __('toolings.messages.invest_has_project'));
             }
         });
     }

@@ -429,7 +429,7 @@ test('a BM observer reads every Check Tooling request and project but never crea
     $this->actingAs($bm)->post(route('projects.toolings.store'), toolingRequestPayload())->assertForbidden();
 
     // Every write ability stays closed, also when the request is posted directly (no button needed).
-    foreach (['update', 'signPrni', 'sendSample', 'signRni', 'receiveSample', 'pieCheck', 'signProduction',
+    foreach (['update', 'signPrni', 'sendSample', 'signRni', 'receiveSample', 'pieCheck', 'pieCorrect', 'signProduction',
         'assign', 'hold', 'reject', 'resume', 'attach', 'deleteFile', 'promote', 'delete'] as $ability) {
         expect($bm->can($ability, $tooling))->toBeFalse("BM must not {$ability}");
     }
@@ -451,4 +451,114 @@ test('a BM observer reads every Check Tooling request and project but never crea
     config(['projects.observer_departments' => []]);
     $this->actingAs($bm)->get(route('projects.toolings.index'))->assertForbidden();
     $this->actingAs($bm)->get(route('projects.index'))->assertForbidden();
+});
+
+/** A request PIE has checked and signed, waiting for Production. */
+function checkedTooling(User $pie, array $attrs = []): Tooling
+{
+    $tooling = Tooling::create([...[
+        'npd_no' => '1210/NPD', 'product_name' => 'Serum', 'status' => ToolingOptions::STATUS_PRODUCTION, 'sample_status' => 'Selesai Dicek',
+        'recommended_machine' => 'Line 1', 'need_invest' => 'YES', 'risk_level' => 'Low risk', 'pi_owner_user_id' => $pie->id, 'pi_owner_name' => $pie->name,
+    ], ...$attrs]);
+    $tooling->items()->create(['tool' => 'Nozzle', 'actual' => 'Ready', 'status' => 'OK', 'sort_order' => 0]);
+    foreach (['prni', 'rni', 'pi'] as $role) {
+        $tooling->approvals()->create([
+            'role' => $role, 'approved' => true, 'signer_name' => $role, 'signer_user_id' => $role === 'pi' ? $pie->id : null,
+            'signed_at' => '2026-12-30 09:00:00', 'sign_date' => '2026-12-30', 'signature_method' => 'password',
+        ]);
+    }
+
+    return $tooling;
+}
+
+function correctionPayload(array $overrides = []): array
+{
+    return [...[
+        'tools' => [['tool' => 'Nozzle', 'actual' => 'Worn', 'status' => 'Need New']], 'recommended_machine' => 'Line 2',
+        'need_invest' => 'YES', 'risk_level' => 'Low risk', 'reason' => 'Salah pilih line', 'signature_password' => 'password',
+    ], ...$overrides];
+}
+
+test('PIE corrects its signed check until Production signs, without going back to PRNI', function () {
+    $pie = toolingUser('PIE');
+    $tooling = checkedTooling($pie);
+
+    $this->actingAs($pie)->get(route('projects.toolings.show', $tooling))
+        ->assertInertia(fn ($page) => $page->where('can.pieCorrect', true)->where('can.pieCheck', false));
+
+    $this->actingAs($pie)->post(toolingStep($tooling, 'pie-correct'), correctionPayload(['reason' => '']))->assertSessionHasErrors('reason');
+    $this->actingAs($pie)->post(toolingStep($tooling, 'pie-correct'), correctionPayload(['signature_password' => 'wrong']))->assertSessionHasErrors('signature_password');
+    expect($tooling->fresh()->recommended_machine)->toBe('Line 1');
+
+    $this->actingAs($pie)->post(toolingStep($tooling, 'pie-correct'), correctionPayload())->assertSessionHasNoErrors()->assertRedirect();
+
+    $fresh = $tooling->fresh();
+    $entry = collect($fresh->history_log)->last();
+    expect($fresh->status)->toBe(ToolingOptions::STATUS_PRODUCTION)
+        ->and($fresh->recommended_machine)->toBe('Line 2')
+        ->and($fresh->items()->pluck('actual')->all())->toBe(['Worn'])
+        ->and($fresh->isSigned('prni') && $fresh->isSigned('rni') && $fresh->isSigned('pi'))->toBeTrue()
+        ->and($fresh->approvalFor('pi')->signed_at->toDateString())->toBe(Carbon::today()->toDateString())
+        ->and($fresh->approvalFor('pi')->note)->toBe('Salah pilih line')
+        ->and($entry['action'])->toBe('PIE_CORRECT')
+        ->and($entry['changes'])->toBe([
+            ['field' => 'tools', 'old' => 'Nozzle: Ready (OK)', 'new' => 'Nozzle: Worn (Need New)'],
+            ['field' => 'recommended_machine', 'old' => 'Line 1', 'new' => 'Line 2'],
+        ])
+        ->and(ActivityLog::where('action', 'PIE_CORRECT')->sole()->old_data)->toContain('Line 1');
+
+    $this->actingAs($pie)->get(route('projects.toolings.show', $tooling))
+        ->assertInertia(fn ($page) => $page->where('tooling.history.0.changes.1.new', 'Line 2'));
+});
+
+test('a signed check is closed to other teams, before PIE signs, on hold and after Production signed', function () {
+    $pie = toolingUser('PIE');
+    $tooling = checkedTooling($pie);
+
+    foreach (['PRNI', 'RNI', 'PRD', 'QA'] as $department) {
+        $this->actingAs(toolingUser($department))->post(toolingStep($tooling, 'pie-correct'), correctionPayload())->assertForbidden();
+    }
+
+    $tooling->update(['status' => ToolingOptions::STATUS_HOLD]);
+    $this->actingAs($pie)->post(toolingStep($tooling, 'pie-correct'), correctionPayload())->assertForbidden();
+
+    $this->actingAs($pie)->post(toolingStep($tooling, 'resume'))->assertRedirect();
+    expect($pie->can('pieCorrect', $tooling->fresh()))->toBeTrue();
+
+    $this->actingAs(toolingUser('PRD'))->post(toolingStep($tooling, 'sign-production'), ['signature_password' => 'password'])->assertSessionHasNoErrors();
+    expect($tooling->fresh()->status)->toBe(ToolingOptions::STATUS_APPROVED);
+    $this->actingAs($pie)->post(toolingStep($tooling, 'pie-correct'), correctionPayload())->assertForbidden();
+
+    $unsigned = checkedTooling($pie);
+    $unsigned->approvals()->where('role', 'pi')->delete();
+    $this->actingAs($pie)->post(toolingStep($unsigned, 'pie-correct'), correctionPayload())->assertForbidden();
+});
+
+test('Production cannot sign a check that PIE corrected after the page was opened', function () {
+    $pie = toolingUser('PIE');
+    $prod = toolingUser('PRD');
+    $tooling = checkedTooling($pie);
+    $seen = $tooling->approvalFor('pi')->signed_at->getTimestamp();
+
+    $this->actingAs($pie)->post(toolingStep($tooling, 'pie-correct'), correctionPayload())->assertSessionHasNoErrors();
+
+    $this->actingAs($prod)->post(toolingStep($tooling, 'sign-production'), ['signature_password' => 'password', 'pie_signed_at' => $seen])
+        ->assertSessionHasErrors('signature_password');
+    expect($tooling->fresh()->isSigned('production'))->toBeFalse();
+
+    $latest = $tooling->fresh()->approvalFor('pi')->signed_at->getTimestamp();
+    $this->actingAs($prod)->post(toolingStep($tooling, 'sign-production'), ['signature_password' => 'password', 'pie_signed_at' => $latest])
+        ->assertSessionHasNoErrors();
+    expect($tooling->fresh()->isSigned('production'))->toBeTrue();
+});
+
+test('need invest stays YES once the investment project exists', function () {
+    $pie = toolingUser('PIE');
+    $project = Project::create(['code' => 'PRJ-901', 'name' => 'Tooling invest', 'category' => 'Tooling NPD', 'status' => 'Not Started']);
+    $tooling = checkedTooling($pie, ['project_id' => $project->id]);
+
+    $this->actingAs($pie)->post(toolingStep($tooling, 'pie-correct'), correctionPayload(['need_invest' => 'NO']))->assertSessionHasErrors('need_invest');
+    expect($tooling->fresh()->need_invest)->toBe('YES');
+
+    $this->actingAs($pie)->post(toolingStep($tooling, 'pie-correct'), correctionPayload())->assertSessionHasNoErrors();
 });

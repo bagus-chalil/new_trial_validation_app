@@ -271,19 +271,19 @@
             <div class="attachment-grid">
                 @foreach ($additionalAttachments as $file)
                     <figure class="attachment-tile">
-                        @if ($file['src'])
-                            <img src="{{ $file['src'] }}" alt="{{ $file['original_name'] }}">
+                        @if ($prints[$file->id]['photo'])
+                            <img src="{{ $prints[$file->id]['photo'] }}" alt="{{ $file->original_name }}">
                         @else
                             <p class="muted" style="height: 55mm; display: flex; align-items: center; justify-content: center; text-align: center;">
-                                {{ $file['is_pdf'] ? __('exports.attachments.pdf_listed_only') : __('exports.attachments.file_not_found') }}
+                                {{ $prints[$file->id]['note'] }}
                             </p>
                         @endif
                         <figcaption>
-                            @if (filled($file['description'] ?? null))
-                                <strong>{{ $file['description'] }}</strong><br>
+                            @if (filled($file->description))
+                                <strong>{{ $file->description }}</strong><br>
                             @endif
-                            {{ $file['original_name'] }}<br>
-                            <span class="muted">{{ $file['uploaded_by_name'] ?? '-' }} · {{ $fmt::dateTime($file['created_at'] ?? null) }}</span>
+                            {{ $file->original_name }}<br>
+                            <span class="muted">{{ $file->uploaded_by_name ?? '-' }} · {{ $fmt::dateTime($file->created_at) }}</span>
                         </figcaption>
                     </figure>
                 @endforeach

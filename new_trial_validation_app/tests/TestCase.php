@@ -2,9 +2,11 @@
 
 namespace Tests;
 
+use App\Services\Pdf\PdfAppender;
 use App\Services\Pdf\PdfRenderer;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Laravel\Fortify\Features;
+use Tests\Support\FakePdfAppender;
 use Tests\Support\FakePdfRenderer;
 
 abstract class TestCase extends BaseTestCase
@@ -24,6 +26,7 @@ abstract class TestCase extends BaseTestCase
         // PdfRenderer::class if they need to assert something about the
         // real renderer.
         $this->app->bind(PdfRenderer::class, FakePdfRenderer::class);
+        $this->app->bind(PdfAppender::class, FakePdfAppender::class);
     }
 
     protected function skipUnlessFortifyHas(string $feature, ?string $message = null): void

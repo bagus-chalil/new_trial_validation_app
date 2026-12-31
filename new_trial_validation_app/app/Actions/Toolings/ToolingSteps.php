@@ -74,31 +74,87 @@ class ToolingSteps
     public function pieCheck(Tooling $tooling, User $user, array $data): Tooling
     {
         return $this->step($tooling, $user, 'PIE_CHECK', $data['note'] ?? null, function (Tooling $t) use ($user, $data) {
-            $t->recommended_machine = trim($data['recommended_machine']);
-            $t->need_invest = $data['need_invest'];
-            $t->need_invest_note = $data['need_invest_note'] ?? null;
-            $t->production_note = $data['production_note'] ?? null;
-            $t->risk_level = $data['risk_level'];
+            $this->fillCheck($t, $data);
             $t->pi_owner_user_id = $user->id;
             $t->pi_owner_name = $user->name;
             $t->sample_status = 'Selesai Dicek';
-
-            ToolingItem::where('tooling_id', $t->id)->delete();
-            foreach (array_values($data['tools']) as $i => $row) {
-                if (trim((string) ($row['tool'] ?? '')) === '' && trim((string) ($row['actual'] ?? '')) === '') {
-                    continue;
-                }
-                ToolingItem::create([
-                    'tooling_id' => $t->id,
-                    'tool' => mb_substr(trim((string) ($row['tool'] ?? '')), 0, 160),
-                    'actual' => mb_substr(trim((string) ($row['actual'] ?? '')), 0, 255),
-                    'status' => (string) ($row['status'] ?? ''),
-                    'sort_order' => $i,
-                ]);
-            }
-
             $this->sign($t, 'pi', $user, $data['note'] ?? null);
         });
+    }
+
+    /**
+     * PIE corrects its own signed section while Production hasn't signed yet:
+     * the check is signed again and the old values stay in the history.
+     *
+     * @param  array{tools: array<int, array{tool?: string|null, actual?: string|null, status?: string|null}>, recommended_machine: string, need_invest: string, need_invest_note?: string|null, production_note?: string|null, risk_level: string}  $data
+     */
+    public function pieCorrect(Tooling $tooling, User $user, array $data, string $reason): Tooling
+    {
+        return DB::transaction(function () use ($tooling, $user, $data, $reason) {
+            $before = $this->checkValues($tooling);
+            $this->fillCheck($tooling, $data);
+            $this->sign($tooling, 'pi', $user, $reason);
+            $tooling->unsetRelation('approvals');
+            $after = $this->checkValues($tooling);
+
+            $changes = [];
+            foreach ($after as $field => $value) {
+                if ($value !== $before[$field]) {
+                    $changes[] = ['field' => $field, 'old' => $before[$field], 'new' => $value];
+                }
+            }
+
+            ($this->log)($user, 'PIE_CORRECT', $tooling, $reason, $before, $after, $changes);
+            $tooling->save();
+
+            return $tooling;
+        });
+    }
+
+    /**
+     * @param  array{tools: array<int, array{tool?: string|null, actual?: string|null, status?: string|null}>, recommended_machine: string, need_invest: string, need_invest_note?: string|null, production_note?: string|null, risk_level: string}  $data
+     */
+    private function fillCheck(Tooling $t, array $data): void
+    {
+        $t->recommended_machine = trim($data['recommended_machine']);
+        $t->need_invest = $data['need_invest'];
+        $t->need_invest_note = $data['need_invest_note'] ?? null;
+        $t->production_note = $data['production_note'] ?? null;
+        $t->risk_level = $data['risk_level'];
+
+        ToolingItem::where('tooling_id', $t->id)->delete();
+        foreach (array_values($data['tools']) as $i => $row) {
+            if (trim((string) ($row['tool'] ?? '')) === '' && trim((string) ($row['actual'] ?? '')) === '') {
+                continue;
+            }
+            ToolingItem::create([
+                'tooling_id' => $t->id,
+                'tool' => mb_substr(trim((string) ($row['tool'] ?? '')), 0, 160),
+                'actual' => mb_substr(trim((string) ($row['actual'] ?? '')), 0, 255),
+                'status' => (string) ($row['status'] ?? ''),
+                'sort_order' => $i,
+            ]);
+        }
+    }
+
+    /**
+     * The PIE section as text, keyed like `toolings.fields.*`.
+     *
+     * @return array<string, string>
+     */
+    private function checkValues(Tooling $t): array
+    {
+        return [
+            'tools' => $t->items()->orderBy('sort_order')->get()
+                ->filter(fn (ToolingItem $i) => $i->tool !== '' || $i->actual !== '')
+                ->map(fn (ToolingItem $i) => ($i->tool ?: '-').': '.($i->actual ?: '-').($i->status !== '' ? ' ('.$i->status.')' : ''))
+                ->implode('; '),
+            'recommended_machine' => (string) $t->recommended_machine,
+            'need_invest' => (string) $t->need_invest,
+            'need_invest_note' => (string) $t->need_invest_note,
+            'production_note' => (string) $t->production_note,
+            'risk_level' => (string) $t->risk_level,
+        ];
     }
 
     /** Production review signature; the last one, which makes the request Approved. */

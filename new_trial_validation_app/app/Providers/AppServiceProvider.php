@@ -11,6 +11,8 @@ use App\Policies\ImRevisionPolicy;
 use App\Services\MasterData\FgProductMirror;
 use App\Services\Org\OrgStructure;
 use App\Services\Pdf\BrowsershotPdfRenderer;
+use App\Services\Pdf\NodePdfAppender;
+use App\Services\Pdf\PdfAppender;
 use App\Services\Pdf\PdfRenderer;
 use App\Services\Projects\ToolingWorkflow;
 use App\Services\Validation\ValidationRoles;
@@ -31,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(PdfRenderer::class, BrowsershotPdfRenderer::class);
+        $this->app->bind(PdfAppender::class, NodePdfAppender::class);
         $this->app->scoped(OrgStructure::class);
     }
 

@@ -18,8 +18,8 @@ use App\Models\User;
 use App\Models\ValidationParameter;
 use App\Services\Ai\TrialSummaryBuilder;
 use App\Services\Machines\LineConfigurationMasterOptions;
+use App\Services\Pdf\AttachmentPrinter;
 use App\Services\Pdf\ExportFormat;
-use App\Services\Pdf\PdfService;
 use App\Services\Validation\CaseToolingCodes;
 use App\Services\Validation\TrialTimeline;
 use App\Support\BomText;
@@ -304,7 +304,7 @@ class TrialReportController extends Controller
      * version, never the locked historical ones (those stay downloadable
      * individually via TrialLineConfigurationReportController::downloadVersion()).
      */
-    public function pdf(Request $request, int $trial, RecordReportPrint $action, PdfService $pdf): HttpResponse
+    public function pdf(Request $request, int $trial, RecordReportPrint $action, AttachmentPrinter $printer): HttpResponse
     {
         $trial = Trial::whereNull('deleted_at')->with(['product', 'approver'])->findOrFail($trial);
 
@@ -341,17 +341,7 @@ class TrialReportController extends Controller
                 ->where('trial_id', $trial->id)
                 ->orderBy('created_at')
                 ->orderBy('id')
-                ->get()
-                ->map(fn (TrialAdditionalAttachment $a) => [
-                    'original_name' => $a->original_name,
-                    'description' => $a->description,
-                    'uploaded_by_name' => $a->uploaded_by_name,
-                    'created_at' => $a->created_at?->toDateTimeString(),
-                    'is_pdf' => $a->isPdf(),
-                    // PDFs can't be embedded as an image — they're listed by
-                    // name only and stay downloadable from the report page.
-                    'src' => $a->isPdf() ? '' : $this->additionalAttachmentDataUri($a),
-                ]);
+                ->get();
         }
 
         $lineConfigurationReport = $includeLineConfiguration
@@ -369,7 +359,7 @@ class TrialReportController extends Controller
                 ->get(['version', 'return_reason', 'return_prod_by', 'return_prod_at'])
             : collect();
 
-        return $pdf->fromView('pdf.trial-report', [
+        return $printer->print('pdf.trial-report', [
             'lineConfigurationReturns' => $lineConfigurationReturns,
             'title' => __('report.page_title', ['code' => $trial->trial_code]),
             'trial' => $trial,
@@ -385,7 +375,9 @@ class TrialReportController extends Controller
             'reviews' => $core['reviews'],
             'approvedByName' => $core['approvedByName'],
             'rejectedByName' => $core['rejectedByName'],
-        ], "Report-{$trial->trial_code}.pdf");
+        ], $additionalAttachments->mapWithKeys(fn (TrialAdditionalAttachment $a) => [
+            $a->id => ['name' => $a->original_name, 'disk' => 'local', 'path' => $a->storagePath(), 'mime' => $a->mime_type],
+        ])->all(), "Report-{$trial->trial_code}.pdf", 'Report '.$trial->trial_code);
     }
 
     /**
@@ -730,17 +722,6 @@ class TrialReportController extends Controller
         $mime = $disk->mimeType($path) ?: 'application/octet-stream';
 
         return 'data:'.$mime.';base64,'.base64_encode($disk->get($path));
-    }
-
-    private function additionalAttachmentDataUri(TrialAdditionalAttachment $file): string
-    {
-        $disk = Storage::disk('local');
-
-        if (! $disk->exists($file->storagePath())) {
-            return '';
-        }
-
-        return 'data:'.$file->mime_type.';base64,'.base64_encode((string) $disk->get($file->storagePath()));
     }
 
     /**

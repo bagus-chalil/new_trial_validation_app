@@ -44,7 +44,11 @@ return [
 
     'attachments' => [
         'file_not_found' => 'File not found',
-        'pdf_listed_only' => 'PDF file — download it from the Report page',
+        'number' => 'Attachment :number',
+        'printed_after' => 'Attachment :number, printed on the pages behind',
+        'open_in_app' => 'Open it in the app',
+        'unreadable' => 'This file could not be added to the print (damaged or protected by a password).',
+        'open_reference' => 'Open it in the app: :reference',
     ],
 
     'line_config' => [

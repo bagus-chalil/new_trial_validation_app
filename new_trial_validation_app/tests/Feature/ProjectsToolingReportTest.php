@@ -4,9 +4,12 @@ use App\Models\Project;
 use App\Models\ProjectFile;
 use App\Models\Tooling;
 use App\Models\User;
+use App\Services\Pdf\NodePdfAppender;
+use App\Services\Pdf\PdfAppender;
 use App\Services\Pdf\PdfRenderer;
 use App\Support\ToolingOptions;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\Process\Process;
 
 function reportUser(): User
 {
@@ -128,5 +131,75 @@ test('the PDF form prints the attached pictures but not deleted, missing or non-
     expect($renderer->html)
         ->toContain('data:image/jpeg;base64,'.base64_encode('content of photo.jpeg'))
         ->toContain('data:image/png;base64,'.base64_encode('content of sample.png'))
-        ->and(substr_count($renderer->html, '<img '))->toBe(2);
+        ->and(substr_count($renderer->html, '<img '))->toBe(2)
+        ->and($renderer->html)->toContain('gone.jpg</b> (File not found)')
+        ->not->toContain('deleted.jpg');
+});
+
+/** @param  array<string, string>  $files  file name => content */
+function attachToTooling(Tooling $tooling, array $files): void
+{
+    foreach ($files as $name => $content) {
+        $stored = md5($name).'.'.pathinfo($name, PATHINFO_EXTENSION);
+        Storage::disk('project_files')->put($stored, $content);
+        ProjectFile::create([
+            'tooling_id' => $tooling->id, 'context' => 'tooling', 'file_name' => $name, 'mime_type' => 'application/octet-stream',
+            'size_bytes' => strlen($content), 'stored_name' => $stored, 'uploaded_by_name' => 'Tester',
+        ]);
+    }
+}
+
+test('attached PDFs are printed behind the form and other documents are named in row 12', function () {
+    Storage::fake('project_files');
+    $tooling = reportTooling(['npd_no' => 'PDF-1']);
+    attachToTooling($tooling, ['Print Area Ø30.pdf' => 'pdf', 'spec.docx' => 'docx']);
+
+    $print = $this->actingAs(reportUser())->get(route('projects.toolings.pdf', $tooling))->assertOk()->getContent();
+    expect($print)->toContain('Print Area Ø30.pdf</b> (Attachment 1, printed on the pages behind)')
+        ->toContain('spec.docx</b> (Open it in the app)')
+        ->toContain('APPENDED Attachment 1: Print Area Ø30.pdf');
+
+    $word = $this->actingAs(reportUser())->get(route('projects.toolings.word', $tooling))->assertOk()->getContent();
+    expect($word)->toContain('Print Area Ø30.pdf</b> (Open it in the app)');
+});
+
+test('the form still prints when the attachments cannot be combined', function () {
+    Storage::fake('project_files');
+    $tooling = reportTooling(['npd_no' => 'PDF-2']);
+    attachToTooling($tooling, ['drawing.pdf' => 'pdf']);
+    app()->instance(PdfAppender::class, new class implements PdfAppender
+    {
+        public function append(string $pdf, array $attachments): string
+        {
+            throw new RuntimeException('Node was not found.');
+        }
+    });
+
+    $print = $this->actingAs(reportUser())->get(route('projects.toolings.pdf', $tooling))->assertOk()->getContent();
+    expect($print)->toContain('drawing.pdf</b> (Open it in the app)')->not->toContain('printed on the pages behind');
+});
+
+test('the Node script adds readable PDFs at their own size and a notice for a damaged one', function () {
+    if (! is_dir(base_path('node_modules/@cantoo/pdf-lib'))) {
+        $this->markTestSkipped('Node packages are not installed.');
+    }
+
+    $pdf = fn (int $width) => "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
+        ."3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 {$width} 842]>>endobj\ntrailer<</Root 1 0 R/Size 4>>\n%%EOF";
+    $files = array_map(function (string $content) {
+        $path = tempnam(sys_get_temp_dir(), 'att');
+        file_put_contents($path, $content);
+
+        return ['path' => $path, 'title' => 'Attachment Ø 한글', 'notice' => ['Open it in the app']];
+    }, [$pdf(1191), '%PDF-1.7 broken']);
+
+    $result = (new NodePdfAppender)->append($pdf(595), $files);
+    $output = tempnam(sys_get_temp_dir(), 'out');
+    file_put_contents($output, $result);
+    $sizes = (new Process(['node', '--input-type=module', '-e', "import {PDFDocument} from '@cantoo/pdf-lib'; import {readFileSync} from 'node:fs';"
+        .'const d = await PDFDocument.load(readFileSync(process.argv[1])); console.log(d.getPages().map(p => Math.round(p.getWidth())).join())', $output], base_path()))
+        ->mustRun()->getOutput();
+    array_map(unlink(...), [...array_column($files, 'path'), $output]);
+
+    expect(trim($sizes))->toBe('595,1191,595');
 });

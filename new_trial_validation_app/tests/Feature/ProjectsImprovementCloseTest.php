@@ -132,3 +132,25 @@ test('imported improvements with legacy link objects render without breaking the
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('improvement.links', ['https://example.test/sheet?e=1', 'https://example.test/plain']));
 });
+
+test('the Improvement PDF prints the photos and puts attached PDFs behind the form', function () {
+    Storage::fake('project_files');
+    $improvement = closeImprovement(['after_result' => 'OK']);
+    foreach (['before.jpg' => 'before', 'analisa.pdf' => 'before', 'video.mp4' => 'before', 'hasil.png' => 'after'] as $name => $phase) {
+        Storage::disk('project_files')->put('s-'.$name, 'content of '.$name);
+        ImprovementFile::create([
+            'improvement_id' => $improvement->id, 'file_name' => $name, 'stored_name' => 's-'.$name, 'mime_type' => 'application/octet-stream',
+            'size_bytes' => 10, 'phase' => $phase, 'description' => 'Ket '.$name,
+        ]);
+    }
+
+    $owner = User::find($improvement->submitted_by_user_id);
+    $print = $this->actingAs($owner)->get(route('projects.improvements.pdf', $improvement))->assertOk()->getContent();
+
+    expect($print)
+        ->toContain('data:image/jpeg;base64,'.base64_encode('content of before.jpg'))
+        ->toContain('data:image/png;base64,'.base64_encode('content of hasil.png'))
+        ->toContain('analisa.pdf</b> (Lampiran 1, dicetak di halaman belakang)')
+        ->toContain('video.mp4</b> (Buka di aplikasi)')
+        ->toContain('APPENDED Lampiran 1: analisa.pdf');
+});

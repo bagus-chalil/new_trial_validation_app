@@ -44,7 +44,11 @@ return [
 
     'attachments' => [
         'file_not_found' => '파일을 찾을 수 없습니다',
-        'pdf_listed_only' => 'PDF 파일 — 보고서 화면에서 다운로드하십시오',
+        'number' => '첨부 :number',
+        'printed_after' => '첨부 :number, 뒷면에 인쇄됨',
+        'open_in_app' => '앱에서 열어 주세요',
+        'unreadable' => '이 파일은 인쇄에 포함할 수 없습니다 (손상되었거나 비밀번호로 보호됨).',
+        'open_reference' => '앱에서 열기: :reference',
     ],
 
     'line_config' => [

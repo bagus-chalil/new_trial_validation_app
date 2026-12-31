@@ -12,6 +12,7 @@
     ];
     $toolRows = $tools->isNotEmpty() ? $tools : collect([(object) ['tool' => '', 'actual' => '', 'status' => '']]);
     $n = $toolRows->count();
+    $photos = collect($prints)->filter(fn (array $file) => $file['photo'] !== null);
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -33,7 +34,8 @@
     .sig { height: 72px; text-align: center; padding: 4px; }
     .sig img { max-height: 54px; max-width: 140px; }
     .photos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-    .photos img { max-height: 110px; max-width: {{ count($photos ?? []) > 2 ? 104 : 160 }}px; object-fit: contain; border: 1px solid #999; }
+    .photos img { max-height: 110px; max-width: {{ $photos->count() > 2 ? 104 : 160 }}px; object-fit: contain; border: 1px solid #999; }
+    .att { margin-top: 3px; overflow-wrap: anywhere; }
     tr { break-inside: avoid; }
     @media print { body { padding: 0; } }
     @page { size: A4 portrait; margin: 10mm; }
@@ -66,13 +68,18 @@
   <tr><td class="no">11</td><td class="lbl">Bill of material primary</td><td colspan="3">: {{ $t->bom_primary }}</td></tr>
   <tr><td class="no">12</td><td class="lbl">PM reference picture and detail request</td><td colspan="3" style="height:60px">
     {!! $nl($t->pm_ref_detail) !!}
-    @if (! empty($photos))
+    @if ($photos->isNotEmpty())
       <div class="photos">
         @foreach ($photos as $photo)
-          <img src="{{ $photo }}" alt="">
+          <img src="{{ $photo['photo'] }}" alt="">
         @endforeach
       </div>
     @endif
+    @foreach ($prints as $file)
+      @if (! $file['photo'])
+        <div class="att"><b>{{ $file['name'] }}</b> ({{ $file['note'] }})</div>
+      @endif
+    @endforeach
   </td></tr>
   <tr><td class="no">13</td><td class="lbl">Formula information</td><td colspan="3" style="height:48px">{!! $nl($t->formula_info) !!}</td><td class="side" rowspan="2">RNI</td></tr>
   <tr><td class="no">14</td><td class="lbl">Volume suggest</td><td colspan="3" style="height:28px">{{ $t->volume_suggest }}</td></tr>

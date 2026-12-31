@@ -221,6 +221,12 @@ class ToolingWorkflow
             && ! $tooling->isSigned('pi');
     }
 
+    /** PIE may correct a signed check until Production signs, without sending the request back to PRNI. */
+    public static function canPieCorrect(Tooling $tooling): bool
+    {
+        return self::isOpen($tooling) && $tooling->isSigned('pi') && ! $tooling->isSigned('production');
+    }
+
     /** Production signs last, after PRNI, RNI and PIE. */
     public static function canProductionSign(Tooling $tooling): bool
     {

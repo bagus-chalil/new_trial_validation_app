@@ -5,8 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Improvement;
 use App\Models\ImprovementFile;
 use App\Models\Project;
-use App\Services\Pdf\PdfService;
+use App\Services\Pdf\AttachmentPrinter;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -15,20 +16,28 @@ use Illuminate\Support\Facades\Gate;
  */
 class ImprovementReportController extends Controller
 {
-    public function pdf(int $improvement, PdfService $pdf): HttpResponse
+    /** The paper form is in Indonesian for every user. */
+    private const FORM_LOCALE = 'id';
+
+    public function pdf(int $improvement, AttachmentPrinter $printer): HttpResponse
     {
         $model = $this->find($improvement);
         Gate::authorize('view', $model);
 
-        return $pdf->fromView('pdf.improvement', $this->formData($model), $this->filename($model, 'pdf'));
+        $data = $this->formData($model);
+
+        return $printer->print('pdf.improvement', $data, $this->attachments($data), $this->filename($model, 'pdf'), 'Improvement '.$model->title, self::FORM_LOCALE);
     }
 
-    public function word(int $improvement): HttpResponse
+    public function word(int $improvement, AttachmentPrinter $printer): HttpResponse
     {
         $model = $this->find($improvement);
         Gate::authorize('view', $model);
 
-        return response(view('pdf.improvement', $this->formData($model))->render(), 200, [
+        $data = $this->formData($model);
+        $data['prints'] = $printer->listed($this->attachments($data), self::FORM_LOCALE);
+
+        return response(view('pdf.improvement', $data)->render(), 200, [
             'Content-Type' => 'application/msword; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="'.$this->filename($model, 'doc').'"',
         ]);
@@ -47,7 +56,18 @@ class ImprovementReportController extends Controller
     }
 
     /**
-     * @return array<string, mixed>
+     * @param  array{files: Collection<int, ImprovementFile>, afterFiles: Collection<int, ImprovementFile>, ...}  $data
+     * @return array<int, array{name: string, disk: string, path: string}>
+     */
+    private function attachments(array $data): array
+    {
+        return $data['files']->concat($data['afterFiles'])
+            ->mapWithKeys(fn (ImprovementFile $f) => [$f->id => ['name' => $f->file_name, 'disk' => 'project_files', 'path' => basename($f->stored_name)]])
+            ->all();
+    }
+
+    /**
+     * @return array{title: string, imp: Improvement, project: Project|null, files: Collection<int, ImprovementFile>, afterFiles: Collection<int, ImprovementFile>}
      */
     private function formData(Improvement $i): array
     {
