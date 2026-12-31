@@ -5,3 +5,6 @@ storage/sessions/sess_*
 public/uploads/*
 !public/uploads/.htaccess
 !public/uploads/.gitkeep
+
+# Internal data exports (never commit)
+docs/OCTOBER 2026 - MONTHLY DATABASE COSMAX INDONESIA.xlsx
