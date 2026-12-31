@@ -6,155 +6,27 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\GrantDraftPermissionRequest;
 use App\Http\Requests\Admin\StoreReviewerDepartmentRequest;
 use App\Http\Requests\Admin\UpdateReviewerDepartmentRequest;
-use App\Http\Requests\Admin\UpdateUserRoleRequest;
 use App\Models\MasterOption;
 use App\Models\Trial;
 use App\Models\TrialEditPermission;
 use App\Models\User;
-use App\Services\Validation\ValidationRoles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
-use Inertia\Response;
 
 /**
- * Port of the /admin/access-rights block in the legacy app's
- * public/index.php: user role/department reassignment, reviewer-department
- * master CRUD, and draft-trial edit-permission grant/revoke. Unlike Users/
- * Products/Parameters, every action here is Super-Admin-only (legacy's
- * is_super_admin() check, no Admin fallback) — see the `manage-access-rights`
- * Gate in App\Providers\AppServiceProvider.
+ * Actions behind the "Tim Reviewer" and "Izin Edit Draft" tabs of
+ * /admin/users: reviewer-department master and draft-trial edit permissions.
+ * Super Admin only (`manage-access-rights`).
  */
 class AccessRightController extends Controller
 {
-    public function index(Request $request): Response
+    /** The old "Hak Akses" page: now tabs of /admin/users. */
+    public function index(): RedirectResponse
     {
-        Gate::authorize('manage-access-rights');
-
-        $search = trim((string) $request->query('q', ''));
-
-        $users = User::query()
-            ->whereNull('deleted_at')
-            ->when($search !== '', function ($query) use ($search) {
-                $like = "%{$search}%";
-                $query->where(function ($q) use ($like) {
-                    $q->where('name', 'like', $like)
-                        ->orWhere('email', 'like', $like)
-                        ->orWhere('role', 'like', $like)
-                        ->orWhere('department', 'like', $like);
-                });
-            })
-            ->orderBy('role')
-            ->orderBy('name')
-            ->paginate(20)
-            ->withQueryString();
-
-        $editUser = null;
-        if ($request->filled('edit') && ctype_digit((string) $request->query('edit'))) {
-            $editUser = User::where('id', (int) $request->query('edit'))
-                ->whereNull('deleted_at')
-                ->first();
-        }
-
-        $reviewerDepartments = MasterOption::query()
-            ->where('type', 'reviewer_department')
-            ->where('is_active', 1)
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get(['id', 'name', 'sort_order', 'is_active']);
-
-        $draftTrials = Trial::query()
-            ->where('progress_status', 'Draft')
-            ->whereNull('deleted_at')
-            ->orderByDesc('updated_at')
-            ->orderByDesc('id')
-            ->limit(100)
-            ->get(['id', 'trial_code', 'product_name', 'created_by', 'created_at']);
-
-        $staffUsersQuery = User::query()
-            ->where('is_active', 1)
-            ->whereNull('deleted_at');
-        User::applyEffectiveRoleIn($staffUsersQuery, ['Staff']);
-        $staffUsers = $staffUsersQuery
-            ->orderBy('name')
-            ->orderBy('email')
-            ->get(['id', 'name', 'email']);
-
-        $draftPermissions = TrialEditPermission::query()
-            ->with(['trial:id,trial_code,product_name,created_by', 'user:id,name,email', 'grantedBy:id,name,email'])
-            ->where('can_edit', 1)
-            ->whereNull('revoked_at')
-            ->whereHas('trial', fn ($q) => $q->whereNull('deleted_at'))
-            ->orderByDesc('granted_at')
-            ->orderByDesc('id')
-            ->get();
-
-        return Inertia::render('admin/access-rights/index', [
-            'users' => $users,
-            'filters' => ['q' => $search],
-            'editUser' => $editUser,
-            'roleCategories' => User::roleCategories(),
-            'reviewerDepartments' => $reviewerDepartments,
-            'departments' => User::departmentNames(),
-            'departmentsWithDuties' => ValidationRoles::DEPARTMENTS_WITH_DUTIES,
-            'draftTrials' => $draftTrials,
-            'staffUsers' => $staffUsers,
-            'draftPermissions' => $draftPermissions,
-        ]);
-    }
-
-    public function updateRole(UpdateUserRoleRequest $request, User $user): RedirectResponse
-    {
-        if ($user->id === $request->user()->id) {
-            return back()->withErrors(['app_role' => __('admin.validation.cannot_edit_self')]);
-        }
-
-        $data = $request->validated();
-        $appRole = trim($data['app_role']);
-
-        if (! in_array($appRole, User::roleCategories(), true)) {
-            return back()->withErrors(['app_role' => __('admin.validation.invalid_role')]);
-        }
-
-        // `department` is a legacy-shared attribute, never derived from Role or
-        // Review Team. Since 2026-12-29 it is picked from the Department
-        // master; only an explicit choice changes it ("__none" clears it).
-        $department = $data['department'] ?? null;
-        if ($department !== null) {
-            $user->department = $department === '__none' ? null : $department;
-        }
-
-        // Phase 2 of the RBAC/Team-master redesign (see memory
-        // rbac_team_lane_redesign_2026_09_22): this writes the this-app-owned
-        // `app_role` column, never the legacy-shared `role` column — legacy
-        // hardcodes literal checks against role strings like 'Manager QAC'
-        // (../app/bootstrap.php), which this screen must never rewrite.
-        // User::effectiveRole() reads app_role first, falling back to a
-        // mapped `role` only while app_role is still unset.
-        $user->app_role = $appRole;
-
-        // Phase 1 of the RBAC/Team-master redesign (see memory
-        // rbac_team_lane_redesign_2026_09_22): the Review Team picker now
-        // posts review_team_id (a master_options row id). review_unit — the
-        // old free-text column — is kept in sync going forward (set to the
-        // resolved row's normalized name, or null) purely for backward
-        // compatibility, since several places still query it directly
-        // (raw `UPPER(TRIM(review_unit))` lookups in TrialReportController,
-        // CreateNotification, SubmitTrialForReviewRequest, etc.) rather than
-        // going through reviewDepartmentsForUser().
-        $reviewTeamId = $data['review_team_id'] ?? null;
-        $user->review_team_id = $reviewTeamId;
-        $user->review_unit = $reviewTeamId !== null
-            ? User::normalizeDepartment(MasterOption::query()->whereKey($reviewTeamId)->value('name'))
-            : null;
-
-        $user->save();
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.toast.role_updated')]);
-
-        return to_route('admin.access-rights.index');
+        return to_route('admin.users.index');
     }
 
     public function storeReviewerDepartment(StoreReviewerDepartmentRequest $request): RedirectResponse
@@ -176,7 +48,7 @@ class AccessRightController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.toast.department_saved')]);
 
-        return to_route('admin.access-rights.index');
+        return to_route('admin.users.index', ['tab' => 'reviewers']);
     }
 
     public function updateReviewerDepartment(UpdateReviewerDepartmentRequest $request, MasterOption $reviewerDepartment): RedirectResponse
@@ -201,7 +73,7 @@ class AccessRightController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.toast.department_updated')]);
 
-        return to_route('admin.access-rights.index');
+        return to_route('admin.users.index', ['tab' => 'reviewers']);
     }
 
     public function destroyReviewerDepartment(Request $request, MasterOption $reviewerDepartment): RedirectResponse
@@ -216,7 +88,7 @@ class AccessRightController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.toast.department_deleted')]);
 
-        return to_route('admin.access-rights.index');
+        return to_route('admin.users.index', ['tab' => 'reviewers']);
     }
 
     public function grantPermission(GrantDraftPermissionRequest $request): RedirectResponse
@@ -254,7 +126,7 @@ class AccessRightController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.toast.permission_granted')]);
 
-        return to_route('admin.access-rights.index');
+        return to_route('admin.users.index', ['tab' => 'permissions']);
     }
 
     public function revokePermission(Request $request, TrialEditPermission $permission): RedirectResponse
@@ -270,6 +142,6 @@ class AccessRightController extends Controller
             Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.toast.permission_revoked')]);
         }
 
-        return to_route('admin.access-rights.index');
+        return to_route('admin.users.index', ['tab' => 'permissions']);
     }
 }

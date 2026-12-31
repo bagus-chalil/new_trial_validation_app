@@ -93,7 +93,7 @@ return [
         'assigned_to' => 'Assigned To',
         'not_ready' => 'Not ready to submit for review',
         'select_title' => 'Select Review Department / Team',
-        'no_reviewer' => 'No users are assigned to review team :department yet. Set this up in Access Rights.',
+        'no_reviewer' => 'No users are assigned to review team :department yet. Set this up in Users & Access Rights.',
         'reviewer_placeholder' => 'Select reviewer...',
         'reviewer_search' => 'Search reviewer...',
         'approver' => 'Approver',

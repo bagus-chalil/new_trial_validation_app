@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
  * Phase 3 of the RBAC/Team-master redesign (see memory
  * rbac_team_lane_redesign_2026_09_22). Edits one existing
  * `line_configuration_lanes` row's display label and required team —
- * Super-Admin-only, same trust tier as Access Rights (reuses the
+ * Super-Admin-only, same trust tier as "Pengguna & Hak Akses" (reuses the
  * `manage-access-rights` Gate).
  */
 class UpdateLineConfigurationLaneRequest extends FormRequest

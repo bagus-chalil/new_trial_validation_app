@@ -69,7 +69,7 @@ Rute dipisah per modul: `trials`, `reviews`, `approvals`, `reports`, `mixing`, `
 | Master Line | Line, mesin, plant | `mc_*` |
 | Feedback loop dan Kesiapan Produk | Tindak lanjut hasil IPC, matriks kesiapan per FG | `vd_feedback_loops`, dan data IPC (baca saja) |
 | Chatbot dan AI | Tanya jawab, panduan, draf teks | `ai_*` |
-| Administrasi | Pengguna, hak akses, notifikasi, log, tempat sampah, arsip | `users`, `master_options`, `notifications`, `activity_logs`, `audit_logs` |
+| Administrasi | Pengguna, hak akses, notifikasi, log, tempat sampah, arsip | `users`, `org_units`, `master_options`, `notifications`, `activity_logs`, `audit_logs` |
 
 Awalan tabel menunjukkan asalnya: tanpa awalan berasal dari aplikasi lama, `vd_` validasi, `md_` master data, `mc_` mesin,
 `pm_` project, `ai_` AI.
@@ -161,12 +161,17 @@ PRNI mengajukan, RNI mengisi formula, PIE memeriksa sampel dan tooling, Producti
 
 ## 6. Pengguna dan hak akses
 
-Hak ditentukan dua hal: **peran** dan **tim**.
+Semuanya diatur di satu halaman, `/admin/users` (tab Pengguna, Struktur Organisasi, Tim Reviewer, Izin Edit Draft).
+`/admin/access-rights` hanya mengarahkan ke sana. Hak ditentukan dua hal: **peran** dan **tim kerja**.
 
-- **Peran** (`effectiveRole()`): Super Admin, Admin, Manager, Staff, Viewer. Diambil dari `app_role`; bila kosong, dipetakan dari kolom
-  `role` lama (misalnya Manager QAC dan Team Leader menjadi Manager).
-- **Tim** berasal dari departemen atau unit review: PIE, PROD, PRNI, RNI, QA, PPIC. Aturannya terkumpul di `ValidationRoles` dan
-  `ToolingWorkflow`.
+- **Peran** (`users.role`, satu-satunya sumber): Super Admin, Admin, Manager, Reviewer, Staff, Viewer. `app_role` hanya salinan otomatis.
+- **Struktur organisasi** (`org_units`): Division > Team > Part, dan `users.org_unit_id` menunjuk tempat seseorang. `users.department`
+  berisi nama team-nya, untuk tampilan.
+- **Tim kerja** (`org_units.work_team`: PRNI, RNI, PIE, PROD, QAC, PPIC) diwarisi ke bawah. Hak RNI dipasang di division RNI, jadi
+  Skin Care, Make Up, dan semua part di bawahnya ikut. `NONE` menghentikan pewarisan. `OrgStructure::workTeam()` adalah satu-satunya
+  tempat yang menjawabnya; `ValidationRoles` dan `ToolingWorkflow` memakainya. Jangan membandingkan `users.department` dengan nama tim.
+- **Tim review** (`review_unit`) menentukan siapa yang mereview trial, dan juga memberi hak tim tersebut.
+- `org_units.source_system` + `source_code` berisi ID unit yang sama di VendorHub (`it_areas`, `it_departments`). Part belum punya ID.
 
 | Gate | Yang boleh |
 |---|---|
@@ -250,6 +255,6 @@ npm run build
 
 ## 11. Batasan yang diketahui
 
-- Tabel `products` dan kolom `role` lama masih dipelihara. Keduanya baru bisa dibersihkan setelah aplikasi lama dihapus.
+- Tabel `products` dan kolom `app_role` masih dipelihara. Keduanya baru bisa dibersihkan setelah aplikasi lama dihapus.
 - Foto trial (`trial_attachment_files`) dihapus permanen, sedangkan file modul lain hanya ditandai terhapus.
 - Ekspor PDF membutuhkan Chromium di server; teks Korea di PDF membutuhkan font `fonts-noto-cjk`.

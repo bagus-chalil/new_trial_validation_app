@@ -118,7 +118,7 @@ test('submitting the last pending department review promotes the trial to Ready 
     Mail::fake();
 
     $reviewer = User::factory()->reviewUnit('PROD')->create();
-    $approver = User::factory()->create(['name' => 'Approver One', 'role' => 'Manager QAC']);
+    $approver = User::factory()->create(['name' => 'Approver One', 'role' => 'Manager', 'department' => 'QAC']);
     $trial = makeInReviewTrial(['pending_with' => 'PROD', 'approver_user_id' => $approver->id]);
     $review = TrialReview::create(['trial_id' => $trial->id, 'department' => 'PROD', 'review_round' => 1, 'status' => 'Pending']);
 
@@ -140,7 +140,7 @@ test('submitting a review that leaves other departments pending does not email t
     Mail::fake();
 
     $reviewer = User::factory()->reviewUnit('PROD')->create();
-    $approver = User::factory()->create(['name' => 'Approver One', 'role' => 'Manager QAC']);
+    $approver = User::factory()->create(['name' => 'Approver One', 'role' => 'Manager', 'department' => 'QAC']);
     $trial = makeInReviewTrial(['pending_with' => 'PROD,QAC', 'approver_user_id' => $approver->id]);
     $review = TrialReview::create(['trial_id' => $trial->id, 'department' => 'PROD', 'review_round' => 1, 'status' => 'Pending']);
     TrialReview::create(['trial_id' => $trial->id, 'department' => 'QAC', 'review_round' => 1, 'status' => 'Pending']);

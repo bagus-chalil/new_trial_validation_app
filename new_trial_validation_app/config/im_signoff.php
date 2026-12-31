@@ -7,7 +7,7 @@
  | knowledge_slots: "Knowledge by" rows signed electronically by the matching
  |                  team. `teams` are matched (case-insensitive) against the
  |                  account's department or review unit, so membership is
- |                  managed in Access Rights (Team master), not here. These
+ |                  managed in Users & Access Rights (/admin/users), not here. These
  |                  rows never block release: they record who acknowledged.
  */
 return [

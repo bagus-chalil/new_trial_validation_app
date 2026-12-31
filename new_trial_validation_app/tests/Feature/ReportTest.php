@@ -42,7 +42,7 @@ function makeReportTrial(array $attributes = []): Trial
 
 test('the approved report only lists approved trials and resolves approved_by to a real name', function () {
     $owner = User::factory()->create();
-    $manager = User::factory()->role('Manager QAC')->create(['email' => 'manager@local.test']);
+    $manager = User::factory()->qacManager()->create(['email' => 'manager@local.test']);
     $approved = makeReportTrial([
         'trial_code' => 'TRIAL-APPROVED',
         'progress_status' => 'Approved',

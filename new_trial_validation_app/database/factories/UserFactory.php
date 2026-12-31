@@ -44,6 +44,12 @@ class UserFactory extends Factory
         ]);
     }
 
+    /** The person who used to have the role "Manager QAC". */
+    public function qacManager(): static
+    {
+        return $this->role('Manager', 'QAC');
+    }
+
     /**
      * Indicate that the model is a reviewer for the given review team code
      * (e.g. 'PROD', 'QAC') — decoupled from role/department, see

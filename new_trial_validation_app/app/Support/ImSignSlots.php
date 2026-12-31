@@ -33,10 +33,8 @@ final class ImSignSlots
             if ($slot['label'] !== $label) {
                 continue;
             }
-            foreach ([$user->department, $user->review_unit] as $value) {
-                if (in_array(strtoupper(trim((string) $value)), $slot['teams'], true)) {
-                    return true;
-                }
+            if (array_intersect($user->teamCodes(), $slot['teams']) !== []) {
+                return true;
             }
         }
 

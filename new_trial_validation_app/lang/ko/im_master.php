@@ -197,7 +197,7 @@ return [
         'decision' => '결정',
         'decisions' => ['Approved' => '승인', 'Need Revision' => '수정 필요', 'Rejected' => '반려'],
         'knowledge' => '인지 확인',
-        'knowledge_hint' => '해당 팀(Access Rights의 Team 구성원)이 전자 서명하는 항목입니다. 인지 여부만 기록하며 IM 발효를 막지 않습니다.',
+        'knowledge_hint' => '해당 팀(사용자 및 접근 권한의 소속 기준)이 전자 서명하는 항목입니다. 인지 여부만 기록하며 IM 발효를 막지 않습니다.',
         'reviewer_title' => '서명란 직책',
         'progress' => '서명 :done / :total',
         'waiting_team' => ':team 팀 대기 중',

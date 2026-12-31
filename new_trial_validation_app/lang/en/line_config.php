@@ -44,7 +44,7 @@ return [
         'title' => 'Sign-off',
         'select_user' => 'Select user...',
         'search_user' => 'Search user...',
-        'no_eligible_users' => 'No users currently meet the team requirement for :lane. Configure this under Access Rights / Lane Configuration.',
+        'no_eligible_users' => 'No users currently meet the team requirement for :lane. Configure this under Users & Access Rights or Approval Management.',
         'hint' => 'Saving with Save & Submit for Approval locks this form. No one needs to be picked: any eligible user signs :first first, then any eligible user signs :second. The date is recorded automatically when they sign. The form stays locked until it is returned.',
         'not_confirmed' => 'Not yet confirmed.',
         'confirmed_by' => 'Confirmed by :name',

@@ -130,18 +130,18 @@ test('super admin can use a privileged type through the masters form', function 
     $superAdmin = User::factory()->create(['role' => 'Super Admin']);
 
     $this->actingAs($superAdmin)->post(route('admin.masters.store'), [
-        'type' => 'reviewer_department',
+        'type' => 'role_category',
         'name' => 'QAC',
     ])->assertRedirect(route('admin.masters.index'));
 
-    expect(MasterOption::where('type', 'reviewer_department')->where('name', 'QAC')->exists())->toBeTrue();
+    expect(MasterOption::where('type', 'role_category')->where('name', 'QAC')->exists())->toBeTrue();
 });
 
 test('super admin cannot use a privileged type name longer than 50 characters', function () {
     $superAdmin = User::factory()->create(['role' => 'Super Admin']);
 
     $this->actingAs($superAdmin)->post(route('admin.masters.store'), [
-        'type' => 'reviewer_department',
+        'type' => 'role_category',
         'name' => str_repeat('a', 51),
     ])->assertSessionHasErrors(['name']);
 });
@@ -173,11 +173,7 @@ test('deleted master options do not appear in the list', function () {
 
 test('admin cannot delete a privileged type master option', function () {
     $admin = User::factory()->create(['role' => 'Admin']);
-    // Not 'QAC': the Phase 1 RBAC/Team-master migration seeds that as a real
-    // reviewer_department row (unique(type,name)) in every environment
-    // including this sqlite test DB, so a fresh row here needs a name of
-    // its own.
-    $option = makeMasterOption(['type' => 'reviewer_department', 'name' => 'QAC CUSTOM']);
+    $option = makeMasterOption(['type' => 'role_category', 'name' => 'QAC CUSTOM']);
 
     $this->actingAs($admin)
         ->delete(route('admin.masters.destroy', $option))
@@ -189,7 +185,7 @@ test('admin cannot delete a privileged type master option', function () {
 
 test('super admin can delete a privileged type master option', function () {
     $superAdmin = User::factory()->create(['role' => 'Super Admin']);
-    $option = makeMasterOption(['type' => 'reviewer_department', 'name' => 'QAC CUSTOM']);
+    $option = makeMasterOption(['type' => 'role_category', 'name' => 'QAC CUSTOM']);
 
     $this->actingAs($superAdmin)
         ->delete(route('admin.masters.destroy', $option))
@@ -201,7 +197,7 @@ test('super admin can delete a privileged type master option', function () {
 
 test('privileged type master options are hidden from non-super-admins in the list', function () {
     $admin = User::factory()->create(['role' => 'Admin']);
-    makeMasterOption(['type' => 'reviewer_department', 'name' => 'QAC CUSTOM']);
+    makeMasterOption(['type' => 'role_category', 'name' => 'QAC CUSTOM']);
     makeMasterOption(['type' => 'machine_used', 'name' => 'Machine CUSTOM']);
 
     $response = $this->actingAs($admin)->get(route('admin.masters.index', ['q' => 'CUSTOM']));
@@ -214,7 +210,7 @@ test('privileged type master options are hidden from non-super-admins in the lis
 
 test('privileged type master options are visible to super admins in the list', function () {
     $superAdmin = User::factory()->create(['role' => 'Super Admin']);
-    makeMasterOption(['type' => 'reviewer_department', 'name' => 'QAC CUSTOM']);
+    makeMasterOption(['type' => 'role_category', 'name' => 'QAC CUSTOM']);
 
     $response = $this->actingAs($superAdmin)->get(route('admin.masters.index', ['q' => 'CUSTOM']));
 
@@ -240,4 +236,16 @@ test('the master list can be filtered by type and searched by name', function ()
         ->get('/admin/masters?type=role_category')
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('filters.type', null));
+});
+
+test('departments and review teams are not on this screen; they have their own tabs on the user page', function () {
+    $superAdmin = User::factory()->create(['role' => 'Super Admin']);
+    $team = makeMasterOption(['type' => 'reviewer_department', 'name' => 'QAC CUSTOM']);
+
+    $this->actingAs($superAdmin)->get(route('admin.masters.index', ['q' => 'CUSTOM']))
+        ->assertInertia(fn ($page) => $page->has('options.data', 0));
+    $this->post(route('admin.masters.store'), ['type' => 'department', 'name' => 'X'])->assertSessionHasErrors('type');
+    $this->delete(route('admin.masters.destroy', $team))->assertNotFound();
+
+    expect($team->refresh()->is_active)->toBeTrue();
 });

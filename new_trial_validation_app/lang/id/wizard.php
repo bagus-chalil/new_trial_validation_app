@@ -93,7 +93,7 @@ return [
         'assigned_to' => 'Ditugaskan Kepada',
         'not_ready' => 'Belum siap diajukan untuk review',
         'select_title' => 'Pilih Departemen / Tim Review',
-        'no_reviewer' => 'Belum ada pengguna dengan tim review :department. Atur di Hak Akses.',
+        'no_reviewer' => 'Belum ada pengguna dengan tim review :department. Atur di menu Pengguna & Hak Akses.',
         'reviewer_placeholder' => 'Pilih reviewer...',
         'reviewer_search' => 'Cari reviewer...',
         'approver' => 'Approver',

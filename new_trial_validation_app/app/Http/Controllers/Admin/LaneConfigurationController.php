@@ -21,7 +21,7 @@ use Inertia\Response;
  * `line_configuration_lanes` migration) — only their required team/label is
  * editable here, not the number of stages. A lane can also name explicit
  * signer users (the PIE Leaders who approve), which win over its team. Super-Admin-only, same trust
- * tier as Access Rights (reuses the `manage-access-rights` Gate).
+ * tier as "Pengguna & Hak Akses" (reuses the `manage-access-rights` Gate).
  */
 class LaneConfigurationController extends Controller
 {

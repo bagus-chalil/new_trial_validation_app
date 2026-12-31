@@ -30,7 +30,6 @@ const trialGroups: Record<string, string> = {
 // Sidebar group of each /admin/* page, keyed by its path segment.
 const adminGroups: Record<string, string> = {
     users: 'common.nav.user_management',
-    'access-rights': 'common.nav.user_management',
     'lane-configuration': 'common.nav.user_management',
     notifications: 'common.nav.system',
     trash: 'common.nav.system',
@@ -42,7 +41,6 @@ const adminGroups: Record<string, string> = {
 // Translated page title of each /admin/* page, keyed by its path segment.
 const adminTitles: Record<string, string> = {
     users: 'common.nav.users',
-    'access-rights': 'common.nav.access_rights',
     'lane-configuration': 'common.nav.line_configuration',
     notifications: 'common.nav.notifications',
     trash: 'common.nav.trash',

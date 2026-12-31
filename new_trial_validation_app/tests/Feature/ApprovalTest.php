@@ -5,6 +5,7 @@ use App\Models\Notification;
 use App\Models\Trial;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 function makeApprovableTrial(array $attributes = []): Trial
 {
@@ -45,7 +46,7 @@ test('Admin sees every trial in the approval queue', function () {
 });
 
 test('an approver only sees trials assigned to them, never someone else\'s', function () {
-    $approver = User::factory()->role('Manager QAC')->create();
+    $approver = User::factory()->qacManager()->create();
     $other = User::factory()->create();
     makeApprovableTrial(['trial_code' => 'TRIAL-MINE', 'approver_user_id' => $approver->id]);
     makeApprovableTrial(['trial_code' => 'TRIAL-OTHER', 'approver_user_id' => $other->id]);
@@ -60,7 +61,7 @@ test('an approver only sees trials assigned to them, never someone else\'s', fun
 });
 
 test('the approval queue can be searched by trial code or product name', function () {
-    $manager = User::factory()->role('Manager QAC')->create();
+    $manager = User::factory()->qacManager()->create();
     $target = makeApprovableTrial(['trial_code' => 'TRIAL-FINDME-2', 'approver_user_id' => $manager->id]);
     $target->update(['product_name' => 'Special Lotion']);
     makeApprovableTrial(['trial_code' => 'TRIAL-OTHER-2', 'approver_user_id' => $manager->id]);
@@ -127,7 +128,7 @@ test('an Admin can approve any trial regardless of approver_user_id', function (
 });
 
 test('a decision with the wrong e-signature password is rejected and nothing changes', function () {
-    $manager = User::factory()->role('Manager QAC')->create();
+    $manager = User::factory()->qacManager()->create();
     $trial = makeApprovableTrial(['approver_user_id' => $manager->id]);
 
     $response = $this->actingAs($manager)->post(route('approvals.update', $trial), [
@@ -141,7 +142,7 @@ test('a decision with the wrong e-signature password is rejected and nothing cha
 });
 
 test('Need Revision sends the trial back to Staff and bumps revision_no', function () {
-    $manager = User::factory()->role('Manager QAC')->create();
+    $manager = User::factory()->qacManager()->create();
     $owner = User::factory()->create(['email' => 'owner@local.test']);
     $trial = makeApprovableTrial(['created_by' => $owner->email, 'revision_no' => 0, 'approver_user_id' => $manager->id]);
 
@@ -165,7 +166,7 @@ test('Need Revision sends the trial back to Staff and bumps revision_no', functi
 });
 
 test('Rejected is a final state', function () {
-    $manager = User::factory()->role('Manager QAC')->create();
+    $manager = User::factory()->qacManager()->create();
     $owner = User::factory()->create(['email' => 'owner@local.test']);
     $trial = makeApprovableTrial(['created_by' => $owner->email, 'approver_user_id' => $manager->id]);
 
@@ -187,7 +188,7 @@ test('Rejected is a final state', function () {
 });
 
 test('a decision on a trial that is not Ready for Approval is rejected', function () {
-    $manager = User::factory()->role('Manager QAC')->create();
+    $manager = User::factory()->qacManager()->create();
     $trial = makeApprovableTrial(['progress_status' => 'In Review', 'approver_user_id' => $manager->id]);
 
     $response = $this->actingAs($manager)->post(route('approvals.update', $trial), [
@@ -201,7 +202,7 @@ test('a decision on a trial that is not Ready for Approval is rejected', functio
 });
 
 test('a soft-deleted trial 404s on the approval decision route', function () {
-    $manager = User::factory()->role('Manager QAC')->create();
+    $manager = User::factory()->qacManager()->create();
     $trial = makeApprovableTrial(['approver_user_id' => $manager->id]);
     $trial->deleted_at = Carbon::now();
     $trial->save();
@@ -217,12 +218,12 @@ test('lane-configured approvers: either one may approve a trial without a picked
     $moon = User::factory()->create();
     $kim = User::factory()->create();
     $stranger = User::factory()->create();
-    $laneId = \Illuminate\Support\Facades\DB::table('line_configuration_lanes')->where('stage_key', 'trial_approval')->value('id')
-        ?? \Illuminate\Support\Facades\DB::table('line_configuration_lanes')->insertGetId([
+    $laneId = DB::table('line_configuration_lanes')->where('stage_key', 'trial_approval')->value('id')
+        ?? DB::table('line_configuration_lanes')->insertGetId([
             'stage_key' => 'trial_approval', 'label' => 'Approval Trial', 'created_at' => now(), 'updated_at' => now(),
         ]);
     foreach ([$moon, $kim] as $u) {
-        \Illuminate\Support\Facades\DB::table('line_configuration_lane_users')->insert([
+        DB::table('line_configuration_lane_users')->insert([
             'lane_id' => $laneId, 'user_id' => $u->id, 'created_at' => now(), 'updated_at' => now(),
         ]);
     }

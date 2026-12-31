@@ -127,7 +127,7 @@ test('a review comment only counts as a note when it says more than OK', functio
 
 test('the report page carries the summary only for approvers and reviewers', function () {
     $trial = makeSummaryTrial();
-    $manager = User::factory()->role('Manager QAC')->create();
+    $manager = User::factory()->qacManager()->create();
     $reviewer = User::factory()->role('PRD')->reviewUnit('PROD')->create();
     $viewer = User::factory()->create(['email' => 'plain.staff@local.test']);
 
@@ -147,7 +147,7 @@ function summaryEndpointSetup(): array
     config(['ai.insights.enabled' => true, 'ai.insights.base_url' => 'http://vision.test']);
     Cache::flush();
 
-    return [makeSummaryTrial(), User::factory()->role('Manager QAC')->create()];
+    return [makeSummaryTrial(), User::factory()->qacManager()->create()];
 }
 
 test('asking for the AI summary sends only kind, facts and language', function () {
@@ -187,7 +187,7 @@ test('the AI summary follows the UI language and is cached per content', functio
 
 test('the AI summary route is off by default and limited to approvers and reviewers', function () {
     $trial = makeSummaryTrial();
-    $manager = User::factory()->role('Manager QAC')->create();
+    $manager = User::factory()->qacManager()->create();
     $viewer = User::factory()->create(['email' => 'plain.staff@local.test']);
     Http::fake();
 

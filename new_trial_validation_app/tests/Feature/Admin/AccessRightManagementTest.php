@@ -18,157 +18,17 @@ function makeDraftTrial(array $attributes = []): Trial
     ], $attributes));
 }
 
-test('non-super-admin cannot view access rights', function () {
-    $admin = User::factory()->create(['role' => 'Admin']);
-
-    $this->actingAs($admin)
-        ->get(route('admin.access-rights.index'))
-        ->assertForbidden();
+test('the old access rights address leads to the one user page', function () {
+    $this->actingAs(User::factory()->create(['role' => 'Super Admin']))
+        ->get('/admin/access-rights')
+        ->assertRedirect(route('admin.users.index'));
 });
 
-test('super admin can view access rights', function () {
-    $superAdmin = User::factory()->create(['role' => 'Super Admin']);
+test('a plain admin cannot change review teams or draft permissions', function () {
+    $this->actingAs(User::factory()->create(['role' => 'Admin']));
 
-    $this->actingAs($superAdmin)
-        ->get(route('admin.access-rights.index'))
-        ->assertOk();
-});
-
-test('super admin cannot change their own role from this screen', function () {
-    $superAdmin = User::factory()->create(['role' => 'Super Admin']);
-
-    $response = $this->actingAs($superAdmin)->post(route('admin.access-rights.users.role', $superAdmin), [
-        'app_role' => 'Admin',
-        'department' => '',
-    ]);
-
-    $response->assertSessionHasErrors('app_role');
-    expect($superAdmin->refresh()->role)->toBe('Super Admin');
-    expect($superAdmin->app_role)->toBeNull();
-});
-
-test('super admin can reassign another user\'s app_role; the legacy role column and an unsent department are left untouched', function () {
-    $superAdmin = User::factory()->create(['role' => 'Super Admin']);
-    $target = User::factory()->create(['role' => 'Viewer', 'department' => null]);
-
-    // This screen writes app_role, never the legacy-shared `role` column
-    // (Phase 2 of the RBAC/Team-master redesign — legacy hardcodes literal
-    // checks against role strings it must keep reading unchanged).
-    $response = $this->actingAs($superAdmin)->post(route('admin.access-rights.users.role', $target), [
-        'app_role' => 'Staff',
-    ]);
-
-    $response->assertRedirect(route('admin.access-rights.index'));
-    $target->refresh();
-    expect($target->app_role)->toBe('Staff');
-    expect($target->role)->toBe('Viewer');
-    expect($target->department)->toBeNull();
-});
-
-test('super admin picks the department from its own master, apart from role and review team', function () {
-    $superAdmin = User::factory()->create(['role' => 'Super Admin']);
-    $target = User::factory()->create(['role' => 'Viewer', 'department' => null]);
-    $url = route('admin.access-rights.users.role', $target);
-
-    $this->actingAs($superAdmin)->get(route('admin.access-rights.index'))->assertInertia(fn ($page) => $page
-        ->has('departments', 26)
-        ->where('departments.0', 'BM')
-        ->where('departmentsWithDuties', fn ($codes) => $codes->contains('PROD') && ! $codes->contains('BM')));
-
-    $this->post($url, ['app_role' => 'Viewer', 'department' => 'MKT'])->assertSessionHasNoErrors();
-    expect($target->refresh()->department)->toBe('MKT')
-        ->and($target->review_unit)->toBeNull()
-        ->and($target->isReviewer())->toBeFalse()
-        ->and(User::reviewerDepartmentCodes())->not->toContain('MKT');
-
-    $this->post($url, ['app_role' => 'Viewer', 'department' => 'ops'])->assertSessionHasErrors('department');
-    expect($target->refresh()->department)->toBe('MKT');
-
-    $this->post($url, ['app_role' => 'Viewer', 'department' => '__none'])->assertSessionHasNoErrors();
-    expect($target->refresh()->department)->toBeNull();
-});
-
-test('an account keeps its older department code when only the role changes', function () {
-    $superAdmin = User::factory()->create(['role' => 'Super Admin']);
-    $target = User::factory()->create(['role' => 'Staff', 'department' => 'PI']);
-
-    $this->actingAs($superAdmin)->post(route('admin.access-rights.users.role', $target), ['app_role' => 'Viewer', 'department' => 'PI'])
-        ->assertSessionHasNoErrors();
-
-    expect($target->refresh()->department)->toBe('PI')->and($target->app_role)->toBe('Viewer');
-});
-
-test('super admin can assign a review team independently of role/department', function () {
-    $superAdmin = User::factory()->create(['role' => 'Super Admin']);
-    $target = User::factory()->create(['role' => 'Staff', 'department' => 'Ops']);
-    $team = MasterOption::where('type', 'reviewer_department')->where('name', 'PROD')->firstOrFail();
-
-    $this->actingAs($superAdmin)->post(route('admin.access-rights.users.role', $target), [
-        'app_role' => 'Staff',
-        'review_team_id' => $team->id,
-    ]);
-
-    $target->refresh();
-    expect($target->app_role)->toBe('Staff');
-    expect($target->department)->toBe('Ops');
-    expect($target->review_team_id)->toBe($team->id);
-    // review_unit (the legacy free-text column) is kept in sync for backward
-    // compatibility, since some code still queries it directly.
-    expect($target->review_unit)->toBe('PROD');
-});
-
-test('review team can be cleared back to none via the __none sentinel', function () {
-    $superAdmin = User::factory()->create(['role' => 'Super Admin']);
-    $team = MasterOption::where('type', 'reviewer_department')->where('name', 'PROD')->firstOrFail();
-    $target = User::factory()->create(['role' => 'Staff', 'review_team_id' => $team->id, 'review_unit' => 'PROD']);
-
-    $this->actingAs($superAdmin)->post(route('admin.access-rights.users.role', $target), [
-        'app_role' => 'Staff',
-        'department' => '',
-        'review_team_id' => '__none',
-    ]);
-
-    $target->refresh();
-    expect($target->review_team_id)->toBeNull();
-    expect($target->review_unit)->toBeNull();
-});
-
-test('an unknown review team value is rejected', function () {
-    $superAdmin = User::factory()->create(['role' => 'Super Admin']);
-    $target = User::factory()->create(['role' => 'Staff']);
-
-    $response = $this->actingAs($superAdmin)->post(route('admin.access-rights.users.role', $target), [
-        'app_role' => 'Staff',
-        'department' => '',
-        'review_team_id' => 999999,
-    ]);
-
-    $response->assertSessionHasErrors('review_team_id');
-});
-
-test('reassigning to an unknown role is rejected', function () {
-    $superAdmin = User::factory()->create(['role' => 'Super Admin']);
-    $target = User::factory()->create(['role' => 'Viewer']);
-
-    $response = $this->actingAs($superAdmin)->post(route('admin.access-rights.users.role', $target), [
-        'app_role' => 'Not A Real Role',
-        'department' => '',
-    ]);
-
-    $response->assertSessionHasErrors('app_role');
-    expect($target->refresh()->role)->toBe('Viewer');
-    expect($target->app_role)->toBeNull();
-});
-
-test('admin cannot reassign roles', function () {
-    $admin = User::factory()->create(['role' => 'Admin']);
-    $target = User::factory()->create(['role' => 'Viewer']);
-
-    $this->actingAs($admin)->post(route('admin.access-rights.users.role', $target), [
-        'app_role' => 'Staff',
-    ])->assertForbidden();
-
-    expect($target->refresh()->role)->toBe('Viewer');
+    $this->post(route('admin.access-rights.reviewer-departments.store'), ['name' => 'X'])->assertForbidden();
+    $this->post(route('admin.access-rights.draft-permissions.store'), [])->assertForbidden();
 });
 
 test('super admin can add a reviewer department', function () {
@@ -177,7 +37,7 @@ test('super admin can add a reviewer department', function () {
     $this->actingAs($superAdmin)->post(route('admin.access-rights.reviewer-departments.store'), [
         'name' => 'new dept',
         'sort_order' => 3,
-    ])->assertRedirect(route('admin.access-rights.index'));
+    ])->assertRedirect(route('admin.users.index', ['tab' => 'reviewers']));
 
     $option = MasterOption::where('type', 'reviewer_department')->where('name', 'NEW DEPT')->first();
     expect($option)->not->toBeNull();
@@ -192,7 +52,7 @@ test('saving a reviewer department with the same name updates it instead of dupl
     $this->actingAs($superAdmin)->post(route('admin.access-rights.reviewer-departments.store'), [
         'name' => 'dept x',
         'sort_order' => 9,
-    ])->assertRedirect(route('admin.access-rights.index'));
+    ])->assertRedirect(route('admin.users.index', ['tab' => 'reviewers']));
 
     // Not an exact-1 count: the Phase 1 migration seeds the 5 hardcoded
     // default codes (PROD/RNI/QAC/PRNI/PIE) as real master_options rows too,
@@ -206,7 +66,7 @@ test('super admin can soft delete and re-add a reviewer department', function ()
     $option = MasterOption::create(['type' => 'reviewer_department', 'name' => 'DEPT Y', 'sort_order' => 1, 'is_active' => true]);
 
     $this->actingAs($superAdmin)->delete(route('admin.access-rights.reviewer-departments.destroy', $option))
-        ->assertRedirect(route('admin.access-rights.index'));
+        ->assertRedirect(route('admin.users.index', ['tab' => 'reviewers']));
 
     $option->refresh();
     expect($option->is_active)->toBeFalse();
@@ -238,7 +98,7 @@ test('super admin can rename a reviewer department', function () {
     $this->actingAs($superAdmin)->put(route('admin.access-rights.reviewer-departments.update', $option), [
         'name' => 'PIEX',
         'sort_order' => 2,
-    ])->assertRedirect(route('admin.access-rights.index'));
+    ])->assertRedirect(route('admin.users.index', ['tab' => 'reviewers']));
 
     $option->refresh();
     expect($option->name)->toBe('PIEX');
@@ -269,7 +129,7 @@ test('renaming a reviewer department to its own current name is allowed', functi
     $this->actingAs($superAdmin)->put(route('admin.access-rights.reviewer-departments.update', $option), [
         'name' => 'pie',
         'sort_order' => 7,
-    ])->assertRedirect(route('admin.access-rights.index'));
+    ])->assertRedirect(route('admin.users.index', ['tab' => 'reviewers']));
 
     expect($option->refresh()->sort_order)->toBe(7);
 });
@@ -310,7 +170,7 @@ test('super admin can grant draft edit permission to a staff user', function () 
     $this->actingAs($superAdmin)->post(route('admin.access-rights.draft-permissions.store'), [
         'trial_id' => $trial->id,
         'user_id' => $staff->id,
-    ])->assertRedirect(route('admin.access-rights.index'));
+    ])->assertRedirect(route('admin.users.index', ['tab' => 'permissions']));
 
     $permission = TrialEditPermission::where('trial_id', $trial->id)->where('user_id', $staff->id)->first();
     expect($permission)->not->toBeNull();
@@ -365,7 +225,7 @@ test('super admin can revoke a granted permission', function () {
     ]);
 
     $this->actingAs($superAdmin)->post(route('admin.access-rights.draft-permissions.revoke', $permission))
-        ->assertRedirect(route('admin.access-rights.index'));
+        ->assertRedirect(route('admin.users.index', ['tab' => 'permissions']));
 
     $permission->refresh();
     expect($permission->can_edit)->toBeFalse();

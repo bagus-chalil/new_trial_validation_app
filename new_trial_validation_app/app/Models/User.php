@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Org\OrgStructure;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -12,6 +13,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Maps onto the legacy `users` table, shared with the old PHP app (see
@@ -20,18 +22,21 @@ use Illuminate\Support\Collection;
  * — no `password`, `updated_at`, `email_verified_at`, or `remember_token`
  * columns, so several Authenticatable defaults are overridden below.
  *
- * Role/department helpers here are a port of the authorization primitives in
- * the legacy app's app/bootstrap.php (is_admin(), is_staff(), is_reviewer(),
- * reviewer_department_codes(), etc.) — see App\Policies\TrialPolicy and
- * Trial::scopeVisibleTo() for where they're used.
+ * What an account may do comes from three things, all edited on one screen
+ * (Pengguna & Hak Akses, /admin/users):
+ *
+ *   role          how much: Super Admin, Admin, Manager, Staff, Reviewer, Viewer
+ *   org_unit_id   whose work: Division > Team > Part, see workTeams()
+ *   review_unit   the team it reviews trials for, see reviewDepartmentsForUser()
  *
  * @property int $id
  * @property string $name
  * @property string $email
  * @property string $password_hash
  * @property string $role
- * @property string|null $app_role
- * @property string|null $department
+ * @property string|null $app_role copy of `role`, never read (see booted())
+ * @property string|null $department name of the team (or division) of org_unit_id
+ * @property int|null $org_unit_id
  * @property string|null $review_unit
  * @property int|null $review_team_id
  * @property bool $is_active
@@ -39,7 +44,7 @@ use Illuminate\Support\Collection;
  * @property Carbon|null $deleted_at
  * @property int|null $deleted_by
  */
-#[Fillable(['name', 'email', 'role', 'app_role', 'department', 'review_unit', 'review_team_id'])]
+#[Fillable(['name', 'email', 'role', 'department', 'org_unit_id', 'review_unit', 'review_team_id'])]
 #[Hidden(['password_hash'])]
 class User extends Authenticatable
 {
@@ -47,6 +52,18 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     public $timestamps = false;
+
+    /**
+     * `role` is the only role. `app_role` held a second one while the legacy
+     * app was still open; it is kept equal so an older release of this app
+     * still reads the right value after a rollback.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (User $user): void {
+            $user->app_role = $user->role;
+        });
+    }
 
     protected function casts(): array
     {
@@ -113,38 +130,24 @@ class User extends Authenticatable
         return preg_replace('/\s+/', ' ', $dept) ?? '';
     }
 
-    /**
-     * Legacy `role` values that bake a department into the role name
-     * (bootstrap.php hardcodes literal checks against these — see
-     * effectiveRole()) — mapped onto the generic 'Manager' tier for this
-     * app's own authorization, without ever touching the shared `role`
-     * column those legacy checks still rely on.
-     */
+    /** Older role names, still possible on a row written before 2027-01-09, in today's words. */
     private const LEGACY_ROLE_TO_GENERIC = [
         'Manager QAC' => 'Manager',
         'Team Leader' => 'Manager',
         'Part Leader' => 'Manager',
         'Team Leader QA' => 'Manager',
         'Team Leader Production' => 'Manager',
+        'PRNI' => 'Reviewer',
+        'RNI' => 'Reviewer',
+        'PRD' => 'Reviewer',
+        'PROD' => 'Reviewer',
+        'PI' => 'Reviewer',
+        'PIE' => 'Reviewer',
+        'QAC' => 'Reviewer',
     ];
 
-    /**
-     * Phase 2 of the RBAC/Team-master redesign (see memory
-     * rbac_team_lane_redesign_2026_09_22): this app's authoritative role
-     * tier. Prefers the this-app-owned `app_role` column when set; falls
-     * back to mapping the legacy-shared `role` column through
-     * LEGACY_ROLE_TO_GENERIC otherwise, so a user created (by either app)
-     * before ever being touched in Access Rights still resolves correctly.
-     * The legacy-shared `role` column itself is never mutated by this app's
-     * Access Rights screen going forward — only `app_role` is.
-     */
     public function effectiveRole(): string
     {
-        $appRole = trim((string) $this->app_role);
-        if ($appRole !== '') {
-            return $appRole;
-        }
-
         return self::mapLegacyRoleToGeneric($this->role);
     }
 
@@ -156,38 +159,97 @@ class User extends Authenticatable
     }
 
     /**
-     * Applies an "effective role is one of $roles" constraint to a query
-     * builder (Eloquent or plain, both support where()/whereIn()/orWhere())
-     * — the DB-level counterpart of effectiveRole(), for queries that can't
-     * load every row into memory first (approver pickers, Rule::exists()
-     * checks). Every existing user has `app_role` backfilled by the Phase 2
-     * migration, so the `role`-based fallback branch only ever matters for
-     * a user created after that migration ran and never yet saved through
-     * Access Rights.
+     * SQL side of effectiveRole(), for pickers and Rule::exists() checks.
      *
      * @param  \Illuminate\Database\Query\Builder|Builder<User>  $query
      * @param  list<string>  $roles
      */
     public static function applyEffectiveRoleIn($query, array $roles): void
     {
-        // The app_role-is-null fallback branch must match effectiveRole()'s
-        // own fallback exactly: a legacy role string maps through
-        // LEGACY_ROLE_TO_GENERIC first, so e.g. a not-yet-migrated
-        // 'Manager QAC' row (app_role still null) matches a search for
-        // 'Manager', not just a literal 'Manager' string in `role`.
-        $rawRoleMatches = $roles;
-        foreach (self::LEGACY_ROLE_TO_GENERIC as $legacyRole => $genericRole) {
-            if (in_array($genericRole, $roles, true) && ! in_array($legacyRole, $rawRoleMatches, true)) {
-                $rawRoleMatches[] = $legacyRole;
-            }
+        $legacy = array_keys(array_filter(self::LEGACY_ROLE_TO_GENERIC, fn (string $generic) => in_array($generic, $roles, true)));
+
+        $query->whereIn('role', [...$roles, ...$legacy]);
+    }
+
+    /** @return BelongsTo<OrgUnit, $this> */
+    public function orgUnit(): BelongsTo
+    {
+        return $this->belongsTo(OrgUnit::class);
+    }
+
+    /**
+     * The teams (OrgStructure::WORK_TEAMS) whose work this account does: the
+     * one its place in the company belongs to, plus its review team. An
+     * account not placed yet still goes by the department text. The single
+     * source for "is this person RNI?" everywhere in the app.
+     *
+     * @return list<string>
+     */
+    public function workTeams(): array
+    {
+        return array_values(array_unique(array_filter([$this->homeTeam(), OrgStructure::teamFromCode($this->review_unit)])));
+    }
+
+    /** The work team of the account's own place in the company (review team left out). */
+    public function homeTeam(): ?string
+    {
+        $org = app(OrgStructure::class);
+
+        return $org->path($this->org_unit_id) !== []
+            ? $org->workTeam($this->org_unit_id)
+            : OrgStructure::teamFromCode($this->department);
+    }
+
+    public function worksFor(string $team): bool
+    {
+        return in_array($team, $this->workTeams(), true);
+    }
+
+    /**
+     * Every name this account answers to: its work teams in all spellings plus
+     * the plain department and review team (QC has no work team, but may still
+     * be named in a config list).
+     *
+     * @return list<string>
+     */
+    public function teamCodes(): array
+    {
+        $codes = [self::normalizeDepartment($this->department), $this->reviewUnitCode()];
+        foreach ($this->workTeams() as $team) {
+            array_push($codes, ...OrgStructure::codesFor($team));
         }
 
-        $query->where(function ($q) use ($roles, $rawRoleMatches) {
-            $q->whereIn('app_role', $roles)
-                ->orWhere(function ($q2) use ($rawRoleMatches) {
-                    $q2->whereNull('app_role')->whereIn('role', $rawRoleMatches);
-                });
-        });
+        return array_values(array_unique(array_filter($codes)));
+    }
+
+    /**
+     * SQL side of worksFor().
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeInWorkTeam(Builder $query, string $team): void
+    {
+        $codes = OrgStructure::codesFor($team);
+        $org = app(OrgStructure::class);
+        if ($org->units()->isEmpty()) {
+            $query->where(fn (Builder $q) => $q
+                ->whereIn(DB::raw('UPPER(TRIM(department))'), $codes)
+                ->orWhereIn(DB::raw('UPPER(TRIM(review_unit))'), $codes));
+
+            return;
+        }
+        $unitIds = $org->unitIdsForTeam($team);
+
+        $query->where(fn (Builder $q) => $q
+            ->whereIn('org_unit_id', $unitIds)
+            ->orWhere(fn (Builder $text) => $text->whereNull('org_unit_id')->whereIn(DB::raw('UPPER(TRIM(department))'), $codes))
+            ->orWhereIn(DB::raw('UPPER(TRIM(review_unit))'), $codes));
+    }
+
+    /** What the legacy role "Manager QAC" stood for. */
+    public function isQacManager(): bool
+    {
+        return $this->effectiveRole() === 'Manager' && $this->worksFor('QAC');
     }
 
     public function isSuperAdmin(): bool
@@ -234,13 +296,6 @@ class User extends Authenticatable
         return ['Manager', 'Admin', 'Super Admin'];
     }
 
-    public function departmentCode(): string
-    {
-        $dept = self::normalizeDepartment($this->department ?? '');
-
-        return $dept !== '' ? $dept : self::normalizeDepartment($this->role);
-    }
-
     /**
      * Legacy review-team codes that were renamed going forward in this app
      * (see the 2026-09-14 `review_unit` migration doc comment) — kept here
@@ -252,23 +307,14 @@ class User extends Authenticatable
     private const REVIEW_DEPARTMENT_ALIASES = ['PRD' => 'PROD', 'PI' => 'PIE'];
 
     /**
-     * Active names of the Department master (`master_options` type
-     * `department`): where a person comes from. Not the review teams, see
-     * reviewerDepartmentCodes().
+     * The Department list: the Team level of the company structure. Not the
+     * review teams, see reviewerDepartmentCodes().
      *
      * @return list<string>
      */
     public static function departmentNames(): array
     {
-        $names = MasterOption::query()
-            ->where('type', 'department')
-            ->where('is_active', 1)
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->pluck('name')
-            ->all();
-
-        return array_values(array_map(fn ($name) => (string) $name, $names));
+        return app(OrgStructure::class)->teamNames();
     }
 
     /**
@@ -313,7 +359,7 @@ class User extends Authenticatable
      * Phase 1 of the RBAC/Team-master redesign (see memory
      * rbac_team_lane_redesign_2026_09_22): `review_team_id` points at a
      * `master_options` row (type=reviewer_department) — the same shared
-     * table the legacy app and the Access Rights "Reviewer Department
+     * table the legacy app and the "Reviewer Department
      * Master" panel already read/write. No DB-level FK (matches this app's
      * established no-FK-on-shared-tables convention).
      *
@@ -326,7 +372,7 @@ class User extends Authenticatable
 
     /**
      * Active review teams (`master_options`, type=reviewer_department) as
-     * id+name+sort_order rows, for id-based pickers (Access Rights' Review
+     * id+name+sort_order rows, for id-based pickers (the user form's Review
      * Team select, and any future Lane Configuration picker per Phase 3 of
      * the RBAC/Team-master redesign) — as opposed to reviewerDepartmentCodes(),
      * which only returns the normalized name strings.
@@ -351,7 +397,7 @@ class User extends Authenticatable
     /**
      * The hardcoded default review-team codes, i.e. what's available even
      * with zero `master_options` (type=reviewer_department) rows. Exposed
-     * separately from reviewerDepartmentCodes() so the Access Rights screen
+     * separately from reviewerDepartmentCodes() so the user form
      * can display these as read-only "built-in" entries alongside whatever
      * custom departments have actually been added.
      *
@@ -365,7 +411,7 @@ class User extends Authenticatable
     /**
      * Department codes eligible to be a per-department reviewer — fully
      * dynamic: whatever is active in `master_options` (type=reviewer_department),
-     * i.e. exactly what the Access Rights "Reviewer Department Master" panel
+     * i.e. exactly what the "Reviewer Department Master" panel
      * shows. The 5 hardcoded codes are no longer force-merged in regardless
      * of their real row's state — previously, soft-deleting one of them there
      * (e.g. 'PIE') had no effect here, since this method re-added it from
@@ -441,39 +487,21 @@ class User extends Authenticatable
         return in_array($unit, $codes, true) ? [$unit] : [];
     }
 
-    /**
-     * Port of legacy's is_reviewer() (!is_manager_qac() && ...) — the
-     * exclusion is deliberately kept scoped to the exact legacy role string
-     * 'Manager QAC', not the broader 'Manager' tier it now maps onto via
-     * effectiveRole(): legacy only excludes this one role from also
-     * counting as a per-department reviewer (its department is already
-     * implied by the role name itself), while a Team Leader/Part Leader
-     * with a review_unit set has always still counted as a reviewer.
-     */
     public function isReviewer(): bool
     {
-        return $this->role !== 'Manager QAC' && count($this->reviewDepartmentsForUser()) > 0;
+        return count($this->reviewDepartmentsForUser()) > 0;
     }
 
     /**
-     * Assignable role categories: the hardcoded defaults, plus any custom
-     * roles added via master_options (type=role_category). Port of legacy
-     * bootstrap.php's role_categories() — unlike legacy, this deliberately
-     * does NOT fold reviewerDepartmentCodes() in here: which review team a
-     * user belongs to is managed independently via `review_unit` (Access
-     * Rights' "Review Team" field), not by picking a department code as
-     * someone's Role. See the 2026-09-14 `review_unit` migration doc comment.
+     * Roles that can be given to an account: the fixed ones, plus any added in
+     * Master Pilihan Form (type role_category). A role never says which team
+     * someone is in; the company structure does.
      *
      * @return list<string>
      */
     public static function roleCategories(): array
     {
-        // Trimmed 2026-09-22 (Phase 2 of the RBAC/Team-master redesign) from
-        // ['Staff','Viewer','Manager QAC','Admin','Super Admin'] to generic,
-        // department-free tiers — 'Manager QAC' baked a department into the
-        // role name; which team a Manager belongs to is now handled purely
-        // via review_team_id (Access Rights' "Review Team" field) instead.
-        $roles = ['Staff', 'Viewer', 'Manager', 'Admin', 'Super Admin'];
+        $roles = ['Staff', 'Viewer', 'Reviewer', 'Manager', 'Admin', 'Super Admin'];
 
         try {
             $names = MasterOption::query()
@@ -494,32 +522,6 @@ class User extends Authenticatable
         }
 
         return $roles;
-    }
-
-    public function roleLabel(): string
-    {
-        if ($this->isSuperAdmin()) {
-            return 'Super Admin';
-        }
-        if ($this->isAdmin()) {
-            return 'Admin';
-        }
-        if ($this->effectiveRole() === 'Staff') {
-            return 'Staff Trial';
-        }
-        if ($this->isViewer()) {
-            return 'Viewer';
-        }
-        if ($this->isReviewer()) {
-            return 'Reviewer';
-        }
-
-        // No explicit 'Manager QAC'/'Manager' branch needed here: a
-        // Manager-tier user without a review department falls through to
-        // the raw `role` column below, which already reads e.g. 'Manager
-        // QAC' or 'Team Leader' for a not-yet-migrated legacy account, or
-        // the effective 'Manager' for one whose role was set via this app.
-        return $this->role;
     }
 
     public function isTrialOwner(Trial $trial): bool

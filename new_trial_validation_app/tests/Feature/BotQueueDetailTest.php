@@ -67,7 +67,7 @@ test('a long queue shows the five trials untouched the longest and says so', fun
 });
 
 test('reviewers and approvers see the trials that wait for them', function () {
-    $approver = User::factory()->create(['role' => 'Manager QAC']);
+    $approver = User::factory()->create(['role' => 'Manager', 'department' => 'QAC']);
     queueDraft('APPR', ['progress_status' => 'Ready for Approval', 'approver_user_id' => $approver->id]);
     $this->actingAs($approver)->postJson(route('bot.ask'), ['question' => 'detail tugas saya'])
         ->assertOk()->assertJsonPath('trials.0.trial_code', 'TRIAL-20260101-000000-APPR');

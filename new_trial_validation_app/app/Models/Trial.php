@@ -441,7 +441,7 @@ class Trial extends Model
                 }
 
                 // Approver-less legacy trials: see TrialPolicy::approve().
-                if ($user->role === 'Manager QAC' && config('trials.legacy_cutoff')) {
+                if ($user->isQacManager() && config('trials.legacy_cutoff')) {
                     $q->orWhere(function (Builder $legacy) {
                         $legacy->whereNull('trials_header.approver_user_id')
                             ->where('trials_header.created_at', '<', Carbon::parse(config('trials.legacy_cutoff')));

@@ -96,7 +96,7 @@ class SubmitImprovementForm extends ChatForm
 
     public function defaults(User $user): array
     {
-        foreach ([$user->department, $user->review_unit, $user->role] as $own) {
+        foreach ([$user->department, $user->review_unit] as $own) {
             $code = User::normalizeReviewDepartment($own);
             if (in_array($code, SaveImprovementRequest::departments($user), true)) {
                 return ['department' => $code];

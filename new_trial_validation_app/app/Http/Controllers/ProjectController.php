@@ -667,7 +667,7 @@ class ProjectController extends Controller
             'priorities' => ProjectOptions::PRIORITIES,
             'categories' => $this->categories(),
             'users' => User::query()->where('is_active', 1)->whereNull('deleted_at')
-                ->whereIn('role', ['Staff', 'Admin', 'Super Admin'])
+                ->whereIn('role', ['Staff', 'Manager', 'Admin', 'Super Admin'])
                 ->orderBy('name')->get(['id', 'name', 'department'])
                 ->map(fn (User $u) => ['value' => (string) $u->id, 'label' => $u->name.($u->department ? ' · '.$u->department : '')]),
             'machines' => MasterOption::query()->where('type', 'machine_used')->where('is_active', 1)->whereNull('deleted_at')

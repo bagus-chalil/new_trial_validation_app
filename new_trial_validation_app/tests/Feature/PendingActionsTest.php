@@ -22,7 +22,7 @@ function pendingTrial(array $attributes = []): Trial
 
 it('lists what the user must do: review, approve, revise and continue', function () {
     $reviewer = User::factory()->role('PRD')->reviewUnit('PROD')->create();
-    $manager = User::factory()->role('Manager QAC')->create();
+    $manager = User::factory()->qacManager()->create();
 
     $review = pendingTrial(['trial_code' => 'T-REVIEW', 'progress_status' => 'In Review']);
     TrialReview::create(['trial_id' => $review->id, 'department' => 'PROD', 'review_round' => 1, 'status' => 'Pending']);

@@ -20,10 +20,8 @@ use Inertia\Response;
  * Gate (App\Providers\AppServiceProvider), the same check legacy's
  * can_manage_master() performs.
  *
- * `role_category`/`reviewer_department` are "privileged" types: legacy hides
- * them from non-Super-Admins entirely (list + edit + delete) and only ever
- * lets Super Admin delete them here — they're created/managed for real via
- * the dedicated Access Rights screen (AccessRightController), not this form.
+ * `role_category` is "privileged": only Super Admin sees it here. Review teams
+ * and departments live on /admin/users instead (ELSEWHERE_TYPES).
  */
 class MasterOptionController extends Controller
 {
@@ -37,13 +35,14 @@ class MasterOptionController extends Controller
         'improvement_type',
         'project_category',
         'project_vendor',
-        'department',
     ];
 
     public const PRIVILEGED_TYPES = [
         'role_category',
-        'reviewer_department',
     ];
+
+    /** Kept on /admin/users (company structure and review teams), so never listed or changed here. */
+    public const ELSEWHERE_TYPES = ['department', 'reviewer_department'];
 
     public function index(Request $request): Response
     {
@@ -54,6 +53,7 @@ class MasterOptionController extends Controller
         $visible = fn () => MasterOption::query()
             ->where('is_active', 1)
             ->whereNull('deleted_at')
+            ->whereNotIn('type', self::ELSEWHERE_TYPES)
             ->when(! $isSuperAdmin, fn ($query) => $query->whereNotIn('type', self::PRIVILEGED_TYPES));
 
         $allTypes = $isSuperAdmin ? array_merge(self::BASE_TYPES, self::PRIVILEGED_TYPES) : self::BASE_TYPES;
@@ -75,6 +75,7 @@ class MasterOptionController extends Controller
         if ($request->filled('edit') && ctype_digit((string) $request->query('edit'))) {
             $editOption = MasterOption::where('id', (int) $request->query('edit'))
                 ->where('is_active', 1)
+                ->whereNotIn('type', self::ELSEWHERE_TYPES)
                 ->first();
 
             if ($editOption && in_array($editOption->type, self::PRIVILEGED_TYPES, true) && ! $isSuperAdmin) {
@@ -98,7 +99,7 @@ class MasterOptionController extends Controller
 
         try {
             if ($id) {
-                $option = MasterOption::find($id);
+                $option = MasterOption::whereNotIn('type', self::ELSEWHERE_TYPES)->find($id);
                 if (! $option) {
                     return back()->withErrors(['name' => __('master_data.errors.master_not_found')])->withInput();
                 }
@@ -133,6 +134,7 @@ class MasterOptionController extends Controller
     public function destroy(Request $request, MasterOption $masterOption): RedirectResponse
     {
         Gate::authorize('manage-master');
+        abort_if(in_array($masterOption->type, self::ELSEWHERE_TYPES, true), 404);
 
         if (in_array($masterOption->type, self::PRIVILEGED_TYPES, true) && ! $request->user()->isSuperAdmin()) {
             return back()->withErrors(['name' => __('master_data.errors.master_privileged_delete')]);

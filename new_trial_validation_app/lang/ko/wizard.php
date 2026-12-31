@@ -93,7 +93,7 @@ return [
         'assigned_to' => '담당자',
         'not_ready' => '아직 검토 요청을 제출할 수 없습니다',
         'select_title' => '검토 부서 / 팀 선택',
-        'no_reviewer' => ':department 검토 팀에 배정된 사용자가 없습니다. 접근 권한 화면에서 설정해 주십시오.',
+        'no_reviewer' => ':department 검토 팀에 배정된 사용자가 없습니다. 사용자 및 접근 권한 화면에서 설정해 주십시오.',
         'reviewer_placeholder' => '검토자 선택...',
         'reviewer_search' => '검토자 검색...',
         'approver' => '승인자',

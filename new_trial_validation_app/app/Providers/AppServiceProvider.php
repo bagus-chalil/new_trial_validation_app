@@ -9,6 +9,7 @@ use App\Models\MdFinishedGood;
 use App\Models\User;
 use App\Policies\ImRevisionPolicy;
 use App\Services\MasterData\FgProductMirror;
+use App\Services\Org\OrgStructure;
 use App\Services\Pdf\BrowsershotPdfRenderer;
 use App\Services\Pdf\PdfRenderer;
 use App\Services\Projects\ToolingWorkflow;
@@ -30,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(PdfRenderer::class, BrowsershotPdfRenderer::class);
+        $this->app->scoped(OrgStructure::class);
     }
 
     /**
@@ -83,10 +85,6 @@ class AppServiceProvider extends ServiceProvider
     protected function configureGates(): void
     {
         Gate::define('manage-settings', fn (User $user) => $user->isAdmin());
-        // isStaff() covers isAdmin() too and is now effectiveRole()-aware
-        // (Phase 2 of the RBAC/Team-master redesign) — equivalent to the
-        // previous isAdmin() || role==='Staff', just correct for a user
-        // whose app_role diverges from the legacy-shared `role` column.
         // Setup masters (Masters, Parameters, Production Line / Equipment):
         // PIE and PROD editors only (plus Admin), tightened 2026-12-11. A plain
         // Staff role is no longer enough.

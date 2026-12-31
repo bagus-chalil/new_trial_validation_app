@@ -36,7 +36,7 @@ beforeEach(function () {
 });
 
 test('an approver-less legacy trial can be approved and seen by Manager QAC', function () {
-    $mgr = User::factory()->role('Manager QAC')->create();
+    $mgr = User::factory()->qacManager()->create();
     $trial = legacyCompatTrial(['created_at' => '2026-06-10 08:00:00']);
 
     expect($trial->fresh()->is_legacy)->toBeTrue();
@@ -47,7 +47,7 @@ test('an approver-less legacy trial can be approved and seen by Manager QAC', fu
 });
 
 test('an approver-less NEW trial is still not approvable by Manager QAC', function () {
-    $mgr = User::factory()->role('Manager QAC')->create();
+    $mgr = User::factory()->qacManager()->create();
     $trial = legacyCompatTrial(['created_at' => '2026-10-10 08:00:00']);
 
     expect($trial->fresh()->is_legacy)->toBeFalse();

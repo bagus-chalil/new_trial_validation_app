@@ -30,6 +30,7 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="VISION_INSIGHTS_ENABLED" value="false"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="ORG_DIRECTORY_PATH" value="none"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

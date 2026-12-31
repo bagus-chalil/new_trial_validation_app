@@ -12,7 +12,6 @@ import {
     ClipboardCheck,
     FlaskConical,
     History,
-    KeyRound,
     LayoutGrid,
     ListTree,
     Building2,
@@ -40,7 +39,6 @@ import {
 } from '@/components/ui/sidebar';
 import { useTranslation } from '@/hooks/use-translation';
 import { dashboard } from '@/routes';
-import { index as accessRightsIndex } from '@/routes/admin/access-rights';
 import { index as activityLogsIndex } from '@/routes/admin/activity-logs';
 import { index as archiveIndex } from '@/routes/admin/archive';
 import { index as botQuestionsIndex } from '@/routes/admin/bot-questions';
@@ -293,11 +291,6 @@ export function AppSidebar() {
                     : []),
                 ...(isSuperAdmin
                     ? [
-                          {
-                              title: t('common.nav.access_rights'),
-                              href: accessRightsIndex(),
-                              icon: KeyRound,
-                          },
                           {
                               title: t('common.nav.line_configuration'),
                               href: laneConfigurationIndex(),

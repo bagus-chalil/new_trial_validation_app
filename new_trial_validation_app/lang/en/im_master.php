@@ -197,7 +197,7 @@ return [
         'decision' => 'Decision',
         'decisions' => ['Approved' => 'Approve', 'Need Revision' => 'Need revision', 'Rejected' => 'Reject'],
         'knowledge' => 'Knowledge by',
-        'knowledge_hint' => 'These rows are signed electronically by the matching team (members of the Team in Access Rights). They only record who has acknowledged the IM and never block its release.',
+        'knowledge_hint' => 'These rows are signed electronically by the matching team (by their place in Users & Access Rights). They only record who has acknowledged the IM and never block its release.',
         'reviewer_title' => 'Title on the sign-off sheet',
         'progress' => ':done of :total signatures',
         'waiting_team' => 'Waiting for team :team',

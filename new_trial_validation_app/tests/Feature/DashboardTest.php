@@ -135,7 +135,7 @@ test('My Work lists pending reviews for the current user\'s department only', fu
 });
 
 test('My Work lists only approvals specifically assigned to the current user, not the whole approval queue', function () {
-    $managerQac = User::factory()->role('Manager QAC')->create();
+    $managerQac = User::factory()->qacManager()->create();
     makeDashboardTrial(['trial_code' => 'TRIAL-APPROVAL-MINE', 'progress_status' => 'Ready for Approval', 'approver_user_id' => $managerQac->id]);
     makeDashboardTrial(['trial_code' => 'TRIAL-APPROVAL-OTHER', 'progress_status' => 'Ready for Approval', 'approver_user_id' => null]);
 

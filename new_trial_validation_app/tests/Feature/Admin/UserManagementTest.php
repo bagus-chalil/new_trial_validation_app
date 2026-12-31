@@ -53,8 +53,7 @@ test('saving with an existing email updates that user instead of creating a new 
         'email' => 'existing@example.com',
         'password' => 'password123',
         'role' => 'Viewer',
-        'department' => '',
-    ])->assertRedirect(route('admin.users.index'));
+    ])->assertSessionHasNoErrors();
 
     expect(User::count())->toBe(2);
     $existing->refresh();
@@ -62,18 +61,18 @@ test('saving with an existing email updates that user instead of creating a new 
     expect($existing->role)->toBe('Viewer');
 });
 
-test('editing an existing user via this screen leaves their legacy department untouched', function () {
+test('saving an account that has no place in the organisation yet keeps its old department', function () {
     $admin = makeUser(['role' => 'Admin']);
     $existing = makeUser(['email' => 'existing@example.com', 'role' => 'Staff', 'department' => 'QAC']);
 
-    // This form has no Department field (see the 2026-09-14 review_unit
-    // redesign) — saving must never blank/derive it from Role.
     $this->actingAs($admin)->post(route('admin.users.store'), [
         'name' => 'Existing Person',
         'email' => 'existing@example.com',
         'password' => 'password123',
         'role' => 'Viewer',
-    ])->assertRedirect(route('admin.users.index'));
+        'org_unit_id' => '',
+        'review_team' => 'none',
+    ])->assertSessionHasNoErrors();
 
     expect($existing->refresh()->department)->toBe('QAC');
 });
@@ -88,7 +87,7 @@ test('editing a user by id and changing their email updates the same row instead
         'email' => 'new@example.com',
         'password' => 'password123',
         'role' => 'Staff',
-    ])->assertRedirect(route('admin.users.index'));
+    ])->assertSessionHasNoErrors();
 
     expect(User::count())->toBe(2);
     $existing->refresh();

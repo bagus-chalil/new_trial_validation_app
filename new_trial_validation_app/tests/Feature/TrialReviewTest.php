@@ -89,7 +89,7 @@ test('the review page shows no completeness errors when validation is complete',
 
 test('the review page only offers approver-eligible roles as approvers', function () {
     $owner = User::factory()->create(['email' => 'owner@local.test']);
-    $eligible = User::factory()->create(['name' => 'Eligible Manager', 'role' => 'Manager QAC']);
+    $eligible = User::factory()->create(['name' => 'Eligible Manager', 'role' => 'Manager', 'department' => 'QAC']);
     $ineligible = User::factory()->create(['name' => 'Ineligible Staff', 'role' => 'Staff']);
     $trial = makeCompleteTrial(['created_by' => $owner->email]);
 
@@ -115,7 +115,7 @@ test('a soft-deleted trial 404s on the review page', function () {
 
 test('an in-review trial cannot re-submit for review even before any department has reviewed', function () {
     $owner = User::factory()->create(['email' => 'owner@local.test']);
-    $approver = User::factory()->create(['role' => 'Manager QAC']);
+    $approver = User::factory()->create(['role' => 'Manager', 'department' => 'QAC']);
     $trial = makeCompleteTrial([
         'created_by' => $owner->email,
         'progress_status' => 'In Review',
@@ -152,7 +152,7 @@ test('submitting for review creates pending trials_review rows and moves the tri
     Mail::fake();
 
     $owner = User::factory()->create(['email' => 'owner@local.test']);
-    $approver = User::factory()->create(['role' => 'Manager QAC']);
+    $approver = User::factory()->create(['role' => 'Manager', 'department' => 'QAC']);
     $prodReviewer = User::factory()->reviewUnit('PROD')->create();
     $qacReviewer = User::factory()->reviewUnit('QAC')->create();
     $trial = makeCompleteTrial(['created_by' => $owner->email]);
@@ -208,7 +208,7 @@ test('a Team Leader Production user can be picked as the approver', function () 
 
 test('submitting for review is rejected when validation is incomplete and nothing is persisted', function () {
     $owner = User::factory()->create(['email' => 'owner@local.test']);
-    $approver = User::factory()->create(['role' => 'Manager QAC']);
+    $approver = User::factory()->create(['role' => 'Manager', 'department' => 'QAC']);
     $trial = makeReviewableTrial(['created_by' => $owner->email]);
     ValidationParameter::create([
         'product_type' => $trial->product_type,
@@ -229,7 +229,7 @@ test('submitting for review is rejected when validation is incomplete and nothin
 
 test('submitting for review with an unknown department is rejected', function () {
     $owner = User::factory()->create(['email' => 'owner@local.test']);
-    $approver = User::factory()->create(['role' => 'Manager QAC']);
+    $approver = User::factory()->create(['role' => 'Manager', 'department' => 'QAC']);
     $trial = makeCompleteTrial(['created_by' => $owner->email]);
 
     $response = $this->actingAs($owner)->post(route('trials.review.store', $trial), [
@@ -243,7 +243,7 @@ test('submitting for review with an unknown department is rejected', function ()
 
 test('submitting for review with an inactive approver is rejected', function () {
     $owner = User::factory()->create(['email' => 'owner@local.test']);
-    $approver = User::factory()->create(['role' => 'Manager QAC', 'is_active' => false]);
+    $approver = User::factory()->create(['role' => 'Manager', 'department' => 'QAC', 'is_active' => false]);
     $trial = makeCompleteTrial(['created_by' => $owner->email]);
 
     $response = $this->actingAs($owner)->post(route('trials.review.store', $trial), [
@@ -275,7 +275,7 @@ test('a full revision cycle allows a second round of review after Need Revision 
     // (which requires final_decision === null) permanently 403'd every
     // reviewer on round 2 onward, stranding the trial in "In Review" forever.
     $owner = User::factory()->create(['email' => 'owner@local.test']);
-    $manager = User::factory()->role('Manager QAC')->create();
+    $manager = User::factory()->qacManager()->create();
     $prodReviewer = User::factory()->reviewUnit('PROD')->create();
     $trial = makeCompleteTrial(['created_by' => $owner->email]);
 
@@ -327,7 +327,7 @@ test('a full revision cycle allows a second round of review after Need Revision 
 test('a staff member without edit rights is forbidden from submitting for review', function () {
     $owner = User::factory()->create(['email' => 'owner@local.test']);
     $otherStaff = User::factory()->create(['email' => 'other@local.test']);
-    $approver = User::factory()->create(['role' => 'Manager QAC']);
+    $approver = User::factory()->create(['role' => 'Manager', 'department' => 'QAC']);
     $trial = makeCompleteTrial(['created_by' => $owner->email]);
 
     $this->actingAs($otherStaff)->post(route('trials.review.store', $trial), [
@@ -340,7 +340,7 @@ test('resubmitting replaces a same-department row stored under the old alias cod
     Mail::fake();
 
     $owner = User::factory()->create(['email' => 'owner@local.test']);
-    $approver = User::factory()->create(['role' => 'Manager QAC']);
+    $approver = User::factory()->create(['role' => 'Manager', 'department' => 'QAC']);
     $prodReviewer = User::factory()->reviewUnit('PROD')->create();
     $trial = makeCompleteTrial(['created_by' => $owner->email, 'progress_status' => 'Need Revision', 'revision_no' => 0]);
     TrialReview::create(['trial_id' => $trial->id, 'department' => 'PRD', 'review_round' => 1, 'status' => 'Pending']);

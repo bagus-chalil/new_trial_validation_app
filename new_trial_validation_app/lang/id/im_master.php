@@ -197,7 +197,7 @@ return [
         'decision' => 'Keputusan',
         'decisions' => ['Approved' => 'Setujui', 'Need Revision' => 'Perlu revisi', 'Rejected' => 'Tolak'],
         'knowledge' => 'Knowledge by',
-        'knowledge_hint' => 'Baris ini ditandatangani elektronik oleh tim terkait (anggota Team di Access Rights). Hanya mencatat pihak yang sudah mengetahui, tidak menahan rilis IM.',
+        'knowledge_hint' => 'Baris ini ditandatangani elektronik oleh tim terkait (sesuai organisasi di Pengguna & Hak Akses). Hanya mencatat pihak yang sudah mengetahui, tidak menahan rilis IM.',
         'reviewer_title' => 'Jabatan di lembar tanda tangan',
         'progress' => ':done dari :total tanda tangan',
         'waiting_team' => 'Menunggu tim :team',

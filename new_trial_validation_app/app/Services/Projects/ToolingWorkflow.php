@@ -8,7 +8,6 @@ use App\Services\Validation\ValidationRoles;
 use App\Support\ToolingOptions;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Rules of the Check Tooling flow, ported from the production Project
@@ -26,24 +25,18 @@ use Illuminate\Support\Facades\DB;
  * never drift from them. "Revisi / Hold" and "Ditolak" are set by hand (PIE or
  * Admin) and override the derived value until released.
  *
- * Roles come from the user's department / review unit (decision 2026-11-23):
- * PRNI -> prni, RNI -> rni, PROD/PRD -> production, PIE/PI -> pi. Viewers hold
- * none. Since 2026-11-25 each box can also be assigned to one specific person
+ * Roles come from the teams the account works for (User::workTeams(), i.e. its
+ * place in the company structure or its review team): PRNI -> prni, RNI -> rni,
+ * PROD -> production, PIE -> pi. So everybody below the RNI division (Skin
+ * Care, Make Up, ...) acts as RNI. Viewers hold none.
+ * Since 2026-11-25 each box can also be assigned to one specific person
  * (pm_toolings.assignees): then only that person or an Admin signs it; with no
  * assignee anyone in the department group may. One person can still sign at
  * most one box on the same request (separation of duties).
  */
 class ToolingWorkflow
 {
-    private const DEPARTMENT_ROLES = [
-        'PRNI' => 'prni',
-        'RNI' => 'rni',
-        'PROD' => 'production',
-        'PRD' => 'production',
-        'PRODUCTION' => 'production',
-        'PIE' => 'pi',
-        'PI' => 'pi',
-    ];
+    private const TEAM_ROLES = ['PRNI' => 'prni', 'RNI' => 'rni', 'PROD' => 'production', 'PIE' => 'pi'];
 
     /** @return list<string> tooling roles (prni/rni/pi/production) the user acts as */
     public static function rolesFor(User $user): array
@@ -52,15 +45,7 @@ class ToolingWorkflow
             return [];
         }
 
-        $roles = [];
-        foreach ([$user->department, $user->review_unit] as $value) {
-            $code = strtoupper(trim((string) $value));
-            if (isset(self::DEPARTMENT_ROLES[$code])) {
-                $roles[] = self::DEPARTMENT_ROLES[$code];
-            }
-        }
-
-        return array_values(array_unique($roles));
+        return array_values(array_intersect_key(self::TEAM_ROLES, array_flip($user->workTeams())));
     }
 
     public static function hasRole(User $user, string $role): bool
@@ -123,22 +108,19 @@ class ToolingWorkflow
     }
 
     /**
-     * Active users who hold a tooling role through their department / review
-     * unit: the pick list of the assignment dialog.
+     * Active users who hold a tooling role through their team: the pick list
+     * of the assignment dialog.
      *
      * @return array<int, array{id: int, name: string, department: string}>
      */
     public static function candidatesFor(string $role): array
     {
-        $codes = array_keys(array_filter(self::DEPARTMENT_ROLES, fn (string $r) => $r === $role));
+        $team = (string) array_search($role, self::TEAM_ROLES, true);
 
         return User::query()
             ->where('is_active', 1)
             ->whereNull('deleted_at')
-            ->where(function ($q) use ($codes) {
-                $q->whereIn(DB::raw('UPPER(TRIM(department))'), $codes)
-                    ->orWhereIn(DB::raw('UPPER(TRIM(review_unit))'), $codes);
-            })
+            ->inWorkTeam($team)
             ->orderBy('name')
             ->get()
             ->filter(fn (User $u) => self::hasRole($u, $role))

@@ -4,8 +4,8 @@ export type User = {
     email: string;
     avatar?: string;
     role: string;
-    app_role: string | null;
     department: string | null;
+    org_unit_id: number | null;
     review_unit: string | null;
     review_team_id: number | null;
     is_active: boolean;

@@ -87,8 +87,7 @@ class CreateNotification
 
         if ($roleTarget === 'Reviewer' && $departmentTarget !== '') {
             // Reviewer membership lives in the decoupled `review_unit` column
-            // (see User::reviewDepartmentsForUser()), not `role`/`department`
-            // — those stay legacy-owned since the 2026-09-14 migration.
+            // (see User::reviewDepartmentsForUser()), not `role`/`department`.
             $codes = User::expandReviewDepartmentAliases([$departmentTarget]);
             $placeholders = implode(',', array_fill(0, count($codes), '?'));
 
@@ -103,7 +102,12 @@ class CreateNotification
         if ($roleTarget !== '') {
             return array_values(User::query()
                 ->where('is_active', 1)
-                ->where('role', $roleTarget)
+                // "Manager QAC" was a role of its own in the legacy app.
+                ->when(
+                    $roleTarget === 'Manager QAC',
+                    fn ($q) => $q->where('role', 'Manager')->inWorkTeam('QAC'),
+                    fn ($q) => $q->where('role', $roleTarget),
+                )
                 ->pluck('id')
                 ->map(fn ($id) => (int) $id)
                 ->all());

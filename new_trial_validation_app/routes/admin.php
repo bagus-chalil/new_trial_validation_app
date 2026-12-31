@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\MachineLineController;
 use App\Http\Controllers\Admin\MachineOptionMapController;
 use App\Http\Controllers\Admin\MasterOptionController;
 use App\Http\Controllers\Admin\NotificationController;
+use App\Http\Controllers\Admin\OrgUnitController;
 use App\Http\Controllers\Admin\ParameterController;
 use App\Http\Controllers\Admin\TrashController;
 use App\Http\Controllers\Admin\TrialArchiveController;
@@ -22,6 +23,9 @@ Route::middleware(['auth'])->prefix('admin')->as('admin.')->group(function () {
     Route::post('users/{user}/toggle-active', [UserController::class, 'toggleActive'])->name('users.toggle-active');
     Route::delete('users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
     Route::post('users/{user}/impersonate', [ImpersonationController::class, 'store'])->name('users.impersonate');
+    Route::post('org-units', [OrgUnitController::class, 'store'])->name('org-units.store');
+    Route::put('org-units/{orgUnit}', [OrgUnitController::class, 'update'])->name('org-units.update');
+    Route::delete('org-units/{orgUnit}', [OrgUnitController::class, 'destroy'])->name('org-units.destroy');
     // Reached while logged in as the impersonated (usually non-admin) user —
     // authorization is the session's stored impersonator id, not a Gate.
     Route::post('impersonate/leave', [ImpersonationController::class, 'destroy'])->name('impersonate.leave');
@@ -50,7 +54,6 @@ Route::middleware(['auth'])->prefix('admin')->as('admin.')->group(function () {
     Route::delete('masters/{masterOption}', [MasterOptionController::class, 'destroy'])->name('masters.destroy');
 
     Route::get('access-rights', [AccessRightController::class, 'index'])->name('access-rights.index');
-    Route::post('access-rights/users/{user}/role', [AccessRightController::class, 'updateRole'])->name('access-rights.users.role');
     Route::post('access-rights/reviewer-departments', [AccessRightController::class, 'storeReviewerDepartment'])->name('access-rights.reviewer-departments.store');
     Route::put('access-rights/reviewer-departments/{reviewerDepartment}', [AccessRightController::class, 'updateReviewerDepartment'])->name('access-rights.reviewer-departments.update');
     Route::delete('access-rights/reviewer-departments/{reviewerDepartment}', [AccessRightController::class, 'destroyReviewerDepartment'])->name('access-rights.reviewer-departments.destroy');

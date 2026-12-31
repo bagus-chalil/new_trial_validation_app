@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\LineConfigurationLane;
 use App\Models\Trial;
 use App\Models\TrialAdditionalAttachment;
 use App\Models\TrialDeleteRequest;
@@ -127,17 +128,14 @@ class TrialPolicy
      * narrower than the approval *queue's* visibility (see
      * Trial::scopeAwaitingApprovalFor()): every Manager-tier role (Manager
      * QAC, Team Leader, Part Leader, Team Leader QA, Team Leader Production
-     * — see User::effectiveRole()) can *see* every Ready-for-Approval trial
+     * — all plain Manager now) can *see* every Ready-for-Approval trial
      * in the queue, but can only actually approve one that's specifically
      * assigned to them via approver_user_id.
      *
      * The blanket "Manager QAC can approve any trial" bypass legacy grants
      * is deliberately dropped for this app (2026-09-22, Phase 2 of the
      * RBAC/Team-master redesign) — only Admin/Super Admin keep an
-     * unconditional bypass here. This only affects this Laravel app's own
-     * authorization; legacy's own can_approve_trial() is separate PHP code
-     * reading the untouched `role` column, so legacy's behavior for these
-     * users is completely unchanged.
+     * unconditional bypass here.
      */
     public function approve(User $user, Trial $trial): bool
     {
@@ -156,15 +154,16 @@ class TrialPolicy
 
         // No approver picked on the trial: the approvers set in Konfigurasi
         // Lane ("Approval Trial") may decide it — any one of them is enough.
-        if (\App\Models\LineConfigurationLane::isTrialApprover($user)) {
+        if (LineConfigurationLane::isTrialApprover($user)) {
             return true;
         }
 
         // Trials migrated from the legacy app (mostly June 2026) never had an
-        // approver picked — legacy let any Manager QAC approve them. Keep that
+        // approver picked — legacy let any Manager QAC approve them (today: a
+        // Manager in the QA team). Keep that
         // for approver-less *legacy* trials only, so they don't become
         // admin-only; new-app trials always carry an approver.
-        return $user->role === 'Manager QAC' && $trial->cameFromLegacyApp();
+        return $user->isQacManager() && $trial->cameFromLegacyApp();
     }
 
     /**

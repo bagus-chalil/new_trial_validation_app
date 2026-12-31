@@ -221,7 +221,7 @@ test('nobody approves a trial they prepared, admin included, unless the guard is
 });
 
 test('the assigned approver who is not the preparer can still approve', function () {
-    $approver = User::factory()->role('Manager QAC')->create();
+    $approver = User::factory()->qacManager()->create();
     $trial = Trial::create([
         'trial_code' => 'TRIAL-SELF-2', 'product_name' => 'P', 'product_type' => 'Tube',
         'progress_status' => 'Ready for Approval', 'current_step' => 'Approval',
@@ -234,7 +234,7 @@ test('the assigned approver who is not the preparer can still approve', function
 });
 
 test('a mixing preparer cannot approve their own mixing', function () {
-    $user = User::factory()->role('Manager QAC')->create();
+    $user = User::factory()->qacManager()->create();
     $mixing = new Mixing;
     $mixing->forceFill([
         'progress_status' => 'Ready for Approval', 'created_by' => $user->email, 'approver_user_id' => $user->id,

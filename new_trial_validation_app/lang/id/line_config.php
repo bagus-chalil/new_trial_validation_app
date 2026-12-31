@@ -44,7 +44,7 @@ return [
         'title' => 'Sign-off',
         'select_user' => 'Pilih user...',
         'search_user' => 'Cari user...',
-        'no_eligible_users' => 'Belum ada user yang memenuhi syarat tim untuk :lane. Atur melalui Access Rights / Lane Configuration.',
+        'no_eligible_users' => 'Belum ada user yang memenuhi syarat tim untuk :lane. Atur melalui Pengguna & Hak Akses atau Approval Management.',
         'hint' => 'Simpan & Kirim Approval akan mengunci form ini. Tidak perlu memilih orang: siapa pun yang eligible melakukan :first lebih dulu, lalu siapa pun yang eligible melakukan :second. Tanggal tercatat otomatis saat mereka menandatangani. Form tetap terkunci hingga di-Return.',
         'not_confirmed' => 'Belum dikonfirmasi.',
         'confirmed_by' => 'Dikonfirmasi oleh :name',

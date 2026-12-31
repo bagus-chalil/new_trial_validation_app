@@ -78,9 +78,7 @@ return [
             'improvement_type' => '개선 유형',
             'project_category' => '프로젝트 카테고리',
             'project_vendor' => '프로젝트 벤더',
-            'department' => '부서',
             'role_category' => '역할 구분',
-            'reviewer_department' => '검토 부서',
         ],
     ],
 

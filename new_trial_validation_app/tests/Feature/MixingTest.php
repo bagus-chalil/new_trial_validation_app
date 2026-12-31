@@ -231,7 +231,7 @@ function mxRniOk(Mixing $mixing): void
 
 test('submitting for review creates pending reviews and an incomplete mixing is rejected', function () {
     $owner = mxStaff();
-    $approver = User::factory()->role('Manager QAC')->create();
+    $approver = User::factory()->qacManager()->create();
     $incomplete = mxDraft($owner);
     mxParameter('Viscosity');
 
@@ -264,7 +264,7 @@ test('submitting for review creates pending reviews and an incomplete mixing is 
 
 test('review then approval moves the mixing to approved with the e-signature password', function () {
     $owner = mxStaff();
-    $approver = User::factory()->role('Manager QAC')->create();
+    $approver = User::factory()->qacManager()->create();
     $ready = mxReadyDraft($owner);
     $this->actingAs($owner)->post(route('mixings.review.submit', $ready), ['departments' => ['PROD', 'QAC'], 'approver_user_id' => $approver->id]);
     mxRniOk($ready);
@@ -303,7 +303,7 @@ test('review then approval moves the mixing to approved with the e-signature pas
 
 test('need revision returns the mixing to the owner and bumps the review round', function () {
     $owner = mxStaff();
-    $approver = User::factory()->role('Manager QAC')->create();
+    $approver = User::factory()->qacManager()->create();
     $ready = mxReadyDraft($owner);
     $this->actingAs($owner)->post(route('mixings.review.submit', $ready), ['departments' => ['PROD'], 'approver_user_id' => $approver->id]);
     mxRniOk($ready);
@@ -408,7 +408,7 @@ test('the mixing machine must come from the Machine Master', function () {
 test('RNI sends a Mixing back with a comment and an image, PIE fixes it and resubmits', function () {
     Storage::fake('local');
     $owner = mxStaff();
-    $approver = User::factory()->role('Manager QAC')->create();
+    $approver = User::factory()->qacManager()->create();
     $ready = mxReadyDraft($owner);
     $this->actingAs($owner)->post(route('mixings.review.submit', $ready), ['departments' => ['PROD'], 'approver_user_id' => $approver->id]);
     $rni = User::factory()->role('Staff', 'RNI')->create();
@@ -449,7 +449,7 @@ test('RNI sends a Mixing back with a comment and an image, PIE fixes it and resu
 
 test('Need Review and Need Approval queues list the Mixing the user can act on', function () {
     $owner = mxStaff();
-    $approver = User::factory()->role('Manager QAC')->create();
+    $approver = User::factory()->qacManager()->create();
     $ready = mxReadyDraft($owner);
     $this->actingAs($owner)->post(route('mixings.review.submit', $ready), ['departments' => ['PROD'], 'approver_user_id' => $approver->id]);
     mxRniOk($ready);
@@ -474,7 +474,7 @@ test('Need Review and Need Approval queues list the Mixing the user can act on',
 
 test('My Work lists the Mixing waiting for review or approval of the user', function () {
     $owner = mxStaff();
-    $approver = User::factory()->role('Manager QAC')->create();
+    $approver = User::factory()->qacManager()->create();
     $ready = mxReadyDraft($owner);
     $this->actingAs($owner)->post(route('mixings.review.submit', $ready), ['departments' => ['PROD'], 'approver_user_id' => $approver->id]);
     mxRniOk($ready);

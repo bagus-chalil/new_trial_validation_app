@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\MasterOption;
 use App\Models\User;
+use App\Services\Org\OrgStructure;
+use App\Services\Org\ReviewTeams;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -14,46 +17,43 @@ class StoreUserRequest extends FormRequest
     }
 
     /**
+     * The account being changed: by id from the edit dialog (the email is
+     * editable there), else an existing account with the same email.
+     */
+    public function target(): ?User
+    {
+        return $this->filled('id')
+            ? User::where('id', $this->integer('id'))->first()
+            : User::where('email', (string) $this->input('email'))->first();
+    }
+
+    /**
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
-        // Uniqueness is only enforced when `id` is present (a real edit,
-        // identified by row — see UserController::store()): that's the only
-        // case where the submitted email could collide with a *different*
-        // user's row. The legacy create-or-update-by-email flow (no `id`
-        // sent) deliberately matches an existing row by email on purpose, so
-        // enforcing uniqueness there would reject the exact upsert it's
-        // meant to do.
         $emailRules = ['required', 'email', 'max:191'];
         if ($this->filled('id')) {
             $emailRules[] = Rule::unique('users', 'email')->ignore($this->input('id'));
         }
 
-        // A password is only mandatory for a brand new account. When an existing
-        // user is edited (by id, or matched by email) it may stay empty, which
-        // keeps the current password: that is how a role alone gets changed.
-        $isExisting = $this->filled('id') || User::where('email', (string) $this->input('email'))->exists();
-        $passwordRules = $isExisting ? ['nullable', 'string', 'min:8'] : ['required', 'string', 'min:8'];
+        $target = $this->target();
 
         return [
             'id' => ['nullable', 'integer', 'exists:users,id'],
             'name' => ['required', 'string', 'max:191'],
             'email' => $emailRules,
-            'password' => $passwordRules,
-            'role' => ['required', 'string', 'max:50'],
+            // An existing account keeps its password when this stays empty.
+            'password' => $target !== null ? ['nullable', 'string', 'min:8'] : ['required', 'string', 'min:8'],
+            // Absent = unchanged: an Admin who may not change rights doesn't send these.
+            'role' => [$target !== null ? 'sometimes' : 'required', 'required', 'string', Rule::in([...User::roleCategories(), ...array_filter([$target?->role])])],
+            'org_unit_id' => ['sometimes', 'nullable', 'integer', Rule::in(app(OrgStructure::class)->units()->keys()->all())],
+            'review_team' => ['sometimes', 'required', 'string', Rule::in([
+                ReviewTeams::AUTO,
+                ReviewTeams::NONE,
+                ...MasterOption::query()->where('type', 'reviewer_department')->where('is_active', 1)->pluck('id')->map(fn ($id) => (string) $id)->all(),
+            ])],
         ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function validated($key = null, $default = null): array
-    {
-        $data = parent::validated($key, $default);
-        $data['role'] = trim($data['role']);
-
-        return $data;
     }
 
     /**
@@ -66,6 +66,8 @@ class StoreUserRequest extends FormRequest
             'email' => __('admin.attributes.email'),
             'password' => __('admin.attributes.password'),
             'role' => __('admin.attributes.role'),
+            'org_unit_id' => __('admin.attributes.org_unit_id'),
+            'review_team' => __('admin.attributes.review_team_id'),
         ];
     }
 }

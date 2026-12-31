@@ -39,9 +39,7 @@ class ViewerAccountSeeder extends Seeder
         $user ??= new User(['email' => $email]);
         $user->name = $name;
         $user->email = $email;
-        // `role` is shared with the legacy app; `app_role` is what this app reads first.
         $user->role = 'Viewer';
-        $user->app_role = 'Viewer';
 
         // password_hash, is_active, deleted_* are not mass-assignable on purpose.
         if ($isNew || $configured !== '') {

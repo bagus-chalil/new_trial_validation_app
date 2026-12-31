@@ -78,9 +78,7 @@ return [
             'improvement_type' => 'Improvement Type',
             'project_category' => 'Project Category',
             'project_vendor' => 'Project Vendor',
-            'department' => 'Department',
             'role_category' => 'Role Category',
-            'reviewer_department' => 'Reviewer Department',
         ],
     ],
 

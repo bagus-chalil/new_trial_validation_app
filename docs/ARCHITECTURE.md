@@ -50,6 +50,7 @@ Setiap data punya satu aplikasi pemilik. Aplikasi lain hanya membaca, atau menul
 | Instruksi Mutu / IM (`vd_im_*`) | Trial Validation, dikelola QA | IPC membaca revisi yang berstatus Effective dan menyimpan salinannya per batch. |
 | Batch produksi dan hasil pemeriksaan | IPC | Trial Validation membaca untuk Product Journey dan Kesiapan Produk. |
 | Akun pengguna | Masing-masing aplikasi | Tidak ada akun bersama antara Trial Validation dan IPC. |
+| Struktur organisasi (Division, Team, Part) | VendorHub | Trial Validation menyimpan salinannya di `org_units` dengan ID VendorHub, dan menambah `work_team` untuk hak akses. Belum ada sinkronisasi otomatis. |
 
 ## 4. Hubungan antar aplikasi
 
